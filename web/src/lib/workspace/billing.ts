@@ -7,6 +7,8 @@ import type { components } from "../api/schema.gen";
 // read-only: its team can still read and export, but the API refuses
 // changes (workspace_read_only) and Writ sends no mailings, posts or
 // automatic messages for it. The API says when; the app does not decide.
+// A workspace Writ has suspended (decision 0076) is read-only too,
+// whatever it pays, and the API refuses changes with workspace_suspended.
 
 export type BillingStatus = components["schemas"]["BillingStatus"];
 
@@ -17,6 +19,8 @@ export type Billing = {
   /** ISO time a late payment makes the workspace read-only; null unless past due. */
   graceEndsAt: string | null;
   readOnly: boolean;
+  /** Writ has suspended the workspace (decision 0076); absent means not. */
+  suspended?: boolean;
 };
 
 const STATUSES: readonly BillingStatus[] = ["comped", "trial", "active", "past_due", "ended"];
@@ -40,8 +44,9 @@ const DAY = 24 * 60 * 60 * 1000;
  */
 export function toBilling(b: components["schemas"]["TenantBilling"] | undefined): Billing {
   if (!b) return COMPED;
-  if (!STATUSES.includes(b.status)) return { ...COMPED, readOnly: b.read_only === true };
-  return { status: b.status, trialEndsAt: b.trial_ends_at ?? null, graceEndsAt: b.grace_ends_at ?? null, readOnly: b.read_only === true };
+  const suspended = b.suspended_at != null ? { suspended: true } : {};
+  if (!STATUSES.includes(b.status)) return { ...COMPED, readOnly: b.read_only === true, ...suspended };
+  return { status: b.status, trialEndsAt: b.trial_ends_at ?? null, graceEndsAt: b.grace_ends_at ?? null, readOnly: b.read_only === true, ...suspended };
 }
 
 /** Whole days left in a trial at now, counting part of a day as one; 0 once it has ended. */
@@ -83,17 +88,20 @@ export function billingState(b: Billing, now: Date): BillingState {
 export type ReadOnlyReason = "trial" | "ended" | "pastDue";
 
 /**
- * What the banner above every page says, if anything: that the workspace
- * is read-only (as the API says: the app does not decide it) and why,
+ * What the banner above every page says, if anything: that Writ has
+ * suspended the workspace, that it is read-only (as the API says: the app does not decide it) and why,
  * that a payment failed and when the grace ends, or how many days its
  * trial has left once there are TRIAL_WARNING_DAYS or fewer.
  */
 export type TrialBanner =
+  | { kind: "suspended" }
   | { kind: "readOnly"; reason: ReadOnlyReason }
   | { kind: "pastDue"; graceEndsAt: string }
   | { kind: "endsSoon"; days: number; endsAt: string };
 
 export function trialBanner(b: Billing, now: Date): TrialBanner | null {
+  // Suspended comes first: paying would not change it.
+  if (b.suspended) return { kind: "suspended" };
   const state = billingState(b, now);
   switch (state.kind) {
     case "trialEnded":

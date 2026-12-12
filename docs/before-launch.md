@@ -77,6 +77,12 @@ here as its checks pass.
       menu, so a reviewer never needs a token. Done
       2026-12-11 (issue #167), not yet used on staging. See
       decisions/0067.
+- [ ] **Decide what a suspended workspace's public pages do**
+      (decision 0076). Suspending makes a workspace read-only and stops
+      what its team sends, but its signup forms, petitions and
+      volunteer shift pages still take sign-ups and email their
+      confirmation links. Decide whether a suspension should close
+      them, before the first suspension for abuse.
 - [ ] **Payments stay off until #123 answers data residency.** Stripe
       stores payment data outside Canada. Set `STRIPE_SECRET_KEY` in no
       deployed environment until #123 says it is acceptable, and for

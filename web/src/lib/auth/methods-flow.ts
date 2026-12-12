@@ -5,7 +5,8 @@ import { errorFor, isSetupMethod, type SetupMethod, type SetupView, type SignInE
 import { setupView } from "./setup-view";
 
 // Changing one's own sign-in methods in Settings (decision 0069, phase
-// 2b), and one's own address on the profile page (decision 0071), apart
+// 2b), one's own address on the profile page (decision 0071), and a
+// platform admin suspending a workspace (decision 0076), apart
 // from Next.js so that it can be tested. The API decides
 // everything: it asks who the person is before any change, and its
 // answers come back as sealed states kept in two cookies, one while it is
@@ -18,7 +19,9 @@ type Schemas = components["schemas"];
 export type Wanted =
   | { action: "add"; method: SetupMethod }
   | { action: "remove"; method: SetupMethod | "provider"; id?: string }
-  | { action: "email"; email: string; language: "en" | "fr" };
+  | { action: "email"; email: string; language: "en" | "fr" }
+  | { action: "suspend"; workspace: string; reason: string }
+  | { action: "unsuspend"; workspace: string; reason: string };
 
 export type MethodsError = SignInError | "last" | "confirm_failed";
 
@@ -32,7 +35,7 @@ export type MethodsView = {
   setup?: SetupView;
   error?: MethodsError;
   /** With idle: what was just done. */
-  done?: "added" | "removed" | "email_changed";
+  done?: "added" | "removed" | "email_changed" | "suspended" | "unsuspended";
 };
 
 /** Where a sealed state is kept: while confirming, once confirmed, and while a new address waits for its code. */
@@ -45,6 +48,7 @@ export type MethodsDeps = {
   remove: (body: Schemas["SignInMethodRemove"]) => Promise<ApiResult<unknown>>;
   startEmail: (body: Schemas["EmailChangeRequest"]) => Promise<ApiResult<Schemas["EmailChangeStarted"]>>;
   finishEmail: (body: Schemas["EmailChangeFinish"]) => Promise<ApiResult<unknown>>;
+  suspend: (workspace: string, suspended: boolean, body: Schemas["WorkspaceSuspension"]) => Promise<ApiResult<unknown>>;
   state: (kind: StateKind) => string | undefined;
   saveState: (kind: StateKind, state: string) => void;
   clearState: (kind: StateKind) => void;
@@ -84,8 +88,15 @@ export async function runMethodsStep(deps: MethodsDeps, prev: MethodsView, form:
 
 const digits = (form: FormData) => String(form.get("code") ?? "").replace(/\s/g, "");
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function readWanted(form: FormData): Wanted | undefined {
   const action = form.get("action");
+  if (action === "suspend" || action === "unsuspend") {
+    const workspace = String(form.get("workspace") ?? "");
+    const reason = String(form.get("reason") ?? "").trim();
+    return UUID.test(workspace) && reason && [...reason].length <= 500 ? { action, workspace, reason } : undefined;
+  }
   const method = form.get("method");
   const id = form.get("id");
   if (action === "email") {
@@ -108,6 +119,12 @@ async function change(deps: MethodsDeps, wanted: Wanted, confirmedNow = false): 
     if (!result.ok) return refusedChange(deps, wanted, result, confirmedNow);
     deps.saveState("email", result.data.state);
     return { step: "email_code", wanted };
+  }
+  if (wanted.action === "suspend" || wanted.action === "unsuspend") {
+    const suspended = wanted.action === "suspend";
+    const result = await deps.suspend(wanted.workspace, suspended, { reason: wanted.reason, confirmation: state });
+    if (!result.ok) return refusedChange(deps, wanted, result, confirmedNow);
+    return { step: "idle", done: suspended ? "suspended" : "unsuspended" };
   }
   if (wanted.action === "add") {
     const result = await deps.add({ state, method: wanted.method });

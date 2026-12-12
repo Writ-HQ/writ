@@ -125,7 +125,7 @@ SELECT name FROM tenants WHERE id = current_tenant_id();
 
 -- CurrentTenantBilling is the billing of the tenant of the transaction.
 -- name: CurrentTenantBilling :one
-SELECT billing_status, trial_ends_at, grace_ends_at FROM tenants WHERE id = current_tenant_id();
+SELECT billing_status, trial_ends_at, grace_ends_at, suspended_at FROM tenants WHERE id = current_tenant_id();
 
 -- SetTenantBilling runs inside database.WithUser as a platform
 -- administrator; the function checks that and records it (migration 00070).

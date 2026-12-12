@@ -58,14 +58,24 @@ type Billing struct {
 	TrialEndsAt *time.Time
 	// GraceEndsAt is set exactly when Status is BillingPastDue.
 	GraceEndsAt *time.Time
+	// SuspendedAt is when a platform administrator suspended the
+	// workspace, if it is suspended (decision 0076), whatever its status.
+	SuspendedAt *time.Time
 }
 
-// ReadOnly reports whether the workspace is read-only at now: its trial
-// has ended, its subscription has, or its payment is late past the grace
-// period. A read-only workspace's team can still read and export its data
+// Suspended reports whether a platform administrator has suspended the
+// workspace.
+func (b Billing) Suspended() bool { return b.SuspendedAt != nil }
+
+// ReadOnly reports whether the workspace is read-only at now: it is
+// suspended, its trial has ended, its subscription has, or its payment is
+// late past the grace period. A read-only workspace's team can still read and export its data
 // but not change it, and Writ sends no mailings, posts or automatic
 // messages for it.
 func (b Billing) ReadOnly(now time.Time) bool {
+	if b.Suspended() {
+		return true
+	}
 	switch b.Status {
 	case BillingTrial:
 		return b.TrialEndsAt != nil && !now.Before(*b.TrialEndsAt)
@@ -93,8 +103,8 @@ func newBilling(trials bool, kind Kind, now time.Time) Billing {
 // end once a subscription starts (set_tenant_subscription gives the rest
 // of the trial back if it is cancelled early), but only a trial has one
 // here.
-func billingFromRow(status string, trialEndsAt, graceEndsAt *time.Time) Billing {
-	b := Billing{Status: BillingStatus(status), GraceEndsAt: graceEndsAt}
+func billingFromRow(status string, trialEndsAt, graceEndsAt, suspendedAt *time.Time) Billing {
+	b := Billing{Status: BillingStatus(status), GraceEndsAt: graceEndsAt, SuspendedAt: suspendedAt}
 	if b.Status == BillingTrial {
 		b.TrialEndsAt = trialEndsAt
 	}
@@ -109,7 +119,7 @@ func BillingOf(ctx context.Context, tx pgx.Tx) (Billing, error) {
 	if err != nil {
 		return Billing{}, fmt.Errorf("tenants: reading the tenant's billing: %w", err)
 	}
-	return billingFromRow(row.BillingStatus, row.TrialEndsAt, row.GraceEndsAt), nil
+	return billingFromRow(row.BillingStatus, row.TrialEndsAt, row.GraceEndsAt, row.SuspendedAt), nil
 }
 
 // ReadOnlyNow reports whether the tenant of tx is read-only at now

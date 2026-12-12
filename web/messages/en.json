@@ -861,7 +861,8 @@
       "workspaces": "Your workspaces",
       "workspaceMenu": "Workspace: {name}. Switch or create a workspace",
       "createWorkspace": "Create a workspace",
-      "adminPanel": "Admin panel"
+      "adminPanel": "Admin panel",
+      "backToWorkspace": "Back to the workspace"
     },
     "about": {
       "casework": "Track every request from constituents, from first contact to resolution.",
@@ -1759,7 +1760,8 @@
       "no_billing_customer": "The workspace hasn’t subscribed yet.",
       "email_not_verified": "Verify your email address before creating a workspace.",
       "breach_closed": "This breach is closed. Reopen it to change it.",
-      "breach_incomplete": "This breach cannot close yet: record what is still missing first."
+      "breach_incomplete": "This breach cannot close yet: record what is still missing first.",
+      "workspace_suspended": "Writ has suspended this workspace, so it can be read and exported but not changed."
     },
     "pager": {
       "label": "Pages",
@@ -4132,7 +4134,9 @@
       "planPastDue": "A payment didn’t go through. The workspace keeps working until {date} while the card is updated.",
       "planPastDueReadOnly": "A payment is overdue. The workspace is read-only until it’s paid.",
       "planSubscriptionEnded": "The subscription has ended. The workspace is read-only until it’s on a plan again.",
-      "billingLink": "Billing"
+      "billingLink": "Billing",
+      "suspendedTitle": "Writ has suspended this workspace.",
+      "suspendedBody": "Your team can still read and export everything here, but can’t add or change anything, and Writ sends no mailings, posts or automatic messages for it. Its owners have been emailed; questions go to Writ through the contact page."
     },
     "billing": {
       "title": "Billing",
@@ -4400,7 +4404,9 @@
         "petition__deleted": "deleted a petition",
         "petition__sheet_opened": "printed a petition’s signature sheet",
         "petition_signature__confirmed": "recorded a petition signature confirmed from its page",
-        "petition_signature__removed": "removed a petition signature"
+        "petition_signature__removed": "removed a petition signature",
+        "tenant__suspended": "Writ suspended the workspace",
+        "tenant__unsuspended": "Writ lifted the workspace’s suspension"
       }
     },
     "tasks": {
@@ -5775,6 +5781,7 @@
       "tabs": {
         "label": "Admin panel sections",
         "overview": "Overview",
+        "workspaces": "Workspaces",
         "reviews": "Mailing reviews",
         "activity": "Activity"
       },
@@ -5787,8 +5794,8 @@
         "total": "In all",
         "createdThisWeek": "New in the last 7 days",
         "trialsEnding": "Trials ending in the next 7 days",
-        "byKind": "By kind",
-        "byStatus": "By plan",
+        "byKind": "Workspaces by kind",
+        "byStatus": "Workspaces by plan",
         "locked": "Locked",
         "admins": "Platform admins",
         "inReview": "Mailings waiting for review",
@@ -5800,7 +5807,7 @@
         "loadError": "The activity couldn’t be loaded",
         "loadErrorBody": "Reload the page to try again.",
         "none": "Nothing recorded yet",
-        "noneBody": "Each time someone on Writ’s team locks an account, changes a workspace’s plan or reviews a mailing, it shows here.",
+        "noneBody": "Each time someone on Writ’s team locks an account, changes a workspace’s plan, suspends a workspace or reviews a mailing, it shows here.",
         "someone": "Someone on Writ’s team",
         "anAccount": "an account",
         "aWorkspace": "a workspace",
@@ -5810,8 +5817,78 @@
           "account__unlocked": "unlocked the account of {target}",
           "workspace__billing_set": "changed the plan of {workspace}",
           "mailing__review_approved": "approved a mailing from {workspace}",
-          "mailing__review_refused": "refused a mailing from {workspace}"
+          "mailing__review_refused": "refused a mailing from {workspace}",
+          "workspace__suspended": "suspended {workspace}",
+          "workspace__unsuspended": "lifted the suspension of {workspace}"
         }
+      },
+      "workspaces": {
+        "description": "Every workspace, newest first: what it is, its plan and its team’s size. What’s inside a workspace never shows here.",
+        "search": "Name or address",
+        "searchPlaceholder": "Part of a name",
+        "kind": "Kind",
+        "anyKind": "Any kind",
+        "plan": "Plan",
+        "anyPlan": "Any plan",
+        "suspension": "Suspended",
+        "either": "Either",
+        "onlySuspended": "Suspended only",
+        "notSuspended": "Not suspended",
+        "filter": "Show",
+        "loadError": "The workspaces couldn’t be loaded",
+        "loadErrorBody": "Reload the page to try again.",
+        "none": "No workspaces match",
+        "noneBody": "Try fewer filters, or part of the name.",
+        "columns": {
+          "name": "Workspace",
+          "kind": "Kind",
+          "plan": "Plan",
+          "members": "Team",
+          "created": "Created"
+        },
+        "members": "{count, plural, one {# member} other {# members}}",
+        "suspended": "Suspended",
+        "readOnly": "Read-only",
+        "back": "All workspaces",
+        "notFoundTitle": "This workspace isn’t there",
+        "notFoundBody": "It may have been deleted.",
+        "facts": "About it",
+        "slug": "Address",
+        "created": "Created",
+        "timeZone": "Time zone",
+        "trialEnds": "Trial ends",
+        "graceEnds": "Read-only from",
+        "suspendedSince": "Suspended since",
+        "team": "Team",
+        "owners": "Owners",
+        "noOwners": "No owner on the team",
+        "noEmail": "no verified address",
+        "roles": {
+          "owner": "Owners",
+          "admin": "Admins",
+          "staff": "Staff",
+          "volunteer": "Volunteers"
+        },
+        "use": "Use",
+        "people": "People",
+        "mailings": "Mailings sent in the last 30 days",
+        "emails": "Emails those mailings went to",
+        "useNote": "Counts only: who they are never shows here.",
+        "suspendTitle": "Suspension",
+        "suspendIntro": "Suspend a workspace that breaks the acceptable use policy. Its team can still read and export, but can’t change anything, and Writ sends nothing for it. Its owners are emailed, without the reason.",
+        "suspendedIntro": "This workspace is suspended: read-only, and Writ sends nothing for it. Lifting the suspension lets it work again and emails its owners.",
+        "suspend": "Suspend the workspace",
+        "unsuspend": "Lift the suspension",
+        "suspendDialog": "Suspend {name}?",
+        "unsuspendDialog": "Lift the suspension of {name}?",
+        "reason": "Reason",
+        "reasonHint": "For Writ’s team only, kept in the admin panel’s activity: a ticket number or a few words. No personal information.",
+        "reasonInvalid": "Give a reason of at most 500 characters.",
+        "continue": "Continue",
+        "confirmNote": "You’ll be asked to confirm who you are first.",
+        "doneSuspended": "{name} is suspended.",
+        "doneUnsuspended": "The suspension of {name} is lifted.",
+        "notSetUp": "Suspending needs Writ’s own sign-in, which this server doesn’t run."
       }
     }
   },

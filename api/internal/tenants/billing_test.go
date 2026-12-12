@@ -22,6 +22,8 @@ func TestBillingReadOnly(t *testing.T) {
 		"past due, grace up":  {Billing{Status: BillingPastDue, GraceEndsAt: &now}, true},
 		"past due, no grace":  {Billing{Status: BillingPastDue}, false},
 		"ended":               {Billing{Status: BillingEnded}, true},
+		"suspended, comped":   {Billing{Status: BillingComped, SuspendedAt: &before}, true},
+		"suspended, paying":   {Billing{Status: BillingActive, SuspendedAt: &before}, true},
 	} {
 		if got := c.billing.ReadOnly(now); got != c.want {
 			t.Errorf("%s: read-only = %v, want %v", name, got, c.want)

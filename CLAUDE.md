@@ -730,7 +730,17 @@ platform-scoped (only platform admins read it, and only as themselves
 do they write it), append-only and never purged. Cross-workspace reads
 go through SECURITY DEFINER functions that check is_platform_admin()
 and turn app.platform_scan on. The panel never shows what is inside a
-workspace. Phases 2-5 (workspaces, accounts, system health, error
+workspace. Phase 2 is in (decision 0076): a Workspaces tab
+(/app/admin/workspaces; GET /v1/admin/workspaces, filters q, kind,
+billing_status, suspended) and a page per workspace (facts, owners,
+members by role, people and mailings as counts only), and suspending
+one (POST /v1/admin/workspaces/{workspace_id}/suspend and /unsuspend,
+with a reason and the state from /v1/me/sign-in-methods/confirm;
+tenants.suspended_at, set only by set_tenant_suspended): a suspended
+workspace is read-only whatever it pays (Billing.ReadOnly), changes get
+403 workspace_suspended, its owners are emailed (job
+workspace.suspension_notice) without the reason, which stays in
+platform_audit_log. Phases 3-5 (accounts, system health, error
 tracking) are planned.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors

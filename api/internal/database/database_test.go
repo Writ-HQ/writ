@@ -1526,7 +1526,10 @@ func TestProvisionUser(t *testing.T) {
 		// set_tenant_subscription (TestSubscriptionStatusIsLockedDown); and
 		// the admin panel's is_platform_admin, platform_workspace_counts,
 		// platform_tenant_names, platform_account_counts and
-		// platform_user_names (TestPlatformAuditLogIsForAdminsAndAppendOnly).
+		// platform_user_names (TestPlatformAuditLogIsForAdminsAndAppendOnly),
+		// and set_tenant_suspended, platform_workspaces, platform_workspace,
+		// platform_people_count and platform_mailings_sent
+		// (TestWorkspaceSuspensionIsLockedDown).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -1535,8 +1538,8 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "mailings_in_review", "platform_account_counts", "platform_tenant_names", "platform_user_names", "platform_workspace_counts", "provision_user", "review_mailing",
-			"set_account_disabled", "set_tenant_billing", "set_tenant_subscription", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
+		want := []string{"automatic_messages_on", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "mailings_in_review", "platform_account_counts", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "review_mailing",
+			"set_account_disabled", "set_tenant_billing", "set_tenant_subscription", "set_tenant_suspended", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}
@@ -3038,4 +3041,122 @@ func TestPlatformAuditLogIsForAdminsAndAppendOnly(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestWorkspaceSuspensionIsLockedDown(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	admin := f.a.user.ID
+	if _, err := db.Superuser.Exec(ctx, "UPDATE users SET platform_admin = true WHERE id = $1", admin); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		bg := context.Background()
+		_, _ = db.Superuser.Exec(bg, "UPDATE users SET platform_admin = false WHERE id = $1", admin)
+		_, _ = db.Superuser.Exec(bg, "UPDATE tenants SET suspended_at = NULL WHERE id = $1", f.b.tenant.ID)
+	})
+
+	suspend := func(user, tenant uuid.UUID, on bool) (found, changed bool, err error) {
+		err = inUser(t, user, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "SELECT found, changed FROM set_tenant_suspended($1, $2)", tenant, on).Scan(&found, &changed)
+		})
+		return found, changed, err
+	}
+
+	t.Run("the API role cannot set suspended_at itself", func(t *testing.T) {
+		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "UPDATE tenants SET suspended_at = now() WHERE id = $1", f.a.tenant.ID)
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	t.Run("anyone but an administrator is refused", func(t *testing.T) {
+		user := f.b.user.ID
+		_, _, err := suspend(user, f.a.tenant.ID, true)
+		requireSQLState(t, err, insufficientPrivilege)
+		for _, q := range []string{
+			"SELECT count(*) FROM platform_workspaces(NULL, NULL, NULL, NULL, NULL, 10)",
+			"SELECT count(*) FROM platform_workspace('" + f.a.tenant.ID.String() + "')",
+			"SELECT platform_people_count('" + f.a.tenant.ID.String() + "')",
+			"SELECT mailings FROM platform_mailings_sent('" + f.a.tenant.ID.String() + "', now() - interval '30 days')",
+		} {
+			err := inUser(t, user, func(tx pgx.Tx) error {
+				var n int64
+				return tx.QueryRow(ctx, q).Scan(&n)
+			})
+			requireSQLState(t, err, insufficientPrivilege)
+		}
+	})
+
+	t.Run("an administrator suspends once, recorded in the workspace", func(t *testing.T) {
+		found, changed, err := suspend(admin, f.b.tenant.ID, true)
+		if err != nil || !found || !changed {
+			t.Fatalf("found=%v changed=%v err=%v", found, changed, err)
+		}
+		if _, changed, err = suspend(admin, f.b.tenant.ID, true); err != nil || changed {
+			t.Fatalf("suspending twice: changed=%v err=%v", changed, err)
+		}
+		if found, _, err = suspend(admin, uuid.New(), true); err != nil || found {
+			t.Fatalf("an unknown workspace: found=%v err=%v", found, err)
+		}
+		var n int
+		if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM audit_log WHERE tenant_id = $1 AND action = 'tenant.suspended' AND actor_user_id = $2",
+			f.b.tenant.ID, admin).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n != 1 {
+			t.Errorf("audit events = %d, want 1", n)
+		}
+	})
+
+	t.Run("an administrator sees facts and counts, and the tenant setting is put back", func(t *testing.T) {
+		var wantPeople int64
+		if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM people WHERE tenant_id = $1 AND deleted_at IS NULL", f.b.tenant.ID).Scan(&wantPeople); err != nil {
+			t.Fatal(err)
+		}
+		err := inUser(t, admin, func(tx pgx.Tx) error {
+			var suspended bool
+			var staff int64
+			if err := tx.QueryRow(ctx, "SELECT suspended_at IS NOT NULL, staff FROM platform_workspace($1)", f.b.tenant.ID).Scan(&suspended, &staff); err != nil {
+				return err
+			}
+			if !suspended || staff != 1 {
+				t.Errorf("suspended=%v staff=%d", suspended, staff)
+			}
+			var people int64
+			if err := tx.QueryRow(ctx, "SELECT platform_people_count($1)", f.b.tenant.ID).Scan(&people); err != nil {
+				return err
+			}
+			if people != wantPeople {
+				t.Errorf("people = %d, want %d", people, wantPeople)
+			}
+			var listed int
+			if err := tx.QueryRow(ctx, "SELECT count(*) FROM platform_workspaces(NULL, NULL, NULL, true, NULL, 100) WHERE id = $1", f.b.tenant.ID).Scan(&listed); err != nil {
+				return err
+			}
+			if listed != 1 {
+				t.Errorf("the suspended filter listed it %d times", listed)
+			}
+			var tenant string
+			if err := tx.QueryRow(ctx, "SELECT coalesce(current_setting('app.tenant_id', true), '')").Scan(&tenant); err != nil {
+				return err
+			}
+			if tenant != "" {
+				t.Errorf("app.tenant_id = %q after the calls, want it put back", tenant)
+			}
+			// Nothing else of the workspace is readable as the caller.
+			var leaked int
+			if err := tx.QueryRow(ctx, "SELECT count(*) FROM people WHERE tenant_id = $1", f.b.tenant.ID).Scan(&leaked); err != nil {
+				return err
+			}
+			if leaked != 0 {
+				t.Errorf("the administrator reads %d of the workspace's people directly", leaked)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
 }

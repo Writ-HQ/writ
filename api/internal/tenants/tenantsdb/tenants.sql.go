@@ -31,7 +31,7 @@ INSERT INTO tenants (id, name, slug, kind, default_locale, time_zone, billing_st
 VALUES ($1, $2, $3, $4, $5, $6,
 	$7, $8, $9::text[], $10,
 	$11)
-RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at, sections, province, government_level
+RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at, sections, province, government_level, suspended_at
 `
 
 type CreateTenantParams struct {
@@ -90,25 +90,32 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		&i.Sections,
 		&i.Province,
 		&i.GovernmentLevel,
+		&i.SuspendedAt,
 	)
 	return i, err
 }
 
 const currentTenantBilling = `-- name: CurrentTenantBilling :one
-SELECT billing_status, trial_ends_at, grace_ends_at FROM tenants WHERE id = current_tenant_id()
+SELECT billing_status, trial_ends_at, grace_ends_at, suspended_at FROM tenants WHERE id = current_tenant_id()
 `
 
 type CurrentTenantBillingRow struct {
 	BillingStatus string
 	TrialEndsAt   *time.Time
 	GraceEndsAt   *time.Time
+	SuspendedAt   *time.Time
 }
 
 // CurrentTenantBilling is the billing of the tenant of the transaction.
 func (q *Queries) CurrentTenantBilling(ctx context.Context) (CurrentTenantBillingRow, error) {
 	row := q.db.QueryRow(ctx, currentTenantBilling)
 	var i CurrentTenantBillingRow
-	err := row.Scan(&i.BillingStatus, &i.TrialEndsAt, &i.GraceEndsAt)
+	err := row.Scan(
+		&i.BillingStatus,
+		&i.TrialEndsAt,
+		&i.GraceEndsAt,
+		&i.SuspendedAt,
+	)
 	return i, err
 }
 
@@ -149,7 +156,7 @@ func (q *Queries) CurrentTenantTimeZone(ctx context.Context) (string, error) {
 }
 
 const getTenant = `-- name: GetTenant :one
-SELECT id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at, sections, province, government_level FROM tenants
+SELECT id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at, sections, province, government_level, suspended_at FROM tenants
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -173,6 +180,7 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
 		&i.Sections,
 		&i.Province,
 		&i.GovernmentLevel,
+		&i.SuspendedAt,
 	)
 	return i, err
 }
@@ -189,7 +197,7 @@ func (q *Queries) HadTrial(ctx context.Context) (bool, error) {
 }
 
 const listTenantsForCurrentUser = `-- name: ListTenantsForCurrentUser :many
-SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, t.billing_status, t.trial_ends_at, t.grace_ends_at, t.sections, t.province, t.government_level, m.id AS member_id, m.role
+SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, t.billing_status, t.trial_ends_at, t.grace_ends_at, t.sections, t.province, t.government_level, t.suspended_at, m.id AS member_id, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE m.user_id = current_user_id()
@@ -241,6 +249,7 @@ func (q *Queries) ListTenantsForCurrentUser(ctx context.Context, arg ListTenants
 			&i.Tenant.Sections,
 			&i.Tenant.Province,
 			&i.Tenant.GovernmentLevel,
+			&i.Tenant.SuspendedAt,
 			&i.MemberID,
 			&i.Role,
 		); err != nil {
@@ -309,7 +318,7 @@ func (q *Queries) RecordWorkspaceCreation(ctx context.Context, arg RecordWorkspa
 }
 
 const resolveTenantForCurrentUser = `-- name: ResolveTenantForCurrentUser :one
-SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, t.billing_status, t.trial_ends_at, t.grace_ends_at, t.sections, t.province, t.government_level, m.id AS member_id, m.role
+SELECT t.id, t.name, t.slug, t.default_locale, t.created_at, t.updated_at, t.deleted_at, t.kind, t.time_zone, t.checklist_hidden_at, t.billing_status, t.trial_ends_at, t.grace_ends_at, t.sections, t.province, t.government_level, t.suspended_at, m.id AS member_id, m.role
 FROM tenants t
 JOIN memberships m ON m.tenant_id = t.id
 WHERE t.id = $1
@@ -357,6 +366,7 @@ func (q *Queries) ResolveTenantForCurrentUser(ctx context.Context, id uuid.UUID)
 		&i.Tenant.Sections,
 		&i.Tenant.Province,
 		&i.Tenant.GovernmentLevel,
+		&i.Tenant.SuspendedAt,
 		&i.MemberID,
 		&i.Role,
 	)
@@ -440,7 +450,7 @@ SET name           = COALESCE($1, name),
         ELSE NULL
     END
 WHERE id = current_tenant_id() AND deleted_at IS NULL
-RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at, sections, province, government_level
+RETURNING id, name, slug, default_locale, created_at, updated_at, deleted_at, kind, time_zone, checklist_hidden_at, billing_status, trial_ends_at, grace_ends_at, sections, province, government_level, suspended_at
 `
 
 type UpdateTenantParams struct {
@@ -483,6 +493,7 @@ func (q *Queries) UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Ten
 		&i.Sections,
 		&i.Province,
 		&i.GovernmentLevel,
+		&i.SuspendedAt,
 	)
 	return i, err
 }

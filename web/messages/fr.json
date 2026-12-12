@@ -861,7 +861,8 @@
       "workspaces": "Vos espaces de travail",
       "workspaceMenu": "Espace de travail : {name}. Changer ou créer un espace de travail",
       "createWorkspace": "Créer un espace de travail",
-      "adminPanel": "Panneau d’administration"
+      "adminPanel": "Panneau d’administration",
+      "backToWorkspace": "Retour à l’espace de travail"
     },
     "about": {
       "casework": "Suivez chaque demande des citoyens, du premier contact jusqu'au règlement.",
@@ -1759,7 +1760,8 @@
       "no_billing_customer": "L’espace de travail ne s’est pas encore abonné.",
       "email_not_verified": "Confirmez votre adresse courriel avant de créer un espace de travail.",
       "breach_closed": "Cette atteinte est fermée. Rouvrez-la pour la modifier.",
-      "breach_incomplete": "Cette atteinte ne peut pas encore être fermée : consignez d’abord ce qui manque."
+      "breach_incomplete": "Cette atteinte ne peut pas encore être fermée : consignez d’abord ce qui manque.",
+      "workspace_suspended": "Writ a suspendu cet espace de travail : on peut le consulter et l’exporter, mais pas le modifier."
     },
     "pager": {
       "label": "Pagination",
@@ -4132,7 +4134,9 @@
       "planPastDue": "Un paiement n’a pas abouti. L’espace de travail reste actif jusqu’au {date}, le temps de mettre la carte à jour.",
       "planPastDueReadOnly": "Un paiement est en retard. L’espace de travail est en lecture seule jusqu’au paiement.",
       "planSubscriptionEnded": "L’abonnement est terminé. L’espace de travail est en lecture seule jusqu’à ce qu’il ait de nouveau un forfait.",
-      "billingLink": "Facturation"
+      "billingLink": "Facturation",
+      "suspendedTitle": "Writ a suspendu cet espace de travail.",
+      "suspendedBody": "Votre équipe peut toujours consulter et exporter tout ce qui s’y trouve, mais ne peut rien ajouter ni modifier, et Writ n’envoie en son nom ni envois, ni publications, ni messages automatiques. Ses propriétaires ont reçu un courriel; pour toute question, écrivez à Writ depuis la page de contact."
     },
     "billing": {
       "title": "Facturation",
@@ -4400,7 +4404,9 @@
         "petition__deleted": "a supprimé une pétition",
         "petition__sheet_opened": "a imprimé la feuille de signatures d’une pétition",
         "petition_signature__confirmed": "a enregistré une signature de pétition confirmée depuis sa page",
-        "petition_signature__removed": "a retiré une signature de pétition"
+        "petition_signature__removed": "a retiré une signature de pétition",
+        "tenant__suspended": "Writ a suspendu l’espace de travail",
+        "tenant__unsuspended": "Writ a levé la suspension de l’espace de travail"
       }
     },
     "tasks": {
@@ -5775,6 +5781,7 @@
       "tabs": {
         "label": "Sections du panneau d’administration",
         "overview": "Vue d’ensemble",
+        "workspaces": "Espaces de travail",
         "reviews": "Examen des envois",
         "activity": "Activité"
       },
@@ -5787,8 +5794,8 @@
         "total": "En tout",
         "createdThisWeek": "Nouveaux ces 7 derniers jours",
         "trialsEnding": "Essais qui se terminent dans les 7 prochains jours",
-        "byKind": "Par type",
-        "byStatus": "Par forfait",
+        "byKind": "Espaces de travail par type",
+        "byStatus": "Espaces de travail par forfait",
         "locked": "Verrouillés",
         "admins": "Administrateurs de la plateforme",
         "inReview": "Envois en attente d’examen",
@@ -5800,7 +5807,7 @@
         "loadError": "Impossible de charger l’activité",
         "loadErrorBody": "Rechargez la page pour réessayer.",
         "none": "Rien d’enregistré pour l’instant",
-        "noneBody": "Chaque fois qu’un membre de l’équipe de Writ verrouille un compte, change le forfait d’un espace de travail ou examine un envoi, cela s’affiche ici.",
+        "noneBody": "Chaque fois qu’un membre de l’équipe de Writ verrouille un compte, change le forfait d’un espace de travail, suspend un espace de travail ou examine un envoi, cela s’affiche ici.",
         "someone": "Un membre de l’équipe de Writ",
         "anAccount": "un compte",
         "aWorkspace": "un espace de travail",
@@ -5810,8 +5817,78 @@
           "account__unlocked": "a déverrouillé le compte de {target}",
           "workspace__billing_set": "a changé le forfait de {workspace}",
           "mailing__review_approved": "a approuvé un envoi de {workspace}",
-          "mailing__review_refused": "a refusé un envoi de {workspace}"
+          "mailing__review_refused": "a refusé un envoi de {workspace}",
+          "workspace__suspended": "a suspendu {workspace}",
+          "workspace__unsuspended": "a levé la suspension de {workspace}"
         }
+      },
+      "workspaces": {
+        "description": "Tous les espaces de travail, du plus récent au plus ancien : ce qu’ils sont, leur forfait et la taille de leur équipe. Le contenu d’un espace de travail n’apparaît jamais ici.",
+        "search": "Nom ou adresse",
+        "searchPlaceholder": "Une partie du nom",
+        "kind": "Type",
+        "anyKind": "Tous les types",
+        "plan": "Forfait",
+        "anyPlan": "Tous les forfaits",
+        "suspension": "Suspendu",
+        "either": "Peu importe",
+        "onlySuspended": "Suspendus seulement",
+        "notSuspended": "Non suspendus",
+        "filter": "Afficher",
+        "loadError": "Impossible de charger les espaces de travail",
+        "loadErrorBody": "Rechargez la page pour réessayer.",
+        "none": "Aucun espace de travail ne correspond",
+        "noneBody": "Essayez moins de filtres ou une partie du nom.",
+        "columns": {
+          "name": "Espace de travail",
+          "kind": "Type",
+          "plan": "Forfait",
+          "members": "Équipe",
+          "created": "Créé le"
+        },
+        "members": "{count, plural, one {# membre} other {# membres}}",
+        "suspended": "Suspendu",
+        "readOnly": "Lecture seule",
+        "back": "Tous les espaces de travail",
+        "notFoundTitle": "Cet espace de travail est introuvable",
+        "notFoundBody": "Il a peut-être été supprimé.",
+        "facts": "En bref",
+        "slug": "Adresse",
+        "created": "Créé le",
+        "timeZone": "Fuseau horaire",
+        "trialEnds": "Fin de l’essai",
+        "graceEnds": "En lecture seule à partir du",
+        "suspendedSince": "Suspendu depuis le",
+        "team": "Équipe",
+        "owners": "Propriétaires",
+        "noOwners": "Aucun propriétaire dans l’équipe",
+        "noEmail": "aucune adresse vérifiée",
+        "roles": {
+          "owner": "Propriétaires",
+          "admin": "Administrateurs",
+          "staff": "Personnel",
+          "volunteer": "Bénévoles"
+        },
+        "use": "Utilisation",
+        "people": "Personnes",
+        "mailings": "Envois des 30 derniers jours",
+        "emails": "Courriels de ces envois",
+        "useNote": "Des nombres seulement : l’identité des personnes n’apparaît jamais ici.",
+        "suspendTitle": "Suspendre ou rétablir",
+        "suspendIntro": "Suspendez un espace de travail qui enfreint la politique d’utilisation acceptable. Son équipe peut toujours le consulter et l’exporter, mais ne peut rien modifier, et Writ n’envoie rien en son nom. Ses propriétaires reçoivent un courriel, sans la raison.",
+        "suspendedIntro": "Cet espace de travail est suspendu : en lecture seule, et Writ n’envoie rien en son nom. Lever la suspension le remet en marche et avise ses propriétaires par courriel.",
+        "suspend": "Suspendre l’espace de travail",
+        "unsuspend": "Lever la suspension",
+        "suspendDialog": "Suspendre {name}?",
+        "unsuspendDialog": "Lever la suspension de {name}?",
+        "reason": "Raison",
+        "reasonHint": "Pour l’équipe de Writ seulement, conservée dans l’activité du panneau d’administration : un numéro de billet ou quelques mots. Aucun renseignement personnel.",
+        "reasonInvalid": "Donnez une raison d’au plus 500 caractères.",
+        "continue": "Continuer",
+        "confirmNote": "On vous demandera d’abord de confirmer votre identité.",
+        "doneSuspended": "{name} est suspendu.",
+        "doneUnsuspended": "La suspension de {name} est levée.",
+        "notSetUp": "La suspension exige la connexion propre à Writ, que ce serveur n’utilise pas."
       }
     }
   },

@@ -10,3 +10,26 @@ FROM platform_workspace_counts(sqlc.arg(since)::timestamptz, sqlc.arg(until)::ti
 -- name: PlatformTenantNames :many
 SELECT id::uuid AS id, name::text AS name, kind::text AS kind
 FROM platform_tenant_names(sqlc.arg(ids)::uuid[]);
+
+-- sqlc cannot tell that a function's result may hold nulls, so each time
+-- that may be missing comes with a flag saying whether it is set.
+
+-- name: PlatformWorkspaces :many
+SELECT id::uuid AS id, name::text AS name, slug::text AS slug, kind::text AS kind,
+	billing_status::text AS billing_status, (trial_ends_at IS NOT NULL)::boolean AS has_trial_ends, coalesce(trial_ends_at, 'epoch')::timestamptz AS trial_ends_at,
+	(grace_ends_at IS NOT NULL)::boolean AS has_grace_ends, coalesce(grace_ends_at, 'epoch')::timestamptz AS grace_ends_at,
+	(suspended_at IS NOT NULL)::boolean AS has_suspended, coalesce(suspended_at, 'epoch')::timestamptz AS suspended_at, created_at::timestamptz AS created_at, members::bigint AS members
+FROM platform_workspaces(sqlc.narg(query)::text, sqlc.narg(kind)::text, sqlc.narg(billing)::text,
+	sqlc.narg(suspended)::boolean, sqlc.narg(after)::uuid, sqlc.arg(row_limit)::integer);
+
+-- name: PlatformWorkspace :one
+SELECT id::uuid AS id, name::text AS name, slug::text AS slug, kind::text AS kind, time_zone::text AS time_zone,
+	billing_status::text AS billing_status, (trial_ends_at IS NOT NULL)::boolean AS has_trial_ends, coalesce(trial_ends_at, 'epoch')::timestamptz AS trial_ends_at,
+	(grace_ends_at IS NOT NULL)::boolean AS has_grace_ends, coalesce(grace_ends_at, 'epoch')::timestamptz AS grace_ends_at, (suspended_at IS NOT NULL)::boolean AS has_suspended, coalesce(suspended_at, 'epoch')::timestamptz AS suspended_at,
+	created_at::timestamptz AS created_at, owners::bigint AS owners, admins::bigint AS admins,
+	staff::bigint AS staff, volunteers::bigint AS volunteers, owner_ids::uuid[] AS owner_ids
+FROM platform_workspace(sqlc.arg(tenant_id)::uuid);
+
+-- name: SetTenantSuspended :one
+SELECT found::boolean AS found, changed::boolean AS changed
+FROM set_tenant_suspended(sqlc.arg(tenant_id)::uuid, sqlc.arg(suspended)::boolean);

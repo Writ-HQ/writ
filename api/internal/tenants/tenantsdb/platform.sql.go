@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const platformTenantNames = `-- name: PlatformTenantNames :many
@@ -41,6 +42,62 @@ func (q *Queries) PlatformTenantNames(ctx context.Context, ids []uuid.UUID) ([]P
 		return nil, err
 	}
 	return items, nil
+}
+
+const platformWorkspace = `-- name: PlatformWorkspace :one
+SELECT id::uuid AS id, name::text AS name, slug::text AS slug, kind::text AS kind, time_zone::text AS time_zone,
+	billing_status::text AS billing_status, (trial_ends_at IS NOT NULL)::boolean AS has_trial_ends, coalesce(trial_ends_at, 'epoch')::timestamptz AS trial_ends_at,
+	(grace_ends_at IS NOT NULL)::boolean AS has_grace_ends, coalesce(grace_ends_at, 'epoch')::timestamptz AS grace_ends_at, (suspended_at IS NOT NULL)::boolean AS has_suspended, coalesce(suspended_at, 'epoch')::timestamptz AS suspended_at,
+	created_at::timestamptz AS created_at, owners::bigint AS owners, admins::bigint AS admins,
+	staff::bigint AS staff, volunteers::bigint AS volunteers, owner_ids::uuid[] AS owner_ids
+FROM platform_workspace($1::uuid)
+`
+
+type PlatformWorkspaceRow struct {
+	ID            uuid.UUID
+	Name          string
+	Slug          string
+	Kind          string
+	TimeZone      string
+	BillingStatus string
+	HasTrialEnds  bool
+	TrialEndsAt   time.Time
+	HasGraceEnds  bool
+	GraceEndsAt   time.Time
+	HasSuspended  bool
+	SuspendedAt   time.Time
+	CreatedAt     time.Time
+	Owners        int64
+	Admins        int64
+	Staff         int64
+	Volunteers    int64
+	OwnerIds      []uuid.UUID
+}
+
+func (q *Queries) PlatformWorkspace(ctx context.Context, tenantID uuid.UUID) (PlatformWorkspaceRow, error) {
+	row := q.db.QueryRow(ctx, platformWorkspace, tenantID)
+	var i PlatformWorkspaceRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.Kind,
+		&i.TimeZone,
+		&i.BillingStatus,
+		&i.HasTrialEnds,
+		&i.TrialEndsAt,
+		&i.HasGraceEnds,
+		&i.GraceEndsAt,
+		&i.HasSuspended,
+		&i.SuspendedAt,
+		&i.CreatedAt,
+		&i.Owners,
+		&i.Admins,
+		&i.Staff,
+		&i.Volunteers,
+		&i.OwnerIds,
+	)
+	return i, err
 }
 
 const platformWorkspaceCounts = `-- name: PlatformWorkspaceCounts :many
@@ -90,4 +147,104 @@ func (q *Queries) PlatformWorkspaceCounts(ctx context.Context, arg PlatformWorks
 		return nil, err
 	}
 	return items, nil
+}
+
+const platformWorkspaces = `-- name: PlatformWorkspaces :many
+
+SELECT id::uuid AS id, name::text AS name, slug::text AS slug, kind::text AS kind,
+	billing_status::text AS billing_status, (trial_ends_at IS NOT NULL)::boolean AS has_trial_ends, coalesce(trial_ends_at, 'epoch')::timestamptz AS trial_ends_at,
+	(grace_ends_at IS NOT NULL)::boolean AS has_grace_ends, coalesce(grace_ends_at, 'epoch')::timestamptz AS grace_ends_at,
+	(suspended_at IS NOT NULL)::boolean AS has_suspended, coalesce(suspended_at, 'epoch')::timestamptz AS suspended_at, created_at::timestamptz AS created_at, members::bigint AS members
+FROM platform_workspaces($1::text, $2::text, $3::text,
+	$4::boolean, $5::uuid, $6::integer)
+`
+
+type PlatformWorkspacesParams struct {
+	Query     *string
+	Kind      *string
+	Billing   *string
+	Suspended pgtype.Bool
+	After     uuid.NullUUID
+	RowLimit  int32
+}
+
+type PlatformWorkspacesRow struct {
+	ID            uuid.UUID
+	Name          string
+	Slug          string
+	Kind          string
+	BillingStatus string
+	HasTrialEnds  bool
+	TrialEndsAt   time.Time
+	HasGraceEnds  bool
+	GraceEndsAt   time.Time
+	HasSuspended  bool
+	SuspendedAt   time.Time
+	CreatedAt     time.Time
+	Members       int64
+}
+
+// sqlc cannot tell that a function's result may hold nulls, so each time
+// that may be missing comes with a flag saying whether it is set.
+func (q *Queries) PlatformWorkspaces(ctx context.Context, arg PlatformWorkspacesParams) ([]PlatformWorkspacesRow, error) {
+	rows, err := q.db.Query(ctx, platformWorkspaces,
+		arg.Query,
+		arg.Kind,
+		arg.Billing,
+		arg.Suspended,
+		arg.After,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlatformWorkspacesRow{}
+	for rows.Next() {
+		var i PlatformWorkspacesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Slug,
+			&i.Kind,
+			&i.BillingStatus,
+			&i.HasTrialEnds,
+			&i.TrialEndsAt,
+			&i.HasGraceEnds,
+			&i.GraceEndsAt,
+			&i.HasSuspended,
+			&i.SuspendedAt,
+			&i.CreatedAt,
+			&i.Members,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setTenantSuspended = `-- name: SetTenantSuspended :one
+SELECT found::boolean AS found, changed::boolean AS changed
+FROM set_tenant_suspended($1::uuid, $2::boolean)
+`
+
+type SetTenantSuspendedParams struct {
+	TenantID  uuid.UUID
+	Suspended bool
+}
+
+type SetTenantSuspendedRow struct {
+	Found   bool
+	Changed bool
+}
+
+func (q *Queries) SetTenantSuspended(ctx context.Context, arg SetTenantSuspendedParams) (SetTenantSuspendedRow, error) {
+	row := q.db.QueryRow(ctx, setTenantSuspended, arg.TenantID, arg.Suspended)
+	var i SetTenantSuspendedRow
+	err := row.Scan(&i.Found, &i.Changed)
+	return i, err
 }

@@ -249,6 +249,10 @@ func ToAPIBilling(b Billing, now time.Time) oapi.TenantBilling {
 		end := b.GraceEndsAt.UTC()
 		out.GraceEndsAt = &end
 	}
+	if b.SuspendedAt != nil {
+		at := b.SuspendedAt.UTC()
+		out.SuspendedAt = &at
+	}
 	return out
 }
 

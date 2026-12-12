@@ -345,3 +345,14 @@ func ReviewsWaiting(ctx context.Context, tx pgx.Tx) (int64, error) {
 	}
 	return n, nil
 }
+
+// MailingsSent counts a workspace's mailings sent since since and the
+// emails they went to, for the admin panel (decision 0076). tx must come
+// from database.WithUser for a platform administrator.
+func MailingsSent(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, since time.Time) (mailings, emails int64, err error) {
+	r, err := messagingdb.New(tx).PlatformMailingsSent(ctx, messagingdb.PlatformMailingsSentParams{TenantID: tenantID, Since: since})
+	if err != nil {
+		return 0, 0, wrap("counting a workspace's mailings", err)
+	}
+	return r.Mailings, r.Recipients, nil
+}
