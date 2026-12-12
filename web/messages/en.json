@@ -925,7 +925,7 @@
   },
   "Manifesto": {
     "metaTitle": "Our manifesto",
-    "metaDescription": "Why we are building Writ: reaching people around a cause, without the extra work.",
+    "metaDescription": "Why we are building Writ: helping any organisation reach people around a cause, without the extra work.",
     "eyebrow": "Our manifesto",
     "entry": {
       "word": "writ",
@@ -936,23 +936,23 @@
     },
     "parts": {
       "p1": {
-        "title": "It is time to rethink how campaigns reach people.",
-        "s1": "Newsletters and door knocks. Phone calls and town halls. Facebook messages, emails to the office, a note on the back of a petition.",
+        "title": "It is time to rethink how organisations reach people.",
+        "s1": "Newsletters and door knocks. Phone calls and town halls. Facebook messages, emails to the office, a name on a petition, a volunteer’s shift, a member’s renewal.",
         "s2": "People reach out in more ways than ever, and every message deserves an answer. The work behind each one never stops.",
-        "s3": "For years, campaigns and offices have faced the same choice: stay small, or drown in software built for someone else.",
+        "s3": "For years, offices, campaigns, charities and small teams have faced the same choice: stay small, or drown in software built for someone else.",
         "s4": "Every new channel meant another login, another spreadsheet and another tool only one volunteer understood.",
         "s5": "We were told that is just how organizing works."
       },
       "p2": {
         "title": "Times have changed.",
-        "s1": "The tools campaigns were given were built for marketers and sales teams, full of funnels, pipelines and settings nobody asked for.",
+        "s1": "The tools these teams were given were built for marketers and sales teams, full of funnels, pipelines and settings nobody asked for.",
         "s2": "The people doing this work deserve tools that are clear the first time they open them, whatever their age or experience.",
         "s3": "They deserve software that does the busywork, so they can spend their time with people."
       },
       "p3": {
         "title": "What does organizing without the extra work mean?",
-        "s1": "It means every supporter, conversation and case in one place, kept in Canada.",
-        "s2": "It means mailings, messages and follow-ups that send themselves, and results you can read at a glance.",
+        "s1": "It means every person, conversation, case, member and volunteer in one place, kept in Canada.",
+        "s2": "It means mailings, petitions, shifts and follow-ups that run themselves, payments that go straight to you, and results you can read at a glance.",
         "s3": "It means rejecting the idea that reaching more people must mean more work.",
         "s4": "It means:"
       }
@@ -968,13 +968,13 @@
         "before": "Every voice should be ",
         "em": "heard",
         "after": ".",
-        "because": "Because no message, call or case should be left waiting."
+        "because": "Because no message, call, case or signature should be left waiting."
       },
       "b3": {
         "before": "Your data should stay ",
         "em": "yours",
         "after": ".",
-        "because": "Because supporter lists are never sold, shared or mixed with anyone else’s."
+        "because": "Because supporter lists are never sold, shared or mixed with anyone else’s, and every person can see what you hold about them."
       },
       "b4": {
         "before": "Results should be ",
