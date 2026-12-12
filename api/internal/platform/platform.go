@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/errtrack"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
@@ -53,6 +54,7 @@ type Handler struct {
 	inserter  jobs.Inserter
 	team      Team
 	provider  Provider
+	system    System
 	now       func() time.Time
 }
 
@@ -106,7 +108,11 @@ func (h *Handler) GetAdminOverview(ctx context.Context, _ oapi.GetAdminOverviewR
 		if out.MailingsInReview, err = messaging.ReviewsWaiting(ctx, tx); err != nil {
 			return err
 		}
-		out.FailedJobs, err = jobs.FailedSince(ctx, tx, now.Add(-24*time.Hour))
+		if out.FailedJobs, err = jobs.FailedSince(ctx, tx, now.Add(-24*time.Hour)); err != nil {
+			return err
+		}
+		errorCounts, err := errtrack.CountGroups(ctx, tx, now.Add(-24*time.Hour))
+		out.Errors = oapi.AdminErrorCounts{NewToday: errorCounts.NewSince, Open: errorCounts.Open}
 		return err
 	})
 	switch {
@@ -197,11 +203,15 @@ func (h *Handler) ListAdminActivity(ctx context.Context, req oapi.ListAdminActiv
 		for i, r := range rows {
 			a := oapi.AdminActivity{
 				Id: r.ID, Action: r.Action, Actor: person(r.ActorID, people),
-				TargetType: oapi.AdminActivityTargetType(r.Target), TargetId: r.TargetID,
-				Metadata: r.Metadata, CreatedAt: r.CreatedAt.UTC(),
+				TargetType: oapi.AdminActivityTargetType(r.Target),
+				Metadata:   r.Metadata, CreatedAt: r.CreatedAt.UTC(),
 			}
 			if a.Metadata == nil {
 				a.Metadata = map[string]any{}
+			}
+			if r.TargetID != uuid.Nil {
+				target := r.TargetID
+				a.TargetId = &target
 			}
 			if r.Reason != "" {
 				reason := r.Reason

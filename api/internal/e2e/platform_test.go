@@ -77,7 +77,7 @@ func TestAdminPanel(t *testing.T) {
 		if !ok {
 			t.Fatal("no account.locked entry")
 		}
-		if locked.TargetType != oapi.AdminActivityTargetTypeUser || locked.TargetId != target.id || locked.TargetUser == nil ||
+		if locked.TargetType != oapi.AdminActivityTargetTypeUser || locked.TargetId == nil || *locked.TargetId != target.id || locked.TargetUser == nil ||
 			locked.TargetUser.Email != email || locked.Reason == nil || *locked.Reason != "Ticket 2001" {
 			t.Errorf("account.locked = %+v", locked)
 		}

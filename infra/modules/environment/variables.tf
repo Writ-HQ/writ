@@ -274,6 +274,12 @@ variable "own_sign_in_enabled" {
   default     = false
 }
 
+variable "error_reports_enabled" {
+  description = "Create ERROR_REPORT_KEY and give it to the API and the web app, so the web app's server reports its errors to Writ's own error tracking (decision 0080). A person sets the value before deploying."
+  type        = bool
+  default     = false
+}
+
 variable "signin_passkey_domain" {
   description = "The WebAuthn domain passkeys are made for (SIGNIN_PASSKEY_DOMAIN); null uses web_url's host. Choose it once: passkeys made for one domain work only there."
   type        = string

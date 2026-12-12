@@ -217,3 +217,8 @@ output "signin_secret_names" {
   description = "The Secrets Manager names of the SIGNIN_* secrets when own_sign_in_enabled, else an empty map."
   value       = { for k, s in aws_secretsmanager_secret.signin : k => s.name }
 }
+
+output "error_report_key_secret_name" {
+  description = "The Secrets Manager name of ERROR_REPORT_KEY when error_reports_enabled, else null."
+  value       = try(aws_secretsmanager_secret.error_report_key[0].name, null)
+}

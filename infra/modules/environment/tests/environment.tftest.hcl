@@ -502,6 +502,35 @@ run "own_sign_in_needs_web_url" {
   expect_failures = [aws_secretsmanager_secret.signin]
 }
 
+run "error_reports_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(aws_secretsmanager_secret.error_report_key) == 0 && !contains(keys(local.api_secrets), "ERROR_REPORT_KEY")
+    error_message = "Without error_reports_enabled there is no key to fill, and the API takes no reports from the web app."
+  }
+}
+
+run "error_reports_on" {
+  command = plan
+
+  variables {
+    error_reports_enabled = true
+    web_enabled           = true
+  }
+
+  assert {
+    condition     = aws_secretsmanager_secret.error_report_key[0].name == "writ/staging/app/error-report-key"
+    error_message = "The key has its own empty secret for a person to fill."
+  }
+  assert {
+    condition = (contains(keys(local.api_secrets), "ERROR_REPORT_KEY") &&
+      length(local.error_reports_secrets) == 1 &&
+    !contains(keys(local.worker_secrets), "ERROR_REPORT_KEY"))
+    error_message = "The API and the web app share the key; the worker, which reports to the database itself, does not get it."
+  }
+}
+
 run "meta_and_webhooks_on" {
   command = plan
 

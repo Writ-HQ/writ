@@ -25,7 +25,7 @@ locals {
   api_secrets = merge({
     DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
     ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn
-  }, local.redis_on ? { REDIS_URL = aws_secretsmanager_secret.redis_url[0].arn } : {}, local.sentry_secrets, local.meta_secrets, local.webhooks_secrets, local.signin_api_secrets)
+  }, local.redis_on ? { REDIS_URL = aws_secretsmanager_secret.redis_url[0].arn } : {}, local.sentry_secrets, local.meta_secrets, local.webhooks_secrets, local.signin_api_secrets, local.error_reports_secrets)
 
   # Imports check rows against erased people's fingerprints.
   worker_secrets = merge({
@@ -95,7 +95,7 @@ module "web" {
   }, local.sentry_environment, local.web_meta_environment)
   # The server's DSN. The browser's, NEXT_PUBLIC_SENTRY_DSN, is set when
   # the web image is built (decision 0040).
-  secrets = merge(local.sentry_secrets, local.signin_web_secrets)
+  secrets = merge(local.sentry_secrets, local.signin_web_secrets, local.error_reports_secrets)
   # Next.js writes its cache next to the application.
   readonly_root_filesystem = false
 

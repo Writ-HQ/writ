@@ -511,3 +511,18 @@ func TestLoadSignIn(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadErrorReportKey(t *testing.T) {
+	const key = "a-fictional-error-report-key-of-32-or-more" //nolint:gosec // fictional
+	cfg, err := Load(required(nil))
+	if err != nil || cfg.ErrorReportKey != "" {
+		t.Fatalf("off by default: %q, %v", cfg.ErrorReportKey, err)
+	}
+	if cfg, err = Load(required(map[string]string{"ERROR_REPORT_KEY": " " + key + " "})); err != nil || cfg.ErrorReportKey != key {
+		t.Fatalf("on: %q, %v", cfg.ErrorReportKey, err)
+	}
+	_, err = Load(required(map[string]string{"ERROR_REPORT_KEY": "short-secret"}))
+	if err == nil || !strings.Contains(err.Error(), "ERROR_REPORT_KEY") || strings.Contains(err.Error(), "short-secret") {
+		t.Errorf("a short key: %v, want refused without the key in the error", err)
+	}
+}

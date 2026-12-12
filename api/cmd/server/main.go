@@ -26,6 +26,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/errreport"
+	"github.com/Writ-HQ/writ/api/internal/errtrack"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
@@ -39,6 +40,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/maptiles"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/payments"
 	"github.com/Writ-HQ/writ/api/internal/petitions"
 	"github.com/Writ-HQ/writ/api/internal/platform"
@@ -92,6 +94,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	defer pool.Close()
+
+	// Errors are also kept in Writ's own tables for the admin panel
+	// (decision 0080), with or without SENTRY_DSN.
+	errorStore := errtrack.NewStore(ctx, pool, errtrack.ServiceAPI, reportCfg.Release, reportCfg.Environment, logger)
+	defer errorStore.Flush(flushTimeout)
+	reporter = errreport.Multi(reporter, errorStore)
 
 	hh := health.New(logger, health.Check{Name: "database", Fn: pool.Ping})
 	authenticator := auth.NewService(auth.NewVerifier(auth.VerifierConfig{
@@ -156,13 +164,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// Rate limiting needs Redis; without REDIS_URL it is off. Redis is not
 	// a readiness check: if it fails, requests are let through.
 	var limiter ratelimit.Limiter
+	var redisPing func(context.Context) error
 	if cfg.RedisURL != "" {
 		redisLimiter, err := ratelimit.NewRedis(cfg.RedisURL)
 		if err != nil {
 			return err
 		}
 		defer func() { _ = redisLimiter.Close() }()
-		limiter = redisLimiter
+		limiter, redisPing = redisLimiter, redisLimiter.Ping
 	}
 	// Meta's Graph API with META_APP_ID, the stand-in with SOCIAL_DIR
 	// (decisions 0029 and 0024); with neither, connecting and replying are
@@ -286,6 +295,24 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if cfg.MailFrom != "" {
 		notices = inserter
 	}
+	// System health (decision 0079) shows how the API is set up, in
+	// words; the worker records its own.
+	filesMode := "folder"
+	if scanned {
+		filesMode = "s3"
+	}
+	system := platform.System{
+		Providers: []platform.ProviderMode{
+			{Name: oapi.AdminProviderNameMeta, Mode: social.Mode(socialOpts.Meta)},
+			{Name: oapi.AdminProviderNameFiles, Mode: filesMode},
+			{Name: oapi.AdminProviderNamePayments, Mode: payments.Mode(paymentProvider)},
+			{Name: oapi.AdminProviderNameBilling, Mode: billing.Mode(billingProvider)},
+			{Name: oapi.AdminProviderNameRedis, Mode: onOff(redisPing != nil)},
+			{Name: oapi.AdminProviderNameErrorReporting, Mode: onOff(reportCfg.DSN != "")},
+		},
+		Redis: redisPing,
+		Jobs:  inserter,
+	}
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
 		Account:  auth.NewHandler(auth.NewAccounts(pool)).WithWorkspaceCreation(tenantService.Creation),
@@ -319,7 +346,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Starter:  starter.NewHandler(tenantService.MayCreateKind),
 		SignIn:   signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(auth.NewSignInMethods(pool)),
 		// The admin panel (decision 0076).
-		Platform: platform.NewHandler(pool, confirmer, notices).WithAccounts(tenantService, closer),
+		Platform: platform.NewHandler(pool, confirmer, notices).WithAccounts(tenantService, closer).WithSystem(system),
+		Errors:   errtrack.NewHandler(pool, cfg.ErrorReportKey, cfg.Environment),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)
@@ -360,4 +388,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	logger.Info("shutdown complete")
 	return nil
+}
+
+func onOff(on bool) string {
+	if on {
+		return "on"
+	}
+	return "off"
 }

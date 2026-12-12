@@ -73,6 +73,10 @@ module "staging" {
   own_sign_in_enabled   = var.own_sign_in_enabled
   signin_passkey_domain = var.signin_passkey_domain
 
+  # The web app's server reports its errors to the API once the key is
+  # set (decision 0080). The API's and the worker's are kept without it.
+  error_reports_enabled = var.error_reports_enabled
+
   budget_alert_emails         = var.budget_alert_emails
   budget_alert_thresholds_usd = [50, 100, 150]
 

@@ -26,6 +26,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/errtrack"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
@@ -292,6 +293,10 @@ type Purged struct {
 	// AccountSignUps are accounts being created, or that were, whose
 	// emailed code has run out (decision 0069).
 	AccountSignUps int64
+	// ErrorEvents are occurrences of errors older than errtrack.Kept, and
+	// ErrorGroups the errors left with none (decision 0080).
+	ErrorEvents int64
+	ErrorGroups int64
 }
 
 // Retention removes what has been kept longer than the periods allow, as
@@ -351,7 +356,10 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		if out.SecurityEvents, err = auth.PurgeSecurityEventsBefore(ctx, tx, now.Add(-p.Logs)); err != nil {
 			return err
 		}
-		out.AccountSignUps, err = signin.PurgeSignUps(ctx, tx, now)
+		if out.AccountSignUps, err = signin.PurgeSignUps(ctx, tx, now); err != nil {
+			return err
+		}
+		out.ErrorEvents, out.ErrorGroups, err = errtrack.Purge(ctx, tx, now.Add(-errtrack.Kept))
 		return err
 	})
 	return out, err

@@ -806,8 +806,37 @@ workspace (409 last_owner while the only owner), deactivates and scrubs
 it at Zitadel (which the login client cannot delete), then close_account
 blanks its name, address and picture and sets users.closed_at; an
 access report (POST .../access-report, /app/admin/accounts/[id]/report)
-recorded in platform_audit_log before it is read. Phases 4-5 (system
-health, error tracking) are planned.
+recorded in platform_audit_log before it is read. Phase 4 is in
+(decision 0079): a System tab (/app/admin/system; GET /v1/admin/system:
+database, Redis and worker checks, each provider's mode as a word, job
+counts by state and kind, email bounce and complaint counts over 7 and
+30 days with the five workspaces nearest SES's limits, and the purge's
+runs, overdue after 36 hours) and a Background jobs tab
+(/app/admin/jobs; GET /v1/admin/jobs; POST .../jobs/{job_id}/retry and
+/cancel through River's client, no confirmation, recorded as
+job.retried and job.cancelled with target_type job and the id in
+metadata). Never a job's arguments or errors. The worker records its
+modes at start-up (worker_modes, record_worker_modes); cmd/purge records
+each retention run in purge_runs (written only inside WithPurge, never
+deleted). Phase 5 is in (decision 0080): Writ's own error tracking
+beside Sentry (package errtrack; tables error_groups and error_events,
+platform-scoped, written only through record_error, occurrences purged
+after 90 days by `purge retention`). The API and worker report through
+errtrack.Store (an errreport.Reporter with a bounded queue that drops
+when full); the web app's server sends from onRequestError
+(/web/src/lib/errors/report.ts) to POST /v1/error-reports with
+Writ-Error-Report-Key (ERROR_REPORT_KEY, 32 characters or more; 404
+without it; Terraform error_reports_enabled). Only what errreport keeps
+for Sentry: type, safe summary, stack, route or job kind, status,
+request id, workspace and account ids; never messages. Grouped by
+fingerprint, at most 100 occurrences a group an hour. An Errors tab
+(/app/admin/errors; GET /v1/admin/errors and /{error_id}; POST
+.../resolve, /ignore, /reopen, recorded as error.resolved and so on);
+the overview counts new and open errors. Every 15 minutes the worker
+(with MAIL_FROM) emails platform admins one list of errors new or back
+since resolved (job errtrack.alert, through take_error_alerts, which
+marks them told; ignored errors never). Browser errors stay
+Sentry-only.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

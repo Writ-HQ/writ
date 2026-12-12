@@ -23,7 +23,7 @@ RETURNING id
 type InsertPlatformEventParams struct {
 	Action     string
 	TargetType string
-	TargetID   uuid.UUID
+	TargetID   uuid.NullUUID
 	TenantID   uuid.NullUUID
 	Reason     *string
 	Metadata   json.RawMessage
@@ -61,7 +61,7 @@ type ListPlatformEventsRow struct {
 	ActorUserID uuid.UUID
 	Action      string
 	TargetType  string
-	TargetID    uuid.UUID
+	TargetID    uuid.NullUUID
 	TenantID    uuid.NullUUID
 	Reason      *string
 	Metadata    json.RawMessage

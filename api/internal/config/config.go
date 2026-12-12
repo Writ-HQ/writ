@@ -163,6 +163,12 @@ type Config struct {
 	// Passkeys made for one domain work only there, so it is chosen once
 	// per environment.
 	SignInPasskeyDomain string
+
+	// ErrorReportKey is the secret the web app's server sends as
+	// Writ-Error-Report-Key to report its errors (ERROR_REPORT_KEY, at
+	// least 32 characters; the web app is given the same value; decision
+	// 0080). Without it the web app's errors are not kept. Secret.
+	ErrorReportKey string
 }
 
 // Values of Config.Environment.
@@ -452,6 +458,10 @@ func loadSignIn(cfg *Config, getenv func(string) string) []error {
 	var errs []error
 	cfg.SignInZitadelToken = strings.TrimSpace(getenv("SIGNIN_ZITADEL_TOKEN"))
 	cfg.SignInClientKey = strings.TrimSpace(getenv("SIGNIN_CLIENT_KEY"))
+	cfg.ErrorReportKey = strings.TrimSpace(getenv("ERROR_REPORT_KEY"))
+	if cfg.ErrorReportKey != "" && len(cfg.ErrorReportKey) < 32 {
+		errs = append(errs, errors.New("ERROR_REPORT_KEY: must be at least 32 characters (openssl rand -base64 32)"))
+	}
 	cfg.SignInPasskeyDomain = strings.ToLower(strings.TrimSpace(getenv("SIGNIN_PASSKEY_DOMAIN")))
 	stateKey := strings.TrimSpace(getenv("SIGNIN_STATE_KEY"))
 	if stateKey != "" {

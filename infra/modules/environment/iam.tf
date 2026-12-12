@@ -16,8 +16,8 @@ locals {
   execution_secrets = {
     # The API, the worker and the web app: the database, the erasure
     # key, the API's Redis URL when Redis is on, the error tracker's DSN,
-    # Meta's secrets, the webhook key and the sign-in secrets when each
-    # is on.
+    # Meta's secrets, the webhook key, the sign-in secrets and the error
+    # report key when each is on.
     app = concat(
       [aws_secretsmanager_secret.db["app-url"].arn, aws_secretsmanager_secret.erasure_key.arn],
       aws_secretsmanager_secret.redis_url[*].arn,
@@ -25,6 +25,7 @@ locals {
       [for s in aws_secretsmanager_secret.meta : s.arn],
       aws_secretsmanager_secret.webhook_secret_key[*].arn,
       [for s in aws_secretsmanager_secret.signin : s.arn],
+      aws_secretsmanager_secret.error_report_key[*].arn,
     )
     migrate = [aws_secretsmanager_secret.db["owner-url"].arn]
     # The purge, as writ_owner like the migration, with a role of its own

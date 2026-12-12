@@ -461,14 +461,15 @@ var allTables = []string{
 	"activities", "api_key_uses", "api_keys", "audit_log", "automatic_messages", "automatic_sends", "billing_customers", "billing_events",
 	"billing_subscriptions", "breach_events", "breaches", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes",
 	"case_notes", "case_topics", "cases", "consent_events", "custom_fields", "district_sets", "electoral_districts", "email_suppressions",
-	"erased_fingerprints", "event_rsvps", "events", "exports", "geo_addresses", "geo_data_sets", "geo_postal_areas", "household_districts",
-	"household_points", "households", "imports", "invitations", "list_assignments", "lists", "mail_settings", "mail_templates", "mailing_recipients",
-	"mailings", "membership_cancellations", "membership_terms", "membership_types", "memberships", "organisations", "payment_accounts",
-	"payment_events", "payment_subscriptions", "payments", "people", "person_emails", "person_field_values", "person_memberships",
-	"person_organisations", "person_phones", "person_relationships", "person_tags", "petition_signatures", "petitions", "place_scans",
-	"platform_audit_log", "security_events", "shift_signups", "shifts", "sign_ups", "signup_forms", "signup_submissions", "social_accounts",
-	"social_auto_replies", "social_comments", "social_media", "social_messages", "social_posts", "social_threads", "tags", "tasks", "tenant_ridings",
-	"tenants", "terms_acceptances", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
+	"erased_fingerprints", "error_events", "error_groups", "event_rsvps", "events", "exports", "geo_addresses", "geo_data_sets",
+	"geo_postal_areas", "household_districts", "household_points", "households", "imports", "invitations", "list_assignments", "lists",
+	"mail_settings", "mail_templates", "mailing_recipients", "mailings", "membership_cancellations", "membership_terms", "membership_types",
+	"memberships", "organisations", "payment_accounts", "payment_events", "payment_subscriptions", "payments", "people", "person_emails",
+	"person_field_values", "person_memberships", "person_organisations", "person_phones", "person_relationships", "person_tags",
+	"petition_signatures", "petitions", "place_scans", "platform_audit_log", "purge_runs", "security_events", "shift_signups", "shifts",
+	"sign_ups", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
+	"social_messages", "social_posts", "social_threads", "tags", "tasks", "tenant_ridings", "tenants", "terms_acceptances", "users",
+	"volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints", "worker_modes",
 	"workspace_creations",
 }
 
@@ -743,7 +744,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// emails, one filed and one not (seedCaseEmail).
 		// Organisations, relationships, automatic messages, payments,
 		// mail templates, activities, tasks, memberships, shifts, petitions, events, API keys, webhooks,
-		// breaches, subscriptions to Writ, terms agreed to and the admin log are not in the shared fixture: their own
+		// breaches, subscriptions to Writ, terms agreed to, the admin log and errors are not in the shared fixture: their own
 		// isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
 			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0, "api_keys": 0, "api_key_uses": 0, "webhook_endpoints": 0, "webhook_deliveries": 0,
@@ -754,7 +755,8 @@ func TestNoContextReturnsNothing(t *testing.T) {
 			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0, "events": 0, "event_rsvps": 0,
 			"household_points": 0, "household_districts": 0, "tenant_ridings": 0, "place_scans": 0, "geo_data_sets": 0, "geo_addresses": 0,
 			"geo_postal_areas": 0, "district_sets": 0, "electoral_districts": 0,
-			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0, "platform_audit_log": 0}
+			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0, "platform_audit_log": 0,
+			"purge_runs": 0, "worker_modes": 0, "error_groups": 0, "error_events": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]
@@ -1546,7 +1548,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "close_account", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "live_tenants", "mailings_in_review", "platform_account", "platform_account_counts", "platform_account_creations", "platform_account_events", "platform_account_terms", "platform_account_workspaces", "platform_accounts", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "review_mailing", "set_account_disabled", "set_account_locked", "set_tenant_billing", "set_tenant_subscription", "set_tenant_suspended", "social_account_held_elsewhere", "social_page_in_use", "tenants_on_trial"}
+		want := []string{"automatic_messages_on", "close_account", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "live_tenants", "mailings_in_review", "platform_account", "platform_account_counts", "platform_account_creations", "platform_account_events", "platform_account_terms", "platform_account_workspaces", "platform_accounts", "platform_admin_ids", "platform_email_health", "platform_job", "platform_job_counts", "platform_jobs", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_worker_running", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "record_error", "record_worker_modes", "review_mailing", "set_account_disabled", "set_account_locked", "set_tenant_billing", "set_tenant_subscription", "set_tenant_suspended", "social_account_held_elsewhere", "social_page_in_use", "take_error_alerts", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}

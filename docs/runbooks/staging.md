@@ -231,6 +231,30 @@ a Meta setup.
    from step 2. The web app needs the same `META_APP_ID` (Vercel's
    settings, or the web service when `web_enabled`).
 
+## Turning on the web app's error reports
+
+The API and the worker keep their own errors in the database (the admin
+panel's Errors tab; decision 0080) with nothing to set. The web app's
+server reports its errors to the API with a shared key, off until
+Terraform's `error_reports_enabled` is true. As with Meta's secrets
+above, the key needs a value before the API restarts with it.
+
+1. Set `error_reports_enabled = true`, then plan and apply with
+   `-var api_desired_count=0`, and read
+   `terraform output error_report_key_secret_name`.
+2. Put `openssl rand -base64 32` in it with
+   `aws secretsmanager put-secret-value` (as above), and give the web
+   app the same value as `ERROR_REPORT_KEY` where it runs (on Vercel,
+   marked Sensitive; runbooks/zitadel-web-app.md).
+3. Apply again without the override. **Check:** a request to
+   `https://<staging host name>/v1/error-reports` without the key is a
+   404, and a request with a key that is wrong is a 404 too. The web
+   app's next server error shows in the admin panel's Errors tab as
+   from the web app.
+
+The key can be changed at any time: put a new value in both places and
+restart both. Reports sent in between are refused, and nothing else.
+
 ## Applying a change
 
 ```sh

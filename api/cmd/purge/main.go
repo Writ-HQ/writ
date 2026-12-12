@@ -111,7 +111,21 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 			personID, erased.People, erased.Cases, erased.Documents, erased.Conversations, erased.Activities, erased.Tasks, erased.Memberships, erased.Volunteering, erased.Petitions, erased.Events, erased.Imports, erased.Exports, erased.Fingerprints)
 		return nil
 	}
+	// Each run is recorded for the admin panel (decision 0079), which
+	// warns when none has finished well for a day and a half.
+	runID, err := purge.StartRun(ctx, pool, now())
+	if err != nil {
+		return err
+	}
 	purged, err := purge.Retention(ctx, pool, store, now(), purge.DefaultPeriods)
+	outcome := purge.OutcomeSucceeded
+	if err != nil {
+		outcome = purge.OutcomeFailed
+	}
+	// A cancelled run is still recorded as failed.
+	if finishErr := purge.FinishRun(context.WithoutCancel(ctx), pool, runID, now(), outcome, purged); finishErr != nil {
+		return errors.Join(err, finishErr)
+	}
 	if err != nil {
 		return err
 	}

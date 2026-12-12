@@ -113,6 +113,8 @@ func (e AdminAccountWorkspaceStatus) Valid() bool {
 
 // Defines values for AdminActivityTargetType.
 const (
+	AdminActivityTargetTypeError   AdminActivityTargetType = "error"
+	AdminActivityTargetTypeJob     AdminActivityTargetType = "job"
 	AdminActivityTargetTypeMailing AdminActivityTargetType = "mailing"
 	AdminActivityTargetTypeTenant  AdminActivityTargetType = "tenant"
 	AdminActivityTargetTypeUser    AdminActivityTargetType = "user"
@@ -121,11 +123,246 @@ const (
 // Valid indicates whether the value is a known member of the AdminActivityTargetType enum.
 func (e AdminActivityTargetType) Valid() bool {
 	switch e {
+	case AdminActivityTargetTypeError:
+		return true
+	case AdminActivityTargetTypeJob:
+		return true
 	case AdminActivityTargetTypeMailing:
 		return true
 	case AdminActivityTargetTypeTenant:
 		return true
 	case AdminActivityTargetTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminErrorLevel.
+const (
+	AdminErrorLevelError AdminErrorLevel = "error"
+	AdminErrorLevelPanic AdminErrorLevel = "panic"
+)
+
+// Valid indicates whether the value is a known member of the AdminErrorLevel enum.
+func (e AdminErrorLevel) Valid() bool {
+	switch e {
+	case AdminErrorLevelError:
+		return true
+	case AdminErrorLevelPanic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminErrorService.
+const (
+	AdminErrorServiceApi    AdminErrorService = "api"
+	AdminErrorServiceWeb    AdminErrorService = "web"
+	AdminErrorServiceWorker AdminErrorService = "worker"
+)
+
+// Valid indicates whether the value is a known member of the AdminErrorService enum.
+func (e AdminErrorService) Valid() bool {
+	switch e {
+	case AdminErrorServiceApi:
+		return true
+	case AdminErrorServiceWeb:
+		return true
+	case AdminErrorServiceWorker:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminErrorStatus.
+const (
+	AdminErrorStatusIgnored  AdminErrorStatus = "ignored"
+	AdminErrorStatusOpen     AdminErrorStatus = "open"
+	AdminErrorStatusResolved AdminErrorStatus = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the AdminErrorStatus enum.
+func (e AdminErrorStatus) Valid() bool {
+	switch e {
+	case AdminErrorStatusIgnored:
+		return true
+	case AdminErrorStatusOpen:
+		return true
+	case AdminErrorStatusResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminJobState.
+const (
+	AdminJobStateCancelled AdminJobState = "cancelled"
+	AdminJobStateCompleted AdminJobState = "completed"
+	AdminJobStateFailed    AdminJobState = "failed"
+	AdminJobStatePending   AdminJobState = "pending"
+	AdminJobStateRetrying  AdminJobState = "retrying"
+	AdminJobStateRunning   AdminJobState = "running"
+	AdminJobStateScheduled AdminJobState = "scheduled"
+	AdminJobStateWaiting   AdminJobState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the AdminJobState enum.
+func (e AdminJobState) Valid() bool {
+	switch e {
+	case AdminJobStateCancelled:
+		return true
+	case AdminJobStateCompleted:
+		return true
+	case AdminJobStateFailed:
+		return true
+	case AdminJobStatePending:
+		return true
+	case AdminJobStateRetrying:
+		return true
+	case AdminJobStateRunning:
+		return true
+	case AdminJobStateScheduled:
+		return true
+	case AdminJobStateWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminProviderName.
+const (
+	AdminProviderNameBilling         AdminProviderName = "billing"
+	AdminProviderNameEmail           AdminProviderName = "email"
+	AdminProviderNameErrorReporting  AdminProviderName = "error_reporting"
+	AdminProviderNameFiles           AdminProviderName = "files"
+	AdminProviderNameInboundEmail    AdminProviderName = "inbound_email"
+	AdminProviderNameMalwareScanning AdminProviderName = "malware_scanning"
+	AdminProviderNameMeta            AdminProviderName = "meta"
+	AdminProviderNamePayments        AdminProviderName = "payments"
+	AdminProviderNameRedis           AdminProviderName = "redis"
+)
+
+// Valid indicates whether the value is a known member of the AdminProviderName enum.
+func (e AdminProviderName) Valid() bool {
+	switch e {
+	case AdminProviderNameBilling:
+		return true
+	case AdminProviderNameEmail:
+		return true
+	case AdminProviderNameErrorReporting:
+		return true
+	case AdminProviderNameFiles:
+		return true
+	case AdminProviderNameInboundEmail:
+		return true
+	case AdminProviderNameMalwareScanning:
+		return true
+	case AdminProviderNameMeta:
+		return true
+	case AdminProviderNamePayments:
+		return true
+	case AdminProviderNameRedis:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminProviderSource.
+const (
+	AdminProviderSourceApi    AdminProviderSource = "api"
+	AdminProviderSourceWorker AdminProviderSource = "worker"
+)
+
+// Valid indicates whether the value is a known member of the AdminProviderSource enum.
+func (e AdminProviderSource) Valid() bool {
+	switch e {
+	case AdminProviderSourceApi:
+		return true
+	case AdminProviderSourceWorker:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminPurgeRunOutcome.
+const (
+	AdminPurgeRunOutcomeFailed    AdminPurgeRunOutcome = "failed"
+	AdminPurgeRunOutcomeRunning   AdminPurgeRunOutcome = "running"
+	AdminPurgeRunOutcomeSucceeded AdminPurgeRunOutcome = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the AdminPurgeRunOutcome enum.
+func (e AdminPurgeRunOutcome) Valid() bool {
+	switch e {
+	case AdminPurgeRunOutcomeFailed:
+		return true
+	case AdminPurgeRunOutcomeRunning:
+		return true
+	case AdminPurgeRunOutcomeSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminSystemChecksDatabase.
+const (
+	AdminSystemChecksDatabaseFailed AdminSystemChecksDatabase = "failed"
+	AdminSystemChecksDatabaseOk     AdminSystemChecksDatabase = "ok"
+)
+
+// Valid indicates whether the value is a known member of the AdminSystemChecksDatabase enum.
+func (e AdminSystemChecksDatabase) Valid() bool {
+	switch e {
+	case AdminSystemChecksDatabaseFailed:
+		return true
+	case AdminSystemChecksDatabaseOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminSystemChecksRedis.
+const (
+	AdminSystemChecksRedisFailed AdminSystemChecksRedis = "failed"
+	AdminSystemChecksRedisOff    AdminSystemChecksRedis = "off"
+	AdminSystemChecksRedisOk     AdminSystemChecksRedis = "ok"
+)
+
+// Valid indicates whether the value is a known member of the AdminSystemChecksRedis enum.
+func (e AdminSystemChecksRedis) Valid() bool {
+	switch e {
+	case AdminSystemChecksRedisFailed:
+		return true
+	case AdminSystemChecksRedisOff:
+		return true
+	case AdminSystemChecksRedisOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminSystemChecksWorker.
+const (
+	AdminSystemChecksWorkerNotRunning AdminSystemChecksWorker = "not_running"
+	AdminSystemChecksWorkerRunning    AdminSystemChecksWorker = "running"
+)
+
+// Valid indicates whether the value is a known member of the AdminSystemChecksWorker enum.
+func (e AdminSystemChecksWorker) Valid() bool {
+	switch e {
+	case AdminSystemChecksWorkerNotRunning:
+		return true
+	case AdminSystemChecksWorkerRunning:
 		return true
 	default:
 		return false
@@ -1266,6 +1503,30 @@ func (e ErrorDetailCode) Valid() bool {
 	case Invalid:
 		return true
 	case Required:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ErrorReportKind.
+const (
+	Action ErrorReportKind = "action"
+	Proxy  ErrorReportKind = "proxy"
+	Render ErrorReportKind = "render"
+	Route  ErrorReportKind = "route"
+)
+
+// Valid indicates whether the value is a known member of the ErrorReportKind enum.
+func (e ErrorReportKind) Valid() bool {
+	switch e {
+	case Action:
+		return true
+	case Proxy:
+		return true
+	case Render:
+		return true
+	case Route:
 		return true
 	default:
 		return false
@@ -3764,7 +4025,7 @@ type AdminAccountWorkspaceStatus string
 
 // AdminActivity One action a platform administrator took.
 type AdminActivity struct {
-	// Action What happened, as `entity.verb`, such as `account.locked`, `account.unlocked`, `workspace.billing_set`, `mailing.review_approved` or `mailing.review_refused`. New actions are added over time.
+	// Action What happened, as `entity.verb`, such as `account.locked`, `account.unlocked`, `workspace.billing_set`, `mailing.review_approved`, `mailing.review_refused`, `job.retried`, `job.cancelled`, `error.resolved`, `error.ignored` or `error.reopened`. New actions are added over time.
 	Action string `json:"action"`
 
 	// Actor An account, as platform administrators see it.
@@ -3776,8 +4037,10 @@ type AdminActivity struct {
 	Metadata map[string]interface{} `json:"metadata"`
 
 	// Reason Why, in the administrator's own words.
-	Reason     *string                 `json:"reason,omitempty"`
-	TargetId   openapi_types.UUID      `json:"target_id"`
+	Reason *string `json:"reason,omitempty"`
+
+	// TargetId Null for a job, whose id is `metadata.job_id`.
+	TargetId   *openapi_types.UUID     `json:"target_id"`
 	TargetType AdminActivityTargetType `json:"target_type"`
 
 	// TargetUser The account it was done to, when `target_type` is `user`.
@@ -3806,6 +4069,157 @@ type AdminBillingCount struct {
 	Status BillingStatus `json:"status"`
 }
 
+// AdminEmailCounts defines model for AdminEmailCounts.
+type AdminEmailCounts struct {
+	Bounced    int64 `json:"bounced"`
+	Complained int64 `json:"complained"`
+	Sent       int64 `json:"sent"`
+}
+
+// AdminEmailHealth Mailings and automatic messages sent, and how many of those bounced or drew a complaint. Amazon SES reviews, then pauses, an account at about 5% bounces or 0.1% complaints.
+type AdminEmailHealth struct {
+	Month AdminEmailCounts `json:"month"`
+	Week  AdminEmailCounts `json:"week"`
+
+	// Workspaces The workspaces that sent email in the last 30 days nearest either limit, nearest first; only those with a bounce or a complaint.
+	Workspaces []AdminEmailWorkspace `json:"workspaces"`
+}
+
+// AdminEmailWorkspace defines model for AdminEmailWorkspace.
+type AdminEmailWorkspace struct {
+	Month     AdminEmailCounts  `json:"month"`
+	Workspace AdminJobWorkspace `json:"workspace"`
+}
+
+// AdminError One kind of error (decision 0080). `occurrences` counts every one; `last_day` and `last_week` count those kept, at most 100 an hour.
+type AdminError struct {
+	FirstSeenAt time.Time          `json:"first_seen_at"`
+	Id          openapi_types.UUID `json:"id"`
+	JobKind     string             `json:"job_kind"`
+	LastDay     int64              `json:"last_day"`
+	LastSeenAt  time.Time          `json:"last_seen_at"`
+	LastWeek    int64              `json:"last_week"`
+	Level       AdminErrorLevel    `json:"level"`
+	Occurrences int64              `json:"occurrences"`
+	Route       string             `json:"route"`
+	Service     AdminErrorService  `json:"service"`
+	Status      AdminErrorStatus   `json:"status"`
+
+	// Summary Text known to hold no personal data, such as `SQLSTATE 23505`, or empty.
+	Summary string `json:"summary"`
+	Type    string `json:"type"`
+}
+
+// AdminErrorLevel defines model for AdminError.Level.
+type AdminErrorLevel string
+
+// AdminErrorCounts defines model for AdminErrorCounts.
+type AdminErrorCounts struct {
+	// NewToday Errors first seen in the last 24 hours.
+	NewToday int64 `json:"new_today"`
+	Open     int64 `json:"open"`
+}
+
+// AdminErrorDetail defines model for AdminErrorDetail.
+type AdminErrorDetail struct {
+	// Error One kind of error (decision 0080). `occurrences` counts every one; `last_day` and `last_week` count those kept, at most 100 an hour.
+	Error AdminError `json:"error"`
+
+	// Events The latest, newest first.
+	Events []AdminErrorEvent `json:"events"`
+}
+
+// AdminErrorEvent defines model for AdminErrorEvent.
+type AdminErrorEvent struct {
+	Account     *AdminPerson       `json:"account"`
+	Environment string             `json:"environment"`
+	Frames      []ErrorFrame       `json:"frames"`
+	Id          openapi_types.UUID `json:"id"`
+	OccurredAt  time.Time          `json:"occurred_at"`
+	Release     string             `json:"release"`
+	RequestId   string             `json:"request_id"`
+	StatusCode  *int               `json:"status_code"`
+	Workspace   *AdminJobWorkspace `json:"workspace"`
+}
+
+// AdminErrorPage defines model for AdminErrorPage.
+type AdminErrorPage struct {
+	Data []AdminError `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// AdminErrorService defines model for AdminErrorService.
+type AdminErrorService string
+
+// AdminErrorStatus defines model for AdminErrorStatus.
+type AdminErrorStatus string
+
+// AdminJob A background job. Never its arguments or errors.
+type AdminJob struct {
+	Attempt     int        `json:"attempt"`
+	AttemptedAt *time.Time `json:"attempted_at"`
+	CreatedAt   time.Time  `json:"created_at"`
+
+	// FinalizedAt When it completed, gave up or was cancelled.
+	FinalizedAt *time.Time `json:"finalized_at"`
+	Id          int64      `json:"id"`
+	Kind        string     `json:"kind"`
+	MaxAttempts int        `json:"max_attempts"`
+	ScheduledAt time.Time  `json:"scheduled_at"`
+
+	// State A background job's state: `waiting` to run, `scheduled` for later, `running`, `retrying` after a failure, `pending`, and finished: `completed`, `failed` (gave up) or `cancelled`.
+	State AdminJobState `json:"state"`
+
+	// Workspace The workspace it is for, if any.
+	Workspace *AdminJobWorkspace `json:"workspace"`
+}
+
+// AdminJobCounts defines model for AdminJobCounts.
+type AdminJobCounts struct {
+	ByKind  []AdminJobKindCount  `json:"by_kind"`
+	ByState []AdminJobStateCount `json:"by_state"`
+}
+
+// AdminJobKindCount defines model for AdminJobKindCount.
+type AdminJobKindCount struct {
+	CompletedDay  int64  `json:"completed_day"`
+	CompletedWeek int64  `json:"completed_week"`
+	FailedDay     int64  `json:"failed_day"`
+	FailedWeek    int64  `json:"failed_week"`
+	Kind          string `json:"kind"`
+
+	// Waiting Jobs of this kind still to finish.
+	Waiting int64 `json:"waiting"`
+}
+
+// AdminJobPage defines model for AdminJobPage.
+type AdminJobPage struct {
+	Data []AdminJob `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// AdminJobState A background job's state: `waiting` to run, `scheduled` for later, `running`, `retrying` after a failure, `pending`, and finished: `completed`, `failed` (gave up) or `cancelled`.
+type AdminJobState string
+
+// AdminJobStateCount For a state still to finish, `count` is every job in it now and `last_day` is 0; for a finished state, `count` is those finished in the last 7 days and `last_day` those in the last 24 hours.
+type AdminJobStateCount struct {
+	Count   int64 `json:"count"`
+	LastDay int64 `json:"last_day"`
+
+	// State A background job's state: `waiting` to run, `scheduled` for later, `running`, `retrying` after a failure, `pending`, and finished: `completed`, `failed` (gave up) or `cancelled`.
+	State AdminJobState `json:"state"`
+}
+
+// AdminJobWorkspace defines model for AdminJobWorkspace.
+type AdminJobWorkspace struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
 // AdminKindCount defines model for AdminKindCount.
 type AdminKindCount struct {
 	Count int64 `json:"count"`
@@ -3817,6 +4231,7 @@ type AdminKindCount struct {
 // AdminOverview Counts across Writ for platform administrators (decision 0076).
 type AdminOverview struct {
 	Accounts AdminAccountCounts `json:"accounts"`
+	Errors   AdminErrorCounts   `json:"errors"`
 
 	// FailedJobs Background jobs that gave up in the last 24 hours.
 	FailedJobs       int64 `json:"failed_jobs"`
@@ -3834,6 +4249,81 @@ type AdminPerson struct {
 	Email string             `json:"email"`
 	Id    openapi_types.UUID `json:"id"`
 }
+
+// AdminProvider defines model for AdminProvider.
+type AdminProvider struct {
+	// Mode How it is set up, as a word: such as `ses`, `files`, `graph`, `stand-in`, `stripe`, `s3`, `folder`, `guardduty`, `dir`, `on` or `off`. Never a key or a secret.
+	Mode string            `json:"mode"`
+	Name AdminProviderName `json:"name"`
+
+	// Source Which program's setup this is.
+	Source AdminProviderSource `json:"source"`
+}
+
+// AdminProviderName defines model for AdminProvider.Name.
+type AdminProviderName string
+
+// AdminProviderSource Which program's setup this is.
+type AdminProviderSource string
+
+// AdminPurge defines model for AdminPurge.
+type AdminPurge struct {
+	// LastSucceededAt When a retention purge last finished well; null if never.
+	LastSucceededAt *time.Time `json:"last_succeeded_at"`
+
+	// Overdue True when none has finished well in the last 36 hours.
+	Overdue bool `json:"overdue"`
+
+	// Runs The latest runs, newest first.
+	Runs []AdminPurgeRun `json:"runs"`
+}
+
+// AdminPurgeRun defines model for AdminPurgeRun.
+type AdminPurgeRun struct {
+	// Counts How many of each kind it removed, such as `people` or `audit_events`.
+	Counts     map[string]int64     `json:"counts"`
+	FinishedAt *time.Time           `json:"finished_at"`
+	Id         openapi_types.UUID   `json:"id"`
+	Outcome    AdminPurgeRunOutcome `json:"outcome"`
+	StartedAt  time.Time            `json:"started_at"`
+}
+
+// AdminPurgeRunOutcome defines model for AdminPurgeRun.Outcome.
+type AdminPurgeRunOutcome string
+
+// AdminSystem How Writ is running, for platform administrators (decision 0079).
+type AdminSystem struct {
+	Checks AdminSystemChecks `json:"checks"`
+
+	// Email Mailings and automatic messages sent, and how many of those bounced or drew a complaint. Amazon SES reviews, then pauses, an account at about 5% bounces or 0.1% complaints.
+	Email     AdminEmailHealth `json:"email"`
+	Jobs      AdminJobCounts   `json:"jobs"`
+	Providers []AdminProvider  `json:"providers"`
+	Purge     AdminPurge       `json:"purge"`
+
+	// WorkerStartedAt When a worker last started and recorded its setup; null if none ever did.
+	WorkerStartedAt *time.Time `json:"worker_started_at"`
+}
+
+// AdminSystemChecks defines model for AdminSystemChecks.
+type AdminSystemChecks struct {
+	Database AdminSystemChecksDatabase `json:"database"`
+
+	// Redis `off` without REDIS_URL: rate limiting is then off.
+	Redis AdminSystemChecksRedis `json:"redis"`
+
+	// Worker Whether a background worker is running now.
+	Worker AdminSystemChecksWorker `json:"worker"`
+}
+
+// AdminSystemChecksDatabase defines model for AdminSystemChecks.Database.
+type AdminSystemChecksDatabase string
+
+// AdminSystemChecksRedis `off` without REDIS_URL: rate limiting is then off.
+type AdminSystemChecksRedis string
+
+// AdminSystemChecksWorker Whether a background worker is running now.
+type AdminSystemChecksWorker string
 
 // AdminWorkspace A workspace as the admin panel lists it (decision 0077).
 type AdminWorkspace struct {
@@ -5052,6 +5542,33 @@ type ErrorDetail struct {
 
 // ErrorDetailCode Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
 type ErrorDetailCode string
+
+// ErrorFrame defines model for ErrorFrame.
+type ErrorFrame struct {
+	File     string `json:"file"`
+	Function string `json:"function"`
+	InApp    *bool  `json:"in_app,omitempty"`
+	Line     int    `json:"line"`
+}
+
+// ErrorReport An error in the web app's server, as it may be kept. Never its message.
+type ErrorReport struct {
+	// Frames The stack, outermost first.
+	Frames []ErrorFrame `json:"frames"`
+
+	// Kind What the server was doing.
+	Kind    ErrorReportKind `json:"kind"`
+	Release *string         `json:"release,omitempty"`
+
+	// Route The route pattern, such as `/[locale]/app/contacts/[id]`; never the path.
+	Route string `json:"route"`
+
+	// Type The error's class, such as `TypeError`.
+	Type string `json:"type"`
+}
+
+// ErrorReportKind What the server was doing.
+type ErrorReportKind string
 
 // Event defines model for Event.
 type Event struct {
@@ -8585,6 +9102,9 @@ type DocumentId = openapi_types.UUID
 // EmailId defines model for EmailId.
 type EmailId = openapi_types.UUID
 
+// ErrorId defines model for ErrorId.
+type ErrorId = openapi_types.UUID
+
 // EventId defines model for EventId.
 type EventId = openapi_types.UUID
 
@@ -8611,6 +9131,9 @@ type ImportId = openapi_types.UUID
 
 // InvitationId defines model for InvitationId.
 type InvitationId = openapi_types.UUID
+
+// JobId defines model for JobId.
+type JobId = int64
 
 // Limit defines model for Limit.
 type Limit = int32
@@ -8780,6 +9303,29 @@ type ListAdminActivityParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListAdminErrorsParams defines parameters for ListAdminErrors.
+type ListAdminErrorsParams struct {
+	Status  *AdminErrorStatus  `form:"status,omitempty" json:"status,omitempty"`
+	Service *AdminErrorService `form:"service,omitempty" json:"service,omitempty"`
+
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListAdminJobsParams defines parameters for ListAdminJobs.
+type ListAdminJobsParams struct {
+	State *AdminJobState `form:"state,omitempty" json:"state,omitempty"`
+
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListAdminWorkspacesParams defines parameters for ListAdminWorkspaces.
 type ListAdminWorkspacesParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -8795,6 +9341,12 @@ type ListAdminWorkspacesParams struct {
 
 	// Suspended Only suspended workspaces (true) or only the others (false).
 	Suspended *bool `form:"suspended,omitempty" json:"suspended,omitempty"`
+}
+
+// CreateErrorReportParams defines parameters for CreateErrorReport.
+type CreateErrorReportParams struct {
+	// WritErrorReportKey The secret the web app's server shares with the API (`ERROR_REPORT_KEY`). Optional in the contract only so that a request without it gets the same 404 as one with a wrong key.
+	WritErrorReportKey *string `json:"Writ-Error-Report-Key,omitempty"`
 }
 
 // GetPublicEventParams defines parameters for GetPublicEvent.
@@ -9659,6 +10211,9 @@ type SuspendWorkspaceJSONRequestBody = WorkspaceSuspension
 // UnsuspendWorkspaceJSONRequestBody defines body for UnsuspendWorkspace for application/json ContentType.
 type UnsuspendWorkspaceJSONRequestBody = WorkspaceSuspension
 
+// CreateErrorReportJSONRequestBody defines body for CreateErrorReport for application/json ContentType.
+type CreateErrorReportJSONRequestBody = ErrorReport
+
 // RsvpToEventJSONRequestBody defines body for RsvpToEvent for application/json ContentType.
 type RsvpToEventJSONRequestBody = EventRsvpRequest
 
@@ -10063,6 +10618,30 @@ type ServerInterface interface {
 	// ListAdminActivity What platform administrators did
 	// (GET /v1/admin/activity)
 	ListAdminActivity(w http.ResponseWriter, r *http.Request, params ListAdminActivityParams)
+	// ListAdminErrors Errors, grouped
+	// (GET /v1/admin/errors)
+	ListAdminErrors(w http.ResponseWriter, r *http.Request, params ListAdminErrorsParams)
+	// GetAdminError One error and its latest occurrences
+	// (GET /v1/admin/errors/{error_id})
+	GetAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId)
+	// IgnoreAdminError Ignore an error
+	// (POST /v1/admin/errors/{error_id}/ignore)
+	IgnoreAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId)
+	// ReopenAdminError Open an error again
+	// (POST /v1/admin/errors/{error_id}/reopen)
+	ReopenAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId)
+	// ResolveAdminError Mark an error resolved
+	// (POST /v1/admin/errors/{error_id}/resolve)
+	ResolveAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId)
+	// ListAdminJobs Background jobs
+	// (GET /v1/admin/jobs)
+	ListAdminJobs(w http.ResponseWriter, r *http.Request, params ListAdminJobsParams)
+	// CancelAdminJob Cancel a job
+	// (POST /v1/admin/jobs/{job_id}/cancel)
+	CancelAdminJob(w http.ResponseWriter, r *http.Request, jobId JobId)
+	// RetryAdminJob Run a job again
+	// (POST /v1/admin/jobs/{job_id}/retry)
+	RetryAdminJob(w http.ResponseWriter, r *http.Request, jobId JobId)
 	// ListMailingReviews List mailings waiting for review
 	// (GET /v1/admin/mailing-reviews)
 	ListMailingReviews(w http.ResponseWriter, r *http.Request)
@@ -10075,6 +10654,9 @@ type ServerInterface interface {
 	// GetAdminOverview The admin panel's overview
 	// (GET /v1/admin/overview)
 	GetAdminOverview(w http.ResponseWriter, r *http.Request)
+	// GetAdminSystem How Writ is running
+	// (GET /v1/admin/system)
+	GetAdminSystem(w http.ResponseWriter, r *http.Request)
 	// SetTenantBilling Comp a workspace or set its trial
 	// (POST /v1/admin/workspace-billing)
 	SetTenantBilling(w http.ResponseWriter, r *http.Request)
@@ -10090,6 +10672,9 @@ type ServerInterface interface {
 	// UnsuspendWorkspace Lift a workspace's suspension
 	// (POST /v1/admin/workspaces/{workspace_id}/unsuspend)
 	UnsuspendWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId)
+	// CreateErrorReport Report an error in the web app's server
+	// (POST /v1/error-reports)
+	CreateErrorReport(w http.ResponseWriter, r *http.Request, params CreateErrorReportParams)
 	// GetPublicEvent An event's page
 	// (GET /v1/event)
 	GetPublicEvent(w http.ResponseWriter, r *http.Request, params GetPublicEventParams)
@@ -11056,6 +11641,54 @@ func (_ Unimplemented) ListAdminActivity(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListAdminErrors Errors, grouped
+// (GET /v1/admin/errors)
+func (_ Unimplemented) ListAdminErrors(w http.ResponseWriter, r *http.Request, params ListAdminErrorsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAdminError One error and its latest occurrences
+// (GET /v1/admin/errors/{error_id})
+func (_ Unimplemented) GetAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// IgnoreAdminError Ignore an error
+// (POST /v1/admin/errors/{error_id}/ignore)
+func (_ Unimplemented) IgnoreAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReopenAdminError Open an error again
+// (POST /v1/admin/errors/{error_id}/reopen)
+func (_ Unimplemented) ReopenAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResolveAdminError Mark an error resolved
+// (POST /v1/admin/errors/{error_id}/resolve)
+func (_ Unimplemented) ResolveAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAdminJobs Background jobs
+// (GET /v1/admin/jobs)
+func (_ Unimplemented) ListAdminJobs(w http.ResponseWriter, r *http.Request, params ListAdminJobsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelAdminJob Cancel a job
+// (POST /v1/admin/jobs/{job_id}/cancel)
+func (_ Unimplemented) CancelAdminJob(w http.ResponseWriter, r *http.Request, jobId JobId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RetryAdminJob Run a job again
+// (POST /v1/admin/jobs/{job_id}/retry)
+func (_ Unimplemented) RetryAdminJob(w http.ResponseWriter, r *http.Request, jobId JobId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListMailingReviews List mailings waiting for review
 // (GET /v1/admin/mailing-reviews)
 func (_ Unimplemented) ListMailingReviews(w http.ResponseWriter, r *http.Request) {
@@ -11077,6 +11710,12 @@ func (_ Unimplemented) RefuseMailingReview(w http.ResponseWriter, r *http.Reques
 // GetAdminOverview The admin panel's overview
 // (GET /v1/admin/overview)
 func (_ Unimplemented) GetAdminOverview(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAdminSystem How Writ is running
+// (GET /v1/admin/system)
+func (_ Unimplemented) GetAdminSystem(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -11107,6 +11746,12 @@ func (_ Unimplemented) SuspendWorkspace(w http.ResponseWriter, r *http.Request, 
 // UnsuspendWorkspace Lift a workspace's suspension
 // (POST /v1/admin/workspaces/{workspace_id}/unsuspend)
 func (_ Unimplemented) UnsuspendWorkspace(w http.ResponseWriter, r *http.Request, workspaceId WorkspaceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateErrorReport Report an error in the web app's server
+// (POST /v1/error-reports)
+func (_ Unimplemented) CreateErrorReport(w http.ResponseWriter, r *http.Request, params CreateErrorReportParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -13226,6 +13871,293 @@ func (siw *ServerInterfaceWrapper) ListAdminActivity(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListAdminErrors operation middleware
+func (siw *ServerInterfaceWrapper) ListAdminErrors(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAdminErrorsParams
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "service" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "service", r.URL.Query(), &params.Service, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "service"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAdminErrors(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminError operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminError(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "error_id" -------------
+	var errorId ErrorId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "error_id", chi.URLParam(r, "error_id"), &errorId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminError(w, r, errorId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IgnoreAdminError operation middleware
+func (siw *ServerInterfaceWrapper) IgnoreAdminError(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "error_id" -------------
+	var errorId ErrorId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "error_id", chi.URLParam(r, "error_id"), &errorId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IgnoreAdminError(w, r, errorId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReopenAdminError operation middleware
+func (siw *ServerInterfaceWrapper) ReopenAdminError(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "error_id" -------------
+	var errorId ErrorId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "error_id", chi.URLParam(r, "error_id"), &errorId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReopenAdminError(w, r, errorId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResolveAdminError operation middleware
+func (siw *ServerInterfaceWrapper) ResolveAdminError(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "error_id" -------------
+	var errorId ErrorId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "error_id", chi.URLParam(r, "error_id"), &errorId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResolveAdminError(w, r, errorId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAdminJobs operation middleware
+func (siw *ServerInterfaceWrapper) ListAdminJobs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAdminJobsParams
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAdminJobs(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelAdminJob operation middleware
+func (siw *ServerInterfaceWrapper) CancelAdminJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "job_id" -------------
+	var jobId JobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "job_id", chi.URLParam(r, "job_id"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "job_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelAdminJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryAdminJob operation middleware
+func (siw *ServerInterfaceWrapper) RetryAdminJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "job_id" -------------
+	var jobId JobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "job_id", chi.URLParam(r, "job_id"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "job_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryAdminJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListMailingReviews operation middleware
 func (siw *ServerInterfaceWrapper) ListMailingReviews(w http.ResponseWriter, r *http.Request) {
 
@@ -13273,6 +14205,20 @@ func (siw *ServerInterfaceWrapper) GetAdminOverview(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAdminOverview(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminSystem operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminSystem(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminSystem(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13463,6 +14409,47 @@ func (siw *ServerInterfaceWrapper) UnsuspendWorkspace(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UnsuspendWorkspace(w, r, workspaceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateErrorReport operation middleware
+func (siw *ServerInterfaceWrapper) CreateErrorReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateErrorReportParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Writ-Error-Report-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Writ-Error-Report-Key")]; found {
+		var WritErrorReportKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Writ-Error-Report-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Writ-Error-Report-Key", valueList[0], &WritErrorReportKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Writ-Error-Report-Key", Err: err})
+			return
+		}
+
+		params.WritErrorReportKey = &WritErrorReportKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateErrorReport(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -26242,6 +27229,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/admin/accounts/{account_id}/access-report", wrapper.CreateAdminAccountAccessReport)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/system", wrapper.GetAdminSystem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/jobs", wrapper.ListAdminJobs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/jobs/{job_id}/retry", wrapper.RetryAdminJob)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/jobs/{job_id}/cancel", wrapper.CancelAdminJob)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/error-reports", wrapper.CreateErrorReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/errors", wrapper.ListAdminErrors)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/errors/{error_id}", wrapper.GetAdminError)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/errors/{error_id}/resolve", wrapper.ResolveAdminError)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/errors/{error_id}/ignore", wrapper.IgnoreAdminError)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/errors/{error_id}/reopen", wrapper.ReopenAdminError)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/healthz", wrapper.GetHealthz)
 	})
 	r.Group(func(r chi.Router) {
@@ -27461,6 +28478,740 @@ func (response ListAdminActivity503JSONResponse) VisitListAdminActivityResponse(
 	return err
 }
 
+type ListAdminErrorsRequestObject struct {
+	Params ListAdminErrorsParams
+}
+
+type ListAdminErrorsResponseObject interface {
+	VisitListAdminErrorsResponse(w http.ResponseWriter) error
+}
+
+type ListAdminErrors200JSONResponse AdminErrorPage
+
+func (response ListAdminErrors200JSONResponse) VisitListAdminErrorsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminErrors400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListAdminErrors400JSONResponse) VisitListAdminErrorsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminErrors401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAdminErrors401JSONResponse) VisitListAdminErrorsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminErrors403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAdminErrors403JSONResponse) VisitListAdminErrorsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminErrors500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAdminErrors500JSONResponse) VisitListAdminErrorsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminErrors503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListAdminErrors503JSONResponse) VisitListAdminErrorsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminErrorRequestObject struct {
+	ErrorId ErrorId `json:"error_id"`
+}
+
+type GetAdminErrorResponseObject interface {
+	VisitGetAdminErrorResponse(w http.ResponseWriter) error
+}
+
+type GetAdminError200JSONResponse AdminErrorDetail
+
+func (response GetAdminError200JSONResponse) VisitGetAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminError401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAdminError401JSONResponse) VisitGetAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminError403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAdminError403JSONResponse) VisitGetAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminError404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetAdminError404JSONResponse) VisitGetAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminError500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetAdminError500JSONResponse) VisitGetAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminError503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetAdminError503JSONResponse) VisitGetAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IgnoreAdminErrorRequestObject struct {
+	ErrorId ErrorId `json:"error_id"`
+}
+
+type IgnoreAdminErrorResponseObject interface {
+	VisitIgnoreAdminErrorResponse(w http.ResponseWriter) error
+}
+
+type IgnoreAdminError204Response struct {
+}
+
+func (response IgnoreAdminError204Response) VisitIgnoreAdminErrorResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type IgnoreAdminError401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response IgnoreAdminError401JSONResponse) VisitIgnoreAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IgnoreAdminError403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response IgnoreAdminError403JSONResponse) VisitIgnoreAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IgnoreAdminError404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response IgnoreAdminError404JSONResponse) VisitIgnoreAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IgnoreAdminError500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response IgnoreAdminError500JSONResponse) VisitIgnoreAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IgnoreAdminError503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response IgnoreAdminError503JSONResponse) VisitIgnoreAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenAdminErrorRequestObject struct {
+	ErrorId ErrorId `json:"error_id"`
+}
+
+type ReopenAdminErrorResponseObject interface {
+	VisitReopenAdminErrorResponse(w http.ResponseWriter) error
+}
+
+type ReopenAdminError204Response struct {
+}
+
+func (response ReopenAdminError204Response) VisitReopenAdminErrorResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ReopenAdminError401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ReopenAdminError401JSONResponse) VisitReopenAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenAdminError403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ReopenAdminError403JSONResponse) VisitReopenAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenAdminError404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ReopenAdminError404JSONResponse) VisitReopenAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenAdminError500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ReopenAdminError500JSONResponse) VisitReopenAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenAdminError503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ReopenAdminError503JSONResponse) VisitReopenAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveAdminErrorRequestObject struct {
+	ErrorId ErrorId `json:"error_id"`
+}
+
+type ResolveAdminErrorResponseObject interface {
+	VisitResolveAdminErrorResponse(w http.ResponseWriter) error
+}
+
+type ResolveAdminError204Response struct {
+}
+
+func (response ResolveAdminError204Response) VisitResolveAdminErrorResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ResolveAdminError401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ResolveAdminError401JSONResponse) VisitResolveAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveAdminError403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ResolveAdminError403JSONResponse) VisitResolveAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveAdminError404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ResolveAdminError404JSONResponse) VisitResolveAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveAdminError500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ResolveAdminError500JSONResponse) VisitResolveAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveAdminError503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ResolveAdminError503JSONResponse) VisitResolveAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminJobsRequestObject struct {
+	Params ListAdminJobsParams
+}
+
+type ListAdminJobsResponseObject interface {
+	VisitListAdminJobsResponse(w http.ResponseWriter) error
+}
+
+type ListAdminJobs200JSONResponse AdminJobPage
+
+func (response ListAdminJobs200JSONResponse) VisitListAdminJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminJobs400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListAdminJobs400JSONResponse) VisitListAdminJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminJobs401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAdminJobs401JSONResponse) VisitListAdminJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminJobs403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAdminJobs403JSONResponse) VisitListAdminJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminJobs500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAdminJobs500JSONResponse) VisitListAdminJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminJobs503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListAdminJobs503JSONResponse) VisitListAdminJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelAdminJobRequestObject struct {
+	JobId JobId `json:"job_id"`
+}
+
+type CancelAdminJobResponseObject interface {
+	VisitCancelAdminJobResponse(w http.ResponseWriter) error
+}
+
+type CancelAdminJob204Response struct {
+}
+
+func (response CancelAdminJob204Response) VisitCancelAdminJobResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CancelAdminJob401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CancelAdminJob401JSONResponse) VisitCancelAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelAdminJob403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CancelAdminJob403JSONResponse) VisitCancelAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelAdminJob404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CancelAdminJob404JSONResponse) VisitCancelAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelAdminJob409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CancelAdminJob409JSONResponse) VisitCancelAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelAdminJob500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CancelAdminJob500JSONResponse) VisitCancelAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelAdminJob503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CancelAdminJob503JSONResponse) VisitCancelAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAdminJobRequestObject struct {
+	JobId JobId `json:"job_id"`
+}
+
+type RetryAdminJobResponseObject interface {
+	VisitRetryAdminJobResponse(w http.ResponseWriter) error
+}
+
+type RetryAdminJob204Response struct {
+}
+
+func (response RetryAdminJob204Response) VisitRetryAdminJobResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RetryAdminJob401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RetryAdminJob401JSONResponse) VisitRetryAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAdminJob403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RetryAdminJob403JSONResponse) VisitRetryAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAdminJob404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RetryAdminJob404JSONResponse) VisitRetryAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAdminJob409JSONResponse struct{ ConflictJSONResponse }
+
+func (response RetryAdminJob409JSONResponse) VisitRetryAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAdminJob500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RetryAdminJob500JSONResponse) VisitRetryAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAdminJob503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RetryAdminJob503JSONResponse) VisitRetryAdminJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMailingReviewsRequestObject struct {
 }
 
@@ -27832,6 +29583,83 @@ func (response GetAdminOverview500JSONResponse) VisitGetAdminOverviewResponse(w 
 type GetAdminOverview503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response GetAdminOverview503JSONResponse) VisitGetAdminOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminSystemRequestObject struct {
+}
+
+type GetAdminSystemResponseObject interface {
+	VisitGetAdminSystemResponse(w http.ResponseWriter) error
+}
+
+type GetAdminSystem200JSONResponse AdminSystem
+
+func (response GetAdminSystem200JSONResponse) VisitGetAdminSystemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminSystem401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAdminSystem401JSONResponse) VisitGetAdminSystemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminSystem403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAdminSystem403JSONResponse) VisitGetAdminSystemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminSystem500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetAdminSystem500JSONResponse) VisitGetAdminSystemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminSystem503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetAdminSystem503JSONResponse) VisitGetAdminSystemResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -28360,6 +30188,110 @@ func (response UnsuspendWorkspace500JSONResponse) VisitUnsuspendWorkspaceRespons
 type UnsuspendWorkspace503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UnsuspendWorkspace503JSONResponse) VisitUnsuspendWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateErrorReportRequestObject struct {
+	Params CreateErrorReportParams
+	Body   *CreateErrorReportJSONRequestBody
+}
+
+type CreateErrorReportResponseObject interface {
+	VisitCreateErrorReportResponse(w http.ResponseWriter) error
+}
+
+type CreateErrorReport204Response struct {
+}
+
+func (response CreateErrorReport204Response) VisitCreateErrorReportResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CreateErrorReport400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateErrorReport400JSONResponse) VisitCreateErrorReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateErrorReport404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateErrorReport404JSONResponse) VisitCreateErrorReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateErrorReport422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateErrorReport422JSONResponse) VisitCreateErrorReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateErrorReport429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response CreateErrorReport429JSONResponse) VisitCreateErrorReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateErrorReport500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateErrorReport500JSONResponse) VisitCreateErrorReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateErrorReport503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateErrorReport503JSONResponse) VisitCreateErrorReportResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -61261,6 +63193,30 @@ type StrictServerInterface interface {
 	// ListAdminActivity What platform administrators did
 	// (GET /v1/admin/activity)
 	ListAdminActivity(ctx context.Context, request ListAdminActivityRequestObject) (ListAdminActivityResponseObject, error)
+	// ListAdminErrors Errors, grouped
+	// (GET /v1/admin/errors)
+	ListAdminErrors(ctx context.Context, request ListAdminErrorsRequestObject) (ListAdminErrorsResponseObject, error)
+	// GetAdminError One error and its latest occurrences
+	// (GET /v1/admin/errors/{error_id})
+	GetAdminError(ctx context.Context, request GetAdminErrorRequestObject) (GetAdminErrorResponseObject, error)
+	// IgnoreAdminError Ignore an error
+	// (POST /v1/admin/errors/{error_id}/ignore)
+	IgnoreAdminError(ctx context.Context, request IgnoreAdminErrorRequestObject) (IgnoreAdminErrorResponseObject, error)
+	// ReopenAdminError Open an error again
+	// (POST /v1/admin/errors/{error_id}/reopen)
+	ReopenAdminError(ctx context.Context, request ReopenAdminErrorRequestObject) (ReopenAdminErrorResponseObject, error)
+	// ResolveAdminError Mark an error resolved
+	// (POST /v1/admin/errors/{error_id}/resolve)
+	ResolveAdminError(ctx context.Context, request ResolveAdminErrorRequestObject) (ResolveAdminErrorResponseObject, error)
+	// ListAdminJobs Background jobs
+	// (GET /v1/admin/jobs)
+	ListAdminJobs(ctx context.Context, request ListAdminJobsRequestObject) (ListAdminJobsResponseObject, error)
+	// CancelAdminJob Cancel a job
+	// (POST /v1/admin/jobs/{job_id}/cancel)
+	CancelAdminJob(ctx context.Context, request CancelAdminJobRequestObject) (CancelAdminJobResponseObject, error)
+	// RetryAdminJob Run a job again
+	// (POST /v1/admin/jobs/{job_id}/retry)
+	RetryAdminJob(ctx context.Context, request RetryAdminJobRequestObject) (RetryAdminJobResponseObject, error)
 	// ListMailingReviews List mailings waiting for review
 	// (GET /v1/admin/mailing-reviews)
 	ListMailingReviews(ctx context.Context, request ListMailingReviewsRequestObject) (ListMailingReviewsResponseObject, error)
@@ -61273,6 +63229,9 @@ type StrictServerInterface interface {
 	// GetAdminOverview The admin panel's overview
 	// (GET /v1/admin/overview)
 	GetAdminOverview(ctx context.Context, request GetAdminOverviewRequestObject) (GetAdminOverviewResponseObject, error)
+	// GetAdminSystem How Writ is running
+	// (GET /v1/admin/system)
+	GetAdminSystem(ctx context.Context, request GetAdminSystemRequestObject) (GetAdminSystemResponseObject, error)
 	// SetTenantBilling Comp a workspace or set its trial
 	// (POST /v1/admin/workspace-billing)
 	SetTenantBilling(ctx context.Context, request SetTenantBillingRequestObject) (SetTenantBillingResponseObject, error)
@@ -61288,6 +63247,9 @@ type StrictServerInterface interface {
 	// UnsuspendWorkspace Lift a workspace's suspension
 	// (POST /v1/admin/workspaces/{workspace_id}/unsuspend)
 	UnsuspendWorkspace(ctx context.Context, request UnsuspendWorkspaceRequestObject) (UnsuspendWorkspaceResponseObject, error)
+	// CreateErrorReport Report an error in the web app's server
+	// (POST /v1/error-reports)
+	CreateErrorReport(ctx context.Context, request CreateErrorReportRequestObject) (CreateErrorReportResponseObject, error)
 	// GetPublicEvent An event's page
 	// (GET /v1/event)
 	GetPublicEvent(ctx context.Context, request GetPublicEventRequestObject) (GetPublicEventResponseObject, error)
@@ -62561,6 +64523,214 @@ func (sh *strictHandler) ListAdminActivity(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ListAdminErrors operation middleware
+func (sh *strictHandler) ListAdminErrors(w http.ResponseWriter, r *http.Request, params ListAdminErrorsParams) {
+	var request ListAdminErrorsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAdminErrors(ctx, request.(ListAdminErrorsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAdminErrors")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAdminErrorsResponseObject); ok {
+		if err := validResponse.VisitListAdminErrorsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAdminError operation middleware
+func (sh *strictHandler) GetAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId) {
+	var request GetAdminErrorRequestObject
+
+	request.ErrorId = errorId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAdminError(ctx, request.(GetAdminErrorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminError")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminErrorResponseObject); ok {
+		if err := validResponse.VisitGetAdminErrorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IgnoreAdminError operation middleware
+func (sh *strictHandler) IgnoreAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId) {
+	var request IgnoreAdminErrorRequestObject
+
+	request.ErrorId = errorId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IgnoreAdminError(ctx, request.(IgnoreAdminErrorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IgnoreAdminError")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IgnoreAdminErrorResponseObject); ok {
+		if err := validResponse.VisitIgnoreAdminErrorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReopenAdminError operation middleware
+func (sh *strictHandler) ReopenAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId) {
+	var request ReopenAdminErrorRequestObject
+
+	request.ErrorId = errorId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReopenAdminError(ctx, request.(ReopenAdminErrorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReopenAdminError")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReopenAdminErrorResponseObject); ok {
+		if err := validResponse.VisitReopenAdminErrorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResolveAdminError operation middleware
+func (sh *strictHandler) ResolveAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId) {
+	var request ResolveAdminErrorRequestObject
+
+	request.ErrorId = errorId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResolveAdminError(ctx, request.(ResolveAdminErrorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResolveAdminError")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResolveAdminErrorResponseObject); ok {
+		if err := validResponse.VisitResolveAdminErrorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAdminJobs operation middleware
+func (sh *strictHandler) ListAdminJobs(w http.ResponseWriter, r *http.Request, params ListAdminJobsParams) {
+	var request ListAdminJobsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAdminJobs(ctx, request.(ListAdminJobsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAdminJobs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAdminJobsResponseObject); ok {
+		if err := validResponse.VisitListAdminJobsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelAdminJob operation middleware
+func (sh *strictHandler) CancelAdminJob(w http.ResponseWriter, r *http.Request, jobId JobId) {
+	var request CancelAdminJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CancelAdminJob(ctx, request.(CancelAdminJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelAdminJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelAdminJobResponseObject); ok {
+		if err := validResponse.VisitCancelAdminJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RetryAdminJob operation middleware
+func (sh *strictHandler) RetryAdminJob(w http.ResponseWriter, r *http.Request, jobId JobId) {
+	var request RetryAdminJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RetryAdminJob(ctx, request.(RetryAdminJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RetryAdminJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RetryAdminJobResponseObject); ok {
+		if err := validResponse.VisitRetryAdminJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListMailingReviews operation middleware
 func (sh *strictHandler) ListMailingReviews(w http.ResponseWriter, r *http.Request) {
 	var request ListMailingReviewsRequestObject
@@ -62664,6 +64834,30 @@ func (sh *strictHandler) GetAdminOverview(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetAdminOverviewResponseObject); ok {
 		if err := validResponse.VisitGetAdminOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAdminSystem operation middleware
+func (sh *strictHandler) GetAdminSystem(w http.ResponseWriter, r *http.Request) {
+	var request GetAdminSystemRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAdminSystem(ctx, request.(GetAdminSystemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminSystem")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminSystemResponseObject); ok {
+		if err := validResponse.VisitGetAdminSystemResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -62813,6 +65007,39 @@ func (sh *strictHandler) UnsuspendWorkspace(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnsuspendWorkspaceResponseObject); ok {
 		if err := validResponse.VisitUnsuspendWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateErrorReport operation middleware
+func (sh *strictHandler) CreateErrorReport(w http.ResponseWriter, r *http.Request, params CreateErrorReportParams) {
+	var request CreateErrorReportRequestObject
+
+	request.Params = params
+
+	var body CreateErrorReportJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateErrorReport(ctx, request.(CreateErrorReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateErrorReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateErrorReportResponseObject); ok {
+		if err := validResponse.VisitCreateErrorReportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

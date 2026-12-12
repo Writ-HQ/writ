@@ -26,6 +26,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/errreport"
+	"github.com/Writ-HQ/writ/api/internal/errtrack"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/files/scan"
@@ -211,6 +212,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	defer pool.Close()
 
+	// Errors are also kept in Writ's own tables for the admin panel
+	// (decision 0080), with or without SENTRY_DSN.
+	errorStore := errtrack.NewStore(ctx, pool, errtrack.ServiceWorker, reportCfg.Release, reportCfg.Environment, logger)
+	defer errorStore.Flush(flushTimeout)
+	reporter = errreport.Multi(reporter, errorStore)
+
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &imports.CommitWorker{DB: pool, ErasureKey: erasureKey, Files: store})
 	river.AddWorker(workers, &exports.PrepareWorker{DB: pool, Files: store})
@@ -267,6 +274,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.ReviewNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.BreachNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.SuspensionNoticeWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &messaging.ErrorAlertWorker{DB: pool, Mailer: mailer})
 	// Events from Stripe (decision 0057): the worker records them, and
 	// never calls Stripe.
 	// A payment asked for a membership adds its term (decision 0062),
@@ -287,6 +295,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		// Trial notices (decision 0064) only where email is set up: a
 		// notice is recorded as it goes, so none is lost meanwhile.
 		periodic = append(periodic, messaging.TrialScanJob())
+		// Alerts to platform administrators about new and returning
+		// errors (decision 0080); without email they wait, unmarked.
+		periodic = append(periodic, messaging.ErrorAlertJob())
 		// Event reminders (decision 0071): each is recorded as it goes.
 		periodic = append(periodic, gatherings.ReminderScanJob())
 	}
@@ -360,6 +371,18 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	} else {
 		close(inboundDone)
 	}
+	// The admin panel shows how this worker is set up (decision 0079):
+	// the API cannot see its environment. Words only, never a key.
+	modes := map[string]string{
+		jobs.ModeEmail:          workerMailMode(from, sesOn, dir),
+		jobs.ModeMeta:           social.Mode(meta),
+		jobs.ModeMalwareScan:    scanMode(scanQueueURL),
+		jobs.ModeInboundEmail:   inboundProvider(inbound),
+		jobs.ModeErrorReporting: onOff(reportCfg.DSN != ""),
+	}
+	if err := jobs.RecordWorkerModes(ctx, pool, modes); err != nil {
+		logger.Warn("the worker's setup was not recorded for the admin panel", "error", err)
+	}
 	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil,
 		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta), "malware_scan", scanQueueURL != "", "case_email", inboundProvider(inbound),
 		"error_reporting", reportCfg.DSN != "")
@@ -397,6 +420,32 @@ func inboundProvider(c mailin.Config) string {
 		return "ses"
 	case c.Dir != "":
 		return "dir"
+	}
+	return "off"
+}
+
+// workerMailMode names how the worker sends email, for the admin panel:
+// off without MAIL_FROM.
+func workerMailMode(from string, sesOn bool, dir string) string {
+	if from == "" {
+		return "off"
+	}
+	return mailProvider(sesOn, dir)
+}
+
+// scanMode names how documents are scanned for malware, for the admin
+// panel: GuardDuty's results through SQS, or off (documents in a folder
+// stay unscanned).
+func scanMode(queueURL string) string {
+	if queueURL != "" {
+		return "guardduty"
+	}
+	return "off"
+}
+
+func onOff(on bool) string {
+	if on {
+		return "on"
 	}
 	return "off"
 }

@@ -20,6 +20,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/riverqueue/river"
 
 	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/apierror"
@@ -34,6 +35,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/database/dbtest"
+	"github.com/Writ-HQ/writ/api/internal/errtrack"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
@@ -240,7 +242,11 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Events:    gatherings.NewHandler(eventService),
 		Places:    geo.NewHandler(geo.NewService(db.App)),
 		Breaches:  breaches.NewHandler(breaches.NewServiceWithClock(db.App, inserter(t), true, api.CaseNow)),
-		Platform:  platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)).WithAccounts(tenantService, api),
+		Platform: platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)).WithAccounts(tenantService, api).WithSystem(platform.System{
+			Providers: []platform.ProviderMode{{Name: oapi.AdminProviderNameFiles, Mode: "folder"}},
+			Jobs:      riverClient(t),
+		}),
+		Errors: errtrack.NewHandler(db.App, testErrorReportKey, "test"),
 	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }
@@ -810,6 +816,16 @@ func TestProbesStayPublic(t *testing.T) {
 }
 
 // inserter is the API's job inserter, as cmd/server builds it.
+// riverClient is River's client, which retries and cancels jobs.
+func riverClient(t *testing.T) *river.Client[pgx.Tx] {
+	t.Helper()
+	c, err := jobs.NewInserter(db.App, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
 func inserter(t *testing.T) jobs.Inserter {
 	t.Helper()
 	c, err := jobs.NewInserter(db.App, slog.New(slog.DiscardHandler))

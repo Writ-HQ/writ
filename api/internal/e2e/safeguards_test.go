@@ -156,7 +156,7 @@ func TestTrialMailings(t *testing.T) {
 			t.Errorf("mailing = %s with %v, want a draft with the note", got.Status, got.ReviewRefusal)
 		}
 		requireAudit(t, tenant, owner, "mailing.review_refused by "+reviewer.id.String(), "")
-		if a, ok := findActivity(t, api, reviewer, "mailing.review_refused"); !ok || a.TargetId != draft.Id || a.Workspace == nil || a.Workspace.Id != tenant {
+		if a, ok := findActivity(t, api, reviewer, "mailing.review_refused"); !ok || a.TargetId == nil || *a.TargetId != draft.Id || a.Workspace == nil || a.Workspace.Id != tenant {
 			t.Errorf("admin log = %+v, %v; want the refusal", a, ok)
 		}
 		waitFor(t, "the refusal notice", func() bool { return len(box.to(ownerEmail)) == 1 })
@@ -185,7 +185,7 @@ func TestTrialMailings(t *testing.T) {
 		body := map[string]any{"tenant_id": tenant, "mailing_id": draft.Id}
 		requireStatus(t, call(t, api, reviewer, http.MethodPost, reviewsPath+"/approve", body), http.StatusNoContent)
 		requireAudit(t, tenant, owner, "mailing.review_approved by "+reviewer.id.String(), "")
-		if a, ok := findActivity(t, api, reviewer, "mailing.review_approved"); !ok || a.TargetId != draft.Id {
+		if a, ok := findActivity(t, api, reviewer, "mailing.review_approved"); !ok || a.TargetId == nil || *a.TargetId != draft.Id {
 			t.Errorf("admin log = %+v, %v; want the approval", a, ok)
 		}
 		waitFor(t, "the day's limit", func() bool {

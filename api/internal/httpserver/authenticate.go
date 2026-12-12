@@ -53,6 +53,7 @@ var publicOperations = []string{
 	"POST /v1/petition/sign",
 	"GET /v1/petition/confirm",
 	"POST /v1/petition/confirm",
+	"POST /v1/error-reports",
 	"GET /v1/event",
 	"POST /v1/event/rsvp",
 	"GET /v1/event/confirm",

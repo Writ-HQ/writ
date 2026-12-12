@@ -141,7 +141,7 @@ func TestAdminWorkspaces(t *testing.T) {
 		}
 
 		a, ok := findActivity(t, api, admin, "workspace.suspended")
-		if !ok || a.TargetId != id || a.Workspace == nil || a.Workspace.Name != name || a.Reason == nil || *a.Reason != "Ticket 3002" {
+		if !ok || a.TargetId == nil || *a.TargetId != id || a.Workspace == nil || a.Workspace.Name != name || a.Reason == nil || *a.Reason != "Ticket 3002" {
 			t.Errorf("activity = %+v", a)
 		}
 		events := auditEventsOf(t, api, tm.people["owner"], id, "tenant.suspended")
