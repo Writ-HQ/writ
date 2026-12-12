@@ -61,6 +61,8 @@ export type SetupView = {
 export type SignInError =
   /** Wrong password, passkey or security key, or no such account: never told apart. */
   | "failed"
+  /** Creating an account without agreeing to the terms as they are now (decision 0074). */
+  | "terms"
   | "wrong_code"
   | "locked"
   /** The sign-in took too long or was tampered with: start again. */

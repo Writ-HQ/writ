@@ -5708,6 +5708,9 @@ type ProviderSignUpRequest struct {
 
 	// State Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes (30 while creating an account) and sends it back unchanged; it cannot read it.
 	State SignInState `json:"state"`
+
+	// TermsVersion The date of the legal pages (terms of service, privacy policy, acceptable use policy) the visitor agreed to before asking. Kept with the account once it is created (decision 0074); 422 without it.
+	TermsVersion string `json:"terms_version"`
 }
 
 // Province A Canadian province or territory, as its two-letter code.
@@ -6342,6 +6345,9 @@ type SignUpRequest struct {
 
 	// Language The language that comes first in the email.
 	Language PasswordResetLanguage `json:"language"`
+
+	// TermsVersion The date of the legal pages (terms of service, privacy policy, acceptable use policy) the visitor agreed to before asking. Kept with the account once it is created (decision 0074); 422 without it.
+	TermsVersion string `json:"terms_version"`
 }
 
 // SignUpStarted defines model for SignUpStarted.

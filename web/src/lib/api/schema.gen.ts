@@ -6085,6 +6085,8 @@ export interface components {
             given_name: string;
             family_name: string;
             language: components["schemas"]["PasswordResetLanguage"];
+            /** @description The date of the legal pages (terms of service, privacy policy, acceptable use policy) the visitor agreed to before asking. Kept with the account once it is created (decision 0074); 422 without it. */
+            terms_version: string;
             /** @description The token from an invitation link, if the visitor came with one. It lets them create an account with the address invited while sign-up is closed. */
             invitation?: string;
         };
@@ -6240,6 +6242,8 @@ export interface components {
             given_name: string;
             family_name: string;
             language: components["schemas"]["PasswordResetLanguage"];
+            /** @description The date of the legal pages (terms of service, privacy policy, acceptable use policy) the visitor agreed to before asking. Kept with the account once it is created (decision 0074); 422 without it. */
+            terms_version: string;
             /** @description The token from an invitation link, if the visitor came with one. It lets them create an account with the address invited while sign-up is closed. */
             invitation?: string;
         };

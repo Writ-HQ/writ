@@ -4,6 +4,7 @@ import { routing } from "../../i18n/routing";
 import type { ApiFailure, ApiResult } from "../api/call";
 import type { components } from "../api/schema.gen";
 import type { PasswordRules } from "./reset-flow";
+import { TERMS_VERSION } from "../../components/auth/terms-docs";
 import { invitationOf, signInView, type SignInFlowDeps } from "./sign-in-flow";
 import { errorFor, validAuthRequest, type SignInError, type SignInView } from "./sign-in-steps";
 
@@ -18,7 +19,7 @@ type SignInStep = components["schemas"]["SignInStep"];
 
 /** Why a step was refused, as the page words it. */
 export type SignUpError =
-  | Extract<SignInError, "wrong_code" | "expired" | "limited" | "invalid" | "unavailable" | "not_set_up">
+  | Extract<SignInError, "wrong_code" | "expired" | "limited" | "invalid" | "unavailable" | "not_set_up" | "terms">
   | "mismatch"
   | "not_accepted"
   /** Zitadel's "Register allowed" is off. */
@@ -55,6 +56,9 @@ export async function runSignUpStep(deps: SignUpDeps, prev: SignUpView, form: Fo
     if (!email || email.length > 200 || !givenName || givenName.length > 100 || !familyName || familyName.length > 100) {
       return { ...prev, error: "invalid" };
     }
+    // The terms the person agreed to in the window, which must be the
+    // pages as they are now (decision 0074).
+    if (field(form, "terms") !== TERMS_VERSION) return { ...prev, error: "terms" };
     const locale = field(form, "locale");
     const result = await deps.call<SignUpStarted>("sign-up", {
       auth_request_id: authRequest,
@@ -62,6 +66,7 @@ export async function runSignUpStep(deps: SignUpDeps, prev: SignUpView, form: Fo
       given_name: givenName,
       family_name: familyName,
       language: hasLocale(routing.locales, locale) ? locale : routing.defaultLocale,
+      terms_version: TERMS_VERSION,
       ...invitationOf(form),
     });
     if (!result.ok) return refused(deps, prev, result);

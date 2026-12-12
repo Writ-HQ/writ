@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ApiFailure, ApiResult } from "../api/call";
 import { signUpPath } from "./paths";
+import { TERMS_VERSION } from "../../components/auth/terms-docs";
 import { runSignUpStep, type SignUpDeps, type SignUpView } from "./sign-up-flow";
 
 const refused = (code: ApiFailure["code"], status = 400): ApiFailure => ({ ok: false, problem: "failed", status, code });
@@ -31,14 +32,14 @@ const form = (fields: Record<string, string>) => {
   for (const [k, v] of Object.entries(fields)) f.set(k, v);
   return f;
 };
-const start = { intent: "start", authRequest: "V2_1", email: " sam@example.org ", givenName: "Sam", familyName: "Example", locale: "fr" };
+const start = { intent: "start", authRequest: "V2_1", email: " sam@example.org ", givenName: "Sam", familyName: "Example", locale: "fr", terms: TERMS_VERSION };
 
 describe("runSignUpStep", () => {
   it("asks for a code in the page's language and keeps the state", async () => {
     const h = harness({ ok: true, data: { state: "s1" } });
     expect(await runSignUpStep(h.deps, details, form(start))).toEqual({ step: "code" });
     expect(h.calls).toEqual([
-      ["sign-up", { auth_request_id: "V2_1", email: "sam@example.org", given_name: "Sam", family_name: "Example", language: "fr" }],
+      ["sign-up", { auth_request_id: "V2_1", email: "sam@example.org", given_name: "Sam", family_name: "Example", language: "fr", terms_version: TERMS_VERSION }],
     ]);
     expect(h.state).toBe("s1");
   });
@@ -58,6 +59,14 @@ describe("runSignUpStep", () => {
       expect(await runSignUpStep(h.deps, details, form({ ...start, [missing]: " " }))).toEqual({ step: "details", error: "invalid" });
     }
     expect(await runSignUpStep(h.deps, details, form({ ...start, authRequest: "a/b" }))).toEqual({ step: "details", error: "expired" });
+    expect(h.calls).toEqual([]);
+  });
+
+  it("calls nothing until the terms shown now are agreed to", async () => {
+    const h = harness({ ok: true, data: { state: "s1" } });
+    for (const terms of ["", "2020-01-01"]) {
+      expect(await runSignUpStep(h.deps, details, form({ ...start, terms }))).toEqual({ step: "details", error: "terms" });
+    }
     expect(h.calls).toEqual([]);
   });
 

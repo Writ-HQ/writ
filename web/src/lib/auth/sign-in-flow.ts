@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from "../../components/auth/terms-docs";
 import type { ApiResult } from "../api/call";
 import type { components } from "../api/schema.gen";
 import { isToken } from "../workspace/team";
@@ -75,7 +76,16 @@ export async function runSignInStep(deps: SignInFlowDeps, prev: SignInView, form
         if (!email || email.length > 200 || !given_name || given_name.length > 100 || !family_name || family_name.length > 100) {
           return { ...prev, error: "invalid" };
         }
-        result = await deps.call("provider/sign-up", { state, email, given_name, family_name, language: language(form), ...invitationOf(form) });
+        if (String(form.get("terms") ?? "") !== TERMS_VERSION) return { ...prev, error: "terms" };
+        result = await deps.call("provider/sign-up", {
+          state,
+          email,
+          given_name,
+          family_name,
+          language: language(form),
+          terms_version: TERMS_VERSION,
+          ...invitationOf(form),
+        });
         break;
       }
       case "email_code": {

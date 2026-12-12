@@ -681,7 +681,8 @@
         "key_unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ni de clé de sécurité.",
         "provider_failed": "Cela n'a pas fonctionné, ou vous avez annulé. Réessayez ou connectez-vous autrement.",
         "account_exists": "Vous avez déjà un compte Writ avec cette adresse. Revenez en arrière et choisissez « J'ai déjà un compte Writ ».",
-        "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si vous avez été invité, ouvrez le lien de votre invitation, puis choisissez « Créer un compte »."
+        "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si vous avez été invité, ouvrez le lien de votre invitation, puis choisissez « Créer un compte ».",
+        "terms": "Acceptez les conditions avant de créer votre compte. Si cette page est ouverte depuis un moment, rechargez-la pour voir les conditions à jour."
       }
     },
     "forgot": {
@@ -763,13 +764,34 @@
         "mismatch": "Les deux mots de passe ne sont pas identiques.",
         "not_accepted": "Il manque quelque chose à ce mot de passe. Vérifiez la liste et essayez-en un autre.",
         "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si vous avez été invité, ouvrez le lien de votre invitation, puis choisissez « Créer un compte ».",
-        "notInvited": "Votre invitation ne permet pas de créer un compte avec cette adresse. Utilisez celle à laquelle elle a été envoyée. Si cela ne fonctionne pas, demandez une nouvelle invitation."
+        "notInvited": "Votre invitation ne permet pas de créer un compte avec cette adresse. Utilisez celle à laquelle elle a été envoyée. Si cela ne fonctionne pas, demandez une nouvelle invitation.",
+        "terms": "Acceptez les conditions avant de créer votre compte. Si cette page est ouverte depuis un moment, rechargez-la pour voir les conditions à jour."
       }
     },
     "backHome": "Accueil",
     "passwordField": {
       "show": "Afficher le mot de passe",
       "hide": "Masquer le mot de passe"
+    },
+    "terms": {
+      "title": "Avant de créer votre compte",
+      "body": "Les comptes Writ s’accompagnent de quelques règles. Lisez-les, puis cochez la case pour continuer.",
+      "terms": {
+        "title": "Conditions d’utilisation",
+        "what": "L’entente entre vous et Writ pour l’utilisation de Writ."
+      },
+      "privacy": {
+        "title": "Politique de confidentialité",
+        "what": "Les renseignements personnels que Writ recueille, comment ils sont utilisés et protégés, et vos droits."
+      },
+      "acceptableUse": {
+        "title": "Politique d’utilisation acceptable",
+        "what": "Ce à quoi Writ peut servir, et ce à quoi il ne peut pas servir."
+      },
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "agree": "J’ai lu et j’accepte les Conditions d’utilisation, la Politique de confidentialité et la Politique d’utilisation acceptable.",
+      "cancel": "Annuler",
+      "continue": "Accepter et continuer"
     }
   },
   "SignIn": {
