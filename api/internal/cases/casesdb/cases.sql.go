@@ -570,6 +570,51 @@ func (q *Queries) NextCaseNumber(ctx context.Context) (int64, error) {
 	return last_number, err
 }
 
+const peopleWithLiveCases = `-- name: PeopleWithLiveCases :many
+SELECT DISTINCT c.person_id
+FROM cases c
+WHERE c.deleted_at IS NULL
+  AND c.status <> 'closed'
+  AND ($1::text IS NULL OR c.status = $1::text)
+  AND ($2::uuid IS NULL OR c.topic_id = $2::uuid)
+  AND ($3::uuid IS NULL OR c.assignee_id = $3::uuid)
+ORDER BY c.person_id
+LIMIT $4
+`
+
+type PeopleWithLiveCasesParams struct {
+	Status     *string
+	TopicID    uuid.NullUUID
+	AssigneeID uuid.NullUUID
+	MaxPeople  int32
+}
+
+// The people with a case that is not closed, for the map (decision 0075).
+func (q *Queries) PeopleWithLiveCases(ctx context.Context, arg PeopleWithLiveCasesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, peopleWithLiveCases,
+		arg.Status,
+		arg.TopicID,
+		arg.AssigneeID,
+		arg.MaxPeople,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var person_id uuid.UUID
+		if err := rows.Scan(&person_id); err != nil {
+			return nil, err
+		}
+		items = append(items, person_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recordCaseEvent = `-- name: RecordCaseEvent :exec
 INSERT INTO case_events (tenant_id, case_id, actor_id, action, changes)
 VALUES (current_tenant_id(), $1, $2, $3, $4)

@@ -1,10 +1,14 @@
 package httpserver
 
-import "net/http"
+import (
+	"net/http"
+	"strings"
+)
 
 // browserPaths are the public operations that the web app's own pages
 // call from the visitor's browser: a signup form, its confirmation link,
-// and an unsubscribe link. They are on the API's address, not the web
+// and an unsubscribe link; and the basemap's tiles, under mapTilesPrefix,
+// which the map page's browser loads (decision 0075). They are on the API's address, not the web
 // app's, so the browser asks first (CORS). Everything else is called
 // with a token, by the web app's server, and gets no CORS headers.
 var browserPaths = map[string]bool{
@@ -26,7 +30,7 @@ func CORS(origin string) func(http.Handler) http.Handler {
 			return next
 		}
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !browserPaths[r.URL.Path] {
+			if !browserPaths[r.URL.Path] && !strings.HasPrefix(r.URL.Path, mapTilesPrefix) {
 				next.ServeHTTP(w, r)
 				return
 			}

@@ -1182,3 +1182,38 @@ run "worker_must_outlast_its_drain" {
 
   expect_failures = [var.worker_stop_timeout_seconds]
 }
+
+run "map_tiles_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(aws_s3_bucket.map_tiles) == 0 && !contains(keys(local.api_environment), "MAP_TILES_BUCKET") && output.map_tiles_bucket == ""
+    error_message = "Without map_tiles_enabled there is no basemap bucket, and the API is not told of one."
+  }
+}
+
+run "map_tiles_on" {
+  command = plan
+
+  variables {
+    map_tiles_enabled = true
+    worker_enabled    = true
+  }
+
+  assert {
+    condition = (aws_s3_bucket.map_tiles[0].bucket == "writ-staging-map-tiles-123456789012" &&
+      local.api_environment.MAP_TILES_BUCKET == "writ-staging-map-tiles-123456789012" &&
+      local.api_environment.MAP_TILES_KEY == "basemap.pmtiles" &&
+    local.api_environment.MAP_TILES_REGION == "ca-central-1")
+    error_message = "The API is told the basemap's bucket, key and region."
+  }
+  assert {
+    condition = (aws_s3_bucket_public_access_block.map_tiles[0].restrict_public_buckets &&
+    aws_s3_bucket_public_access_block.map_tiles[0].block_public_policy)
+    error_message = "The basemap bucket is private: the API serves its tiles."
+  }
+  assert {
+    condition     = !contains(keys(local.worker_environment), "MAP_TILES_BUCKET") && aws_iam_role_policy.map_tiles_access[0].name == "map-tiles"
+    error_message = "Only the API reads the basemap."
+  }
+}

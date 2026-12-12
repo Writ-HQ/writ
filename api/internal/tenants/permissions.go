@@ -152,6 +152,9 @@ const (
 	EventWrite Permission = "event.write"
 	// EventManage: delete events.
 	EventManage Permission = "event.manage"
+	// MapRead: see where people and open cases are on the map (decision
+	// 0075). The roles that see people.
+	MapRead Permission = "map.read"
 	// BreachReport: report a possible breach of personal information, which
 	// tells the owners (decision 0070). Anyone on the team may, as anyone
 	// may notice one.
@@ -175,7 +178,7 @@ var rolePermissions = map[Role][]Permission{
 		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage,
 		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage,
 		PetitionRead, PetitionWrite, PetitionManage, BillingManage, BreachReport, BreachManage,
-		EventRead, EventWrite, EventManage},
+		EventRead, EventWrite, EventManage, MapRead},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
@@ -184,13 +187,13 @@ var rolePermissions = map[Role][]Permission{
 		PaymentRead, PaymentRequest, APIKeyManage, WebhookManage,
 		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage,
 		PetitionRead, PetitionWrite, PetitionManage, BreachReport,
-		EventRead, EventWrite, EventManage},
+		EventRead, EventWrite, EventManage, MapRead},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
 		InboxRead, InboxReply, PostWrite, PaymentRead, PaymentRequest, MembershipRead, MembershipWrite,
 		ShiftRead, ShiftWrite, PetitionRead, PetitionWrite, BreachReport,
-		EventRead, EventWrite},
+		EventRead, EventWrite, MapRead},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead, BreachReport},

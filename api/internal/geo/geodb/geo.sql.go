@@ -110,6 +110,45 @@ func (q *Queries) DataChangedAt(ctx context.Context) (time.Time, error) {
 	return column_1, err
 }
 
+const districtAt = `-- name: DistrictAt :one
+SELECT x.district_id::uuid AS district_id
+FROM (SELECT geo_district_at($1::uuid, $2::float8, $3::float8) AS district_id) x
+WHERE x.district_id IS NOT NULL
+`
+
+type DistrictAtParams struct {
+	SetID uuid.UUID
+	Lon   float64
+	Lat   float64
+}
+
+// No row when no riding of the set is at the point.
+func (q *Queries) DistrictAt(ctx context.Context, arg DistrictAtParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, districtAt, arg.SetID, arg.Lon, arg.Lat)
+	var district_id uuid.UUID
+	err := row.Scan(&district_id)
+	return district_id, err
+}
+
+const districtShape = `-- name: DistrictShape :one
+SELECT x.shape::text AS shape
+FROM (SELECT geo_district_shape($1::uuid, $2::float8) AS shape) x
+WHERE x.shape IS NOT NULL
+`
+
+type DistrictShapeParams struct {
+	DistrictID uuid.UUID
+	Tolerance  float64
+}
+
+// No row for an unknown riding.
+func (q *Queries) DistrictShape(ctx context.Context, arg DistrictShapeParams) (string, error) {
+	row := q.db.QueryRow(ctx, districtShape, arg.DistrictID, arg.Tolerance)
+	var shape string
+	err := row.Scan(&shape)
+	return shape, err
+}
+
 const districtsOfHouseholds = `-- name: DistrictsOfHouseholds :many
 SELECT hd.household_id, d.name_en, d.name_fr
 FROM household_districts hd JOIN electoral_districts d ON d.id = hd.district_id

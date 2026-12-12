@@ -32,6 +32,7 @@ export const setupGoals = ["requests", "newsletters", "social", "signups", "volu
 
 /** The sections a workspace may show or hide, in sidebar order. */
 export const chosenSections = [
+  "map",
   "casework",
   "tasks",
   "inbox",

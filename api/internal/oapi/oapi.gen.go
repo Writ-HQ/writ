@@ -966,6 +966,21 @@ func (e DistrictSetLevel) Valid() bool {
 	}
 }
 
+// Defines values for DistrictShapeType.
+const (
+	ShapeMultiPolygon DistrictShapeType = "MultiPolygon"
+)
+
+// Valid indicates whether the value is a known member of the DistrictShapeType enum.
+func (e DistrictShapeType) Valid() bool {
+	switch e {
+	case ShapeMultiPolygon:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DuplicateReason.
 const (
 	DuplicateReasonEmail     DuplicateReason = "email"
@@ -1719,6 +1734,42 @@ func (e MailingWinnerHow) Valid() bool {
 	}
 }
 
+// Defines values for MapCaseFilterStatus.
+const (
+	MapCaseOpen    MapCaseFilterStatus = "open"
+	MapCaseWaiting MapCaseFilterStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the MapCaseFilterStatus enum.
+func (e MapCaseFilterStatus) Valid() bool {
+	switch e {
+	case MapCaseOpen:
+		return true
+	case MapCaseWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MapQueryLayer.
+const (
+	MapCases  MapQueryLayer = "cases"
+	MapPeople MapQueryLayer = "people"
+)
+
+// Valid indicates whether the value is a known member of the MapQueryLayer enum.
+func (e MapQueryLayer) Valid() bool {
+	switch e {
+	case MapCases:
+		return true
+	case MapPeople:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MembershipPaidBy.
 const (
 	MembershipPaidByCash      MembershipPaidBy = "cash"
@@ -2266,6 +2317,7 @@ const (
 	SectionEvents      Section = "events"
 	SectionForms       Section = "forms"
 	SectionInbox       Section = "inbox"
+	SectionMap         Section = "map"
 	SectionMemberships Section = "memberships"
 	SectionPayments    Section = "payments"
 	SectionPetitions   Section = "petitions"
@@ -2288,6 +2340,8 @@ func (e Section) Valid() bool {
 	case SectionForms:
 		return true
 	case SectionInbox:
+		return true
+	case SectionMap:
 		return true
 	case SectionMemberships:
 		return true
@@ -4547,6 +4601,17 @@ type DistrictSet struct {
 // DistrictSetLevel defines model for DistrictSet.Level.
 type DistrictSetLevel string
 
+// DistrictShape defines model for DistrictShape.
+type DistrictShape struct {
+	// Coordinates GeoJSON MultiPolygon coordinates, longitude first.
+	Coordinates [][][][]float64    `json:"coordinates"`
+	Id          openapi_types.UUID `json:"id"`
+	Type        DistrictShapeType  `json:"type"`
+}
+
+// DistrictShapeType defines model for DistrictShape.Type.
+type DistrictShapeType string
+
 // Duplicate defines model for Duplicate.
 type Duplicate struct {
 	// Person Someone the tenant hears from or writes to. Everything here is personal data.
@@ -5412,6 +5477,74 @@ type MailingWinner struct {
 
 // MailingWinnerHow defines model for MailingWinner.How.
 type MailingWinnerHow string
+
+// MapCaseFilter Which cases count on the `cases` layer. Closed cases never do.
+type MapCaseFilter struct {
+	AssigneeId *openapi_types.UUID  `json:"assignee_id,omitempty"`
+	Status     *MapCaseFilterStatus `json:"status,omitempty"`
+	TopicId    *openapi_types.UUID  `json:"topic_id,omitempty"`
+}
+
+// MapCaseFilterStatus defines model for MapCaseFilter.Status.
+type MapCaseFilterStatus string
+
+// MapCell defines model for MapCell.
+type MapCell struct {
+	Households int     `json:"households"`
+	Lat        float64 `json:"lat"`
+
+	// Lon The cell's centre, not any household's.
+	Lon float64 `json:"lon"`
+
+	// People People matched; on the `cases` layer, people with a matching case.
+	People int `json:"people"`
+}
+
+// MapCells defines model for MapCells.
+type MapCells struct {
+	Cells []MapCell `json:"cells"`
+
+	// Grid The cells' size in degrees; 0 when households are returned.
+	Grid       float64        `json:"grid"`
+	Households []MapHousehold `json:"households"`
+
+	// Truncated More cells or households are in the box than were returned.
+	Truncated bool `json:"truncated"`
+}
+
+// MapHousehold defines model for MapHousehold.
+type MapHousehold struct {
+	Id     openapi_types.UUID `json:"id"`
+	Lat    float64            `json:"lat"`
+	Lon    float64            `json:"lon"`
+	People []MapPerson        `json:"people"`
+}
+
+// MapPerson defines model for MapPerson.
+type MapPerson struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// Name The person's name; empty when they have none.
+	Name string `json:"name"`
+}
+
+// MapQuery defines model for MapQuery.
+type MapQuery struct {
+	// Cases Which cases count on the `cases` layer. Closed cases never do.
+	Cases *MapCaseFilter `json:"cases,omitempty"`
+	East  float64        `json:"east"`
+	Layer MapQueryLayer  `json:"layer"`
+	North float64        `json:"north"`
+
+	// People Who a list matches. Every part is optional and the parts combine; an empty filter matches everyone.
+	People *ListFilter `json:"people,omitempty"`
+	South  float64     `json:"south"`
+	West   float64     `json:"west"`
+	Zoom   int         `json:"zoom"`
+}
+
+// MapQueryLayer defines model for MapQuery.Layer.
+type MapQueryLayer string
 
 // Member One person on a tenant's team.
 type Member struct {
@@ -8611,10 +8744,22 @@ type ListCustomFieldsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetDistrictAtParams defines parameters for GetDistrictAt.
+type GetDistrictAtParams struct {
+	Lon float64 `form:"lon" json:"lon"`
+	Lat float64 `form:"lat" json:"lat"`
+}
+
 // ListDistrictsParams defines parameters for ListDistricts.
 type ListDistrictsParams struct {
 	// Q Part of a riding's name, up to 100 characters.
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
+}
+
+// GetDistrictShapeParams defines parameters for GetDistrictShape.
+type GetDistrictShapeParams struct {
+	// Zoom The map's zoom, 0 to 14.
+	Zoom int `form:"zoom" json:"zoom"`
 }
 
 // ListEventsParams defines parameters for ListEvents.
@@ -9267,6 +9412,9 @@ type ScheduleMailingJSONRequestBody = ScheduleMailingRequest
 // ChooseMailingWinnerJSONRequestBody defines body for ChooseMailingWinner for application/json ContentType.
 type ChooseMailingWinnerJSONRequestBody = ChooseMailingWinnerRequest
 
+// GetMapCellsJSONRequestBody defines body for GetMapCells for application/json ContentType.
+type GetMapCellsJSONRequestBody = MapQuery
+
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = UpdateMemberRequest
 
@@ -9476,6 +9624,9 @@ type ServerInterface interface {
 	// PreviewInvitation What an invitation is for
 	// (POST /v1/invitations/preview)
 	PreviewInvitation(w http.ResponseWriter, r *http.Request)
+	// GetMapTile One tile of the basemap
+	// (GET /v1/map-tiles/{z}/{x}/{y})
+	GetMapTile(w http.ResponseWriter, r *http.Request, z int, x int, y int)
 	// GetMe The signed-in user
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
@@ -9740,9 +9891,15 @@ type ServerInterface interface {
 	// ListDistrictSets Sets of electoral boundaries Writ knows
 	// (GET /v1/tenants/{tenant_id}/district-sets)
 	ListDistrictSets(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetDistrictAt The riding of one set at a point on the map
+	// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/district-at)
+	GetDistrictAt(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params GetDistrictAtParams)
 	// ListDistricts The ridings of one set
 	// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/districts)
 	ListDistricts(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params ListDistrictsParams)
+	// GetDistrictShape A riding's outline, to draw on the map
+	// (GET /v1/tenants/{tenant_id}/districts/{district_id}/shape)
+	GetDistrictShape(w http.ResponseWriter, r *http.Request, tenantId TenantId, districtId openapi_types.UUID, params GetDistrictShapeParams)
 	// ListEvents The workspace's events
 	// (GET /v1/tenants/{tenant_id}/events)
 	ListEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListEventsParams)
@@ -9908,6 +10065,9 @@ type ServerInterface interface {
 	// ChooseMailingWinner Choose the winner of a subject test
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/winner)
 	ChooseMailingWinner(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// GetMapCells People or open cases on the map, counted by cell
+	// (POST /v1/tenants/{tenant_id}/map/cells)
+	GetMapCells(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListMembers The tenant's team
 	// (GET /v1/tenants/{tenant_id}/members)
 	ListMembers(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMembersParams)
@@ -10421,6 +10581,12 @@ func (_ Unimplemented) AcceptInvitation(w http.ResponseWriter, r *http.Request) 
 // PreviewInvitation What an invitation is for
 // (POST /v1/invitations/preview)
 func (_ Unimplemented) PreviewInvitation(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMapTile One tile of the basemap
+// (GET /v1/map-tiles/{z}/{x}/{y})
+func (_ Unimplemented) GetMapTile(w http.ResponseWriter, r *http.Request, z int, x int, y int) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10952,9 +11118,21 @@ func (_ Unimplemented) ListDistrictSets(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetDistrictAt The riding of one set at a point on the map
+// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/district-at)
+func (_ Unimplemented) GetDistrictAt(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params GetDistrictAtParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListDistricts The ridings of one set
 // (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/districts)
 func (_ Unimplemented) ListDistricts(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params ListDistrictsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDistrictShape A riding's outline, to draw on the map
+// (GET /v1/tenants/{tenant_id}/districts/{district_id}/shape)
+func (_ Unimplemented) GetDistrictShape(w http.ResponseWriter, r *http.Request, tenantId TenantId, districtId openapi_types.UUID, params GetDistrictShapeParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -11285,6 +11463,12 @@ func (_ Unimplemented) UnscheduleMailing(w http.ResponseWriter, r *http.Request,
 // ChooseMailingWinner Choose the winner of a subject test
 // (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/winner)
 func (_ Unimplemented) ChooseMailingWinner(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMapCells People or open cases on the map, counted by cell
+// (POST /v1/tenants/{tenant_id}/map/cells)
+func (_ Unimplemented) GetMapCells(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -12412,6 +12596,50 @@ func (siw *ServerInterfaceWrapper) PreviewInvitation(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewInvitation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMapTile operation middleware
+func (siw *ServerInterfaceWrapper) GetMapTile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "z" -------------
+	var z int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "z", chi.URLParam(r, "z"), &z, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "z", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "x" -------------
+	var x int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "x", chi.URLParam(r, "x"), &x, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "x", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "y" -------------
+	var y int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "y", chi.URLParam(r, "y"), &y, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "y", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMapTile(w, r, z, x, y)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16031,6 +16259,70 @@ func (siw *ServerInterfaceWrapper) ListDistrictSets(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetDistrictAt operation middleware
+func (siw *ServerInterfaceWrapper) GetDistrictAt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "set_id" -------------
+	var setId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "set_id", chi.URLParam(r, "set_id"), &setId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "set_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDistrictAtParams
+
+	// ------------- Required query parameter "lon" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "lon", r.URL.Query(), &params.Lon, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lon"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lon", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "lat" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "lat", r.URL.Query(), &params.Lat, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lat"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lat", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDistrictAt(w, r, tenantId, setId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListDistricts operation middleware
 func (siw *ServerInterfaceWrapper) ListDistricts(w http.ResponseWriter, r *http.Request) {
 
@@ -16073,6 +16365,57 @@ func (siw *ServerInterfaceWrapper) ListDistricts(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListDistricts(w, r, tenantId, setId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDistrictShape operation middleware
+func (siw *ServerInterfaceWrapper) GetDistrictShape(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "district_id" -------------
+	var districtId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "district_id", chi.URLParam(r, "district_id"), &districtId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "district_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDistrictShapeParams
+
+	// ------------- Required query parameter "zoom" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "zoom", r.URL.Query(), &params.Zoom, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "zoom"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zoom", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDistrictShape(w, r, tenantId, districtId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18099,6 +18442,32 @@ func (siw *ServerInterfaceWrapper) ChooseMailingWinner(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChooseMailingWinner(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMapCells operation middleware
+func (siw *ServerInterfaceWrapper) GetMapCells(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMapCells(w, r, tenantId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -24033,6 +24402,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/riding", wrapper.PutRiding)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/map/cells", wrapper.GetMapCells)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/districts/{district_id}/shape", wrapper.GetDistrictShape)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/district-sets/{set_id}/district-at", wrapper.GetDistrictAt)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/custom-fields", wrapper.ListCustomFields)
 	})
 	r.Group(func(r chi.Router) {
@@ -24676,6 +25054,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/volunteer-shift/confirm", wrapper.ConfirmShiftSignup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/map-tiles/{z}/{x}/{y}", wrapper.GetMapTile)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/event", wrapper.GetPublicEvent)
@@ -26204,6 +26585,98 @@ func (response PreviewInvitation500JSONResponse) VisitPreviewInvitationResponse(
 type PreviewInvitation503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response PreviewInvitation503JSONResponse) VisitPreviewInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapTileRequestObject struct {
+	Z int `json:"z"`
+	X int `json:"x"`
+	Y int `json:"y"`
+}
+
+type GetMapTileResponseObject interface {
+	VisitGetMapTileResponse(w http.ResponseWriter) error
+}
+
+type GetMapTile200ResponseHeaders struct {
+	CacheControl    *string
+	ContentEncoding *string
+}
+
+type GetMapTile200ApplicationvndMapboxVectorTileResponse struct {
+	Body          io.Reader
+	Headers       GetMapTile200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetMapTile200ApplicationvndMapboxVectorTileResponse) VisitGetMapTileResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/vnd.mapbox-vector-tile")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentEncoding != nil {
+		w.Header().Set("Content-Encoding", fmt.Sprint(*response.Headers.ContentEncoding))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetMapTile204Response struct {
+}
+
+func (response GetMapTile204Response) VisitGetMapTileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetMapTile400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetMapTile400JSONResponse) VisitGetMapTileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapTile500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMapTile500JSONResponse) VisitGetMapTileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapTile503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMapTile503JSONResponse) VisitGetMapTileResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -35926,6 +36399,114 @@ func (response ListDistrictSets503JSONResponse) VisitListDistrictSetsResponse(w 
 	return err
 }
 
+type GetDistrictAtRequestObject struct {
+	TenantId TenantId           `json:"tenant_id"`
+	SetId    openapi_types.UUID `json:"set_id"`
+	Params   GetDistrictAtParams
+}
+
+type GetDistrictAtResponseObject interface {
+	VisitGetDistrictAtResponse(w http.ResponseWriter) error
+}
+
+type GetDistrictAt200JSONResponse District
+
+func (response GetDistrictAt200JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetDistrictAt400JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetDistrictAt401JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetDistrictAt403JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetDistrictAt404JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetDistrictAt500JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictAt503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetDistrictAt503JSONResponse) VisitGetDistrictAtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListDistrictsRequestObject struct {
 	TenantId TenantId           `json:"tenant_id"`
 	SetId    openapi_types.UUID `json:"set_id"`
@@ -36025,6 +36606,114 @@ func (response ListDistricts500JSONResponse) VisitListDistrictsResponse(w http.R
 type ListDistricts503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response ListDistricts503JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShapeRequestObject struct {
+	TenantId   TenantId           `json:"tenant_id"`
+	DistrictId openapi_types.UUID `json:"district_id"`
+	Params     GetDistrictShapeParams
+}
+
+type GetDistrictShapeResponseObject interface {
+	VisitGetDistrictShapeResponse(w http.ResponseWriter) error
+}
+
+type GetDistrictShape200JSONResponse DistrictShape
+
+func (response GetDistrictShape200JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetDistrictShape400JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetDistrictShape401JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetDistrictShape403JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetDistrictShape404JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetDistrictShape500JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDistrictShape503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetDistrictShape503JSONResponse) VisitGetDistrictShapeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -42385,6 +43074,127 @@ func (response ChooseMailingWinner500JSONResponse) VisitChooseMailingWinnerRespo
 type ChooseMailingWinner503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response ChooseMailingWinner503JSONResponse) VisitChooseMailingWinnerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCellsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *GetMapCellsJSONRequestBody
+}
+
+type GetMapCellsResponseObject interface {
+	VisitGetMapCellsResponse(w http.ResponseWriter) error
+}
+
+type GetMapCells200JSONResponse MapCells
+
+func (response GetMapCells200JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetMapCells400JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMapCells401JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetMapCells403JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetMapCells404JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response GetMapCells422JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMapCells500JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMapCells503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMapCells503JSONResponse) VisitGetMapCellsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -58039,6 +58849,9 @@ type StrictServerInterface interface {
 	// PreviewInvitation What an invitation is for
 	// (POST /v1/invitations/preview)
 	PreviewInvitation(ctx context.Context, request PreviewInvitationRequestObject) (PreviewInvitationResponseObject, error)
+	// GetMapTile One tile of the basemap
+	// (GET /v1/map-tiles/{z}/{x}/{y})
+	GetMapTile(ctx context.Context, request GetMapTileRequestObject) (GetMapTileResponseObject, error)
 	// GetMe The signed-in user
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
@@ -58303,9 +59116,15 @@ type StrictServerInterface interface {
 	// ListDistrictSets Sets of electoral boundaries Writ knows
 	// (GET /v1/tenants/{tenant_id}/district-sets)
 	ListDistrictSets(ctx context.Context, request ListDistrictSetsRequestObject) (ListDistrictSetsResponseObject, error)
+	// GetDistrictAt The riding of one set at a point on the map
+	// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/district-at)
+	GetDistrictAt(ctx context.Context, request GetDistrictAtRequestObject) (GetDistrictAtResponseObject, error)
 	// ListDistricts The ridings of one set
 	// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/districts)
 	ListDistricts(ctx context.Context, request ListDistrictsRequestObject) (ListDistrictsResponseObject, error)
+	// GetDistrictShape A riding's outline, to draw on the map
+	// (GET /v1/tenants/{tenant_id}/districts/{district_id}/shape)
+	GetDistrictShape(ctx context.Context, request GetDistrictShapeRequestObject) (GetDistrictShapeResponseObject, error)
 	// ListEvents The workspace's events
 	// (GET /v1/tenants/{tenant_id}/events)
 	ListEvents(ctx context.Context, request ListEventsRequestObject) (ListEventsResponseObject, error)
@@ -58471,6 +59290,9 @@ type StrictServerInterface interface {
 	// ChooseMailingWinner Choose the winner of a subject test
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/winner)
 	ChooseMailingWinner(ctx context.Context, request ChooseMailingWinnerRequestObject) (ChooseMailingWinnerResponseObject, error)
+	// GetMapCells People or open cases on the map, counted by cell
+	// (POST /v1/tenants/{tenant_id}/map/cells)
+	GetMapCells(ctx context.Context, request GetMapCellsRequestObject) (GetMapCellsResponseObject, error)
 	// ListMembers The tenant's team
 	// (GET /v1/tenants/{tenant_id}/members)
 	ListMembers(ctx context.Context, request ListMembersRequestObject) (ListMembersResponseObject, error)
@@ -59331,6 +60153,34 @@ func (sh *strictHandler) PreviewInvitation(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PreviewInvitationResponseObject); ok {
 		if err := validResponse.VisitPreviewInvitationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMapTile operation middleware
+func (sh *strictHandler) GetMapTile(w http.ResponseWriter, r *http.Request, z int, x int, y int) {
+	var request GetMapTileRequestObject
+
+	request.Z = z
+	request.X = x
+	request.Y = y
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMapTile(ctx, request.(GetMapTileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMapTile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMapTileResponseObject); ok {
+		if err := validResponse.VisitGetMapTileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -61950,6 +62800,34 @@ func (sh *strictHandler) ListDistrictSets(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// GetDistrictAt operation middleware
+func (sh *strictHandler) GetDistrictAt(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params GetDistrictAtParams) {
+	var request GetDistrictAtRequestObject
+
+	request.TenantId = tenantId
+	request.SetId = setId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDistrictAt(ctx, request.(GetDistrictAtRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDistrictAt")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDistrictAtResponseObject); ok {
+		if err := validResponse.VisitGetDistrictAtResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListDistricts operation middleware
 func (sh *strictHandler) ListDistricts(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params ListDistrictsParams) {
 	var request ListDistrictsRequestObject
@@ -61971,6 +62849,34 @@ func (sh *strictHandler) ListDistricts(w http.ResponseWriter, r *http.Request, t
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListDistrictsResponseObject); ok {
 		if err := validResponse.VisitListDistrictsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDistrictShape operation middleware
+func (sh *strictHandler) GetDistrictShape(w http.ResponseWriter, r *http.Request, tenantId TenantId, districtId openapi_types.UUID, params GetDistrictShapeParams) {
+	var request GetDistrictShapeRequestObject
+
+	request.TenantId = tenantId
+	request.DistrictId = districtId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDistrictShape(ctx, request.(GetDistrictShapeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDistrictShape")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDistrictShapeResponseObject); ok {
+		if err := validResponse.VisitGetDistrictShapeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -63588,6 +64494,39 @@ func (sh *strictHandler) ChooseMailingWinner(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChooseMailingWinnerResponseObject); ok {
 		if err := validResponse.VisitChooseMailingWinnerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMapCells operation middleware
+func (sh *strictHandler) GetMapCells(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetMapCellsRequestObject
+
+	request.TenantId = tenantId
+
+	var body GetMapCellsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMapCells(ctx, request.(GetMapCellsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMapCells")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMapCellsResponseObject); ok {
+		if err := validResponse.VisitGetMapCellsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
