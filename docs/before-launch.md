@@ -57,6 +57,15 @@ The steps that put staging in front of the pilot office, in order and
 each with its check, are in runbooks/pilot.md (issue #124). Tick items
 here as its checks pass.
 
+- [ ] **Load map data in staging** (decision 0075,
+      runbooks/geodata.md): the federal ridings, the postal areas and
+      the Open Database of Addresses for the pilot office's province,
+      then check that its people are placed mostly by address. Until
+      then every household says "not placed".
+- [ ] **Check the licences of map data** (decision 0075): record the
+      Open Database of Addresses' licence from its download page, check
+      each provincial boundary file's licence before loading it, and
+      credit OpenStreetMap (ODbL) wherever its points are shown.
 - [ ] **A lawyer reviews the breach pages** (decision 0070): the
       wording of the steps, Writ's risk suggestion, the drafted notice
       to the people affected, the commissioners' names and which one a

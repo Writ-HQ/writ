@@ -20,6 +20,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/gatherings"
+	"github.com/Writ-HQ/writ/api/internal/geo"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
@@ -64,6 +65,7 @@ type Handlers struct {
 	Shifts    *shifts.Handler
 	Petitions *petitions.Handler
 	Events    *gatherings.Handler
+	Places    *geo.Handler
 	Breaches  *breaches.Handler
 	Starter   *starter.Handler
 	SignIn    *signin.Handler
@@ -94,6 +96,7 @@ type api struct {
 	*shiftsHandler
 	*petitionsHandler
 	*eventsHandler
+	*placesHandler
 	*breachesHandler
 	*billingHandler
 	*starterHandler
@@ -125,6 +128,7 @@ type (
 	shiftsHandler      = shifts.Handler
 	petitionsHandler   = petitions.Handler
 	eventsHandler      = gatherings.Handler
+	placesHandler      = geo.Handler
 	breachesHandler    = breaches.Handler
 	starterHandler     = starter.Handler
 	signInHandler      = signin.Handler
@@ -205,6 +209,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		shiftsHandler:    h.Shifts,
 		petitionsHandler: h.Petitions,
 		eventsHandler:    h.Events,
+		placesHandler:    h.Places,
 		breachesHandler:  h.Breaches,
 		billingHandler:   h.Billing,
 		starterHandler:   h.Starter,

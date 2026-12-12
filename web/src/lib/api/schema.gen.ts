@@ -676,6 +676,110 @@ export interface paths {
         patch: operations["updateHousehold"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/households/{household_id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A household's `id`. `404` unless it is a household of this tenant. */
+                household_id: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Where Writ placed a household
+         * @description How Writ's own geocoder placed the household's address (never the coordinates) and the riding of each boundary set it falls in. `pending` until the job that places households has looked at it, within ten minutes of a change. Owners, admins and staff.
+         */
+        get: operations["getHouseholdPlace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/district-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Sets of electoral boundaries Writ knows
+         * @description Each set is one level (federal, or one province's) as drawn at one redistribution, loaded from open data by an operator. Empty until then. Owners, admins and staff.
+         */
+        get: operations["listDistrictSets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/district-sets/{set_id}/districts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A district set's `id`. */
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The ridings of one set
+         * @description By English name, up to 500. `q` keeps those whose English or French name contains it. `404` for an unknown set. Owners, admins and staff.
+         */
+        get: operations["listDistricts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/riding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's own riding
+         * @description The riding an owner or admin chose for the workspace; `riding` is absent when none is chosen. Everyone on the team.
+         */
+        get: operations["getRiding"];
+        /**
+         * Choose the workspace's riding
+         * @description Owners and admins. Recorded in the audit log.
+         */
+        put: operations["putRiding"];
+        post?: never;
+        /**
+         * Clear the workspace's riding
+         * @description Owners and admins. Recorded in the audit log.
+         */
+        delete: operations["deleteRiding"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/custom-fields": {
         parameters: {
             query?: never;
@@ -5116,6 +5220,57 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        HouseholdPlace: {
+            /**
+             * @description How the address was placed: `address` (the same civic number on the same street), `street` (the nearest number on the street), `postal_area` (somewhere in the area of the postal code's first three characters), `none` (nothing placed it: not in Canada, or not in the open data Writ has), or `pending`.
+             * @enum {string}
+             */
+            accuracy: "pending" | "address" | "street" | "postal_area" | "none";
+            /** Format: date-time */
+            placed_at?: string | null;
+            /** @description The riding of each set the household falls in. */
+            districts: components["schemas"]["PlacedDistrict"][];
+        };
+        PlacedDistrict: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name_en: string;
+            name_fr: string;
+            set: components["schemas"]["DistrictSet"];
+        };
+        DistrictSet: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            level: "federal" | "provincial";
+            /** @description The province's code, for a provincial set. */
+            province: string | null;
+            name_en: string;
+            name_fr: string;
+            /**
+             * Format: date
+             * @description When the boundaries took effect, or the first election they apply to.
+             */
+            effective_on: string;
+            source: string;
+            licence: string;
+            /** @description How many ridings the set has. Zero in a district's `set`. */
+            districts: number;
+        };
+        District: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            set_id: string;
+            code: string;
+            name_en: string;
+            name_fr: string;
+        };
+        /** @description `riding` is absent when none is chosen. */
+        RidingSetting: {
+            riding?: components["schemas"]["PlacedDistrict"];
+        };
         /** @description The signed-in user's own account. */
         CurrentUser: {
             /** Format: uuid */
@@ -7802,6 +7957,11 @@ export interface components {
             city?: string;
             /** @description People whose household's postal code starts with this, such as the three characters of a Canadian area (`K1A`). Up to 6 letters and digits; spaces are ignored. */
             postal_prefix?: string;
+            /**
+             * Format: uuid
+             * @description People whose household Writ placed in this riding (decision 0075). People not yet placed, or not placed at all, are in no riding.
+             */
+            district_id?: string;
             /** @description People with every one of these values. Up to 10. */
             fields?: components["schemas"]["ListFieldCondition"][];
             has_email?: boolean;
@@ -10819,6 +10979,196 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getHouseholdPlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A household's `id`. `404` unless it is a household of this tenant. */
+                household_id: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The household's place. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdPlace"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listDistrictSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sets, federal first, newest first within a level. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DistrictSet"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listDistricts: {
+        parameters: {
+            query?: {
+                /** @description Part of a riding's name, up to 100 characters. */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A district set's `id`. */
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ridings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["District"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getRiding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The riding. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RidingSetting"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    putRiding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description A riding's `id` from a district set.
+                     */
+                    district_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The riding. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RidingSetting"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteRiding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared, or there was none. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

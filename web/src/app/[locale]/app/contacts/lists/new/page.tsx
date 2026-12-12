@@ -11,6 +11,7 @@ import { routing } from "@/i18n/routing";
 import { emptyFilterForm } from "@/lib/lists/lists";
 import { loadFields, loadTags } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
+import { loadListRidings } from "@/lib/places/server";
 import { requireWorkspace } from "@/lib/workspace/server";
 
 import { createList } from "../actions";
@@ -34,7 +35,7 @@ export default async function NewListPage({ params }: Props) {
     const tx = await getTranslations("App.noAccess");
     return <NoAccess title={tx("title")} body={tx("body")} />;
   }
-  const [tags, fields] = await Promise.all([loadTags(ctx), loadFields(ctx)]);
+  const [tags, fields, ridings] = await Promise.all([loadTags(ctx), loadFields(ctx), loadListRidings(ctx)]);
 
   return (
     <div>
@@ -45,7 +46,7 @@ export default async function NewListPage({ params }: Props) {
         <PageTitle title={t("newTitle")} description={t("newDescription")} />
       </div>
       <Card className="mt-6 max-w-3xl">
-        <ListForm listId={null} initialName="" initial={emptyFilterForm} savedFilter={null} dropped={false} tags={tags} fields={fields} create={createList} />
+        <ListForm listId={null} initialName="" initial={emptyFilterForm} savedFilter={null} dropped={false} tags={tags} fields={fields} ridings={ridings} create={createList} />
       </Card>
     </div>
   );

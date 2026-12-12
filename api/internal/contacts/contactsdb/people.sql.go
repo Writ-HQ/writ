@@ -386,45 +386,48 @@ WHERE p.deleted_at IS NULL
 	WHERE h.id = p.household_id
 	  AND replace(upper(coalesce(h.postal_code, '')), ' ', '') LIKE $8::text || '%'
   ))
+  -- district_id: people whose household is in the riding, as the geo
+  -- module placed it (households_in_district, migration 00086).
+  AND ($9::uuid IS NULL OR p.household_id IN (SELECT households_in_district($9::uuid)))
   -- field_conditions: a JSON array of {field_id, value}; people with
   -- every one of those values, in live fields.
-  AND ($9::jsonb IS NULL OR NOT EXISTS (
-	SELECT 1 FROM jsonb_to_recordset($9::jsonb) AS c(field_id uuid, value jsonb)
+  AND ($10::jsonb IS NULL OR NOT EXISTS (
+	SELECT 1 FROM jsonb_to_recordset($10::jsonb) AS c(field_id uuid, value jsonb)
 	WHERE NOT EXISTS (
 		SELECT 1 FROM person_field_values v
 		JOIN custom_fields f ON f.id = v.field_id AND f.deleted_at IS NULL
 		WHERE v.person_id = p.id AND v.field_id = c.field_id AND v.value = c.value
 	)
   ))
-  AND ($10::boolean IS NULL
-	OR EXISTS (SELECT 1 FROM person_emails e WHERE e.person_id = p.id AND e.deleted_at IS NULL) = $10::boolean)
   AND ($11::boolean IS NULL
-	OR EXISTS (SELECT 1 FROM person_phones ph WHERE ph.person_id = p.id AND ph.deleted_at IS NULL) = $11::boolean)
+	OR EXISTS (SELECT 1 FROM person_emails e WHERE e.person_id = p.id AND e.deleted_at IS NULL) = $11::boolean)
+  AND ($12::boolean IS NULL
+	OR EXISTS (SELECT 1 FROM person_phones ph WHERE ph.person_id = p.id AND ph.deleted_at IS NULL) = $12::boolean)
   -- pattern is a LIKE pattern for names and email addresses, lowercase,
   -- with the wildcards in the search text escaped. phone_pattern is a
   -- LIKE pattern of digits, set when the search text looks like part of
   -- a phone number.
-  AND ($12::text IS NULL
-	OR lower(p.first_name || ' ' || p.last_name) LIKE $12::text
-	OR lower(p.last_name || ' ' || p.first_name) LIKE $12::text
+  AND ($13::text IS NULL
+	OR lower(p.first_name || ' ' || p.last_name) LIKE $13::text
+	OR lower(p.last_name || ' ' || p.first_name) LIKE $13::text
 	OR EXISTS (
 		SELECT 1 FROM person_emails e
 		WHERE e.person_id = p.id AND e.deleted_at IS NULL
-		  AND lower(e.email) LIKE $12::text
+		  AND lower(e.email) LIKE $13::text
 	)
-	OR ($13::text IS NOT NULL AND EXISTS (
+	OR ($14::text IS NOT NULL AND EXISTS (
 		SELECT 1 FROM person_phones ph
 		WHERE ph.person_id = p.id AND ph.deleted_at IS NULL
-		  AND ph.number LIKE $13::text
+		  AND ph.number LIKE $14::text
 	))
   )
-  AND ($14::uuid = '00000000-0000-0000-0000-000000000000'::uuid
+  AND ($15::uuid = '00000000-0000-0000-0000-000000000000'::uuid
 	OR ((p.last_name = ''), lower(p.last_name), lower(p.first_name), p.id) > (
 		SELECT (a.last_name = ''), lower(a.last_name), lower(a.first_name), a.id
-		FROM people a WHERE a.id = $14::uuid
+		FROM people a WHERE a.id = $15::uuid
 	))
 ORDER BY (p.last_name = ''), lower(p.last_name), lower(p.first_name), p.id
-LIMIT $15
+LIMIT $16
 `
 
 type ListPeopleParams struct {
@@ -436,6 +439,7 @@ type ListPeopleParams struct {
 	ConsentStatus   *string
 	City            *string
 	PostalPrefix    *string
+	DistrictID      uuid.NullUUID
 	FieldConditions []byte
 	HasEmail        pgtype.Bool
 	HasPhone        pgtype.Bool
@@ -466,6 +470,7 @@ func (q *Queries) ListPeople(ctx context.Context, arg ListPeopleParams) ([]Perso
 		arg.ConsentStatus,
 		arg.City,
 		arg.PostalPrefix,
+		arg.DistrictID,
 		arg.FieldConditions,
 		arg.HasEmail,
 		arg.HasPhone,

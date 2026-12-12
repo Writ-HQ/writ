@@ -147,6 +147,25 @@ describe("formToFilter and filterToForm", () => {
   });
 });
 
+describe("the riding (decision 0075)", () => {
+  const RIDING = "01a26a68-caa2-73e4-86eb-034633a5055f";
+
+  it("round-trips through the form", () => {
+    const { values } = filterToForm({ district_id: RIDING }, tags, fields);
+    expect(values.district_id).toBe(RIDING);
+    expect(formToFilter(values, fields)).toEqual({ ok: true, filter: { district_id: RIDING } });
+    expect(formToFilter({ ...emptyFilterForm, district_id: "not-an-id" }, fields)).toEqual({ ok: false, problems: { district_id: "invalid" } });
+    expect(formPathOf("filter.district_id")).toBe("district_id");
+  });
+
+  it("is named when Writ knows it, in either language", () => {
+    const districts = new Map([[RIDING, "Example East"]]);
+    expect(describeFilter({ district_id: RIDING }, { tags, fields, districts }, words("en"), "en")).toEqual(["in Example East"]);
+    expect(describeFilter({ district_id: RIDING }, { tags, fields }, words("en"), "en")).toEqual(["in one riding"]);
+    expect(describeFilter({ district_id: RIDING }, { tags, fields }, words("fr"), "fr")).toEqual(["dans une circonscription"]);
+  });
+});
+
 describe("formPathOf", () => {
   it("places the API's field problems in the form", () => {
     expect(formPathOf("name")).toBe("name");

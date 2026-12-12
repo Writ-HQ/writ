@@ -46,6 +46,9 @@ WHERE p.deleted_at IS NULL
 	WHERE h.id = p.household_id
 	  AND replace(upper(coalesce(h.postal_code, '')), ' ', '') LIKE sqlc.narg(postal_prefix)::text || '%'
   ))
+  -- district_id: people whose household is in the riding, as the geo
+  -- module placed it (households_in_district, migration 00086).
+  AND (sqlc.narg(district_id)::uuid IS NULL OR p.household_id IN (SELECT households_in_district(sqlc.narg(district_id)::uuid)))
   -- field_conditions: a JSON array of {field_id, value}; people with
   -- every one of those values, in live fields.
   AND (sqlc.narg(field_conditions)::jsonb IS NULL OR NOT EXISTS (

@@ -948,6 +948,24 @@ func (e CustomFieldKind) Valid() bool {
 	}
 }
 
+// Defines values for DistrictSetLevel.
+const (
+	DistrictsFederal    DistrictSetLevel = "federal"
+	DistrictsProvincial DistrictSetLevel = "provincial"
+)
+
+// Valid indicates whether the value is a known member of the DistrictSetLevel enum.
+func (e DistrictSetLevel) Valid() bool {
+	switch e {
+	case DistrictsFederal:
+		return true
+	case DistrictsProvincial:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DuplicateReason.
 const (
 	DuplicateReasonEmail     DuplicateReason = "email"
@@ -1362,6 +1380,33 @@ func (e HealthStatusStatus) Valid() bool {
 	case HealthStatusStatusOk:
 		return true
 	case HealthStatusStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HouseholdPlaceAccuracy.
+const (
+	PlaceAddress    HouseholdPlaceAccuracy = "address"
+	PlaceNone       HouseholdPlaceAccuracy = "none"
+	PlacePending    HouseholdPlaceAccuracy = "pending"
+	PlacePostalArea HouseholdPlaceAccuracy = "postal_area"
+	PlaceStreet     HouseholdPlaceAccuracy = "street"
+)
+
+// Valid indicates whether the value is a known member of the HouseholdPlaceAccuracy enum.
+func (e HouseholdPlaceAccuracy) Valid() bool {
+	switch e {
+	case PlaceAddress:
+		return true
+	case PlaceNone:
+		return true
+	case PlacePending:
+		return true
+	case PlacePostalArea:
+		return true
+	case PlaceStreet:
 		return true
 	default:
 		return false
@@ -4472,6 +4517,36 @@ type CustomFieldList struct {
 	Page PageInfo `json:"page"`
 }
 
+// District defines model for District.
+type District struct {
+	Code   string             `json:"code"`
+	Id     openapi_types.UUID `json:"id"`
+	NameEn string             `json:"name_en"`
+	NameFr string             `json:"name_fr"`
+	SetId  openapi_types.UUID `json:"set_id"`
+}
+
+// DistrictSet defines model for DistrictSet.
+type DistrictSet struct {
+	// Districts How many ridings the set has. Zero in a district's `set`.
+	Districts int `json:"districts"`
+
+	// EffectiveOn When the boundaries took effect, or the first election they apply to.
+	EffectiveOn openapi_types.Date `json:"effective_on"`
+	Id          openapi_types.UUID `json:"id"`
+	Level       DistrictSetLevel   `json:"level"`
+	Licence     string             `json:"licence"`
+	NameEn      string             `json:"name_en"`
+	NameFr      string             `json:"name_fr"`
+
+	// Province The province's code, for a provincial set.
+	Province *string `json:"province"`
+	Source   string  `json:"source"`
+}
+
+// DistrictSetLevel defines model for DistrictSet.Level.
+type DistrictSetLevel string
+
 // Duplicate defines model for Duplicate.
 type Duplicate struct {
 	// Person Someone the tenant hears from or writes to. Everything here is personal data.
@@ -4792,6 +4867,19 @@ type HouseholdMember struct {
 	LastName string             `json:"last_name"`
 }
 
+// HouseholdPlace defines model for HouseholdPlace.
+type HouseholdPlace struct {
+	// Accuracy How the address was placed: `address` (the same civic number on the same street), `street` (the nearest number on the street), `postal_area` (somewhere in the area of the postal code's first three characters), `none` (nothing placed it: not in Canada, or not in the open data Writ has), or `pending`.
+	Accuracy HouseholdPlaceAccuracy `json:"accuracy"`
+
+	// Districts The riding of each set the household falls in.
+	Districts []PlacedDistrict `json:"districts"`
+	PlacedAt  *time.Time       `json:"placed_at,omitempty"`
+}
+
+// HouseholdPlaceAccuracy How the address was placed: `address` (the same civic number on the same street), `street` (the nearest number on the street), `postal_area` (somewhere in the area of the postal code's first three characters), `none` (nothing placed it: not in Canada, or not in the open data Writ has), or `pending`.
+type HouseholdPlaceAccuracy string
+
 // Import A spreadsheet import. The preview is personal data.
 type Import struct {
 	Check        *ImportCheckResult     `json:"check"`
@@ -5031,6 +5119,9 @@ type ListFilter struct {
 	// City People whose household is in this city, ignoring case.
 	City    *string               `json:"city,omitempty"`
 	Consent *ListConsentCondition `json:"consent,omitempty"`
+
+	// DistrictId People whose household Writ placed in this riding (decision 0075). People not yet placed, or not placed at all, are in no riding.
+	DistrictId *openapi_types.UUID `json:"district_id,omitempty"`
 
 	// Fields People with every one of these values. Up to 10.
 	Fields   *[]ListFieldCondition `json:"fields,omitempty"`
@@ -6010,6 +6101,15 @@ type PhoneInput struct {
 // PhoneKind defines model for PhoneKind.
 type PhoneKind string
 
+// PlacedDistrict defines model for PlacedDistrict.
+type PlacedDistrict struct {
+	Code   string             `json:"code"`
+	Id     openapi_types.UUID `json:"id"`
+	NameEn string             `json:"name_en"`
+	NameFr string             `json:"name_fr"`
+	Set    DistrictSet        `json:"set"`
+}
+
 // ProviderSignUpRequest defines model for ProviderSignUpRequest.
 type ProviderSignUpRequest struct {
 	Email      string `json:"email"`
@@ -6243,6 +6343,11 @@ type ReportBreachRequest struct {
 type RequestMembershipPaymentRequest struct {
 	// Language A language the interface supports.
 	Language *Locale `json:"language,omitempty"`
+}
+
+// RidingSetting `riding` is absent when none is chosen.
+type RidingSetting struct {
+	Riding *PlacedDistrict `json:"riding,omitempty"`
 }
 
 // Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
@@ -8506,6 +8611,12 @@ type ListCustomFieldsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListDistrictsParams defines parameters for ListDistricts.
+type ListDistrictsParams struct {
+	// Q Part of a riding's name, up to 100 characters.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+}
+
 // ListEventsParams defines parameters for ListEvents.
 type ListEventsParams struct {
 	When *ListEventsParamsWhen `form:"when,omitempty" json:"when,omitempty"`
@@ -8728,6 +8839,12 @@ type ListPetitionSignaturesParams struct {
 
 	// Limit Maximum number of items to return.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// PutRidingJSONBody defines parameters for PutRiding.
+type PutRidingJSONBody struct {
+	// DistrictId A riding's `id` from a district set.
+	DistrictId openapi_types.UUID `json:"district_id"`
 }
 
 // ListShiftsParams defines parameters for ListShifts.
@@ -9222,6 +9339,9 @@ type CreatePetitionJSONRequestBody = PetitionInput
 // UpdatePetitionJSONRequestBody defines body for UpdatePetition for application/json ContentType.
 type UpdatePetitionJSONRequestBody = PetitionInput
 
+// PutRidingJSONRequestBody defines body for PutRiding for application/json ContentType.
+type PutRidingJSONRequestBody PutRidingJSONBody
+
 // CreateShiftJSONRequestBody defines body for CreateShift for application/json ContentType.
 type CreateShiftJSONRequestBody = ShiftInput
 
@@ -9617,6 +9737,12 @@ type ServerInterface interface {
 	// UpdateCustomField Rename a custom field or change its options
 	// (PATCH /v1/tenants/{tenant_id}/custom-fields/{field_id})
 	UpdateCustomField(w http.ResponseWriter, r *http.Request, tenantId TenantId, fieldId FieldId)
+	// ListDistrictSets Sets of electoral boundaries Writ knows
+	// (GET /v1/tenants/{tenant_id}/district-sets)
+	ListDistrictSets(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// ListDistricts The ridings of one set
+	// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/districts)
+	ListDistricts(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params ListDistrictsParams)
 	// ListEvents The workspace's events
 	// (GET /v1/tenants/{tenant_id}/events)
 	ListEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListEventsParams)
@@ -9662,6 +9788,9 @@ type ServerInterface interface {
 	// UpdateHousehold Change a household's address
 	// (PATCH /v1/tenants/{tenant_id}/households/{household_id})
 	UpdateHousehold(w http.ResponseWriter, r *http.Request, tenantId TenantId, householdId HouseholdId)
+	// GetHouseholdPlace Where Writ placed a household
+	// (GET /v1/tenants/{tenant_id}/households/{household_id}/place)
+	GetHouseholdPlace(w http.ResponseWriter, r *http.Request, tenantId TenantId, householdId HouseholdId)
 	// ListImports The tenant's imports
 	// (GET /v1/tenants/{tenant_id}/imports)
 	ListImports(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListImportsParams)
@@ -9974,6 +10103,15 @@ type ServerInterface interface {
 	// RemovePetitionSignature Remove a signature
 	// (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id})
 	RemovePetitionSignature(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId, signatureId PetitionSignatureId)
+	// DeleteRiding Clear the workspace's riding
+	// (DELETE /v1/tenants/{tenant_id}/riding)
+	DeleteRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetRiding The workspace's own riding
+	// (GET /v1/tenants/{tenant_id}/riding)
+	GetRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// PutRiding Choose the workspace's riding
+	// (PUT /v1/tenants/{tenant_id}/riding)
+	PutRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListShifts The workspace's shifts
 	// (GET /v1/tenants/{tenant_id}/shifts)
 	ListShifts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListShiftsParams)
@@ -10808,6 +10946,18 @@ func (_ Unimplemented) UpdateCustomField(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListDistrictSets Sets of electoral boundaries Writ knows
+// (GET /v1/tenants/{tenant_id}/district-sets)
+func (_ Unimplemented) ListDistrictSets(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDistricts The ridings of one set
+// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/districts)
+func (_ Unimplemented) ListDistricts(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params ListDistrictsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListEvents The workspace's events
 // (GET /v1/tenants/{tenant_id}/events)
 func (_ Unimplemented) ListEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListEventsParams) {
@@ -10895,6 +11045,12 @@ func (_ Unimplemented) GetHousehold(w http.ResponseWriter, r *http.Request, tena
 // UpdateHousehold Change a household's address
 // (PATCH /v1/tenants/{tenant_id}/households/{household_id})
 func (_ Unimplemented) UpdateHousehold(w http.ResponseWriter, r *http.Request, tenantId TenantId, householdId HouseholdId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetHouseholdPlace Where Writ placed a household
+// (GET /v1/tenants/{tenant_id}/households/{household_id}/place)
+func (_ Unimplemented) GetHouseholdPlace(w http.ResponseWriter, r *http.Request, tenantId TenantId, householdId HouseholdId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -11519,6 +11675,24 @@ func (_ Unimplemented) ListPetitionSignatures(w http.ResponseWriter, r *http.Req
 // RemovePetitionSignature Remove a signature
 // (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id})
 func (_ Unimplemented) RemovePetitionSignature(w http.ResponseWriter, r *http.Request, tenantId TenantId, petitionId PetitionId, signatureId PetitionSignatureId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteRiding Clear the workspace's riding
+// (DELETE /v1/tenants/{tenant_id}/riding)
+func (_ Unimplemented) DeleteRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetRiding The workspace's own riding
+// (GET /v1/tenants/{tenant_id}/riding)
+func (_ Unimplemented) GetRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutRiding Choose the workspace's riding
+// (PUT /v1/tenants/{tenant_id}/riding)
+func (_ Unimplemented) PutRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -15831,6 +16005,83 @@ func (siw *ServerInterfaceWrapper) UpdateCustomField(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListDistrictSets operation middleware
+func (siw *ServerInterfaceWrapper) ListDistrictSets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDistrictSets(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDistricts operation middleware
+func (siw *ServerInterfaceWrapper) ListDistricts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "set_id" -------------
+	var setId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "set_id", chi.URLParam(r, "set_id"), &setId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "set_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListDistrictsParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDistricts(w, r, tenantId, setId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListEvents operation middleware
 func (siw *ServerInterfaceWrapper) ListEvents(w http.ResponseWriter, r *http.Request) {
 
@@ -16391,6 +16642,41 @@ func (siw *ServerInterfaceWrapper) UpdateHousehold(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateHousehold(w, r, tenantId, householdId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHouseholdPlace operation middleware
+func (siw *ServerInterfaceWrapper) GetHouseholdPlace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "household_id" -------------
+	var householdId HouseholdId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "household_id", chi.URLParam(r, "household_id"), &householdId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "household_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHouseholdPlace(w, r, tenantId, householdId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20472,6 +20758,84 @@ func (siw *ServerInterfaceWrapper) RemovePetitionSignature(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteRiding operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRiding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRiding(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRiding operation middleware
+func (siw *ServerInterfaceWrapper) GetRiding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRiding(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutRiding operation middleware
+func (siw *ServerInterfaceWrapper) PutRiding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutRiding(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListShifts operation middleware
 func (siw *ServerInterfaceWrapper) ListShifts(w http.ResponseWriter, r *http.Request) {
 
@@ -23649,6 +24013,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/households/{household_id}", wrapper.UpdateHousehold)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/households/{household_id}/place", wrapper.GetHouseholdPlace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/district-sets", wrapper.ListDistrictSets)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/district-sets/{set_id}/districts", wrapper.ListDistricts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/riding", wrapper.DeleteRiding)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/riding", wrapper.GetRiding)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/riding", wrapper.PutRiding)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/custom-fields", wrapper.ListCustomFields)
@@ -35450,6 +35832,210 @@ func (response UpdateCustomField503JSONResponse) VisitUpdateCustomFieldResponse(
 	return err
 }
 
+type ListDistrictSetsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type ListDistrictSetsResponseObject interface {
+	VisitListDistrictSetsResponse(w http.ResponseWriter) error
+}
+
+type ListDistrictSets200JSONResponse struct {
+	Data []DistrictSet `json:"data"`
+}
+
+func (response ListDistrictSets200JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictSets401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListDistrictSets401JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictSets403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListDistrictSets403JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictSets404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListDistrictSets404JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictSets500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListDistrictSets500JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictSets503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListDistrictSets503JSONResponse) VisitListDistrictSetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistrictsRequestObject struct {
+	TenantId TenantId           `json:"tenant_id"`
+	SetId    openapi_types.UUID `json:"set_id"`
+	Params   ListDistrictsParams
+}
+
+type ListDistrictsResponseObject interface {
+	VisitListDistrictsResponse(w http.ResponseWriter) error
+}
+
+type ListDistricts200JSONResponse struct {
+	Data []District `json:"data"`
+}
+
+func (response ListDistricts200JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListDistricts400JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListDistricts401JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListDistricts403JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListDistricts404JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListDistricts500JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDistricts503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListDistricts503JSONResponse) VisitListDistrictsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListEventsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListEventsParams
@@ -37218,6 +37804,99 @@ func (response UpdateHousehold500JSONResponse) VisitUpdateHouseholdResponse(w ht
 type UpdateHousehold503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UpdateHousehold503JSONResponse) VisitUpdateHouseholdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlaceRequestObject struct {
+	TenantId    TenantId    `json:"tenant_id"`
+	HouseholdId HouseholdId `json:"household_id"`
+}
+
+type GetHouseholdPlaceResponseObject interface {
+	VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error
+}
+
+type GetHouseholdPlace200JSONResponse HouseholdPlace
+
+func (response GetHouseholdPlace200JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlace401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetHouseholdPlace401JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlace403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetHouseholdPlace403JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlace404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetHouseholdPlace404JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlace500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetHouseholdPlace500JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHouseholdPlace503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetHouseholdPlace503JSONResponse) VisitGetHouseholdPlaceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -48895,6 +49574,305 @@ func (response RemovePetitionSignature503JSONResponse) VisitRemovePetitionSignat
 	return err
 }
 
+type DeleteRidingRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type DeleteRidingResponseObject interface {
+	VisitDeleteRidingResponse(w http.ResponseWriter) error
+}
+
+type DeleteRiding204Response struct {
+}
+
+func (response DeleteRiding204Response) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteRiding401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteRiding401JSONResponse) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRiding403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteRiding403JSONResponse) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRiding404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteRiding404JSONResponse) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRiding500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteRiding500JSONResponse) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRiding503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteRiding503JSONResponse) VisitDeleteRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRidingRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type GetRidingResponseObject interface {
+	VisitGetRidingResponse(w http.ResponseWriter) error
+}
+
+type GetRiding200JSONResponse RidingSetting
+
+func (response GetRiding200JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRiding401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetRiding401JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRiding403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetRiding403JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRiding404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetRiding404JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRiding500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetRiding500JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRiding503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetRiding503JSONResponse) VisitGetRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRidingRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *PutRidingJSONRequestBody
+}
+
+type PutRidingResponseObject interface {
+	VisitPutRidingResponse(w http.ResponseWriter) error
+}
+
+type PutRiding200JSONResponse RidingSetting
+
+func (response PutRiding200JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutRiding400JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutRiding401JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response PutRiding403JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PutRiding404JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response PutRiding422JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PutRiding500JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRiding503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response PutRiding503JSONResponse) VisitPutRidingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListShiftsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListShiftsParams
@@ -57322,6 +58300,12 @@ type StrictServerInterface interface {
 	// UpdateCustomField Rename a custom field or change its options
 	// (PATCH /v1/tenants/{tenant_id}/custom-fields/{field_id})
 	UpdateCustomField(ctx context.Context, request UpdateCustomFieldRequestObject) (UpdateCustomFieldResponseObject, error)
+	// ListDistrictSets Sets of electoral boundaries Writ knows
+	// (GET /v1/tenants/{tenant_id}/district-sets)
+	ListDistrictSets(ctx context.Context, request ListDistrictSetsRequestObject) (ListDistrictSetsResponseObject, error)
+	// ListDistricts The ridings of one set
+	// (GET /v1/tenants/{tenant_id}/district-sets/{set_id}/districts)
+	ListDistricts(ctx context.Context, request ListDistrictsRequestObject) (ListDistrictsResponseObject, error)
 	// ListEvents The workspace's events
 	// (GET /v1/tenants/{tenant_id}/events)
 	ListEvents(ctx context.Context, request ListEventsRequestObject) (ListEventsResponseObject, error)
@@ -57367,6 +58351,9 @@ type StrictServerInterface interface {
 	// UpdateHousehold Change a household's address
 	// (PATCH /v1/tenants/{tenant_id}/households/{household_id})
 	UpdateHousehold(ctx context.Context, request UpdateHouseholdRequestObject) (UpdateHouseholdResponseObject, error)
+	// GetHouseholdPlace Where Writ placed a household
+	// (GET /v1/tenants/{tenant_id}/households/{household_id}/place)
+	GetHouseholdPlace(ctx context.Context, request GetHouseholdPlaceRequestObject) (GetHouseholdPlaceResponseObject, error)
 	// ListImports The tenant's imports
 	// (GET /v1/tenants/{tenant_id}/imports)
 	ListImports(ctx context.Context, request ListImportsRequestObject) (ListImportsResponseObject, error)
@@ -57679,6 +58666,15 @@ type StrictServerInterface interface {
 	// RemovePetitionSignature Remove a signature
 	// (DELETE /v1/tenants/{tenant_id}/petitions/{petition_id}/signatures/{signature_id})
 	RemovePetitionSignature(ctx context.Context, request RemovePetitionSignatureRequestObject) (RemovePetitionSignatureResponseObject, error)
+	// DeleteRiding Clear the workspace's riding
+	// (DELETE /v1/tenants/{tenant_id}/riding)
+	DeleteRiding(ctx context.Context, request DeleteRidingRequestObject) (DeleteRidingResponseObject, error)
+	// GetRiding The workspace's own riding
+	// (GET /v1/tenants/{tenant_id}/riding)
+	GetRiding(ctx context.Context, request GetRidingRequestObject) (GetRidingResponseObject, error)
+	// PutRiding Choose the workspace's riding
+	// (PUT /v1/tenants/{tenant_id}/riding)
+	PutRiding(ctx context.Context, request PutRidingRequestObject) (PutRidingResponseObject, error)
 	// ListShifts The workspace's shifts
 	// (GET /v1/tenants/{tenant_id}/shifts)
 	ListShifts(ctx context.Context, request ListShiftsRequestObject) (ListShiftsResponseObject, error)
@@ -60928,6 +61924,60 @@ func (sh *strictHandler) UpdateCustomField(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ListDistrictSets operation middleware
+func (sh *strictHandler) ListDistrictSets(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ListDistrictSetsRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDistrictSets(ctx, request.(ListDistrictSetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDistrictSets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDistrictSetsResponseObject); ok {
+		if err := validResponse.VisitListDistrictSetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDistricts operation middleware
+func (sh *strictHandler) ListDistricts(w http.ResponseWriter, r *http.Request, tenantId TenantId, setId openapi_types.UUID, params ListDistrictsParams) {
+	var request ListDistrictsRequestObject
+
+	request.TenantId = tenantId
+	request.SetId = setId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDistricts(ctx, request.(ListDistrictsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDistricts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDistrictsResponseObject); ok {
+		if err := validResponse.VisitListDistrictsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListEvents operation middleware
 func (sh *strictHandler) ListEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListEventsParams) {
 	var request ListEventsRequestObject
@@ -61377,6 +62427,33 @@ func (sh *strictHandler) UpdateHousehold(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateHouseholdResponseObject); ok {
 		if err := validResponse.VisitUpdateHouseholdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHouseholdPlace operation middleware
+func (sh *strictHandler) GetHouseholdPlace(w http.ResponseWriter, r *http.Request, tenantId TenantId, householdId HouseholdId) {
+	var request GetHouseholdPlaceRequestObject
+
+	request.TenantId = tenantId
+	request.HouseholdId = householdId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetHouseholdPlace(ctx, request.(GetHouseholdPlaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHouseholdPlace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHouseholdPlaceResponseObject); ok {
+		if err := validResponse.VisitGetHouseholdPlaceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -64436,6 +65513,91 @@ func (sh *strictHandler) RemovePetitionSignature(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemovePetitionSignatureResponseObject); ok {
 		if err := validResponse.VisitRemovePetitionSignatureResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteRiding operation middleware
+func (sh *strictHandler) DeleteRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request DeleteRidingRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteRiding(ctx, request.(DeleteRidingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteRiding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteRidingResponseObject); ok {
+		if err := validResponse.VisitDeleteRidingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetRiding operation middleware
+func (sh *strictHandler) GetRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetRidingRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetRiding(ctx, request.(GetRidingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRiding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRidingResponseObject); ok {
+		if err := validResponse.VisitGetRidingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutRiding operation middleware
+func (sh *strictHandler) PutRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request PutRidingRequestObject
+
+	request.TenantId = tenantId
+
+	var body PutRidingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutRiding(ctx, request.(PutRidingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutRiding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutRidingResponseObject); ok {
+		if err := validResponse.VisitPutRidingResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -164,6 +164,8 @@ tags:
     description: Telling other tools when something happens in a workspace
   - name: reference
     description: The public API reference, for tools that use API keys
+  - name: places
+    description: Households placed on a map and in ridings (decision 0075)
   - name: sign-in
     description: >-
       Writ's own sign-in pages, with Zitadel behind them (decision 0069).
@@ -1556,6 +1558,205 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/households/{household_id}/place:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/HouseholdId"
+    get:
+      operationId: getHouseholdPlace
+      summary: Where Writ placed a household
+      description: >-
+        How Writ's own geocoder placed the household's address (never the
+        coordinates) and the riding of each boundary set it falls in.
+        `pending` until the job that places households has looked at it,
+        within ten minutes of a change. Owners, admins and staff.
+      tags: [places]
+      responses:
+        "200":
+          description: The household's place.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdPlace"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/district-sets:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listDistrictSets
+      summary: Sets of electoral boundaries Writ knows
+      description: >-
+        Each set is one level (federal, or one province's) as drawn at one
+        redistribution, loaded from open data by an operator. Empty until
+        then. Owners, admins and staff.
+      tags: [places]
+      responses:
+        "200":
+          description: The sets, federal first, newest first within a level.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DistrictSet"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/district-sets/{set_id}/districts:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: set_id
+        in: path
+        required: true
+        description: A district set's `id`.
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: listDistricts
+      summary: The ridings of one set
+      description: >-
+        By English name, up to 500. `q` keeps those whose English or French
+        name contains it. `404` for an unknown set. Owners, admins and
+        staff.
+      tags: [places]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Part of a riding's name, up to 100 characters.
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: The ridings.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/District"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/riding:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getRiding
+      summary: The workspace's own riding
+      description: >-
+        The riding an owner or admin chose for the workspace; `riding` is
+        absent when none is chosen. Everyone on the team.
+      tags: [places]
+      responses:
+        "200":
+          description: The riding.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RidingSetting"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: putRiding
+      summary: Choose the workspace's riding
+      description: Owners and admins. Recorded in the audit log.
+      tags: [places]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [district_id]
+              properties:
+                district_id:
+                  type: string
+                  format: uuid
+                  description: A riding's `id` from a district set.
+      responses:
+        "200":
+          description: The riding.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RidingSetting"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteRiding
+      summary: Clear the workspace's riding
+      description: Owners and admins. Recorded in the audit log.
+      tags: [places]
+      responses:
+        "204":
+          description: Cleared, or there was none.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -11224,6 +11425,94 @@ components:
             message: Authentication is temporarily unavailable.
             request_id: 4f1c2a9e7b3d4c5e8f6a0b1c2d3e4f5a
   schemas:
+    HouseholdPlace:
+      type: object
+      required: [accuracy, districts]
+      properties:
+        accuracy:
+          type: string
+          enum: [pending, address, street, postal_area, none]
+          x-enum-varnames: [PlacePending, PlaceAddress, PlaceStreet, PlacePostalArea, PlaceNone]
+          description: >-
+            How the address was placed: `address` (the same civic number on
+            the same street), `street` (the nearest number on the street),
+            `postal_area` (somewhere in the area of the postal code's first
+            three characters), `none` (nothing placed it: not in Canada, or
+            not in the open data Writ has), or `pending`.
+        placed_at:
+          type: [string, "null"]
+          format: date-time
+        districts:
+          type: array
+          description: The riding of each set the household falls in.
+          items:
+            $ref: "#/components/schemas/PlacedDistrict"
+    PlacedDistrict:
+      type: object
+      required: [id, code, name_en, name_fr, set]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name_en:
+          type: string
+        name_fr:
+          type: string
+        set:
+          $ref: "#/components/schemas/DistrictSet"
+    DistrictSet:
+      type: object
+      required: [id, level, province, name_en, name_fr, effective_on, source, licence, districts]
+      properties:
+        id:
+          type: string
+          format: uuid
+        level:
+          type: string
+          enum: [federal, provincial]
+          x-enum-varnames: [DistrictsFederal, DistrictsProvincial]
+        province:
+          type: [string, "null"]
+          description: The province's code, for a provincial set.
+        name_en:
+          type: string
+        name_fr:
+          type: string
+        effective_on:
+          type: string
+          format: date
+          description: When the boundaries took effect, or the first election they apply to.
+        source:
+          type: string
+        licence:
+          type: string
+        districts:
+          type: integer
+          description: How many ridings the set has. Zero in a district's `set`.
+    District:
+      type: object
+      required: [id, set_id, code, name_en, name_fr]
+      properties:
+        id:
+          type: string
+          format: uuid
+        set_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name_en:
+          type: string
+        name_fr:
+          type: string
+    RidingSetting:
+      type: object
+      description: "`riding` is absent when none is chosen."
+      properties:
+        riding:
+          $ref: "#/components/schemas/PlacedDistrict"
     CurrentUser:
       type: object
       description: The signed-in user's own account.
@@ -16075,6 +16364,13 @@ components:
             People whose household's postal code starts with this, such as
             the three characters of a Canadian area (`K1A`). Up to 6 letters
             and digits; spaces are ignored.
+        district_id:
+          type: string
+          format: uuid
+          description: >-
+            People whose household Writ placed in this riding (decision
+            0075). People not yet placed, or not placed at all, are in no
+            riding.
         fields:
           type: array
           description: People with every one of these values. Up to 10.

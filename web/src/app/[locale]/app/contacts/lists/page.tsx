@@ -13,6 +13,7 @@ import { allPages } from "@/lib/api/pages";
 import { assigneeNames, summarizeFilter, type Words } from "@/lib/lists/lists";
 import { loadFields, loadTags, orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
+import { loadListRidings, ridingNames } from "@/lib/places/server";
 import { requireWorkspace } from "@/lib/workspace/server";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -57,10 +58,11 @@ export default async function ListsPage({ params }: Props) {
     );
   }
 
-  const [got, tags, fields] = await Promise.all([
+  const [got, tags, fields, ridings] = await Promise.all([
     allPages((query) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/lists", { params: { path: { tenant_id: ws.current.id }, query } }))),
     loadTags(ctx),
     loadFields(ctx),
+    manage ? loadListRidings(ctx) : [],
   ]);
   const lists = orProblem(got, ctx);
   const words = (await getTranslations("App.lists.describe")) as unknown as Words;
@@ -91,7 +93,7 @@ export default async function ListsPage({ params }: Props) {
                     <p className="text-[14.5px] font-medium">{l.name}</p>
                   )}
                   {/* Without person.read there are no tag or field names to say it with. */}
-                  {manage && <p className="mt-0.5 text-[13px] text-muted">{summarizeFilter(l.filter, { tags, fields }, words, locale)}</p>}
+                  {manage && <p className="mt-0.5 text-[13px] text-muted">{summarizeFilter(l.filter, { tags, fields, districts: ridingNames(ridings, locale) }, words, locale)}</p>}
                   {manage && <p className="mt-0.5 text-[12.5px] text-faint">{names.length ? t("givenTo", { names: and.format(names) }) : t("notGiven")}</p>}
                 </div>
                 <Link href={`/app/contacts?list=${l.id}`} className={buttonStyles({ size: "sm" })}>
