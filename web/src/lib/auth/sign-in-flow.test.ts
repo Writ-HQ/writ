@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ApiResult } from "../api/call";
 import type { components } from "../api/schema.gen";
+import { TERMS_VERSION } from "../../components/auth/terms-docs";
 import { parseCredential, runSignInStep, type SignInFlowDeps } from "./sign-in-flow";
 
 type Step = components["schemas"]["SignInStep"];
@@ -236,11 +237,11 @@ describe("signing in with a provider", () => {
 
   it("creates an account, with an emailed code when the API asks for one", async () => {
     const h = harness({ ok: true, data: { next: "email_code", state: "s3" } }, "s2");
-    const who = { intent: "provider_sign_up", email: " robin@example.org ", givenName: "Robin", familyName: "Example", locale: "fr" };
+    const who = { intent: "provider_sign_up", email: " robin@example.org ", givenName: "Robin", familyName: "Example", locale: "fr", terms: TERMS_VERSION };
     const view = await runSignInStep(h.deps, unlinked, form(who));
     expect(view).toEqual({ step: "email_code", identity });
     expect(h.calls).toEqual([
-      { operation: "provider/sign-up", body: { state: "s2", email: "robin@example.org", given_name: "Robin", family_name: "Example", language: "fr" } },
+      { operation: "provider/sign-up", body: { state: "s2", email: "robin@example.org", given_name: "Robin", family_name: "Example", language: "fr", terms_version: TERMS_VERSION } },
     ]);
     expect(await runSignInStep(h.deps, unlinked, form({ ...who, familyName: " " }))).toEqual({ ...unlinked, error: "invalid" });
     expect(await runSignInStep(h.deps, view, form({ intent: "email_code", code: "12" }))).toEqual({ ...view, error: "wrong_code" });
@@ -248,10 +249,19 @@ describe("signing in with a provider", () => {
     expect(h.calls[1]).toEqual({ operation: "provider/sign-up/code", body: { state: "s3", code: "012345" } });
   });
 
+  it("creates nothing until the terms shown now are agreed to", async () => {
+    const h = harness({ ok: true, data: { next: "email_code", state: "s3" } }, "s2");
+    const who = { intent: "provider_sign_up", email: "robin@example.org", givenName: "Robin", familyName: "Example" };
+    for (const terms of ["", "2020-01-01"]) {
+      expect(await runSignInStep(h.deps, unlinked, form({ ...who, terms }))).toEqual({ ...unlinked, error: "terms" });
+    }
+    expect(h.calls).toEqual([]);
+  });
+
   it("hands on an invitation when creating one", async () => {
     const h = harness({ ok: true, data: { next: "email_code", state: "s3" } }, "s2");
     const invitation = "a".repeat(43);
-    await runSignInStep(h.deps, unlinked, form({ intent: "provider_sign_up", email: "robin@example.org", givenName: "Robin", familyName: "Example", invitation }));
+    await runSignInStep(h.deps, unlinked, form({ intent: "provider_sign_up", email: "robin@example.org", givenName: "Robin", familyName: "Example", terms: TERMS_VERSION, invitation }));
     expect(h.calls[0]?.body).toHaveProperty("invitation", invitation);
   });
 
@@ -260,7 +270,7 @@ describe("signing in with a provider", () => {
     ["sign_up_closed", 403, "closed"],
   ] as const)("says why an account was refused: %s", async (code, status, error) => {
     const h = harness({ ok: false, problem: "failed", status, code }, "s2");
-    const who = { intent: "provider_sign_up", email: "robin@example.org", givenName: "Robin", familyName: "Example" };
+    const who = { intent: "provider_sign_up", email: "robin@example.org", givenName: "Robin", familyName: "Example", terms: TERMS_VERSION };
     expect(await runSignInStep(h.deps, unlinked, form(who))).toEqual({ ...unlinked, error });
     expect(h.cookie.value).toBe("s2");
   });

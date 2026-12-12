@@ -67,8 +67,11 @@ func signUpHarness(t *testing.T) (*harness, *fakeSignUps) {
 	return h, f
 }
 
+// testTerms is the date of the legal pages a test's visitor agreed to.
+const testTerms = "2026-12-12"
+
 func account(email string) NewAccount {
-	return NewAccount{Email: email, GivenName: "Robin", FamilyName: "Example", Language: "fr"}
+	return NewAccount{Email: email, GivenName: "Robin", FamilyName: "Example", Language: "fr", Terms: testTerms}
 }
 
 func (h *harness) signUp(email string) string {
@@ -183,10 +186,12 @@ func TestSignUpRefused(t *testing.T) {
 		"no address":       account(""),
 		"not an address":   account("robin"),
 		"a name with it":   account("Robin<robin@example.org>"),
-		"no given name":    {Email: newcomer, GivenName: " ", FamilyName: "E", Language: "en"},
-		"a line break":     {Email: newcomer, GivenName: "R", FamilyName: "E\nX", Language: "en"},
-		"a long name":      {Email: newcomer, GivenName: strings.Repeat("r", 101), FamilyName: "E", Language: "en"},
-		"another language": {Email: newcomer, GivenName: "R", FamilyName: "E", Language: "de"},
+		"no given name":    {Email: newcomer, GivenName: " ", FamilyName: "E", Language: "en", Terms: testTerms},
+		"a line break":     {Email: newcomer, GivenName: "R", FamilyName: "E\nX", Language: "en", Terms: testTerms},
+		"a long name":      {Email: newcomer, GivenName: strings.Repeat("r", 101), FamilyName: "E", Language: "en", Terms: testTerms},
+		"another language": {Email: newcomer, GivenName: "R", FamilyName: "E", Language: "de", Terms: testTerms},
+		"no terms":         {Email: newcomer, GivenName: "R", FamilyName: "E", Language: "en"},
+		"terms not a date": {Email: newcomer, GivenName: "R", FamilyName: "E", Language: "en", Terms: "yes"},
 	} {
 		if _, err := h.s.StartSignUp(ctx, addr, authReq, "", n); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: %v", name, err)
@@ -230,7 +235,7 @@ func TestSignUpHandlers(t *testing.T) {
 	start := func(key string) oapi.StartSignUpResponseObject {
 		got, err := h.StartSignUp(ctx, oapi.StartSignUpRequestObject{
 			Params: oapi.StartSignUpParams{WritSignInKey: key},
-			Body:   &oapi.SignUpRequest{AuthRequestId: authReq, Email: newcomer, GivenName: "R", FamilyName: "E", Language: "en"}})
+			Body:   &oapi.SignUpRequest{AuthRequestId: authReq, Email: newcomer, GivenName: "R", FamilyName: "E", Language: "en", TermsVersion: testTerms}})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -681,7 +681,8 @@
         "key_unsupported": "This browser cannot use passkeys or security keys.",
         "provider_failed": "That didn't work, or you cancelled. Try again, or log in another way.",
         "account_exists": "You already have a Writ account with this address. Go back and choose “I already have a Writ account”.",
-        "closed": "Writ is not taking new accounts right now. If you were invited, open the link in your invitation, then choose “Create an account”."
+        "closed": "Writ is not taking new accounts right now. If you were invited, open the link in your invitation, then choose “Create an account”.",
+        "terms": "Agree to the terms before creating your account. If this page has been open a while, reload it to see the terms as they are now."
       }
     },
     "forgot": {
@@ -763,7 +764,8 @@
         "mismatch": "The two passwords are not the same.",
         "not_accepted": "That password is missing something. Check the list and try another.",
         "closed": "Writ is not taking new accounts right now. If you were invited, open the link in your invitation, then choose “Create an account”.",
-        "notInvited": "Your invitation doesn't let you create an account with this address. Use the address it was sent to. If that doesn't work, ask for a new invitation."
+        "notInvited": "Your invitation doesn't let you create an account with this address. Use the address it was sent to. If that doesn't work, ask for a new invitation.",
+        "terms": "Agree to the terms before creating your account. If this page has been open a while, reload it to see the terms as they are now."
       }
     },
     "backHome": "Home",

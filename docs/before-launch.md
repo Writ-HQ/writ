@@ -297,12 +297,11 @@ here as its checks pass.
 - [x] **A person's access report includes their petition signatures**
       with the postal code and comment they gave (`GET
       .../people/{id}/petition-signatures`). See decisions/0068.
-- [ ] **Writ keeps a record of who agreed to which terms.** The sign-up
-      window (decision 0074) stops anyone creating an account without
-      ticking the box, but nothing is stored yet. Record the version of
-      the legal pages (`LEGAL_UPDATED`) and the time with the new account,
-      for example as a security event the first time the account signs
-      in, and ask again when the terms change.
+- [ ] **Ask again when the terms change.** Writ records who agreed to
+      which version at sign-up (table terms_acceptances, decision 0074),
+      but someone who signed up before a change is not asked to agree to
+      the new version. Decide with the lawyer whether a change needs a
+      fresh agreement, and if so ask for it at sign-in.
 - [ ] **The legal pages cover the Writ product, not only the website.**
       The terms and privacy policy people agree to at sign-up still say
       they are about the website and the waitlist, and that separate

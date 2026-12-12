@@ -10,6 +10,7 @@ import { OwnSignInForm } from "@/components/auth/own-sign-in-form";
 import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { primaryButton } from "@/components/auth/styles";
 import { TermsDialog } from "@/components/auth/terms-dialog";
+import { TERMS_VERSION } from "@/components/auth/terms-docs";
 import { Link } from "@/i18n/navigation";
 import { useInvitation } from "@/components/auth/use-invitation";
 import type { SignInProvider } from "@/lib/auth/sign-in-steps";
@@ -41,7 +42,8 @@ export function SignUpForm({ authRequest, providers, closed }: { authRequest: st
     for (const [k, v] of Object.entries(fields)) form.set(k, v);
     startTransition(() => dispatch(form));
   }
-  const start = () => send({ intent: "start", authRequest, locale, ...person, ...(invitation ? { invitation } : {}) });
+  // Called only once the terms were agreed to in the window.
+  const start = () => send({ intent: "start", authRequest, locale, terms: TERMS_VERSION, ...person, ...(invitation ? { invitation } : {}) });
   const value = (e: React.FormEvent<HTMLFormElement>, name: string) => {
     const v = new FormData(e.currentTarget).get(name);
     return typeof v === "string" ? v : "";

@@ -12838,7 +12838,7 @@ components:
     SignUpRequest:
       type: object
       additionalProperties: false
-      required: [auth_request_id, email, given_name, family_name, language]
+      required: [auth_request_id, email, given_name, family_name, language, terms_version]
       properties:
         auth_request_id:
           type: string
@@ -12858,6 +12858,14 @@ components:
           maxLength: 100
         language:
           $ref: "#/components/schemas/PasswordResetLanguage"
+        terms_version:
+          type: string
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          description: >-
+            The date of the legal pages (terms of service, privacy policy,
+            acceptable use policy) the visitor agreed to before asking. Kept
+            with the account once it is created (decision 0074); 422 without
+            it.
         invitation:
           type: string
           maxLength: 100
@@ -13187,7 +13195,7 @@ components:
     ProviderSignUpRequest:
       type: object
       additionalProperties: false
-      required: [state, email, given_name, family_name, language]
+      required: [state, email, given_name, family_name, language, terms_version]
       properties:
         state:
           $ref: "#/components/schemas/SignInState"
@@ -13205,6 +13213,14 @@ components:
           maxLength: 100
         language:
           $ref: "#/components/schemas/PasswordResetLanguage"
+        terms_version:
+          type: string
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          description: >-
+            The date of the legal pages (terms of service, privacy policy,
+            acceptable use policy) the visitor agreed to before asking. Kept
+            with the account once it is created (decision 0074); 422 without
+            it.
         invitation:
           type: string
           maxLength: 100

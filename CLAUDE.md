@@ -163,8 +163,10 @@ password is. An account at one that is connected to no Writ account is
 never matched by address: its owner logs in to connect it, or creates an
 account. providers-check.py checks them with a stand-in. Both ways of
 creating an account first ask the person to agree to the terms, privacy
-and acceptable use policies in a window (decision 0074; not yet
-recorded).
+and acceptable use policies in a window (decision 0074); the API
+requires terms_version (the legal pages' LEGAL_UPDATED date) and records
+it with the time in terms_acceptances (user-scoped, append-only, never
+purged) once the account exists.
 OIDC_AUDIENCE is the Zitadel project ID.
 Zitadel is the system of record for sign-ins.
 security_events is a user-scoped, append-only table (RLS on app.user_id)
