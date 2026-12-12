@@ -31,7 +31,7 @@ var Goals = []Goal{GoalRequests, GoalNewsletters, GoalSocial, GoalSignups, GoalV
 // goalSections are the sections each goal shows. A section in a pack the
 // kind does not have is left out (sectionPacks).
 var goalSections = map[Goal][]tenants.Section{
-	GoalRequests:    {tenants.SectionCasework, tenants.SectionTasks},
+	GoalRequests:    {tenants.SectionMap, tenants.SectionCasework, tenants.SectionTasks},
 	GoalNewsletters: {tenants.SectionEmail},
 	GoalSocial:      {tenants.SectionInbox, tenants.SectionReplies, tenants.SectionPosts},
 	GoalSignups:     {tenants.SectionForms, tenants.SectionEvents, tenants.SectionPetitions},

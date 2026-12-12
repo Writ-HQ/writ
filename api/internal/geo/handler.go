@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
@@ -43,6 +45,7 @@ func userAndMembership(ctx context.Context) (auth.User, tenants.Membership, erro
 // an unexpected error, returned as it is.
 func problem(ctx context.Context, err error) (int, oapi.Error) {
 	var inv *InvalidError
+	var filterInv *contacts.InvalidError
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return http.StatusNotFound, apierror.New(ctx, apierror.NotFound, "The resource was not found.")
@@ -51,6 +54,12 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 	case errors.As(err, &inv):
 		return http.StatusUnprocessableEntity, apierror.New(ctx, apierror.ValidationFailed, "The request is invalid.",
 			apierror.Detail(inv.Field, apierror.DetailInvalid, inv.Message))
+	case errors.As(err, &filterInv):
+		// The map's people filter is checked as a list's: its fields are
+		// named filter.*, which is people.* here.
+		field := "people" + strings.TrimPrefix(filterInv.Field, "filter")
+		return http.StatusUnprocessableEntity, apierror.New(ctx, apierror.ValidationFailed, "The request is invalid.",
+			apierror.Detail(field, apierror.DetailInvalid, filterInv.Message))
 	}
 	return 0, oapi.Error{}
 }

@@ -104,3 +104,15 @@ VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id;
 
 -- name: AddDistrict :one
 SELECT geo_add_district(sqlc.arg(set_id)::uuid, sqlc.arg(code)::text, sqlc.arg(name_en)::text, sqlc.arg(name_fr)::text, sqlc.arg(geojson)::text)::uuid;
+
+-- name: DistrictShape :one
+-- No row for an unknown riding.
+SELECT x.shape::text AS shape
+FROM (SELECT geo_district_shape(sqlc.arg(district_id)::uuid, sqlc.arg(tolerance)::float8) AS shape) x
+WHERE x.shape IS NOT NULL;
+
+-- name: DistrictAt :one
+-- No row when no riding of the set is at the point.
+SELECT x.district_id::uuid AS district_id
+FROM (SELECT geo_district_at(sqlc.arg(set_id)::uuid, sqlc.arg(lon)::float8, sqlc.arg(lat)::float8) AS district_id) x
+WHERE x.district_id IS NOT NULL;

@@ -222,6 +222,10 @@ func (h *Handler) SetListAssignees(ctx context.Context, req oapi.SetListAssignee
 	return oapi.SetListAssignees200JSONResponse(toAPIList(l)), nil
 }
 
+// ListFilterFromAPI reads a list filter as the API sends it, for other
+// modules that filter people as a list does (the map).
+func ListFilterFromAPI(in *oapi.ListFilter) (ListFilter, error) { return fromAPIListFilter(in) }
+
 func fromAPIListFilter(in *oapi.ListFilter) (ListFilter, error) {
 	var f ListFilter
 	if in == nil {

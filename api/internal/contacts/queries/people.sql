@@ -19,6 +19,7 @@ WHERE p.deleted_at IS NULL
 	JOIN tags t ON t.id = pt.tag_id AND t.deleted_at IS NULL
 	WHERE pt.person_id = p.id AND pt.tag_id = sqlc.narg(tag_id)::uuid AND pt.deleted_at IS NULL
   ))
+  -- list filter: begin (map.sql repeats this block; a test keeps them equal)
   AND (NOT sqlc.arg(filter_language)::boolean OR p.language IS NOT DISTINCT FROM sqlc.narg(language)::text)
   -- The filters lists add. Each is ignored when NULL.
   -- tag_ids: people with at least one of these tags.
@@ -63,6 +64,7 @@ WHERE p.deleted_at IS NULL
 	OR EXISTS (SELECT 1 FROM person_emails e WHERE e.person_id = p.id AND e.deleted_at IS NULL) = sqlc.narg(has_email)::boolean)
   AND (sqlc.narg(has_phone)::boolean IS NULL
 	OR EXISTS (SELECT 1 FROM person_phones ph WHERE ph.person_id = p.id AND ph.deleted_at IS NULL) = sqlc.narg(has_phone)::boolean)
+  -- list filter: end
   -- pattern is a LIKE pattern for names and email addresses, lowercase,
   -- with the wildcards in the search text escaped. phone_pattern is a
   -- LIKE pattern of digits, set when the search text looks like part of

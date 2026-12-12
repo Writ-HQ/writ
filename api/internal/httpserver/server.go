@@ -23,6 +23,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/geo"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/maptiles"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
@@ -66,9 +67,11 @@ type Handlers struct {
 	Petitions *petitions.Handler
 	Events    *gatherings.Handler
 	Places    *geo.Handler
-	Breaches  *breaches.Handler
-	Starter   *starter.Handler
-	SignIn    *signin.Handler
+	// MapTiles serves the basemap; its basemap may be nil (503).
+	MapTiles *maptiles.Handler
+	Breaches *breaches.Handler
+	Starter  *starter.Handler
+	SignIn   *signin.Handler
 }
 
 // api is the single implementation of the generated server interface. Each
@@ -97,6 +100,7 @@ type api struct {
 	*petitionsHandler
 	*eventsHandler
 	*placesHandler
+	*mapTilesHandler
 	*breachesHandler
 	*billingHandler
 	*starterHandler
@@ -129,6 +133,7 @@ type (
 	petitionsHandler   = petitions.Handler
 	eventsHandler      = gatherings.Handler
 	placesHandler      = geo.Handler
+	mapTilesHandler    = maptiles.Handler
 	breachesHandler    = breaches.Handler
 	starterHandler     = starter.Handler
 	signInHandler      = signin.Handler
@@ -210,6 +215,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		petitionsHandler: h.Petitions,
 		eventsHandler:    h.Events,
 		placesHandler:    h.Places,
+		mapTilesHandler:  h.MapTiles,
 		breachesHandler:  h.Breaches,
 		billingHandler:   h.Billing,
 		starterHandler:   h.Starter,

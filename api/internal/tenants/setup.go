@@ -22,6 +22,7 @@ type Section string
 
 // The sections a workspace chooses from.
 const (
+	SectionMap         Section = "map"
 	SectionCasework    Section = "casework"
 	SectionTasks       Section = "tasks"
 	SectionInbox       Section = "inbox"
@@ -40,7 +41,7 @@ const (
 // Sections lists every section a workspace may choose, in the sidebar's
 // order.
 var Sections = []Section{
-	SectionCasework, SectionTasks, SectionInbox, SectionReplies, SectionPosts, SectionEmail,
+	SectionMap, SectionCasework, SectionTasks, SectionInbox, SectionReplies, SectionPosts, SectionEmail,
 	SectionForms, SectionEvents, SectionPetitions, SectionPayments, SectionMemberships, SectionShifts, SectionVolunteers,
 }
 

@@ -780,6 +780,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/map/cells": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * People or open cases on the map, counted by cell
+         * @description The households in the box that Writ placed by address or street (decision 0075), with the people the filter matches. Below zoom 16 they are counted in square cells (`cells`); from zoom 16 each household is returned with its people (`households`), up to 500. Households placed only by their postal area are left out. The `people` layer takes a list filter, which matches as a list does; the `cases` layer counts people with a case that is not closed. A POST so the filter is not in a URL. Owners, admins and staff; the cases layer also needs case access.
+         */
+        post: operations["getMapCells"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/districts/{district_id}/shape": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A riding's `id`. */
+                district_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A riding's outline, to draw on the map
+         * @description Longitudes and latitudes, simplified for the zoom: about a pixel. Boundaries are public. Owners, admins and staff.
+         */
+        get: operations["getDistrictShape"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/district-sets/{set_id}/district-at": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A district set's `id`. */
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The riding of one set at a point on the map
+         * @description `404` when no riding of the set is there, or the set is unknown. Owners, admins and staff.
+         */
+        get: operations["getDistrictAt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/custom-fields": {
         parameters: {
             query?: never;
@@ -4481,6 +4554,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/map-tiles/{z}/{x}/{y}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                z: number;
+                x: number;
+                y: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * One tile of the basemap
+         * @description Public: the browser's map asks for it with no token. A vector tile of OpenStreetMap data (ODbL), read from the basemap file Writ keeps (decision 0075); it holds no workspace's data. `204` where the file has no tile. `503 provider_not_configured` when this server has no basemap.
+         */
+        get: operations["getMapTile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/event": {
         parameters: {
             query?: never;
@@ -5266,6 +5363,76 @@ export interface components {
             code: string;
             name_en: string;
             name_fr: string;
+        };
+        MapQuery: {
+            /** Format: double */
+            west: number;
+            /** Format: double */
+            south: number;
+            /** Format: double */
+            east: number;
+            /** Format: double */
+            north: number;
+            zoom: number;
+            /** @enum {string} */
+            layer: "people" | "cases";
+            people?: components["schemas"]["ListFilter"];
+            cases?: components["schemas"]["MapCaseFilter"];
+        };
+        /** @description Which cases count on the `cases` layer. Closed cases never do. */
+        MapCaseFilter: {
+            /** @enum {string} */
+            status?: "open" | "waiting";
+            /** Format: uuid */
+            topic_id?: string;
+            /** Format: uuid */
+            assignee_id?: string;
+        };
+        MapCells: {
+            /**
+             * Format: double
+             * @description The cells' size in degrees; 0 when households are returned.
+             */
+            grid: number;
+            cells: components["schemas"]["MapCell"][];
+            households: components["schemas"]["MapHousehold"][];
+            /** @description More cells or households are in the box than were returned. */
+            truncated: boolean;
+        };
+        MapCell: {
+            /**
+             * Format: double
+             * @description The cell's centre, not any household's.
+             */
+            lon: number;
+            /** Format: double */
+            lat: number;
+            households: number;
+            /** @description People matched; on the `cases` layer, people with a matching case. */
+            people: number;
+        };
+        MapHousehold: {
+            /** Format: uuid */
+            id: string;
+            /** Format: double */
+            lon: number;
+            /** Format: double */
+            lat: number;
+            people: components["schemas"]["MapPerson"][];
+        };
+        MapPerson: {
+            /** Format: uuid */
+            id: string;
+            /** @description The person's name; empty when they have none. */
+            name: string;
+        };
+        DistrictShape: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "MultiPolygon";
+            /** @description GeoJSON MultiPolygon coordinates, longitude first. */
+            coordinates: number[][][][];
         };
         /** @description `riding` is absent when none is chosen. */
         RidingSetting: {
@@ -6676,7 +6843,7 @@ export interface components {
          * @description A sidebar section a tenant may choose to show (decision 0066). Overview, Contacts and Settings are always shown.
          * @enum {string}
          */
-        Section: "casework" | "tasks" | "inbox" | "replies" | "posts" | "email" | "forms" | "events" | "petitions" | "payments" | "memberships" | "shifts" | "volunteers";
+        Section: "map" | "casework" | "tasks" | "inbox" | "replies" | "posts" | "email" | "forms" | "events" | "petitions" | "payments" | "memberships" | "shifts" | "volunteers";
         /**
          * @description A Canadian province or territory, as its two-letter code.
          * @enum {string}
@@ -11166,6 +11333,108 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMapCells: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapQuery"];
+            };
+        };
+        responses: {
+            /** @description The cells, or the households. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapCells"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDistrictShape: {
+        parameters: {
+            query: {
+                /** @description The map's zoom, 0 to 14. */
+                zoom: number;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A riding's `id`. */
+                district_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The outline. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistrictShape"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getDistrictAt: {
+        parameters: {
+            query: {
+                lon: number;
+                lat: number;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A district set's `id`. */
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The riding. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["District"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -18439,6 +18708,44 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMapTile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                z: number;
+                x: number;
+                y: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tile, compressed as `Content-Encoding` says. */
+            200: {
+                headers: {
+                    /** @description `gzip` when the tile is compressed. */
+                    "Content-Encoding"?: string;
+                    /** @description Tiles change only when the basemap is replaced, so they are kept a day. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.mapbox-vector-tile": string;
+                };
+            };
+            /** @description The basemap has no tile there. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
