@@ -27,6 +27,7 @@ const filter = z
     consent: z.object({ channel: z.enum(consentChannels as ["email"]), status: z.enum(consentStatuses as ["opted_in"]) }).strict(),
     city: z.string().max(MAX_CITY * 4),
     postal_prefix: z.string().regex(new RegExp(`^[A-Z0-9]{1,${MAX_POSTAL_PREFIX}}$`)),
+    district_id: id,
     fields: z
       .array(z.object({ field_id: id, value: z.union([z.string().max(1000), z.number(), z.boolean()]) }).strict())
       .max(MAX_FILTER_FIELDS),

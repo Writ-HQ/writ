@@ -833,10 +833,12 @@
       "casework": "Casework",
       "tasks": "Tasks",
       "contacts": "Contacts",
+      "map": "Map",
       "inbox": "Inbox",
       "posts": "Scheduled posts",
       "email": "Email",
       "forms": "Signup forms",
+      "events": "Events",
       "volunteers": "Volunteers",
       "settings": "Settings",
       "replies": "Auto-replies",
@@ -868,10 +870,12 @@
       "casework": "Track every request from constituents, from first contact to resolution.",
       "tasks": "The team’s to-dos: what to do, for whom and by when, about someone or not.",
       "contacts": "Everyone the office has heard from, with their lists, consent and history.",
+      "map": "Where your people are: counted on a map of your riding, down to each household up close.",
       "inbox": "Every direct message and comment from your social accounts, kept on record and matched to contacts.",
       "posts": "Plan posts for Facebook and Instagram, send them for approval and publish on schedule.",
       "email": "Newsletters and updates, with unsubscribe and consent handled for you.",
       "forms": "Public pages where people ask to get your email. Each person confirms by email before they are added.",
+      "events": "Town halls, fundraisers and open houses: who is going, a waitlist when full, and checking people in at the door.",
       "volunteers": "The people who help out, and what they are signed up for.",
       "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics.",
       "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French.",
@@ -924,7 +928,7 @@
   },
   "Manifesto": {
     "metaTitle": "Our manifesto",
-    "metaDescription": "Why we are building Writ: reaching people around a cause, without the extra work.",
+    "metaDescription": "Why we are building Writ: helping any organisation reach people around a cause, without the extra work.",
     "eyebrow": "Our manifesto",
     "entry": {
       "word": "writ",
@@ -935,23 +939,23 @@
     },
     "parts": {
       "p1": {
-        "title": "It is time to rethink how campaigns reach people.",
-        "s1": "Newsletters and door knocks. Phone calls and town halls. Facebook messages, emails to the office, a note on the back of a petition.",
+        "title": "It is time to rethink how organisations reach people.",
+        "s1": "Newsletters and door knocks. Phone calls and town halls. Facebook messages, emails to the office, a name on a petition, a volunteer’s shift, a member’s renewal.",
         "s2": "People reach out in more ways than ever, and every message deserves an answer. The work behind each one never stops.",
-        "s3": "For years, campaigns and offices have faced the same choice: stay small, or drown in software built for someone else.",
+        "s3": "For years, offices, campaigns, charities and small teams have faced the same choice: stay small, or drown in software built for someone else.",
         "s4": "Every new channel meant another login, another spreadsheet and another tool only one volunteer understood.",
         "s5": "We were told that is just how organizing works."
       },
       "p2": {
         "title": "Times have changed.",
-        "s1": "The tools campaigns were given were built for marketers and sales teams, full of funnels, pipelines and settings nobody asked for.",
+        "s1": "The tools these teams were given were built for marketers and sales teams, full of funnels, pipelines and settings nobody asked for.",
         "s2": "The people doing this work deserve tools that are clear the first time they open them, whatever their age or experience.",
         "s3": "They deserve software that does the busywork, so they can spend their time with people."
       },
       "p3": {
         "title": "What does organizing without the extra work mean?",
-        "s1": "It means every supporter, conversation and case in one place, kept in Canada.",
-        "s2": "It means mailings, messages and follow-ups that send themselves, and results you can read at a glance.",
+        "s1": "It means every person, conversation, case, member and volunteer in one place, kept in Canada.",
+        "s2": "It means mailings, petitions, shifts and follow-ups that run themselves, payments that go straight to you, and results you can read at a glance.",
         "s3": "It means rejecting the idea that reaching more people must mean more work.",
         "s4": "It means:"
       }
@@ -967,13 +971,13 @@
         "before": "Every voice should be ",
         "em": "heard",
         "after": ".",
-        "because": "Because no message, call or case should be left waiting."
+        "because": "Because no message, call, case or signature should be left waiting."
       },
       "b3": {
         "before": "Your data should stay ",
         "em": "yours",
         "after": ".",
-        "because": "Because supporter lists are never sold, shared or mixed with anyone else’s."
+        "because": "Because supporter lists are never sold, shared or mixed with anyone else’s, and every person can see what you hold about them."
       },
       "b4": {
         "before": "Results should be ",
@@ -1595,6 +1599,49 @@
       "unavailable": "This page can’t send email right now, so your place couldn’t be held. Try again later."
     }
   },
+  "EventRsvp": {
+    "metaTitle": "Event",
+    "loading": "Loading the event…",
+    "missing": {
+      "title": "This event isn’t available",
+      "body": "The link may be wrong, or the event may be over or no longer open."
+    },
+    "failed": {
+      "title": "Something went wrong",
+      "body": "The event couldn’t be loaded. Try again in a few minutes."
+    },
+    "done": {
+      "title": "Check your email",
+      "body": "We sent a link to {email}. Follow it within 7 days to say you’re coming to “{title}”. If every place is taken by then, you’ll go on the waitlist."
+    },
+    "when": "When",
+    "where": "Where",
+    "online": "Online",
+    "placesLeftLabel": "Places left",
+    "placesLeft": "{count, plural, =0 {No places left} one {One place left} other {# places left}}",
+    "full": "Every place is taken. You can still answer: you’ll go on the waitlist and be emailed if a place opens up.",
+    "started": "This event has started, so its page takes no more answers.",
+    "cancelled": "This event has been cancelled.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "optional": "Optional",
+    "email": "Email",
+    "keepInformed": "Also send me email from {organisation}. I can unsubscribe at any time.",
+    "sending": "Sending…",
+    "submit": "I’m coming",
+    "submitWaitlist": "Join the waitlist",
+    "privacy": "{organisation} gets your name and email address to organise the event.",
+    "errors": {
+      "required": "Please fill this in.",
+      "invalid": "Check this.",
+      "email": "Enter an email address, such as name@example.ca.",
+      "started": "This event has started or been cancelled. Your details weren’t sent.",
+      "closed": "This event’s page has closed. Your details weren’t sent.",
+      "busy": "Too many requests from this connection. Try again later.",
+      "failed": "Your answer couldn’t be sent. Try again in a few minutes.",
+      "unavailable": "This page can’t send email right now. Try again later."
+    }
+  },
   "ShiftConfirm": {
     "metaTitle": "Confirm your place",
     "loading": "Checking your link…",
@@ -1620,6 +1667,37 @@
     },
     "when": "When",
     "where": "Where"
+  },
+  "EventConfirm": {
+    "metaTitle": "Confirm your answer",
+    "loading": "Checking your link…",
+    "title": "Confirm you’re coming",
+    "body": "Confirm that you’re coming to “{title}” with {organisation}.",
+    "button": "Confirm",
+    "working": "Confirming…",
+    "done": {
+      "title": "Thank you",
+      "body": "Your answer to “{title}” is in."
+    },
+    "already": {
+      "title": "You answered already",
+      "body": "This link was followed before. Your answer to “{title}” stands."
+    },
+    "missing": {
+      "title": "This link doesn’t work",
+      "body": "It may have expired: links work for 7 days, until the event starts. Answer on the event’s page again."
+    },
+    "failed": {
+      "title": "Something went wrong",
+      "body": "Your link couldn’t be checked. Try it again in a few minutes."
+    },
+    "when": "When",
+    "where": "Where",
+    "standing": {
+      "going": "You’re going. We’ll send a reminder before it starts.",
+      "waitlisted": "Every place was taken, so you’re on the waitlist. We’ll email you if a place opens up.",
+      "other": "You had answered this event before; that answer stands."
+    }
   },
   "PetitionSign": {
     "metaTitle": "Petition",
@@ -1744,6 +1822,7 @@
       "no_recipients": "No one would receive this.",
       "audience_too_small": "A subject test needs an audience of at least 1,000 people.",
       "shift_full": "No place is left on this shift.",
+      "event_full": "Every place is taken.",
       "reply_window_closed": "Meta only allows replies within 24 hours of the person’s last message.",
       "person_erased": "This record has an email address or phone number of someone who asked to be erased, so it can’t be brought back.",
       "rate_limited": "Too many requests. Wait a moment and try again.",
@@ -2174,7 +2253,8 @@
           "consent": "Consent",
           "conversations": "Conversations",
           "memberships": "Memberships",
-          "petitions": "Petitions"
+          "petitions": "Petitions",
+          "events": "Events"
         },
         "loadError": "The timeline couldn’t be loaded. Reload the page to try again.",
         "none": "Nothing yet. Log a call, meeting or note to start their timeline.",
@@ -2223,7 +2303,8 @@
           "membership_started": "Membership started",
           "membership_renewed": "Membership renewed",
           "membership_cancelled": "Membership cancelled",
-          "petition_signed": "Signed a petition"
+          "petition_signed": "Signed a petition",
+          "event_rsvp": "Answered an event"
         },
         "outcomes": {
           "sent": "sent",
@@ -2249,7 +2330,20 @@
       "membershipsError": "Their memberships couldn’t be loaded. Reload the page to try again.",
       "addMembership": "Add a membership",
       "volunteering": "Volunteering",
-      "volunteeringError": "Volunteering couldn’t be loaded."
+      "volunteeringError": "Volunteering couldn’t be loaded.",
+      "events": "Events",
+      "eventsError": "Events couldn’t be loaded.",
+      "place": {
+        "riding": "Riding:",
+        "pending": "not placed yet (within ten minutes)",
+        "unknown": "not known",
+        "accuracy": {
+          "address": "Placed by its civic address.",
+          "street": "Placed by the nearest civic number on its street.",
+          "postal_area": "Placed only by its postal area, so the riding may be wrong near a boundary.",
+          "none": "Writ could not place this address."
+        }
+      }
     },
     "cases": {
       "status": {
@@ -2281,7 +2375,8 @@
         "spam_complaint": "Reported as spam",
         "volunteer_shift": "Volunteer shift page",
         "petition": "Petition page",
-        "other": "Other"
+        "other": "Other",
+        "event": "Event page"
       },
       "record": "Record a change",
       "history": "History",
@@ -3828,7 +3923,9 @@
         "hasEmail": "with an email address",
         "noEmail": "without an email address",
         "hasPhone": "with a phone number",
-        "noPhone": "without a phone number"
+        "noPhone": "without a phone number",
+        "riding": "in {riding}",
+        "ridingUnnamed": "in one riding"
       }
     },
     "listForm": {
@@ -3895,7 +3992,11 @@
         "repeated": "This field is already used above.",
         "postalInvalid": "Use letters and numbers only.",
         "fieldRequired": "Choose a field."
-      }
+      },
+      "riding": "Riding",
+      "ridingHint": "People whose household Writ placed in this riding.",
+      "anyRiding": "Any riding",
+      "savedRiding": "The riding saved with this list"
     },
     "list": {
       "metaTitle": "List",
@@ -4020,7 +4121,8 @@
         "fields": "Custom fields",
         "tags": "Tags",
         "topics": "Case topics",
-        "payments": "Payments"
+        "payments": "Payments",
+        "riding": "Riding"
       },
       "sections": {
         "title": "Sections",
@@ -4406,7 +4508,17 @@
         "petition_signature__confirmed": "recorded a petition signature confirmed from its page",
         "petition_signature__removed": "removed a petition signature",
         "tenant__suspended": "Writ suspended the workspace",
-        "tenant__unsuspended": "Writ lifted the workspace’s suspension"
+        "tenant__unsuspended": "Writ lifted the workspace’s suspension",
+        "event__cancelled": "cancelled an event",
+        "event__created": "added an event",
+        "event__deleted": "deleted an event",
+        "event__updated": "changed an event",
+        "event_rsvp__confirmed": "recorded an answer to an event confirmed from its page",
+        "event_rsvp__created": "added someone to an event",
+        "event_rsvp__promoted": "gave someone on a waitlist a place",
+        "event_rsvp__status_changed": "changed an answer to an event",
+        "riding__chosen": "chose the workspace’s riding",
+        "riding__cleared": "cleared the workspace’s riding"
       }
     },
     "tasks": {
@@ -4567,7 +4679,12 @@
         "none": "None",
         "verbal": "Verbal",
         "written": "Written"
-      }
+      },
+      "events": "Events",
+      "eventDeleted": "event deleted since",
+      "eventCancelled": "event cancelled",
+      "answeredOnPage": "answered on its page on {date}",
+      "addedByTeam": "added by the team on {date}"
     },
     "organisations": {
       "title": "Organisations",
@@ -5295,6 +5412,187 @@
         "logSave": "Log hours"
       }
     },
+    "events": {
+      "add": "Add an event",
+      "back": "Events",
+      "metaTitle": "Event",
+      "newTitle": "New event",
+      "newDescription": "What it is, when and where, and how many people can come.",
+      "loadError": "Events couldn’t be loaded.",
+      "loadErrorBody": "Try again in a few minutes.",
+      "whenLabel": "Which events",
+      "when": {
+        "upcoming": "Coming up",
+        "past": "Over"
+      },
+      "noneUpcoming": "No events coming up.",
+      "nonePast": "No events are over yet.",
+      "details": "Details",
+      "place": "Where",
+      "noPlace": "Not given",
+      "online": "Online link",
+      "noOnline": "None",
+      "onlineHint": "The online link is sent only to those going, in their emails. It never shows on the event’s page.",
+      "going": "Going",
+      "goingNoLimit": "{going} going, no limit",
+      "goingOf": "{going} of {capacity} places taken",
+      "waitlist": "Waitlist",
+      "waitlistCount": "{count, plural, =0 {No one} one {One person} other {# people}}",
+      "page": "Its page",
+      "pageOpen": "Open: anyone with the link can answer.",
+      "pageClosed": "Closed: only the team adds people.",
+      "cancelledOn": "This event was cancelled on {date}.",
+      "links": {
+        "title": "Links to its page",
+        "hint": "Share one of these. An answer there counts once the person follows the link emailed to them.",
+        "en": "English page",
+        "fr": "French page",
+        "embed": "Put it on your website",
+        "embedHint": "Paste this code into a page of your own website to show the event there."
+      },
+      "status": {
+        "going": "Going",
+        "waitlisted": "Waitlist",
+        "attended": "Came",
+        "no_show": "Didn’t come",
+        "cancelled": "Cancelled"
+      },
+      "table": {
+        "label": "Events",
+        "event": "Event",
+        "when": "When",
+        "where": "Where",
+        "going": "Going",
+        "cancelled": "Cancelled",
+        "public": "Open page",
+        "online": "Online",
+        "goingCount": "{going} going",
+        "goingOf": "{going} of {capacity}",
+        "full": "Full",
+        "waitlisted": "{count} on the waitlist"
+      },
+      "form": {
+        "titleEn": "Title in English",
+        "titleFr": "Title in French",
+        "startDate": "Starts on",
+        "startTime": "At",
+        "endDate": "Ends on",
+        "endTime": "At",
+        "place": "Where",
+        "placeHint": "An address or a room. Optional.",
+        "onlineUrl": "Online link",
+        "onlineUrlHint": "A meeting link starting with https://. Optional; sent only to those going.",
+        "capacity": "Places",
+        "capacityHint": "Leave empty for no limit. When every place is taken, people go on a waitlist.",
+        "descriptionEn": "Description in English",
+        "descriptionFr": "Description in French",
+        "public": "Open its page to the public",
+        "publicHint": "Anyone with the link can answer. They confirm from their email. Needs the workspace’s mail settings.",
+        "timeZone": "Times are on the workspace’s clock: {zone}.",
+        "save": "Save",
+        "add": "Add event",
+        "saved": "Event saved.",
+        "added": "Event added.",
+        "cannotChange": "That can’t be changed: more places are taken than that, or the event is over or cancelled.",
+        "needsMailSettings": "An open page sends email, so it needs the workspace’s mail settings first (Email → Settings).",
+        "problems": {
+          "title": "Give a title in English, French or both, of at most 200 characters.",
+          "time": "Enter real days and times.",
+          "length": "An event ends after it starts, and lasts at most 7 days.",
+          "capacity": "Enter a number from 1 to 100,000, or leave it empty.",
+          "place": "One line of at most 300 characters.",
+          "onlineUrl": "Enter a link starting with https://, of at most 500 characters.",
+          "description": "At most 8,000 characters."
+        }
+      },
+      "edit": {
+        "open": "Edit",
+        "title": "Edit event"
+      },
+      "cancel": {
+        "open": "Cancel event",
+        "title": "Cancel this event?",
+        "body": "Its page closes and no one more can answer. This can’t be undone.",
+        "notify": "{count, plural, one {Email the one person going or on the waitlist} other {Email the # people going or on the waitlist}} to say it’s cancelled",
+        "noMail": "No one will be emailed: the workspace’s mail settings aren’t set.",
+        "keep": "Keep it",
+        "confirm": "Cancel event",
+        "done": "Event cancelled.",
+        "cannot": "It can’t be cancelled: it is over or already cancelled."
+      },
+      "delete": {
+        "open": "Delete",
+        "title": "Delete this event?",
+        "body": "It leaves the lists and its page and links stop working. People’s answers stay on their timeline.",
+        "confirm": "Delete event",
+        "done": "Event deleted."
+      },
+      "rsvps": {
+        "title": "Who’s coming",
+        "hint": "Places first, then the waitlist in the order it fills. When a place frees up, the first on the waitlist gets it and is emailed.",
+        "none": "No one has answered yet.",
+        "deletedPerson": "Deleted person",
+        "unnamed": "No name",
+        "formerMember": "a former member",
+        "promoted": "given a place from the waitlist on {date}",
+        "fromPage": "Answered on its page on {date}",
+        "byTeam": "Added by {name} on {date}",
+        "cannot": "That can’t be done now. The page may be out of date: reload it.",
+        "fullNow": "Every place has just been taken.",
+        "to": {
+          "attended": "Check in",
+          "no_show": "Didn’t come",
+          "going": "Give a place",
+          "waitlisted": "Move to waitlist",
+          "cancelled": "Cancel",
+          "unmark": "Undo"
+        },
+        "toLabel": {
+          "attended": "Check in {name}",
+          "no_show": "Mark {name} as not having come",
+          "going": "Give {name} a place",
+          "waitlisted": "Move {name} to the waitlist",
+          "cancelled": "Cancel {name}’s answer",
+          "unmark": "Undo the mark for {name}"
+        },
+        "toDone": {
+          "attended": "{name} checked in.",
+          "no_show": "{name} marked as not having come.",
+          "going": "{name} has a place.",
+          "waitlisted": "{name} is on the waitlist.",
+          "cancelled": "{name}’s answer cancelled.",
+          "unmark": "Mark taken off for {name}."
+        },
+        "chosen": "Add {name} as going?",
+        "chosenFull": "Every place is taken. Put {name} on the waitlist?",
+        "notThem": "Choose someone else",
+        "add": "Add as going",
+        "addToWaitlist": "Add to waitlist",
+        "added": "{name} added.",
+        "waitlistedDone": "{name} is on the waitlist.",
+        "cannotAdd": "They can’t be added: they already answered, or the event is over or cancelled.",
+        "find": "Add someone",
+        "fullHint": "Every place is taken: people added now go on the waitlist.",
+        "personGone": "That person couldn’t be found. Search again.",
+        "loadError": "Answers couldn’t be loaded."
+      },
+      "checkIn": {
+        "open": "Check people in",
+        "title": "Check-in",
+        "count": "{arrived} of {total} checked in",
+        "find": "Find a name",
+        "none": "No one has a place.",
+        "noMatch": "No one by that name.",
+        "notYet": "Check-in opens when the event starts.",
+        "cancelled": "This event was cancelled."
+      },
+      "person": {
+        "none": "No answers to events.",
+        "deleted": "{title} (deleted)",
+        "cancelled": "cancelled",
+        "more": "Only the latest are shown."
+      }
+    },
     "reviews": {
       "title": "Mailing reviews",
       "description": "Each workspace on a free trial has its first mailing to more than 500 people checked here before it goes out. You see what it says and how many it would reach, never who.",
@@ -5890,6 +6188,54 @@
         "doneUnsuspended": "The suspension of {name} is lifted.",
         "notSetUp": "Suspending needs Writ’s own sign-in, which this server doesn’t run."
       }
+    },
+    "riding": {
+      "title": "Riding",
+      "body": "The riding your workspace serves or runs in. Lists and exports use its set of boundaries. Writ places each household itself, from open data, and never sends addresses anywhere.",
+      "current": "{riding}, from {set}",
+      "none": "No riding chosen.",
+      "clear": "Clear the riding",
+      "cleared": "Riding cleared",
+      "noBoundaries": "No electoral boundaries are loaded on this server yet.",
+      "set": "Boundaries",
+      "search": "Part of the riding’s name",
+      "find": "Find",
+      "noMatch": "No riding has that in its name.",
+      "matches": "Ridings found",
+      "saved": "Riding saved",
+      "chosen": "Chosen",
+      "choose": "Choose"
+    },
+    "map": {
+      "label": "Map of people",
+      "show": "Show",
+      "everyone": "Everyone",
+      "openCases": "People with open cases",
+      "lists": "Saved lists",
+      "tags": "Tags",
+      "status": "Status",
+      "anyStatus": "Open or waiting",
+      "statusOpen": "Open",
+      "statusWaiting": "Waiting",
+      "topic": "Topic",
+      "anyTopic": "Any topic",
+      "mine": "Assigned to me",
+      "display": "How to draw them",
+      "counts": "Counts",
+      "heat": "Heat map",
+      "inView": "In view: {people, plural, one {# person} other {# people}} in {households, plural, one {# household} other {# households}}.",
+      "truncated": "There are more than the map can count at once; zoom in to see them all.",
+      "countsHint": "Each circle counts the people in a square of the map. Select one, or zoom in, to see households.",
+      "closeHint": "Each circle is a household. Select one to see who lives there.",
+      "household": "{count, plural, one {# person here} other {# people here}}",
+      "unnamed": "No name",
+      "here": "You selected a point in {riding}.",
+      "hereNone": "You selected a point outside every riding Writ has.",
+      "riding": "Your riding, {riding}, is outlined in blue.",
+      "noBoundaries": "Writ has no riding boundaries yet, so the map shows no ridings.",
+      "noBasemap": "The background map isn’t set up on this server, so only the counts are shown.",
+      "error": "The map couldn’t be loaded. Move it to try again.",
+      "postalNote": "Households placed only by their postal code are not on the map."
     }
   },
   "About": {

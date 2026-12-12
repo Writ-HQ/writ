@@ -30,6 +30,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/gatherings"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
@@ -68,22 +69,23 @@ const (
 	Conversations
 	Memberships
 	Petitions
+	Events
 )
 
 // Sources lists every source in order.
-var Sources = []Source{Activities, Cases, Mailings, Consent, Conversations, Memberships, Petitions}
+var Sources = []Source{Activities, Cases, Mailings, Consent, Conversations, Memberships, Petitions, Events}
 
 var sourceNames = map[Source]oapi.TimelineSource{
 	Activities: oapi.TimelineSourceActivities, Cases: oapi.TimelineSourceCases, Mailings: oapi.TimelineSourceMailings,
 	Consent: oapi.TimelineSourceConsent, Conversations: oapi.TimelineSourceConversations, Memberships: oapi.TimelineSourceMemberships,
-	Petitions: oapi.TimelineSourcePetitions,
+	Petitions: oapi.TimelineSourcePetitions, Events: oapi.TimelineSourceEvents,
 }
 
 // permission is what a role needs to see a source, besides PersonRead.
 var permission = map[Source]tenants.Permission{
 	Activities: tenants.PersonRead, Cases: tenants.CaseRead, Mailings: tenants.MailingWrite,
 	Consent: tenants.PersonRead, Conversations: tenants.InboxRead, Memberships: tenants.MembershipRead,
-	Petitions: tenants.PetitionRead,
+	Petitions: tenants.PetitionRead, Events: tenants.EventRead,
 }
 
 // pack is the pack a workspace needs for a source, for those in one.
@@ -239,6 +241,8 @@ func timeOf(ctx context.Context, tx pgx.Tx, src Source, personID, id uuid.UUID) 
 		return memberships.TimelineAt(ctx, tx, personID, id)
 	case Petitions:
 		return petitions.TimelineAt(ctx, tx, personID, id)
+	case Events:
+		return gatherings.TimelineAt(ctx, tx, personID, id)
 	}
 	return time.Time{}, false, nil
 }
@@ -341,6 +345,17 @@ func read(ctx context.Context, tx pgx.Tx, user auth.User, m tenants.Membership, 
 		for _, e := range rows {
 			add(e.ID, e.At, oapi.TimelineItem{Kind: oapi.TimelineItemKindPetitionSigned, Petition: &oapi.TimelinePetition{
 				Id: openapi_types.UUID(e.PetitionID), TitleEn: e.TitleEN, TitleFr: e.TitleFR,
+			}})
+		}
+	case Events:
+		rows, err := gatherings.Timeline(ctx, tx, personID, beforeAt, beforeID, limit)
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range rows {
+			add(e.ID, e.At, oapi.TimelineItem{Kind: oapi.TimelineItemKindEventRsvp, Event: &oapi.TimelineEvent{
+				Id: openapi_types.UUID(e.EventID), TitleEn: e.TitleEN, TitleFr: e.TitleFR, StartsAt: e.StartsAt.UTC(),
+				Status: oapi.EventRsvpStatus(e.Status),
 			}})
 		}
 	}

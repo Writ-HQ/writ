@@ -63,5 +63,14 @@ ALTER DATABASE :"DBNAME" OWNER TO writ_owner;
 -- grant to the owner itself is not recorded.
 GRANT CONNECT ON DATABASE :"DBNAME" TO CURRENT_USER;
 
+-- PostGIS, for placing addresses on a map (decision 0075). Creating it
+-- needs a superuser locally, or the RDS admin (rds_superuser) when
+-- deployed, so it is here rather than in a migration. It goes in its own
+-- schema, so that public holds only Writ's own objects. Functions and
+-- types are written schema-qualified (postgis.ST_Contains).
+CREATE SCHEMA IF NOT EXISTS postgis AUTHORIZATION writ_owner;
+CREATE EXTENSION IF NOT EXISTS postgis SCHEMA postgis;
+GRANT USAGE ON SCHEMA postgis TO writ_app;
+
 REVOKE writ_owner FROM CURRENT_USER;
 EOSQL

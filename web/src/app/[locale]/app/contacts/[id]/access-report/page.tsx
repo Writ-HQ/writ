@@ -15,6 +15,7 @@ import { formatCents } from "@/lib/payments/payments";
 import type { TimelineItem } from "@/lib/activities/activities";
 import type { components } from "@/lib/api/schema.gen";
 import { collect, PAGE, reportFileName, type Collected } from "@/lib/people/access-report";
+import { eventTitle } from "@/lib/events/events";
 import { petitionTitle } from "@/lib/petitions/petitions";
 import { hasPetitions } from "@/lib/petitions/server";
 import { addressLines, displayPhone, fieldToText, fullName } from "@/lib/people/people";
@@ -58,7 +59,8 @@ export default async function AccessReportPage({ params }: Props) {
     collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/tasks", { params: { path: { tenant_id: tenant }, query: { person_id: id, status, limit: PAGE, cursor } } })));
   const members = hasMemberships(ws);
   const signs = hasPetitions(ws);
-  const [fields, consent, household, cases, threads, mailings, memberships, types, signatures, timeline, openTasks, doneTasks] = await Promise.all([
+  const answers = can(ws.current.role, "event.read");
+  const [fields, consent, household, cases, threads, mailings, memberships, types, signatures, timeline, openTasks, doneTasks, events] = await Promise.all([
     loadFields({ ...ws, locale }),
     collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: PAGE, cursor } } }))),
     p.household
@@ -79,6 +81,9 @@ export default async function AccessReportPage({ params }: Props) {
     ),
     tasksOf("open"),
     tasksOf("done"),
+    answers
+      ? collect((cursor) => callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/events", { params: { path, query: { limit: PAGE, cursor } } })))
+      : null,
   ]);
   // Activities come from the timeline, which carries each one whole.
   const activities: Collected<NonNullable<TimelineItem["activity"]>> = timeline.ok
@@ -129,6 +134,7 @@ export default async function AccessReportPage({ params }: Props) {
   const tc = await getTranslations("App.consent");
   const tcase = await getTranslations("App.cases");
   const tm = await getTranslations("App.memberships");
+  const te = await getTranslations("App.events.status");
   const ta = await getTranslations("App.person.timeline");
   const valued = fields.filter((f) => fieldToText(f.kind, p.fields[f.id]) !== "");
 
@@ -359,6 +365,28 @@ export default async function AccessReportPage({ params }: Props) {
                         .filter(Boolean)
                         .join(" · ")}
                       {s.comment && <span className="block text-ink/85">{t("comment", { comment: s.comment })}</span>}
+                    </li>
+                  ))}
+                </ul>
+              ))}
+          </Part>
+        )}
+
+        {events && (
+          <Part title={t("events")} state={events}>
+            {events.ok &&
+              (events.items.length === 0 ? (
+                <p className="text-muted">{t("noneRecorded")}</p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {events.items.map((e) => (
+                    <li key={e.id}>
+                      {[
+                        day(e.starts_at),
+                        eventTitle(e, locale) + (e.event_deleted ? ` (${t("eventDeleted")})` : e.event_cancelled ? ` (${t("eventCancelled")})` : ""),
+                        te(e.status),
+                        t(e.source === "public" ? "answeredOnPage" : "addedByTeam", { date: day(e.created_at) }),
+                      ].join(" · ")}
                     </li>
                   ))}
                 </ul>

@@ -29,11 +29,14 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
+	"github.com/Writ-HQ/writ/api/internal/gatherings"
+	"github.com/Writ-HQ/writ/api/internal/geo"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/mailin"
+	"github.com/Writ-HQ/writ/api/internal/maptiles"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/payments"
@@ -142,6 +145,10 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	contactService.OnMerge(memberships.MovePersonMemberships)
 	contactService.OnMerge(shifts.MovePersonShifts)
 	contactService.OnMerge(petitions.MovePersonPetitions)
+	// Events (decision 0071): with email, answers from an event's page
+	// are confirmed by a link, and those going are told and reminded.
+	eventService := gatherings.NewService(pool, inserter, webhookService, cfg.MailFrom != "")
+	contactService.OnMerge(eventService.MovePersonEvents)
 	// A member who leaves or is removed is taken off every list, in the
 	// same transaction.
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
@@ -201,6 +208,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	socialOpts.Files = store
+	// The map's basemap (decision 0075): S3 with MAP_TILES_BUCKET, a file
+	// with MAP_TILES_FILE. Without either the map has no background.
+	basemap, err := maptiles.FromEnv(ctx, getenv)
+	if err != nil {
+		return err
+	}
 	// Documents on cases (decision 0036). In S3, GuardDuty scans each new
 	// file and the worker records the result; a folder has no scan.
 	_, scanned := store.(*files.S3)
@@ -295,6 +308,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Webhooks:  webhooks.NewHandler(webhookService),
 		Shifts:    shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
 		Petitions: petitions.NewHandler(petitions.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
+		Events:    gatherings.NewHandler(eventService),
+		Places:    geo.NewHandler(geo.NewService(pool)),
+		MapTiles:  maptiles.NewHandler(basemap),
 		// Breaches (decision 0070): with email, owners hear of each report.
 		Breaches: breaches.NewHandler(breaches.NewService(pool, inserter, cfg.MailFrom != "")),
 		Starter:  starter.NewHandler(tenantService.MayCreateKind),

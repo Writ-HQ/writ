@@ -18,6 +18,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/errreport"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/forms"
+	"github.com/Writ-HQ/writ/api/internal/gatherings"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
@@ -72,6 +73,10 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &forms.LinkWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &shifts.LinkWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &petitions.LinkWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &gatherings.LinkWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &gatherings.NoticeWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &gatherings.CancelledWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &gatherings.RemindersWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.ReviewNoticeWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.WelcomeWorker{DB: db.App, Mailer: box.mailer()})

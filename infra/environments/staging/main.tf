@@ -67,6 +67,9 @@ module "staging" {
   meta             = var.meta
   webhooks_enabled = var.webhooks_enabled
 
+  # The map's basemap, once a person uploads it (docs/runbooks/geodata.md).
+  map_tiles_enabled = var.map_tiles_enabled
+
   own_sign_in_enabled   = var.own_sign_in_enabled
   signin_passkey_domain = var.signin_passkey_domain
 

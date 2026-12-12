@@ -249,3 +249,23 @@ func TestSignInIsNotLimitedByAddress(t *testing.T) {
 		t.Errorf("sign-in was counted: %v", limiter.counts)
 	}
 }
+
+// A map asks for dozens of tiles at each move, so the basemap's tiles are
+// counted on their own, more generously, and not against AddressLimit.
+func TestMapTilesHaveTheirOwnLimit(t *testing.T) {
+	limiter := &countingLimiter{n: 100}
+	accepted := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusAccepted) })
+	h := RateLimitByAddress(discardLogger(), limiter, 0)(accepted)
+	for range 3 {
+		if rec := send(t, h, "/v1/map-tiles/12/1170/1500", "192.0.2.1:1234", "", ""); rec.Code != http.StatusAccepted {
+			t.Fatalf("tile = %d", rec.Code)
+		}
+	}
+	if limiter.counts["tiles 192.0.2.1"] != 3 || limiter.counts["address 192.0.2.1"] != 0 || limiter.limits["tiles"] != TileLimit {
+		t.Errorf("counts = %v, limits = %v", limiter.counts, limiter.limits)
+	}
+	limiter.scopeN = map[string]int{"tiles": 3}
+	if rec := send(t, h, "/v1/map-tiles/12/1170/1501", "192.0.2.1:1234", "", ""); rec.Code != http.StatusTooManyRequests {
+		t.Errorf("over the tile limit = %d, want 429", rec.Code)
+	}
+}

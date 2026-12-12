@@ -651,6 +651,61 @@ breach_incomplete until recorded; a closed breach is 409
 breach_closed). Works in a read-only workspace; printable report per
 breach and a register. Not legal advice until a lawyer reviews it. See
 /docs/decisions/0070.
+Events are in (package gatherings, every kind of workspace;
+/v1/tenants/{tenant_id}/events; public GET /v1/event, POST
+/v1/event/rsvp, GET and POST /v1/event/confirm; find_event and
+find_event_rsvp; tables events and event_rsvps): titles and
+descriptions in each language, a place and/or an https online link
+(only ever in emails to those going), up to 7 days long, optional
+places with a waitlist that fills a freed place at once (job
+event.notice emails them; 409 event_full for the team unless
+waitlisting), a public page that needs mail settings, cancelling with
+an optional email, and check-in once it starts. Answers from the page
+are double opt-in (job event.link, pending for 7 days, holding no
+place); confirming finds or adds the person and records consent
+(source event) only with keep_informed. An hourly scan
+(event.reminder_scan, event.reminders) reminds those going within 24
+hours, once, except in a read-only workspace. These emails ignore
+opt-out but not bounces or complaints. event.read and .write are
+owners, admins and staff; .manage (delete) owners and admins. Timeline
+source events, merge keeps the answer further along, erase and
+retention purge answers. Web: /app/events (list, new, [id],
+[id]/check-in), an Events card on the person page, the access report,
+and the public /[locale]/events/[key], its framable .../embed and
+/events/confirm. See /docs/decisions/0071.
+Riding maps, part 1, are in (module geo, every kind of workspace;
+decision 0075): Writ places households itself, in PostgreSQL with
+PostGIS, against open data an operator loads with /api/cmd/geodata
+(runbooks/geodata.md: Statistics Canada's addresses and postal areas,
+OpenStreetMap, Elections Canada's ridings); no address leaves Writ. The
+extension is in schema postgis (functions written postgis.ST_...),
+created by the role script, never a migration; local and test databases
+use our own image, api/db/postgres/Dockerfile (dbtest builds it).
+Reference tables (geo_addresses, geo_postal_areas, district_sets,
+electoral_districts, geo_data_sets) have no tenant: writ_app reads,
+writ_owner writes. Tenant tables household_points (accuracy address,
+street, postal_area or none; coordinates never returned),
+household_districts, place_scans and tenant_ridings. Job geo.scan
+(every ten minutes, through live_tenants) queues geo.place per tenant,
+which places households changed since its last scan, or all after new
+reference data, behind geo.Geocoder (Pelias can replace geo.PostGIS).
+GET .../households/{id}/place, .../district-sets and
+.../district-sets/{id}/districts (person.read); GET, PUT and DELETE
+.../riding (read by everyone, changed with tenant.update, audited);
+list filter district_id (through households_in_district); exports get a
+Riding column once boundaries exist. Web: Settings -> Riding, the
+riding on the person page's household card, a riding in the list form.
+The map is part 2 (map.read: owners, admins, staff; section map): POST
+.../map/cells counts households and people per square of about 64
+pixels (households with names from zoom 16; postal-area places left
+out; people layer takes the list filter, cases layer status, topic,
+assignee), GET .../districts/{id}/shape and
+.../district-sets/{id}/district-at. The basemap is one PMTiles file
+(OpenStreetMap, Protomaps' schema) read by package maptiles from S3
+(MAP_TILES_BUCKET, Terraform map_tiles_enabled) or MAP_TILES_FILE, and
+served by the public GET /v1/map-tiles/{z}/{x}/{y} (own rate limit).
+Web /app/map with MapLibre; glyphs in web/public/map/fonts, so the
+browser asks no third party.
 The free trial is in: every tenant has billing_status (comped or trial)
 and trial_ends_at. With TENANT_TRIALS (off until billing), new tenants
 get 14 days, except campaigns; otherwise, and for every tenant made
@@ -757,7 +812,7 @@ for "Accept all" in the cookie box (cookie writ-cookie-choice, 180 days;
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
-- Database: PostgreSQL with row-level security (PostGIS and pg_trgm later)
+- Database: PostgreSQL with row-level security and PostGIS (pg_trgm later)
 - Cache and rate limiting: Redis
 - Web: Next.js App Router, TypeScript strict, Tailwind, shadcn/ui,
   TanStack Query, TanStack Table, React Hook Form, Zod, next-intl
@@ -782,7 +837,8 @@ for "Accept all" in the cookie box (cookie writ-cookie-choice, 180 days;
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
   imports, messaging, social, activities, tasks, memberships, shifts,
-  petitions, breaches, adminlog (more later).
+  petitions, breaches, events (package gatherings), geo, adminlog (more
+  later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.
