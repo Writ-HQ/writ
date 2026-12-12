@@ -300,6 +300,11 @@ here as its checks pass.
 - [ ] **A lawyer has read the petition page's wording** in both
       languages: what it says about who is asking and the confirmation
       email, as for signup forms. See decisions/0068.
+- [ ] **A lawyer has read the event page's wording** in both languages,
+      and confirmed that emails about an event someone answered
+      (confirmations, reminders, a cancellation) may go to a person who
+      opted out of email. Bounced and complained addresses get none.
+      See decisions/0071.
 - [ ] **Signup spam is watched** during the pilot: requests per form and
       address, links never confirmed. Revisit the 30-an-hour limit and the
       decision against a CAPTCHA if forms are abused. See decisions/0023.

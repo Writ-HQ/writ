@@ -8,11 +8,11 @@ const keys = (role: Parameters<typeof visibleSections>[0]) => visibleSections(ro
 
 describe("visibleSections", () => {
   it("shows the preview everything", () => {
-    expect(keys(undefined)).toHaveLength(15);
+    expect(keys(undefined)).toHaveLength(16);
   });
 
   it("shows owners everything their workspace's packs allow", () => {
-    expect(keys("owner")).toHaveLength(11);
+    expect(keys("owner")).toHaveLength(12);
     expect(visibleSections("owner", ["payments"]).map((s) => s.key)).toContain("payments");
   });
 

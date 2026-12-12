@@ -39,6 +39,7 @@ export const chosenSections = [
   "posts",
   "email",
   "forms",
+  "events",
   "petitions",
   "payments",
   "memberships",

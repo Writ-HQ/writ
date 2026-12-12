@@ -15,7 +15,7 @@ export type TimelinePage = S["TimelinePage"];
 export const SUMMARY_MAX = 200;
 export const DETAILS_MAX = 10_000;
 export const activityKinds: readonly ActivityKind[] = ["call", "meeting", "visit", "email", "letter", "note", "other"];
-export const timelineSources: readonly TimelineSource[] = ["activities", "cases", "mailings", "consent", "conversations", "memberships", "petitions"];
+export const timelineSources: readonly TimelineSource[] = ["activities", "cases", "mailings", "consent", "conversations", "memberships", "petitions", "events"];
 
 /** What a role needs, besides seeing people, to see each kind; as the API decides (a test pins it to timeline.go). */
 export const sourceNeeds: Record<TimelineSource, Permission> = {
@@ -26,6 +26,7 @@ export const sourceNeeds: Record<TimelineSource, Permission> = {
   conversations: "inbox.read",
   memberships: "membership.read",
   petitions: "petition.read",
+  events: "event.read",
 };
 
 /** The pack a workspace needs for a kind, for those in one. */
@@ -43,6 +44,7 @@ export function itemHref(item: TimelineItem): string | null {
   if (item.conversation) return `/app/inbox/${item.conversation.id}`;
   if (item.membership) return `/app/memberships/${item.membership.id}`;
   if (item.petition) return `/app/petitions/${item.petition.id}`;
+  if (item.event) return `/app/events/${item.event.id}`;
   return null;
 }
 

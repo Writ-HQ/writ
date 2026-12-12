@@ -815,6 +815,7 @@
       "posts": "Publications",
       "email": "Courriel",
       "forms": "Formulaires d’inscription",
+      "events": "Événements",
       "volunteers": "Bénévoles",
       "settings": "Paramètres",
       "replies": "Réponses automatiques",
@@ -849,6 +850,7 @@
       "posts": "Planifiez vos publications Facebook et Instagram, faites-les approuver et publiez-les à l'heure prévue.",
       "email": "Infolettres et mises à jour, avec le désabonnement et le consentement gérés pour vous.",
       "forms": "Des pages publiques où les gens demandent à recevoir vos courriels. Chaque personne confirme par courriel avant d’être ajoutée.",
+      "events": "Assemblées publiques, collectes de fonds et portes ouvertes : qui vient, une liste d’attente quand c’est complet, et l’accueil à la porte.",
       "volunteers": "Les personnes qui donnent un coup de main, et ce à quoi elles sont inscrites.",
       "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers.",
       "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais.",
@@ -1565,6 +1567,49 @@
       "unavailable": "Cette page ne peut pas envoyer de courriel pour l’instant : votre place n’a pas pu être réservée. Réessayez plus tard."
     }
   },
+  "EventRsvp": {
+    "metaTitle": "Événement",
+    "loading": "Chargement de l’événement…",
+    "missing": {
+      "title": "Cet événement n’est pas disponible",
+      "body": "Le lien est peut-être erroné, ou l’événement est terminé ou n’est plus ouvert."
+    },
+    "failed": {
+      "title": "Un problème est survenu",
+      "body": "L’événement n’a pas pu être chargé. Réessayez dans quelques minutes."
+    },
+    "done": {
+      "title": "Vérifiez vos courriels",
+      "body": "Nous avons envoyé un lien à {email}. Suivez-le d’ici 7 jours pour confirmer votre présence à « {title} ». Si toutes les places sont prises d’ici là, vous serez sur la liste d’attente."
+    },
+    "when": "Quand",
+    "where": "Où",
+    "online": "En ligne",
+    "placesLeftLabel": "Places restantes",
+    "placesLeft": "{count, plural, =0 {Plus aucune place} one {Une place restante} other {# places restantes}}",
+    "full": "Toutes les places sont prises. Vous pouvez quand même répondre : vous serez sur la liste d’attente et recevrez un courriel si une place se libère.",
+    "started": "Cet événement a commencé : sa page ne prend plus de réponses.",
+    "cancelled": "Cet événement a été annulé.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "optional": "Facultatif",
+    "email": "Courriel",
+    "keepInformed": "M’envoyer aussi des courriels de {organisation}. Je peux me désabonner en tout temps.",
+    "sending": "Envoi…",
+    "submit": "Je serai là",
+    "submitWaitlist": "M’inscrire sur la liste d’attente",
+    "privacy": "{organisation} reçoit votre nom et votre adresse courriel pour organiser l’événement.",
+    "errors": {
+      "required": "Veuillez remplir ce champ.",
+      "invalid": "Vérifiez ce champ.",
+      "email": "Entrez une adresse courriel, comme nom@exemple.ca.",
+      "started": "Cet événement a commencé ou a été annulé. Vos renseignements n’ont pas été envoyés.",
+      "closed": "La page de cet événement est fermée. Vos renseignements n’ont pas été envoyés.",
+      "busy": "Trop de demandes depuis cette connexion. Réessayez plus tard.",
+      "failed": "Votre réponse n’a pas pu être envoyée. Réessayez dans quelques minutes.",
+      "unavailable": "Cette page ne peut pas envoyer de courriel pour l’instant. Réessayez plus tard."
+    }
+  },
   "ShiftConfirm": {
     "metaTitle": "Confirmez votre place",
     "loading": "Vérification de votre lien…",
@@ -1590,6 +1635,37 @@
     },
     "when": "Quand",
     "where": "Lieu"
+  },
+  "EventConfirm": {
+    "metaTitle": "Confirmer votre réponse",
+    "loading": "Vérification de votre lien…",
+    "title": "Confirmez votre présence",
+    "body": "Confirmez que vous serez à « {title} » avec {organisation}.",
+    "button": "Confirmer",
+    "working": "Confirmation…",
+    "done": {
+      "title": "Merci",
+      "body": "Votre réponse à « {title} » est enregistrée."
+    },
+    "already": {
+      "title": "Vous avez déjà répondu",
+      "body": "Ce lien a déjà été suivi. Votre réponse à « {title} » tient toujours."
+    },
+    "missing": {
+      "title": "Ce lien ne fonctionne pas",
+      "body": "Il a peut-être expiré : les liens fonctionnent 7 jours, jusqu’au début de l’événement. Répondez de nouveau sur la page de l’événement."
+    },
+    "failed": {
+      "title": "Un problème est survenu",
+      "body": "Votre lien n’a pas pu être vérifié. Réessayez dans quelques minutes."
+    },
+    "when": "Quand",
+    "where": "Où",
+    "standing": {
+      "going": "Vous serez là. Nous vous enverrons un rappel avant le début.",
+      "waitlisted": "Toutes les places étaient prises : vous êtes sur la liste d’attente. Nous vous écrirons si une place se libère.",
+      "other": "Vous aviez déjà répondu à cet événement; cette réponse tient toujours."
+    }
   },
   "PetitionSign": {
     "metaTitle": "Pétition",
@@ -1714,6 +1790,7 @@
       "no_recipients": "Personne ne recevrait ce message.",
       "audience_too_small": "Un test d’objet demande un public d’au moins 1 000 personnes.",
       "shift_full": "Il ne reste plus de place à ce quart.",
+      "event_full": "Toutes les places sont prises.",
       "reply_window_closed": "Meta n’autorise les réponses que dans les 24 heures suivant le dernier message de la personne.",
       "person_erased": "Cette fiche contient une adresse courriel ou un numéro de téléphone d’une personne qui a demandé à être effacée. Elle ne peut donc pas être rétablie.",
       "rate_limited": "Trop de demandes. Patientez un instant et réessayez.",
@@ -2143,7 +2220,8 @@
           "consent": "Consentement",
           "conversations": "Conversations",
           "memberships": "Adhésions",
-          "petitions": "Pétitions"
+          "petitions": "Pétitions",
+          "events": "Événements"
         },
         "loadError": "L’historique n’a pas pu être chargé. Rechargez la page pour réessayer.",
         "none": "Rien pour l’instant. Notez un appel, une rencontre ou une note pour commencer son historique.",
@@ -2192,7 +2270,8 @@
           "membership_started": "Adhésion commencée",
           "membership_renewed": "Adhésion renouvelée",
           "membership_cancelled": "Adhésion annulée",
-          "petition_signed": "A signé une pétition"
+          "petition_signed": "A signé une pétition",
+          "event_rsvp": "A répondu à un événement"
         },
         "outcomes": {
           "sent": "envoyé",
@@ -2218,7 +2297,9 @@
       "membershipsError": "Ses adhésions n’ont pas pu être chargées. Rechargez la page pour réessayer.",
       "addMembership": "Ajouter une adhésion",
       "volunteering": "Bénévolat",
-      "volunteeringError": "Le bénévolat n’a pas pu être chargé."
+      "volunteeringError": "Le bénévolat n’a pas pu être chargé.",
+      "events": "Événements",
+      "eventsError": "Les événements n’ont pas pu être chargés."
     },
     "cases": {
       "status": {
@@ -2250,7 +2331,8 @@
         "spam_complaint": "Signalé comme pourriel",
         "volunteer_shift": "Page d’un quart de bénévolat",
         "petition": "Page de pétition",
-        "other": "Autre"
+        "other": "Autre",
+        "event": "Page d’événement"
       },
       "record": "Consigner un changement",
       "history": "Historique",
@@ -4330,7 +4412,15 @@
         "petition__deleted": "a supprimé une pétition",
         "petition__sheet_opened": "a imprimé la feuille de signatures d’une pétition",
         "petition_signature__confirmed": "a enregistré une signature de pétition confirmée depuis sa page",
-        "petition_signature__removed": "a retiré une signature de pétition"
+        "petition_signature__removed": "a retiré une signature de pétition",
+        "event__cancelled": "a annulé un événement",
+        "event__created": "a ajouté un événement",
+        "event__deleted": "a supprimé un événement",
+        "event__updated": "a modifié un événement",
+        "event_rsvp__confirmed": "a enregistré une réponse à un événement confirmée depuis sa page",
+        "event_rsvp__created": "a ajouté une personne à un événement",
+        "event_rsvp__promoted": "a donné une place à une personne de la liste d’attente",
+        "event_rsvp__status_changed": "a modifié une réponse à un événement"
       }
     },
     "tasks": {
@@ -4491,7 +4581,12 @@
         "none": "Aucun",
         "verbal": "Verbal",
         "written": "Écrit"
-      }
+      },
+      "events": "Événements",
+      "eventDeleted": "événement supprimé depuis",
+      "eventCancelled": "événement annulé",
+      "answeredOnPage": "réponse sur sa page le {date}",
+      "addedByTeam": "ajoutée par l’équipe le {date}"
     },
     "organisations": {
       "title": "Organismes",
@@ -5217,6 +5312,187 @@
         "hoursLogged": "Heures inscrites.",
         "saveHours": "Enregistrer",
         "logSave": "Inscrire les heures"
+      }
+    },
+    "events": {
+      "add": "Ajouter un événement",
+      "back": "Événements",
+      "metaTitle": "Événement",
+      "newTitle": "Nouvel événement",
+      "newDescription": "Ce que c’est, quand et où, et combien de personnes peuvent venir.",
+      "loadError": "Les événements n’ont pas pu être chargés.",
+      "loadErrorBody": "Réessayez dans quelques minutes.",
+      "whenLabel": "Quels événements",
+      "when": {
+        "upcoming": "À venir",
+        "past": "Terminés"
+      },
+      "noneUpcoming": "Aucun événement à venir.",
+      "nonePast": "Aucun événement n’est encore terminé.",
+      "details": "Détails",
+      "place": "Où",
+      "noPlace": "Non indiqué",
+      "online": "Lien en ligne",
+      "noOnline": "Aucun",
+      "onlineHint": "Le lien en ligne est envoyé seulement aux personnes qui viennent, dans leurs courriels. Il n’apparaît jamais sur la page de l’événement.",
+      "going": "Présences",
+      "goingNoLimit": "{going} présences, sans limite",
+      "goingOf": "{going} places prises sur {capacity}",
+      "waitlist": "Liste d’attente",
+      "waitlistCount": "{count, plural, =0 {Personne} one {Une personne} other {# personnes}}",
+      "page": "Sa page",
+      "pageOpen": "Ouverte : toute personne ayant le lien peut répondre.",
+      "pageClosed": "Fermée : seule l’équipe ajoute des personnes.",
+      "cancelledOn": "Cet événement a été annulé le {date}.",
+      "links": {
+        "title": "Liens vers sa page",
+        "hint": "Partagez l’un de ces liens. Une réponse y compte dès que la personne suit le lien reçu par courriel.",
+        "en": "Page en anglais",
+        "fr": "Page en français",
+        "embed": "L’afficher sur votre site Web",
+        "embedHint": "Collez ce code dans une page de votre propre site Web pour y afficher l’événement."
+      },
+      "status": {
+        "going": "Présent",
+        "waitlisted": "En attente",
+        "attended": "Venu",
+        "no_show": "Absent",
+        "cancelled": "Annulée"
+      },
+      "table": {
+        "label": "Événements",
+        "event": "Événement",
+        "when": "Quand",
+        "where": "Où",
+        "going": "Présences",
+        "cancelled": "Annulé",
+        "public": "Page ouverte",
+        "online": "En ligne",
+        "goingCount": "{going} présences",
+        "goingOf": "{going} sur {capacity}",
+        "full": "Complet",
+        "waitlisted": "{count} en attente"
+      },
+      "form": {
+        "titleEn": "Titre en anglais",
+        "titleFr": "Titre en français",
+        "startDate": "Commence le",
+        "startTime": "À",
+        "endDate": "Se termine le",
+        "endTime": "À",
+        "place": "Où",
+        "placeHint": "Une adresse ou une salle. Facultatif.",
+        "onlineUrl": "Lien en ligne",
+        "onlineUrlHint": "Un lien de réunion commençant par https://. Facultatif; envoyé seulement aux personnes qui viennent.",
+        "capacity": "Nombre de places",
+        "capacityHint": "Laissez vide pour aucune limite. Quand toutes les places sont prises, les personnes vont sur une liste d’attente.",
+        "descriptionEn": "Description en anglais",
+        "descriptionFr": "Description en français",
+        "public": "Ouvrir sa page au public",
+        "publicHint": "Toute personne ayant le lien peut répondre. Elle confirme depuis ses courriels. Exige les paramètres de courriel de l’espace.",
+        "timeZone": "Les heures suivent l’horloge de l’espace : {zone}.",
+        "save": "Enregistrer",
+        "add": "Ajouter l’événement",
+        "saved": "Événement enregistré.",
+        "added": "Événement ajouté.",
+        "cannotChange": "Impossible de le modifier ainsi : plus de places sont déjà prises, ou l’événement est terminé ou annulé.",
+        "needsMailSettings": "Une page ouverte envoie des courriels : il faut d’abord les paramètres de courriel de l’espace (Courriel → Paramètres).",
+        "problems": {
+          "title": "Donnez un titre en anglais, en français ou les deux, d’au plus 200 caractères.",
+          "time": "Entrez des dates et des heures valides.",
+          "length": "Un événement se termine après son début et dure au plus 7 jours.",
+          "capacity": "Entrez un nombre de 1 à 100 000, ou laissez vide.",
+          "place": "Une seule ligne d’au plus 300 caractères.",
+          "onlineUrl": "Entrez un lien commençant par https://, d’au plus 500 caractères.",
+          "description": "Au plus 8 000 caractères."
+        }
+      },
+      "edit": {
+        "open": "Modifier",
+        "title": "Modifier l’événement"
+      },
+      "cancel": {
+        "open": "Annuler l’événement",
+        "title": "Annuler cet événement?",
+        "body": "Sa page ferme et plus personne ne peut répondre. C’est irréversible.",
+        "notify": "{count, plural, one {Écrire à la personne présente ou en attente} other {Écrire aux # personnes présentes ou en attente}} pour annoncer l’annulation",
+        "noMail": "Personne ne recevra de courriel : les paramètres de courriel de l’espace ne sont pas définis.",
+        "keep": "Le garder",
+        "confirm": "Annuler l’événement",
+        "done": "Événement annulé.",
+        "cannot": "Impossible de l’annuler : il est terminé ou déjà annulé."
+      },
+      "delete": {
+        "open": "Supprimer",
+        "title": "Supprimer cet événement?",
+        "body": "Il quitte les listes et sa page et ses liens cessent de fonctionner. Les réponses restent dans l’historique des personnes.",
+        "confirm": "Supprimer l’événement",
+        "done": "Événement supprimé."
+      },
+      "rsvps": {
+        "title": "Qui vient",
+        "hint": "Les places d’abord, puis la liste d’attente dans l’ordre où elle se remplit. Quand une place se libère, la première personne en attente l’obtient et reçoit un courriel.",
+        "none": "Personne n’a encore répondu.",
+        "deletedPerson": "Personne supprimée",
+        "unnamed": "Sans nom",
+        "formerMember": "un ancien membre",
+        "promoted": "a obtenu une place de la liste d’attente le {date}",
+        "fromPage": "Réponse sur sa page le {date}",
+        "byTeam": "Ajoutée par {name} le {date}",
+        "cannot": "Impossible pour l’instant. La page n’est peut-être plus à jour : rechargez-la.",
+        "fullNow": "Toutes les places viennent d’être prises.",
+        "to": {
+          "attended": "Accueillir",
+          "no_show": "Absent",
+          "going": "Donner une place",
+          "waitlisted": "Mettre en attente",
+          "cancelled": "Annuler",
+          "unmark": "Défaire"
+        },
+        "toLabel": {
+          "attended": "Accueillir {name}",
+          "no_show": "Marquer {name} comme absent",
+          "going": "Donner une place à {name}",
+          "waitlisted": "Mettre {name} sur la liste d’attente",
+          "cancelled": "Annuler la réponse de {name}",
+          "unmark": "Retirer la marque de {name}"
+        },
+        "toDone": {
+          "attended": "{name} est accueilli.",
+          "no_show": "{name} est marqué absent.",
+          "going": "{name} a une place.",
+          "waitlisted": "{name} est sur la liste d’attente.",
+          "cancelled": "Réponse de {name} annulée.",
+          "unmark": "Marque retirée pour {name}."
+        },
+        "chosen": "Ajouter {name} comme présent?",
+        "chosenFull": "Toutes les places sont prises. Mettre {name} sur la liste d’attente?",
+        "notThem": "Choisir une autre personne",
+        "add": "Ajouter comme présent",
+        "addToWaitlist": "Ajouter à la liste d’attente",
+        "added": "{name} ajouté.",
+        "waitlistedDone": "{name} est sur la liste d’attente.",
+        "cannotAdd": "Impossible de l’ajouter : la personne a déjà répondu, ou l’événement est terminé ou annulé.",
+        "find": "Ajouter une personne",
+        "fullHint": "Toutes les places sont prises : les personnes ajoutées maintenant vont sur la liste d’attente.",
+        "personGone": "Cette personne est introuvable. Cherchez de nouveau.",
+        "loadError": "Les réponses n’ont pas pu être chargées."
+      },
+      "checkIn": {
+        "open": "Accueillir les gens",
+        "title": "Accueil",
+        "count": "{arrived} accueillis sur {total}",
+        "find": "Chercher un nom",
+        "none": "Personne n’a de place.",
+        "noMatch": "Personne de ce nom.",
+        "notYet": "L’accueil ouvre au début de l’événement.",
+        "cancelled": "Cet événement a été annulé."
+      },
+      "person": {
+        "none": "Aucune réponse à des événements.",
+        "deleted": "{title} (supprimé)",
+        "cancelled": "annulé",
+        "more": "Seules les plus récentes sont affichées."
       }
     },
     "reviews": {

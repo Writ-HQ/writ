@@ -19,6 +19,7 @@ import { MembershipsTable } from "@/components/memberships/memberships-table";
 import { PaymentsTable } from "@/components/payments/payments-table";
 import { RequestPayment } from "@/components/payments/request-payment";
 import { VolunteeringCard } from "@/components/shifts/volunteering-card";
+import { PersonEvents } from "@/components/events/person-events";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { visibleSources } from "@/lib/activities/activities";
@@ -30,6 +31,7 @@ import { loadMemberships, loadTypes, readsMemberships } from "@/lib/memberships/
 import { loadPaymentAccount, loadPayments } from "@/lib/payments/server";
 import { loadFields, orProblem } from "@/lib/people/server";
 import { loadSkills, loadVolunteering, readsShifts } from "@/lib/shifts/server";
+import { loadPersonEvents, readsEvents } from "@/lib/events/server";
 import { loadTaskTeam } from "@/lib/tasks/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
@@ -73,7 +75,7 @@ export default async function PersonPage({ params }: Props) {
 
   const me = await getMe(ws.session);
   if (!me.ok) redirectForProblem(me.problem, ws.session, locale);
-  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline, tasks, team, memberships, membershipTypes, volunteering, skills] = await Promise.all([
+  const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline, tasks, team, memberships, membershipTypes, volunteering, skills, personEvents] = await Promise.all([
     loadFields(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: 20 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/duplicates", { params: { path } })),
@@ -94,6 +96,7 @@ export default async function PersonPage({ params }: Props) {
     loadTypes(ctx),
     loadVolunteering(ctx, id),
     loadSkills(ctx),
+    loadPersonEvents(ctx, id),
   ]);
   const format = await getFormatter();
   const write = can(role, "person.write");
@@ -249,6 +252,16 @@ export default async function PersonPage({ params }: Props) {
               />
             ) : (
               <p className="text-[13.5px] text-muted">{t("volunteeringError")}</p>
+            )}
+          </Section>
+        )}
+
+        {readsEvents(ws) && (
+          <Section title={t("events")}>
+            {personEvents ? (
+              <PersonEvents events={personEvents.data} more={personEvents.more} timeZone={ws.current.timeZone} />
+            ) : (
+              <p className="text-[13.5px] text-muted">{t("eventsError")}</p>
             )}
           </Section>
         )}

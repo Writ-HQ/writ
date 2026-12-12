@@ -100,6 +100,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // An event's page and its confirmation page are not framed either
+        // (decision 0071); only its embed page below is.
+        source: "/:locale(en|fr)/events/:key",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      {
         // The embed page is made to be framed by a tenant's own website,
         // whatever its address (decision 0045). It only asks someone to
         // sign up; nothing counts until they confirm from their email.
@@ -110,6 +119,12 @@ const nextConfig: NextConfig = {
         // A petition's embed page, the same way (decision 0068): signing
         // there counts only once the person confirms from their email.
         source: "/:locale(en|fr)/petitions/:key/embed",
+        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }],
+      },
+      {
+        // An event's embed page, the same way (decision 0071): an answer
+        // counts only once the person confirms from their email.
+        source: "/:locale(en|fr)/events/:key/embed",
         headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }],
       },
     ];
