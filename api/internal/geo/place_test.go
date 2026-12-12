@@ -24,11 +24,13 @@ func TestMain(m *testing.M) { os.Exit(dbtest.Run(m, &db)) }
 // The reference data is made up: a town, Exampleton, in a square around
 // (-75.5, 45.5) that is one postal area (K9Z) and two ridings split at
 // longitude -75.55.
-const addressesCSV = `latitude,longitude,street_no,street,city,postal_code,pruid
-45.50,-75.50,100,Example Street,Exampleton,K9Z 1A1,35
-45.51,-75.51,120,Example Street,Exampleton,K9Z 1A2,35
-45.60,-75.60,8,rue Principale,Exampleton,K9Z1A3,35
-,,9,Nowhere Street,Exampleton,,35
+// The third row has no city, only the census subdivision's name, as whole
+// providers in the Open Database of Addresses do.
+const addressesCSV = `latitude,longitude,street_no,street,city,postal_code,pruid,csdname
+45.50,-75.50,100,Example Street,Exampleton,K9Z 1A1,35,Exampleton
+45.51,-75.51,120,Example Street,Exampleton,K9Z 1A2,35,Exampleton
+45.60,-75.60,8,rue Principale,,K9Z1A3,35,Exampleton
+,,9,Nowhere Street,Exampleton,,35,Exampleton
 `
 
 const postalAreas = `{"type":"Feature","properties":{"CFSAUID":"K9Z"},"geometry":{"type":"Polygon","coordinates":[[[-76,45],[-75,45],[-75,46],[-76,46],[-76,45]]]}}
