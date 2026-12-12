@@ -763,7 +763,25 @@ job.retried and job.cancelled with target_type job and the id in
 metadata). Never a job's arguments or errors. The worker records its
 modes at start-up (worker_modes, record_worker_modes); cmd/purge records
 each retention run in purge_runs (written only inside WithPurge, never
-deleted). Phase 5 (error tracking) is planned.
+deleted). Phase 5 is in (decision 0079): Writ's own error tracking
+beside Sentry (package errtrack; tables error_groups and error_events,
+platform-scoped, written only through record_error, occurrences purged
+after 90 days by `purge retention`). The API and worker report through
+errtrack.Store (an errreport.Reporter with a bounded queue that drops
+when full); the web app's server sends from onRequestError
+(/web/src/lib/errors/report.ts) to POST /v1/error-reports with
+Writ-Error-Report-Key (ERROR_REPORT_KEY, 32 characters or more; 404
+without it; Terraform error_reports_enabled). Only what errreport keeps
+for Sentry: type, safe summary, stack, route or job kind, status,
+request id, workspace and account ids; never messages. Grouped by
+fingerprint, at most 100 occurrences a group an hour. An Errors tab
+(/app/admin/errors; GET /v1/admin/errors and /{error_id}; POST
+.../resolve, /ignore, /reopen, recorded as error.resolved and so on);
+the overview counts new and open errors. Every 15 minutes the worker
+(with MAIL_FROM) emails platform admins one list of errors new or back
+since resolved (job errtrack.alert, through take_error_alerts, which
+marks them told; ignored errors never). Browser errors stay
+Sentry-only.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

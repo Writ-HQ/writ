@@ -152,6 +152,12 @@ here as its checks pass.
       scheduled `purge retention` records its runs (no overdue warning
       the morning after), the worker's providers show SES and GuardDuty,
       and Redis answers. See decisions/0078.
+- [ ] **Writ's own error tracking works on staging:** an API error shows
+      in the admin panel's Errors tab with its workspace and account,
+      the worker's failed jobs show there, and with
+      `error_reports_enabled` and `ERROR_REPORT_KEY` on the web app, its
+      server errors too, and a platform admin with a verified address
+      gets the alert email within 15 minutes. See decisions/0079.
 - [ ] **The staging infrastructure has been applied and a deploy has run
       end to end.** It is validated and plan-tested only.
       See decisions/0003.

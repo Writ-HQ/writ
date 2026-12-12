@@ -81,3 +81,7 @@ output "zitadel" {
 output "signin_secret_names" {
   value = module.staging.signin_secret_names
 }
+
+output "error_report_key_secret_name" {
+  value = module.staging.error_report_key_secret_name
+}

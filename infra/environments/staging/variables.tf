@@ -85,6 +85,12 @@ variable "own_sign_in_enabled" {
   default     = false
 }
 
+variable "error_reports_enabled" {
+  description = "Let the web app's server report its errors to Writ's own error tracking (decision 0079; see modules/environment). A person sets ERROR_REPORT_KEY's value first."
+  type        = bool
+  default     = false
+}
+
 variable "signin_passkey_domain" {
   description = "The domain passkeys are made for; null uses web_url's host. Choose it once."
   type        = string

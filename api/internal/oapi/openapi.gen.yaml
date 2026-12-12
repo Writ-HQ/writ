@@ -10726,6 +10726,186 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/error-reports:
+    post:
+      operationId: createErrorReport
+      summary: Report an error in the web app's server
+      description: >-
+        Called only by the web app's server, with `Writ-Error-Report-Key`;
+        without it, or with a wrong one, 404 as for an unknown path
+        (decision 0079). Keeps an error from rendering a page, a route
+        or a server action in Writ's own error tracking: its type, the
+        kind of request, the route pattern and the stack's functions and
+        lines. Never its message, the request or who made it.
+      tags: [platform]
+      security: []
+      parameters:
+        - name: Writ-Error-Report-Key
+          in: header
+          required: false
+          description: >-
+            The secret the web app's server shares with the API
+            (`ERROR_REPORT_KEY`). Optional in the contract only so that a
+            request without it gets the same 404 as one with a wrong key.
+          schema:
+            type: string
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErrorReport"
+      responses:
+        "204":
+          description: Kept.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/errors:
+    get:
+      operationId: listAdminErrors
+      summary: Errors, grouped
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0079). Errors in the API, the worker and the web app's
+        server, grouped by fingerprint, last seen first. Only their type,
+        a summary known to be safe, where they happened and their stacks:
+        never an error's own text.
+      tags: [platform]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AdminErrorStatus"
+        - name: service
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AdminErrorService"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of errors.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminErrorPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/errors/{error_id}:
+    parameters:
+      - $ref: "#/components/parameters/ErrorId"
+    get:
+      operationId: getAdminError
+      summary: One error and its latest occurrences
+      description: >-
+        Platform administrators only (decision 0079). The error and up to
+        50 of its latest occurrences: when, the release, the request id,
+        the workspace and account it happened to, and the stack.
+      tags: [platform]
+      responses:
+        "200":
+          description: The error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminErrorDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/errors/{error_id}/resolve:
+    parameters:
+      - $ref: "#/components/parameters/ErrorId"
+    post:
+      operationId: resolveAdminError
+      summary: Mark an error resolved
+      description: >-
+        Platform administrators only (decision 0079). It opens again if it happens again. Recorded in the admin panel's activity.
+      tags: [platform]
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/errors/{error_id}/ignore:
+    parameters:
+      - $ref: "#/components/parameters/ErrorId"
+    post:
+      operationId: ignoreAdminError
+      summary: Ignore an error
+      description: >-
+        Platform administrators only (decision 0079). It stays ignored when it happens again, and is still counted. Recorded in the admin panel's activity.
+      tags: [platform]
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/errors/{error_id}/reopen:
+    parameters:
+      - $ref: "#/components/parameters/ErrorId"
+    post:
+      operationId: reopenAdminError
+      summary: Open an error again
+      description: >-
+        Platform administrators only (decision 0079). Recorded in the admin panel's activity.
+      tags: [platform]
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /healthz:
     get:
       operationId: getHealthz
@@ -10788,6 +10968,14 @@ components:
         A workspace's ID, for platform administrators. Not `tenant_id`:
         these operations need no membership of the workspace and grant
         none.
+      schema:
+        type: string
+        format: uuid
+    ErrorId:
+      name: error_id
+      in: path
+      required: true
+      description: An error group's ID, for platform administrators.
       schema:
         type: string
         format: uuid
@@ -18272,8 +18460,10 @@ components:
     AdminOverview:
       type: object
       description: Counts across Writ for platform administrators (decision 0075).
-      required: [workspaces, accounts, mailings_in_review, failed_jobs]
+      required: [workspaces, accounts, mailings_in_review, failed_jobs, errors]
       properties:
+        errors:
+          $ref: "#/components/schemas/AdminErrorCounts"
         workspaces:
           $ref: "#/components/schemas/AdminWorkspaceCounts"
         accounts:
@@ -18355,13 +18545,14 @@ components:
             What happened, as `entity.verb`, such as `account.locked`,
             `account.unlocked`, `workspace.billing_set`,
             `mailing.review_approved`, `mailing.review_refused`,
-            `job.retried` or `job.cancelled`. New actions are added over
-            time.
+            `job.retried`, `job.cancelled`, `error.resolved`,
+            `error.ignored` or `error.reopened`. New actions are added
+            over time.
         actor:
           $ref: "#/components/schemas/AdminPerson"
         target_type:
           type: string
-          enum: [tenant, user, mailing, job]
+          enum: [tenant, user, mailing, job, error]
         target_id:
           type: [string, "null"]
           format: uuid
@@ -18953,6 +19144,161 @@ components:
           additionalProperties:
             type: integer
             format: int64
+    ErrorReport:
+      type: object
+      additionalProperties: false
+      description: An error in the web app's server, as it may be kept. Never its message.
+      required: [type, kind, route, frames]
+      properties:
+        type:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The error's class, such as `TypeError`.
+        kind:
+          type: string
+          enum: [render, route, action, proxy]
+          description: What the server was doing.
+        route:
+          type: string
+          maxLength: 300
+          description: The route pattern, such as `/[locale]/app/contacts/[id]`; never the path.
+        release:
+          type: string
+          maxLength: 100
+        frames:
+          type: array
+          maxItems: 50
+          description: The stack, outermost first.
+          items:
+            $ref: "#/components/schemas/ErrorFrame"
+    ErrorFrame:
+      type: object
+      additionalProperties: false
+      required: [function, file, line]
+      properties:
+        function:
+          type: string
+          maxLength: 300
+        file:
+          type: string
+          maxLength: 300
+        line:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+        in_app:
+          type: boolean
+    AdminErrorStatus:
+      type: string
+      enum: [open, resolved, ignored]
+    AdminErrorService:
+      type: string
+      enum: [api, worker, web]
+    AdminError:
+      type: object
+      description: >-
+        One kind of error (decision 0079). `occurrences` counts every
+        one; `last_day` and `last_week` count those kept, at most 100 an
+        hour.
+      required: [id, service, level, type, summary, route, job_kind, status, occurrences, last_day, last_week, first_seen_at, last_seen_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        service:
+          $ref: "#/components/schemas/AdminErrorService"
+        level:
+          type: string
+          enum: [error, panic]
+        type:
+          type: string
+        summary:
+          type: string
+          description: Text known to hold no personal data, such as `SQLSTATE 23505`, or empty.
+        route:
+          type: string
+        job_kind:
+          type: string
+        status:
+          $ref: "#/components/schemas/AdminErrorStatus"
+        occurrences:
+          type: integer
+          format: int64
+        last_day:
+          type: integer
+          format: int64
+        last_week:
+          type: integer
+          format: int64
+        first_seen_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+    AdminErrorPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminError"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    AdminErrorEvent:
+      type: object
+      required: [id, occurred_at, release, environment, request_id, status_code, workspace, account, frames]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        release:
+          type: string
+        environment:
+          type: string
+        request_id:
+          type: string
+        status_code:
+          type: [integer, "null"]
+        workspace:
+          oneOf:
+            - $ref: "#/components/schemas/AdminJobWorkspace"
+            - type: "null"
+        account:
+          oneOf:
+            - $ref: "#/components/schemas/AdminPerson"
+            - type: "null"
+        frames:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErrorFrame"
+    AdminErrorDetail:
+      type: object
+      required: [error, events]
+      properties:
+        error:
+          $ref: "#/components/schemas/AdminError"
+        events:
+          type: array
+          description: The latest, newest first.
+          items:
+            $ref: "#/components/schemas/AdminErrorEvent"
+    AdminErrorCounts:
+      type: object
+      required: [new_today, open]
+      properties:
+        new_today:
+          type: integer
+          format: int64
+          description: Errors first seen in the last 24 hours.
+        open:
+          type: integer
+          format: int64
     PageInfo:
       type: object
       description: Pagination state returned as `page` by every list endpoint.

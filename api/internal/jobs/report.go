@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"github.com/riverqueue/river"
@@ -26,11 +27,24 @@ func (h errorReporter) HandleError(ctx context.Context, job *rivertype.JobRow, e
 	if errors.As(err, &cancel) || job.Attempt < job.MaxAttempts {
 		return nil
 	}
-	h.reporter.Error(ctx, err, errreport.Tags{JobKind: job.Kind})
+	h.reporter.Error(ctx, err, jobTags(job))
 	return nil
 }
 
 func (h errorReporter) HandlePanic(ctx context.Context, job *rivertype.JobRow, panicVal any, trace string) *river.ErrorHandlerResult {
-	h.reporter.Panic(ctx, panicVal, trace, errreport.Tags{JobKind: job.Kind})
+	h.reporter.Panic(ctx, panicVal, trace, jobTags(job))
 	return nil
+}
+
+// jobTags are a job's kind and the workspace its arguments name, as a
+// UUID; nothing else of its arguments.
+func jobTags(job *rivertype.JobRow) errreport.Tags {
+	var args struct {
+		TenantID string `json:"tenant_id"`
+	}
+	tags := errreport.Tags{JobKind: job.Kind}
+	if json.Unmarshal(job.EncodedArgs, &args) == nil && errreport.IsUUID(args.TenantID) {
+		tags.TenantID = args.TenantID
+	}
+	return tags
 }

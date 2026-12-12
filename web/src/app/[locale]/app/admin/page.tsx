@@ -53,6 +53,14 @@ export default async function AdminOverviewPage({ params }: Props) {
               </Link>
             )}
           </Stat>
+          <Stat label={t("newErrors")} value={n(o.errors.new_today)} warn={o.errors.new_today > 0}>
+            {o.errors.new_today > 0 && (
+              <Link href="/app/admin/errors" className="text-[13px] underline underline-offset-2">
+                {t("seeErrors")}
+              </Link>
+            )}
+          </Stat>
+          <Stat label={t("openErrors")} value={n(o.errors.open)} />
         </dl>
       </Card>
 

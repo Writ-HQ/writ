@@ -12,6 +12,8 @@ import {
   BILLING_STATUSES,
   BOUNCE_LIMIT,
   COMPLAINT_LIMIT,
+  ERROR_SERVICES,
+  ERROR_STATUSES,
   JOB_STATES,
   PROVIDER_MODES,
   PURGE_COUNTS,
@@ -22,6 +24,10 @@ import {
   adminActionKey,
   canCancelJob,
   canRetryJob,
+  errorChanges,
+  errorFilterParams,
+  errorFilters,
+  errorWhere,
   eventKey,
   inAdminPanel,
   jobStateParam,
@@ -193,5 +199,50 @@ describe("system health", () => {
   it("finds the system and jobs tabs", () => {
     expect(activeAdminTab("/app/admin/system")).toBe("system");
     expect(activeAdminTab("/app/admin/jobs")).toBe("jobs");
+    expect(activeAdminTab("/app/admin/errors/01a26b66-0aa1-77d5-aae4-7186dc030c87")).toBe("errors");
+  });
+});
+
+describe("the error list's filters", () => {
+  it("shows open errors unless the URL says otherwise, and keeps only values the API takes", () => {
+    expect(errorFilters({})).toEqual({ status: "open" });
+    expect(errorFilters({ status: "all" })).toEqual({});
+    expect(errorFilters({ status: "resolved", service: "worker", after: "abc" })).toEqual({ status: "resolved", service: "worker", cursor: "abc" });
+    expect(errorFilters({ status: "gone", service: "mobile" })).toEqual({});
+    expect(errorFilters({ status: ["ignored", "open"] })).toEqual({ status: "ignored" });
+  });
+
+  it("round-trips through the URL", () => {
+    for (const f of [{ status: "open" as const }, {}, { status: "ignored" as const, service: "web" as const }, { service: "api" as const }]) {
+      expect(errorFilters(Object.fromEntries(errorFilterParams(f)))).toEqual(f);
+    }
+    expect(errorFilterParams({ status: "open" }).toString()).toBe("");
+    expect(errorFilterParams({}).toString()).toBe("status=all");
+  });
+
+  it("offers only the changes a status allows", () => {
+    expect(errorChanges("open")).toEqual(["resolve", "ignore"]);
+    expect(errorChanges("resolved")).toEqual(["reopen", "ignore"]);
+    expect(errorChanges("ignored")).toEqual(["reopen"]);
+  });
+
+  it("says where an error happened", () => {
+    expect(errorWhere({ route: "", job_kind: "export.write" })).toBe("export.write");
+    expect(errorWhere({ route: "GET /v1/me", job_kind: "" })).toBe("GET /v1/me");
+  });
+
+  it("words every status, program and change in both languages", () => {
+    for (const messages of [en, fr]) {
+      const e = messages.App.admin.errors;
+      for (const s of ERROR_STATUSES) expect(e.statuses[s], s).toBeTruthy();
+      for (const s of ERROR_SERVICES) expect(e.services[s], s).toBeTruthy();
+      for (const c of ["resolve", "ignore", "reopen"] as const) expect(e.change[c], c).toBeTruthy();
+    }
+  });
+
+  it("matches the API's statuses and programs", () => {
+    const sql = readFileSync(join(__dirname, "../../../../api/db/migrations/00089_error_tracking.sql"), "utf8");
+    expect(sql).toContain(`status IN (${ERROR_STATUSES.map((s) => `'${s}'`).join(", ")})`);
+    expect(sql).toContain(`service IN (${ERROR_SERVICES.map((s) => `'${s}'`).join(", ")})`);
   });
 });

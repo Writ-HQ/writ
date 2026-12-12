@@ -26,6 +26,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/errreport"
+	"github.com/Writ-HQ/writ/api/internal/errtrack"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/files/scan"
@@ -209,6 +210,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	defer pool.Close()
 
+	// Errors are also kept in Writ's own tables for the admin panel
+	// (decision 0079), with or without SENTRY_DSN.
+	errorStore := errtrack.NewStore(ctx, pool, errtrack.ServiceWorker, reportCfg.Release, reportCfg.Environment, logger)
+	defer errorStore.Flush(flushTimeout)
+	reporter = errreport.Multi(reporter, errorStore)
+
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &imports.CommitWorker{DB: pool, ErasureKey: erasureKey, Files: store})
 	river.AddWorker(workers, &exports.PrepareWorker{DB: pool, Files: store})
@@ -255,6 +262,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.ReviewNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.BreachNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.SuspensionNoticeWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &messaging.ErrorAlertWorker{DB: pool, Mailer: mailer})
 	// Events from Stripe (decision 0057): the worker records them, and
 	// never calls Stripe.
 	// A payment asked for a membership adds its term (decision 0062),
@@ -275,6 +283,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		// Trial notices (decision 0064) only where email is set up: a
 		// notice is recorded as it goes, so none is lost meanwhile.
 		periodic = append(periodic, messaging.TrialScanJob())
+		// Alerts to platform administrators about new and returning
+		// errors (decision 0079); without email they wait, unmarked.
+		periodic = append(periodic, messaging.ErrorAlertJob())
 	}
 	client, err := jobs.NewWorker(pool, workers, concurrency, logger, reporter, periodic...)
 	if err != nil {

@@ -16,6 +16,9 @@ export const ADMIN_ACTIONS = [
   "mailing.review_refused",
   "job.retried",
   "job.cancelled",
+  "error.resolved",
+  "error.ignored",
+  "error.reopened",
 ] as const;
 
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
@@ -33,6 +36,7 @@ export const ADMIN_TABS = [
   { key: "reviews", href: "/app/admin/reviews", d: "M2 4h12v8.5H2zM2 4l6 4.5L14 4" },
   { key: "system", href: "/app/admin/system", d: "M2 8h2.5l1.75-4 3.5 8 1.75-4H14" },
   { key: "jobs", href: "/app/admin/jobs", d: "M2.5 3.5h11M2.5 8h11M2.5 12.5h7" },
+  { key: "errors", href: "/app/admin/errors", d: "M8 2.5 14 13.5H2zM8 6.5v3.25M8 11.5v.25" },
   { key: "activity", href: "/app/admin/activity", d: "M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM8 5v3l2 1.5" },
 ] as const;
 
@@ -211,9 +215,63 @@ export const PURGE_COUNTS = [
   "audit_events",
   "security_events",
   "account_sign_ups",
+  "error_events",
+  "error_groups",
 ] as const;
 
 /** The rows a run removed, in all: every count but the workspaces it went through. */
 export function purgeRemoved(counts: Record<string, number>): number {
   return Object.entries(counts).reduce((sum, [k, v]) => (k === "tenants" ? sum : sum + v), 0);
+}
+
+export const ERROR_STATUSES = ["open", "resolved", "ignored"] as const satisfies readonly components["schemas"]["AdminErrorStatus"][];
+export const ERROR_SERVICES = ["api", "worker", "web"] as const satisfies readonly components["schemas"]["AdminErrorService"][];
+
+/**
+ * The error list's filters as the URL carries them (decision 0079). With
+ * no status in the URL the list shows open errors; "all" shows every one.
+ */
+export type ErrorFilters = {
+  status?: (typeof ERROR_STATUSES)[number];
+  service?: (typeof ERROR_SERVICES)[number];
+  cursor?: string;
+};
+
+/** Reads the error list's filters from the URL, keeping only values the API takes. */
+export function errorFilters(sp: Record<string, string | string[] | undefined>): ErrorFilters {
+  const out: ErrorFilters = {};
+  const status = one(sp.status);
+  if (status === undefined) out.status = "open";
+  else if ((ERROR_STATUSES as readonly string[]).includes(status)) out.status = status as ErrorFilters["status"];
+  const service = one(sp.service);
+  if ((ERROR_SERVICES as readonly string[]).includes(service ?? "")) out.service = service as ErrorFilters["service"];
+  const after = one(sp.after);
+  if (after) out.cursor = after;
+  return out;
+}
+
+/** The filters as URL parameters again; the cursor is the pager's own. Open is the default, so "all" says it is not. */
+export function errorFilterParams(f: ErrorFilters): URLSearchParams {
+  const p = new URLSearchParams();
+  p.set("status", f.status ?? "all");
+  if (f.status === "open") p.delete("status");
+  if (f.service) p.set("service", f.service);
+  return p;
+}
+
+/** What may be done to an error in a status: resolve or ignore an open one, reopen the others, ignore a resolved one. */
+export function errorChanges(status: (typeof ERROR_STATUSES)[number]): ("resolve" | "ignore" | "reopen")[] {
+  switch (status) {
+    case "open":
+      return ["resolve", "ignore"];
+    case "resolved":
+      return ["reopen", "ignore"];
+    case "ignored":
+      return ["reopen"];
+  }
+}
+
+/** Where an error happened, as one line: its route or its job's kind. */
+export function errorWhere(e: { route: string; job_kind: string }): string {
+  return e.job_kind || e.route;
 }

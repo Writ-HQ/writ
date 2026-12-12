@@ -31,6 +31,8 @@ const (
 	// uuid, so an event about a job has no TargetID: the job's id goes in
 	// Metadata as job_id.
 	TargetJob Target = "job"
+	// TargetError is a group of errors in error tracking (decision 0079).
+	TargetError Target = "error"
 )
 
 // Action is what an administrator did, as "entity.verb". The web app
@@ -50,6 +52,9 @@ const (
 	MailingReviewRefused  Action = "mailing.review_refused"
 	JobRetried            Action = "job.retried"
 	JobCancelled          Action = "job.cancelled"
+	ErrorResolved         Action = "error.resolved"
+	ErrorIgnored          Action = "error.ignored"
+	ErrorReopened         Action = "error.reopened"
 )
 
 var actionPattern = regexp.MustCompile(`^[a-z_]+\.[a-z_]+$`)
@@ -82,7 +87,7 @@ func Record(ctx context.Context, tx pgx.Tx, e Event) error {
 		return errors.New("adminlog: an event needs an action")
 	}
 	switch e.Target {
-	case TargetTenant, TargetUser, TargetMailing:
+	case TargetTenant, TargetUser, TargetMailing, TargetError:
 		if e.TargetID == uuid.Nil {
 			return errors.New("adminlog: an event needs a target")
 		}

@@ -72,7 +72,7 @@ func TestAdminSystem(t *testing.T) {
 		if sys.Checks.Database != oapi.AdminSystemChecksDatabaseOk || sys.Checks.Redis != oapi.AdminSystemChecksRedisOff {
 			t.Errorf("checks = %+v", sys.Checks)
 		}
-		if len(sys.Providers) == 0 || sys.Providers[0] != (oapi.AdminProvider{Name: oapi.AdminProviderNameFiles, Source: oapi.Api, Mode: "folder"}) {
+		if len(sys.Providers) == 0 || sys.Providers[0] != (oapi.AdminProvider{Name: oapi.AdminProviderNameFiles, Source: oapi.AdminProviderSourceApi, Mode: "folder"}) {
 			t.Errorf("providers = %+v", sys.Providers)
 		}
 		var failed bool

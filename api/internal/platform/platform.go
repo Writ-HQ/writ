@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/errtrack"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
@@ -107,7 +108,11 @@ func (h *Handler) GetAdminOverview(ctx context.Context, _ oapi.GetAdminOverviewR
 		if out.MailingsInReview, err = messaging.ReviewsWaiting(ctx, tx); err != nil {
 			return err
 		}
-		out.FailedJobs, err = jobs.FailedSince(ctx, tx, now.Add(-24*time.Hour))
+		if out.FailedJobs, err = jobs.FailedSince(ctx, tx, now.Add(-24*time.Hour)); err != nil {
+			return err
+		}
+		errorCounts, err := errtrack.CountGroups(ctx, tx, now.Add(-24*time.Hour))
+		out.Errors = oapi.AdminErrorCounts{NewToday: errorCounts.NewSince, Open: errorCounts.Open}
 		return err
 	})
 	switch {

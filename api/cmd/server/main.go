@@ -26,6 +26,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/errreport"
+	"github.com/Writ-HQ/writ/api/internal/errtrack"
 	"github.com/Writ-HQ/writ/api/internal/exports"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/forms"
@@ -90,6 +91,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	defer pool.Close()
+
+	// Errors are also kept in Writ's own tables for the admin panel
+	// (decision 0079), with or without SENTRY_DSN.
+	errorStore := errtrack.NewStore(ctx, pool, errtrack.ServiceAPI, reportCfg.Release, reportCfg.Environment, logger)
+	defer errorStore.Flush(flushTimeout)
+	reporter = errreport.Multi(reporter, errorStore)
 
 	hh := health.New(logger, health.Check{Name: "database", Fn: pool.Ping})
 	authenticator := auth.NewService(auth.NewVerifier(auth.VerifierConfig{
@@ -324,6 +331,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		SignIn:   signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(auth.NewSignInMethods(pool)),
 		// The admin panel (decision 0075).
 		Platform: platform.NewHandler(pool, confirmer, notices).WithAccounts(tenantService, closer).WithSystem(system),
+		Errors:   errtrack.NewHandler(pool, cfg.ErrorReportKey, cfg.Environment),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

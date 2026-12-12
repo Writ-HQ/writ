@@ -152,6 +152,7 @@ them.
 | `API_URL` | `http://localhost:8080` | the staging API | the production API |
 | `SIGNIN_REQUIRE_MFA` | `false` with the local Zitadel (no Force MFA) | unset | unset |
 | `SIGNIN_CLIENT_KEY` | the local API's (`make zitadel-seed`) | the staging API's, Sensitive | the production API's, Sensitive |
+| `ERROR_REPORT_KEY` | optional; the local API's | the staging API's, Sensitive | the production API's, Sensitive |
 
 Generate each `SESSION_SECRET` with `openssl rand -base64 32`, a
 different one per environment. Changing it signs everyone out. To rotate

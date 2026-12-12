@@ -49,6 +49,8 @@ func (p Purged) Counts() map[string]int64 {
 		"audit_events":       p.AuditEvents,
 		"security_events":    p.SecurityEvents,
 		"account_sign_ups":   p.AccountSignUps,
+		"error_events":       p.ErrorEvents,
+		"error_groups":       p.ErrorGroups,
 	}
 }
 

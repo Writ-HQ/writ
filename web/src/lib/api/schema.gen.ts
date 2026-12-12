@@ -5212,6 +5212,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/error-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report an error in the web app's server
+         * @description Called only by the web app's server, with `Writ-Error-Report-Key`; without it, or with a wrong one, 404 as for an unknown path (decision 0079). Keeps an error from rendering a page, a route or a server action in Writ's own error tracking: its type, the kind of request, the route pattern and the stack's functions and lines. Never its message, the request or who made it.
+         */
+        post: operations["createErrorReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Errors, grouped
+         * @description Platform administrators only, whose own account is not locked (decision 0079). Errors in the API, the worker and the web app's server, grouped by fingerprint, last seen first. Only their type, a summary known to be safe, where they happened and their stacks: never an error's own text.
+         */
+        get: operations["listAdminErrors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/errors/{error_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An error group's ID, for platform administrators. */
+                error_id: components["parameters"]["ErrorId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One error and its latest occurrences
+         * @description Platform administrators only (decision 0079). The error and up to 50 of its latest occurrences: when, the release, the request id, the workspace and account it happened to, and the stack.
+         */
+        get: operations["getAdminError"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/errors/{error_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An error group's ID, for platform administrators. */
+                error_id: components["parameters"]["ErrorId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark an error resolved
+         * @description Platform administrators only (decision 0079). It opens again if it happens again. Recorded in the admin panel's activity.
+         */
+        post: operations["resolveAdminError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/errors/{error_id}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An error group's ID, for platform administrators. */
+                error_id: components["parameters"]["ErrorId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ignore an error
+         * @description Platform administrators only (decision 0079). It stays ignored when it happens again, and is still counted. Recorded in the admin panel's activity.
+         */
+        post: operations["ignoreAdminError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/errors/{error_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An error group's ID, for platform administrators. */
+                error_id: components["parameters"]["ErrorId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open an error again
+         * @description Platform administrators only (decision 0079). Recorded in the admin panel's activity.
+         */
+        post: operations["reopenAdminError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -9138,6 +9270,7 @@ export interface components {
         };
         /** @description Counts across Writ for platform administrators (decision 0075). */
         AdminOverview: {
+            errors: components["schemas"]["AdminErrorCounts"];
             workspaces: components["schemas"]["AdminWorkspaceCounts"];
             accounts: components["schemas"]["AdminAccountCounts"];
             /** Format: int64 */
@@ -9183,11 +9316,11 @@ export interface components {
         AdminActivity: {
             /** Format: uuid */
             id: string;
-            /** @description What happened, as `entity.verb`, such as `account.locked`, `account.unlocked`, `workspace.billing_set`, `mailing.review_approved`, `mailing.review_refused`, `job.retried` or `job.cancelled`. New actions are added over time. */
+            /** @description What happened, as `entity.verb`, such as `account.locked`, `account.unlocked`, `workspace.billing_set`, `mailing.review_approved`, `mailing.review_refused`, `job.retried`, `job.cancelled`, `error.resolved`, `error.ignored` or `error.reopened`. New actions are added over time. */
             action: string;
             actor: components["schemas"]["AdminPerson"];
             /** @enum {string} */
-            target_type: "tenant" | "user" | "mailing" | "job";
+            target_type: "tenant" | "user" | "mailing" | "job" | "error";
             /**
              * Format: uuid
              * @description Null for a job, whose id is `metadata.job_id`.
@@ -9534,6 +9667,86 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** @description An error in the web app's server, as it may be kept. Never its message. */
+        ErrorReport: {
+            /** @description The error's class, such as `TypeError`. */
+            type: string;
+            /**
+             * @description What the server was doing.
+             * @enum {string}
+             */
+            kind: "render" | "route" | "action" | "proxy";
+            /** @description The route pattern, such as `/[locale]/app/contacts/[id]`; never the path. */
+            route: string;
+            release?: string;
+            /** @description The stack, outermost first. */
+            frames: components["schemas"]["ErrorFrame"][];
+        };
+        ErrorFrame: {
+            function: string;
+            file: string;
+            line: number;
+            in_app?: boolean;
+        };
+        /** @enum {string} */
+        AdminErrorStatus: "open" | "resolved" | "ignored";
+        /** @enum {string} */
+        AdminErrorService: "api" | "worker" | "web";
+        /** @description One kind of error (decision 0079). `occurrences` counts every one; `last_day` and `last_week` count those kept, at most 100 an hour. */
+        AdminError: {
+            /** Format: uuid */
+            id: string;
+            service: components["schemas"]["AdminErrorService"];
+            /** @enum {string} */
+            level: "error" | "panic";
+            type: string;
+            /** @description Text known to hold no personal data, such as `SQLSTATE 23505`, or empty. */
+            summary: string;
+            route: string;
+            job_kind: string;
+            status: components["schemas"]["AdminErrorStatus"];
+            /** Format: int64 */
+            occurrences: number;
+            /** Format: int64 */
+            last_day: number;
+            /** Format: int64 */
+            last_week: number;
+            /** Format: date-time */
+            first_seen_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+        };
+        AdminErrorPage: {
+            data: components["schemas"]["AdminError"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        AdminErrorEvent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            release: string;
+            environment: string;
+            request_id: string;
+            status_code: number | null;
+            workspace: components["schemas"]["AdminJobWorkspace"] | null;
+            account: components["schemas"]["AdminPerson"] | null;
+            frames: components["schemas"]["ErrorFrame"][];
+        };
+        AdminErrorDetail: {
+            error: components["schemas"]["AdminError"];
+            /** @description The latest, newest first. */
+            events: components["schemas"]["AdminErrorEvent"][];
+        };
+        AdminErrorCounts: {
+            /**
+             * Format: int64
+             * @description Errors first seen in the last 24 hours.
+             */
+            new_today: number;
+            /** Format: int64 */
+            open: number;
+        };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
             /** @description Cursor for the next page, or `null` when this is the last page. */
@@ -9706,6 +9919,8 @@ export interface components {
     parameters: {
         /** @description A workspace's ID, for platform administrators. Not `tenant_id`: these operations need no membership of the workspace and grant none. */
         WorkspaceId: string;
+        /** @description An error group's ID, for platform administrators. */
+        ErrorId: string;
         /** @description A background job's ID, for platform administrators. */
         JobId: number;
         /** @description An account's ID, for platform administrators. */
@@ -19793,6 +20008,175 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createErrorReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The secret the web app's server shares with the API (`ERROR_REPORT_KEY`). Optional in the contract only so that a request without it gets the same 404 as one with a wrong key. */
+                "Writ-Error-Report-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErrorReport"];
+            };
+        };
+        responses: {
+            /** @description Kept. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAdminErrors: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["AdminErrorStatus"];
+                service?: components["schemas"]["AdminErrorService"];
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of errors. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminErrorPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAdminError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An error group's ID, for platform administrators. */
+                error_id: components["parameters"]["ErrorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The error. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminErrorDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    resolveAdminError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An error group's ID, for platform administrators. */
+                error_id: components["parameters"]["ErrorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    ignoreAdminError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An error group's ID, for platform administrators. */
+                error_id: components["parameters"]["ErrorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    reopenAdminError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An error group's ID, for platform administrators. */
+                error_id: components["parameters"]["ErrorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

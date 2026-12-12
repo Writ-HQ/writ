@@ -78,7 +78,7 @@ func (h *Handler) GetAdminSystem(ctx context.Context, _ oapi.GetAdminSystemReque
 		Providers: []oapi.AdminProvider{},
 	}
 	for _, p := range h.system.Providers {
-		out.Providers = append(out.Providers, oapi.AdminProvider{Name: p.Name, Source: oapi.Api, Mode: p.Mode})
+		out.Providers = append(out.Providers, oapi.AdminProvider{Name: p.Name, Source: oapi.AdminProviderSourceApi, Mode: p.Mode})
 	}
 	err := h.asAdmin(ctx, func(_ auth.User, tx pgx.Tx) error {
 		counts, err := jobs.PlatformCounts(ctx, tx, now.Add(-24*time.Hour), now.Add(-week))
@@ -91,7 +91,7 @@ func (h *Handler) GetAdminSystem(ctx context.Context, _ oapi.GetAdminSystemReque
 			return err
 		}
 		for _, m := range modes {
-			out.Providers = append(out.Providers, oapi.AdminProvider{Name: oapi.AdminProviderName(m.Name), Source: oapi.Worker, Mode: m.Mode})
+			out.Providers = append(out.Providers, oapi.AdminProvider{Name: oapi.AdminProviderName(m.Name), Source: oapi.AdminProviderSourceWorker, Mode: m.Mode})
 			started := m.StartedAt.UTC()
 			out.WorkerStartedAt = &started
 		}

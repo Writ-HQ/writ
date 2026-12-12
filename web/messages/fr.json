@@ -5787,7 +5787,8 @@
         "activity": "Activité",
         "accounts": "Comptes",
         "system": "Système",
-        "jobs": "Tâches en arrière-plan"
+        "jobs": "Tâches en arrière-plan",
+        "errors": "Erreurs"
       },
       "overview": {
         "loadError": "Impossible de charger les chiffres",
@@ -5805,14 +5806,17 @@
         "inReview": "Envois en attente d’examen",
         "failedJobs": "Tâches de fond en échec ces dernières 24 heures",
         "review": "Les examiner",
-        "seeJobs": "Les voir"
+        "seeJobs": "Les voir",
+        "newErrors": "Nouvelles erreurs dans les dernières 24 heures",
+        "seeErrors": "Les voir",
+        "openErrors": "Erreurs ouvertes"
       },
       "activity": {
         "description": "Tout ce qu’a fait l’équipe de Writ ici, du plus récent au plus ancien. Rien ne peut être modifié ni supprimé.",
         "loadError": "Impossible de charger l’activité",
         "loadErrorBody": "Rechargez la page pour réessayer.",
         "none": "Rien d’enregistré pour l’instant",
-        "noneBody": "Chaque fois qu’un membre de l’équipe de Writ verrouille un compte, change le forfait d’un espace de travail, suspend un espace de travail, examine un envoi ou relance une tâche en arrière-plan, cela s’affiche ici.",
+        "noneBody": "Chaque fois qu’un membre de l’équipe de Writ verrouille un compte, change le forfait d’un espace de travail, suspend un espace de travail, examine un envoi, relance une tâche en arrière-plan ou résout une erreur, cela s’affiche ici.",
         "someone": "Un membre de l’équipe de Writ",
         "anAccount": "un compte",
         "aWorkspace": "un espace de travail",
@@ -5828,7 +5832,10 @@
           "account__closed": "a fermé le compte de {target}",
           "account__access_report": "a ouvert le rapport d’accès de {target}",
           "job__retried": "a relancé la tâche en arrière-plan {job}",
-          "job__cancelled": "a annulé la tâche en arrière-plan {job}"
+          "job__cancelled": "a annulé la tâche en arrière-plan {job}",
+          "error__resolved": "a marqué l’erreur {error} comme résolue",
+          "error__ignored": "a ignoré l’erreur {error}",
+          "error__reopened": "a rouvert l’erreur {error}"
         }
       },
       "workspaces": {
@@ -6158,12 +6165,14 @@
             "api_key_uses": "Décomptes d’utilisation des clés d’API",
             "audit_events": "Événements du journal d’audit",
             "security_events": "Événements de sécurité",
-            "account_sign_ups": "Créations de compte"
+            "account_sign_ups": "Créations de compte",
+            "error_events": "Occurrences d’erreurs",
+            "error_groups": "Erreurs"
           }
         }
       },
       "jobs": {
-        "description": "Les tâches en arrière-plan échouées ou en nouvel essai, des plus récentes aux plus anciennes, ou celles dans l’état choisi. Les détails et les erreurs d’une tâche restent masqués : ils peuvent contenir ce qu’un espace de travail a écrit. Le suivi des erreurs, à venir, montrera ce qui s’est mal passé.",
+        "description": "Les tâches en arrière-plan échouées ou en nouvel essai, des plus récentes aux plus anciennes, ou celles dans l’état choisi. Les détails et les erreurs d’une tâche restent masqués : ils peuvent contenir ce qu’un espace de travail a écrit. L’onglet Erreurs montre où dans le code une tâche a échoué.",
         "filter": "Afficher les tâches",
         "problems": "Échouées ou en nouvel essai",
         "loadError": "Les tâches n’ont pas pu être chargées",
@@ -6192,6 +6201,70 @@
         "cancelled": "La tâche a été annulée.",
         "moved": "La tâche a changé entre-temps. Rechargez la page pour voir où elle en est.",
         "gone": "Cette tâche n’existe plus."
+      },
+      "errors": {
+        "description": "Ce qui a mal tourné dans l’API, le programme des tâches en arrière-plan et le serveur de l’application Web, regroupé par genre, du plus récent au plus ancien. Seuls le type de chaque erreur, l’endroit où elle s’est produite et sa pile sont conservés : jamais son message ni ce qui a été demandé, qui peuvent contenir ce qu’un espace de travail a écrit. Les occurrences sont conservées 90 jours.",
+        "filterStatus": "Afficher les erreurs",
+        "filterService": "Afficher les erreurs de",
+        "all": "Toutes",
+        "anyService": "Partout",
+        "statuses": {
+          "open": "Ouverte",
+          "resolved": "Résolue",
+          "ignored": "Ignorée"
+        },
+        "services": {
+          "api": "API",
+          "worker": "Programme des tâches en arrière-plan",
+          "web": "Application Web"
+        },
+        "loadError": "Les erreurs n’ont pas pu être chargées",
+        "loadErrorBody": "Rechargez la page pour réessayer.",
+        "none": "Aucune erreur ici",
+        "noneBody": "Rien n’a mal tourné qui n’ait été résolu ou ignoré.",
+        "noneHere": "Aucune erreur ne correspond à ces filtres.",
+        "columns": {
+          "error": "Erreur",
+          "service": "Provenance",
+          "status": "État",
+          "occurrences": "Occurrences",
+          "lastSeen": "Vue pour la dernière fois",
+          "when": "Quand",
+          "workspace": "Espace de travail",
+          "account": "Compte",
+          "request": "Requête",
+          "release": "Version"
+        },
+        "panic": "Plantage",
+        "nowhere": "Inconnu",
+        "lastDay": "{count, plural, =0 {aucune dans les dernières 24 heures} one {# dans les dernières 24 heures} other {# dans les dernières 24 heures}}",
+        "back": "Toutes les erreurs",
+        "notFoundTitle": "Cette erreur n’existe pas",
+        "notFoundBody": "Elle a peut-être été supprimée après 90 jours sans se reproduire.",
+        "facts": "Détails",
+        "jobKind": "Tâche en arrière-plan",
+        "route": "Page ou requête",
+        "counts": "{all} en tout, {day} dans les dernières 24 heures, {week} dans les 7 derniers jours",
+        "seen": "Vue",
+        "seenRange": "Première fois {first}, dernière fois {last}",
+        "stack": "Où dans le code",
+        "noStack": "Aucune pile n’a été conservée pour cette erreur.",
+        "stackHelp": "La pile de la dernière occurrence, de la plus profonde à la plus externe. Le code de Writ est en gras.",
+        "unknownFunction": "(inconnue)",
+        "occurrences": "Dernières occurrences",
+        "noOccurrences": "Aucune n’est conservée : elles sont supprimées après 90 jours.",
+        "occurrencesHelp": "Au plus 100 occurrences par heure sont conservées pour chaque erreur ; toutes sont comptées.",
+        "anAccount": "Un compte",
+        "noValue": "Aucun",
+        "change": {
+          "resolve": "Marquer comme résolue",
+          "ignore": "Ignorer",
+          "reopen": "Rouvrir"
+        },
+        "resolved": "Marquée comme résolue. Elle se rouvrira si elle se reproduit.",
+        "ignored": "Ignorée. Elle le restera même si elle se reproduit.",
+        "reopened": "Rouverte.",
+        "gone": "Cette erreur n’existe plus."
       }
     }
   },
