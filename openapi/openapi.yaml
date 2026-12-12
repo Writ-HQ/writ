@@ -6029,6 +6029,162 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/profile:
+    get:
+      operationId: getMyProfile
+      summary: The signed-in user's name and address
+      description: >-
+        The user's given and family names and email address, as Zitadel has
+        them now. `503 provider_not_configured` on a server that does not
+        run Writ's own sign-in.
+      tags: [account]
+      responses:
+        "200":
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: updateMyProfile
+      summary: Change the signed-in user's name
+      description: >-
+        Sets the given and family names at Zitadel, the system of record,
+        and Writ's copy of the name at once. The address changes through
+        `/v1/me/email`.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MyProfileUpdate"
+      responses:
+        "200":
+          description: The profile, changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/avatar:
+    put:
+      operationId: setMyAvatar
+      summary: Choose the signed-in user's face
+      description: >-
+        Sets the face shown for the user, an id from the web app's avatar
+        set (pack and name, such as `profiles/flower-bob`), or clears it
+        with `null` (decision 0073). Writ stores the id only; the web app
+        draws it, and shows the face picked from the user's id for one it
+        does not know.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvatarChoice"
+      responses:
+        "204":
+          description: Saved.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/email:
+    post:
+      operationId: startEmailChange
+      summary: Start changing the signed-in user's address
+      description: >-
+        Needs the `state` of a finished confirmation
+        (`/v1/me/sign-in-methods/confirm`). Emails a six-digit code to the
+        new address, which works for 30 minutes and five tries; an address
+        that already has a Writ account gets an email saying so instead,
+        and the answer is the same. `400 sign_in_expired` means confirm
+        again; 422 when the address is not valid or is the current one.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailChangeRequest"
+      responses:
+        "200":
+          description: The code is on its way.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailChangeStarted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/email/finish:
+    post:
+      operationId: finishEmailChange
+      summary: Finish changing the signed-in user's address
+      description: >-
+        With the emailed code. Zitadel gets the new address, verified, as
+        the login name too; Writ's copy changes at once, the change is
+        recorded as a security event, and the old address is told. `400
+        wrong_code` when the code is not right, `400 sign_in_expired` when
+        it ran out.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailChangeFinish"
+      responses:
+        "204":
+          description: Changed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/billing:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -10553,11 +10709,17 @@ components:
     CurrentUser:
       type: object
       description: The signed-in user's own account.
-      required: [id, email, display_name, locale, platform_admin, can_create_workspace, workspace_kinds]
+      required: [id, email, display_name, locale, avatar, platform_admin, can_create_workspace, workspace_kinds]
       properties:
         id:
           type: string
           format: uuid
+        avatar:
+          type: [string, "null"]
+          description: >-
+            The face the user chose (`PUT /v1/me/avatar`), such as
+            `profiles/flower-bob`; `null` for the one the web app picks from
+            their id (decision 0073).
         can_create_workspace:
           type: boolean
           description: >-
@@ -10591,6 +10753,15 @@ components:
           type: string
           enum: [en, fr]
           description: The language the user prefers for the interface.
+    AvatarChoice:
+      type: object
+      description: The face to show for the signed-in user.
+      required: [avatar]
+      properties:
+        avatar:
+          type: [string, "null"]
+          pattern: "^[a-z]{1,20}/[a-z0-9-]{1,40}$"
+          description: A pack and a name, or `null` for the default.
     AccountLockRequest:
       type: object
       description: Which account to lock or unlock, and why.
@@ -12866,6 +13037,63 @@ components:
         credential:
           type: object
           additionalProperties: true
+    MyProfile:
+      type: object
+      additionalProperties: false
+      required: [given_name, family_name, email]
+      properties:
+        given_name:
+          type: string
+        family_name:
+          type: string
+        email:
+          type: string
+          description: The verified address; empty when there is none.
+    MyProfileUpdate:
+      type: object
+      additionalProperties: false
+      required: [given_name, family_name]
+      properties:
+        given_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        family_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    EmailChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [state, email, language]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        email:
+          type: string
+          minLength: 3
+          maxLength: 200
+        language:
+          type: string
+          description: The language of the email with the code.
+          enum: [en, fr]
+    EmailChangeStarted:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+    EmailChangeFinish:
+      type: object
+      additionalProperties: false
+      required: [state, code]
+      properties:
+        state:
+          $ref: "#/components/schemas/SignInState"
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
     SignInMethodRemove:
       type: object
       additionalProperties: false

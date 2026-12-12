@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { createContext, Fragment, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { SignOutForm } from "@/components/auth/sign-out-form";
+import { SignOutDialog } from "@/components/auth/sign-out-dialog";
 import { WritMark } from "@/components/ui/logo";
 import { Link, usePathname } from "@/i18n/navigation";
 import { errorText } from "@/lib/actions/errors";
@@ -13,6 +13,7 @@ import type { Role } from "@/lib/workspace/roles";
 import type { ChosenSection, Pack } from "@/lib/workspace/workspace";
 
 import type { Account } from "./account";
+import { AccountAvatar } from "./account-avatar";
 import { offices, previewCounts } from "./data";
 import { Glyph } from "./kit";
 import { visibleSections, type SectionKey } from "./sections";
@@ -44,6 +45,8 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
   // The name, or the email address when the provider gave no name.
   const label = account.name || account.email;
   const [open, setOpen] = useState(false);
+  // Outside the menu, which closes when the dialog is clicked.
+  const [leaving, setLeaving] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -68,9 +71,7 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
         title={slim ? label : undefined}
         className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/[0.07] ${slim ? "lg:justify-center lg:px-0" : ""}`}
       >
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-bright text-[11.5px] font-medium text-ink">
-          {account.initials}
-        </span>
+        <AccountAvatar account={account} />
         <span className={`min-w-0 flex-1 ${slim ? "lg:hidden" : ""}`}>
           <span className="block truncate text-[13.5px] font-medium">{label}</span>
           {account.name && account.email && <span className="block truncate text-[12px] text-white/50">{account.email}</span>}
@@ -88,13 +89,22 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
           </Link>
           {signOut && (
             <div className="border-t border-line/70">
-              <SignOutForm locale={locale} role="menuitem" className="block w-full px-3 py-2 text-left text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  setLeaving(true);
+                }}
+                className="block w-full px-3 py-2 text-left text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink"
+              >
                 {t("signOut")}
-              </SignOutForm>
+              </button>
             </div>
           )}
         </div>
       )}
+      {signOut && <SignOutDialog open={leaving} onOpenChange={setLeaving} locale={locale} />}
     </div>
   );
 }

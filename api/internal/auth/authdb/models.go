@@ -30,4 +30,5 @@ type User struct {
 	ProfileSyncedAt *time.Time
 	DisabledAt      *time.Time
 	PlatformAdmin   bool
+	Avatar          *string
 }

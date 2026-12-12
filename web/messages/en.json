@@ -4156,17 +4156,13 @@
     },
     "profile": {
       "title": "Profile",
-      "description": "Your account, the language Writ is shown in, and the workspaces you belong to.",
-      "accountTitle": "Your account",
-      "accountBody": "You sign in to Writ with this account. Your name and email come from it, so change them there.",
-      "name": "Name",
+      "description": "Your name and email, how you sign in, the language Writ is shown in, and the workspaces you belong to.",
+      "accountTitle": "Your name",
+      "accountBody": "How you appear to your team in Writ: on cases, tasks, posts and the activity log.",
       "noName": "No name given",
-      "email": "Email",
       "noEmail": "No verified email",
-      "manage": "Manage your account ↗",
-      "securityTitle": "Password and two-step verification",
-      "securityBody": "Every Writ account needs two-step verification. Change your password, or add or remove a way to verify, in your sign-in account.",
-      "manageSecurity": "Change password or verification ↗",
+      "securityTitle": "Sign-in and two-step verification",
+      "securityBody": "Every Writ account needs a second step. Add or remove passkeys, an authenticator app or security keys in Settings.",
       "languageTitle": "Language",
       "languageBody": "The language Writ is shown in on this device.",
       "workspacesTitle": "Your workspaces",
@@ -4174,7 +4170,52 @@
       "current": "Current",
       "signOutTitle": "Sign out",
       "signOutBody": "Signs you out of Writ on this device.",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "givenName": "First name",
+      "familyName": "Last name",
+      "saveName": "Save name",
+      "nameSaved": "Your name is saved.",
+      "nameInvalid": "Enter a name of up to 100 characters.",
+      "emailTitle": "Email address",
+      "emailBody": "Writ's emails come here, and you sign in with it. To change it, you confirm it's you, then enter a code we send to the new address.",
+      "currentEmail": "Now:",
+      "changeEmail": "Change email",
+      "changeEmailBody": "Enter the new address. We'll ask you to confirm it's you, then email a six-digit code to it.",
+      "newEmail": "New email address",
+      "sendCode": "Continue",
+      "emailCodeTitle": "Enter the code",
+      "emailCodeSent": "We sent a six-digit code to {email}. It works for 30 minutes. If nothing arrives, check your spam folder.",
+      "emailCodeLabel": "Code from the email",
+      "emailFinish": "Change email",
+      "emailChanged": "Your email address is changed. We told your old address too.",
+      "emailInvalid": "That address can't be used. Check it, and make sure it isn't the one you have now.",
+      "methodsPasskeys": "{count, plural, =0 {No passkeys} one {# passkey} other {# passkeys}}",
+      "methodsApp": "{on, select, true {Authenticator app on} other {No authenticator app}}",
+      "methodsKeys": "{count, plural, =0 {No security keys} one {# security key} other {# security keys}}",
+      "manageSignIn": "Manage how you sign in",
+      "leave": "Leave",
+      "leaveTitle": "Leave {name}?",
+      "leaveBody": "You'll lose access to its people, cases and messages at once. An owner or admin can invite you back.",
+      "leaveConfirm": "Leave workspace",
+      "left": "You left {name}.",
+      "avatar": {
+        "edit": "Edit",
+        "open": "Choose your face",
+        "title": "Choose your face",
+        "body": "Pick any face. It shows beside your name in Writ.",
+        "isDefault": "The face Writ picked for you",
+        "tabs": {
+          "women": "Women",
+          "men": "Men",
+          "characters": "Characters"
+        },
+        "useDefault": "Use the face Writ picked",
+        "cancel": "Cancel",
+        "save": "Save face",
+        "saved": "Your face is saved.",
+        "isChosen": "Your choice",
+        "face": "Face {n}"
+      }
     },
     "activity": {
       "title": "Activity log",
@@ -5697,6 +5738,12 @@
           "british_columbia": "Office of the Information and Privacy Commissioner for British Columbia"
         }
       }
+    },
+    "signOut": {
+      "title": "Sign out of Writ?",
+      "body": "You'll need your password and second step, or your passkey, to sign in again.",
+      "cancel": "Stay signed in",
+      "confirm": "Sign out"
     }
   },
   "About": {

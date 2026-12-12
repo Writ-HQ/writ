@@ -124,6 +124,9 @@ type Options struct {
 	// Invitations lets invited people create an account while sign-up is
 	// closed; nil lets none.
 	Invitations Invitations
+	// Profiles keeps Writ's copy of names and addresses; nil refuses
+	// changes to them.
+	Profiles Profiles
 	// Limiter counts tries; nil counts nothing.
 	Limiter ratelimit.Limiter
 	// OnLimiterError is told when the limiter fails (tries are then
@@ -138,6 +141,7 @@ type Service struct {
 	resets      Resets
 	signUps     SignUps
 	invitations Invitations
+	profiles    Profiles
 	origin      string
 	callback    string
 	domain      string
@@ -159,7 +163,7 @@ func NewService(o Options) (*Service, error) {
 	}
 	origin := strings.TrimRight(o.WebOrigin, "/")
 	return &Service{
-		z: o.Zitadel, sealer: s, resets: o.Resets, signUps: o.SignUps, invitations: o.Invitations, origin: origin, callback: origin + "/api/auth/callback?",
+		z: o.Zitadel, sealer: s, resets: o.Resets, signUps: o.SignUps, invitations: o.Invitations, profiles: o.Profiles, origin: origin, callback: origin + "/api/auth/callback?",
 		domain: o.PasskeyDomain, limiter: o.Limiter, limiterKO: ko, now: time.Now, sleep: sleepCtx,
 	}, nil
 }

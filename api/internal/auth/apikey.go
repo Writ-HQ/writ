@@ -56,5 +56,5 @@ func (s *Service) User(ctx context.Context, id uuid.UUID) (User, error) {
 	case row.DisabledAt != nil:
 		return User{}, ErrAccountDisabled
 	}
-	return User{ID: row.ID, Email: row.Email, DisplayName: row.DisplayName, Locale: row.Locale, PlatformAdmin: row.PlatformAdmin, Subject: row.ExternalAuthID}, nil
+	return User{ID: row.ID, Email: row.Email, DisplayName: row.DisplayName, Locale: row.Locale, PlatformAdmin: row.PlatformAdmin, Subject: row.ExternalAuthID, Avatar: row.Avatar}, nil
 }

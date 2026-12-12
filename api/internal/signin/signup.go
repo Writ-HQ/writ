@@ -67,6 +67,9 @@ type SignUp struct {
 	// Existing: the address already has an account, so its email says so
 	// and there is no code.
 	Existing bool `json:"x,omitempty"`
+	// For is the Zitadel id of the account whose address this is to
+	// become (profile.go); "" when an account is being created.
+	For string `json:"u,omitempty"`
 }
 
 // SignUps keeps sign-ups until their account exists. *SignUpStore

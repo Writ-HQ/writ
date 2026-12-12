@@ -66,10 +66,35 @@ func (h *Handler) GetMe(ctx context.Context, _ oapi.GetMeRequestObject) (oapi.Ge
 		Email:              user.Email,
 		DisplayName:        user.DisplayName,
 		Locale:             oapi.CurrentUserLocale(user.Locale),
+		Avatar:             user.Avatar,
 		PlatformAdmin:      user.PlatformAdmin,
 		CanCreateWorkspace: creation.Allowed,
 		WorkspaceKinds:     kinds,
 	}, nil
+}
+
+// SetMyAvatar saves the face the user chose, or clears it (decision 0073).
+func (h *Handler) SetMyAvatar(ctx context.Context, req oapi.SetMyAvatarRequestObject) (oapi.SetMyAvatarResponseObject, error) {
+	user, ok := UserFromContext(ctx)
+	if !ok {
+		return nil, errors.New("auth: SetMyAvatar reached without an authenticated user")
+	}
+	if req.Body == nil {
+		return oapi.SetMyAvatar400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
+			apierror.New(ctx, apierror.BadRequest, "A request body is required."))}, nil
+	}
+	err := h.accounts.SetAvatar(ctx, user.ID, req.Body.Avatar)
+	var invalid *InvalidError
+	switch {
+	case err == nil:
+		return oapi.SetMyAvatar204Response{}, nil
+	case errors.As(err, &invalid):
+		return oapi.SetMyAvatar422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(
+			apierror.New(ctx, apierror.ValidationFailed, "The request body is invalid.",
+				apierror.Detail(invalid.Field, apierror.DetailInvalid, invalid.Message)))}, nil
+	default:
+		return nil, err
+	}
 }
 
 // LockAccount locks an account.

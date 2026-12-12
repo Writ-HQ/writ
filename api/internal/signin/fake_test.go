@@ -31,6 +31,11 @@ type fakeUser struct {
 	// resetCode: the latest code that can set the password.
 	resetCode string
 	links     []Link
+	// given and family are the names; email is the address when it is not
+	// the login name.
+	given, family, email string
+	// updates: what UpdateUser was asked.
+	updates []UserUpdate
 }
 
 type fakeSession struct {
@@ -413,5 +418,59 @@ func (f *fakeZitadel) CreateIntentSession(ctx context.Context, userID string, in
 func (f *fakeZitadel) AddLink(_ context.Context, userID string, l Link) error {
 	u := f.user(userID)
 	u.links, u.methods = append(u.links, l), append(u.methods, methodProvider)
+	return nil
+}
+
+func (f *fakeZitadel) login(u *fakeUser) string {
+	for k, v := range f.users {
+		if v == u {
+			return k
+		}
+	}
+	return ""
+}
+
+func (f *fakeZitadel) Profile(_ context.Context, userID string) (UserProfile, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down {
+		return UserProfile{}, ErrUnavailable
+	}
+	u := f.user(userID)
+	if u == nil {
+		return UserProfile{}, ErrUnknownUser
+	}
+	login := f.login(u)
+	out := UserProfile{GivenName: u.given, FamilyName: u.family, Username: login, Email: u.email}
+	if out.Email == "" && !u.unverified {
+		out.Email = login
+	}
+	return out, nil
+}
+
+func (f *fakeZitadel) UpdateUser(_ context.Context, userID string, up UserUpdate) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down {
+		return ErrUnavailable
+	}
+	u := f.user(userID)
+	if u == nil {
+		return ErrUnknownUser
+	}
+	if up.Username != "" {
+		if other, ok := f.users[up.Username]; ok && other != u {
+			return ErrUserExists
+		}
+		delete(f.users, f.login(u))
+		f.users[up.Username] = u
+	}
+	if up.GivenName != "" {
+		u.given, u.family = up.GivenName, up.FamilyName
+	}
+	if up.Email != "" {
+		u.email, u.unverified = up.Email, false
+	}
+	u.updates = append(u.updates, up)
 	return nil
 }

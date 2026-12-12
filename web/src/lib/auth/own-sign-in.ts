@@ -77,9 +77,10 @@ export async function callSignIn<T = SignInStep>(
 }
 
 /** The cookies for changing sign-in methods in Settings, kept as stepCookie's is. */
-export function methodsCookie(secure: boolean, kind: "confirming" | "confirmed") {
+export function methodsCookie(secure: boolean, kind: "confirming" | "confirmed" | "email") {
   const name = `writ-sign-in-${kind}`;
-  return { name: secure ? `__Host-${name}` : name, options: stepCookie(secure).options };
+  // A new address's code lasts half an hour, as a new account's does.
+  return { name: secure ? `__Host-${name}` : name, options: stepCookie(secure, kind === "email" ? 30 * 60 : 600).options };
 }
 
 /** How long the API's state for a new account lasts: its emailed code's half hour. */

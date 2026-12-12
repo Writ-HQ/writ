@@ -82,3 +82,10 @@ SELECT id FROM users WHERE id = current_user_id() FOR NO KEY UPDATE;
 -- as stale as it is.
 -- name: SetCurrentUserEmail :exec
 UPDATE users SET email = sqlc.arg(email) WHERE id = current_user_id();
+
+-- SetCurrentUserAvatar sets or clears (NULL) the caller's chosen face.
+-- Runs inside database.WithUser.
+-- name: SetCurrentUserAvatar :execrows
+UPDATE users
+SET avatar = sqlc.narg(avatar)
+WHERE id = current_user_id();
