@@ -149,3 +149,15 @@ WHERE deleted_at IS NULL AND status <> 'closed' AND assignee_id IS NOT NULL
   AND last_activity_at >= now() - make_interval(days => sqlc.arg(quiet_days)::int + 7)
 ORDER BY last_activity_at, id
 LIMIT 1000;
+
+-- name: PeopleWithLiveCases :many
+-- The people with a case that is not closed, for the map (decision 0075).
+SELECT DISTINCT c.person_id
+FROM cases c
+WHERE c.deleted_at IS NULL
+  AND c.status <> 'closed'
+  AND (sqlc.narg(status)::text IS NULL OR c.status = sqlc.narg(status)::text)
+  AND (sqlc.narg(topic_id)::uuid IS NULL OR c.topic_id = sqlc.narg(topic_id)::uuid)
+  AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
+ORDER BY c.person_id
+LIMIT sqlc.arg(max_people);

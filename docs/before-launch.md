@@ -57,6 +57,22 @@ The steps that put staging in front of the pilot office, in order and
 each with its check, are in runbooks/pilot.md (issue #124). Tick items
 here as its checks pass.
 
+- [ ] **Load map data in staging** (decision 0075,
+      runbooks/geodata.md): the federal ridings, the postal areas and
+      the Open Database of Addresses for the pilot office's province,
+      then check that its people are placed mostly by address. Until
+      then every household says "not placed".
+- [ ] **Upload the basemap in staging** (decision 0075,
+      runbooks/geodata.md "The basemap"): turn on
+      `map_tiles_enabled`, upload a Canada extract as basemap.pmtiles
+      and check the map page shows streets. Until then the map shows
+      counts on grey.
+- [ ] **Check the licences of map data** (decision 0075): record the
+      Open Database of Addresses' licence from its download page, check
+      each provincial boundary file's licence before loading it, and
+      credit OpenStreetMap (ODbL) wherever its points are shown; the
+      map page's credit links to its copyright page, and a lawyer
+      should confirm that is enough for the basemap.
 - [ ] **A lawyer reviews the breach pages** (decision 0070): the
       wording of the steps, Writ's risk suggestion, the drafted notice
       to the people affected, the commissioners' names and which one a
@@ -326,6 +342,11 @@ here as its checks pass.
 - [ ] **A lawyer has read the petition page's wording** in both
       languages: what it says about who is asking and the confirmation
       email, as for signup forms. See decisions/0068.
+- [ ] **A lawyer has read the event page's wording** in both languages,
+      and confirmed that emails about an event someone answered
+      (confirmations, reminders, a cancellation) may go to a person who
+      opted out of email. Bounced and complained addresses get none.
+      See decisions/0071.
 - [ ] **Signup spam is watched** during the pilot: requests per form and
       address, links never confirmed. Revisit the 30-an-hour limit and the
       decision against a CAPTCHA if forms are abused. See decisions/0023.

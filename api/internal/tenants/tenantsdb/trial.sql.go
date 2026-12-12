@@ -43,6 +43,33 @@ func (q *Queries) ActiveOwners(ctx context.Context) ([]uuid.UUID, error) {
 	return items, nil
 }
 
+const liveTenants = `-- name: LiveTenants :many
+SELECT tenant_id::uuid AS tenant_id FROM live_tenants()
+`
+
+// LiveTenants, like TenantsOnTrial, runs with no tenant: it lists every
+// live tenant through the live_tenants function (migration 00086), for
+// jobs that visit each one.
+func (q *Queries) LiveTenants(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, liveTenants)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var tenant_id uuid.UUID
+		if err := rows.Scan(&tenant_id); err != nil {
+			return nil, err
+		}
+		items = append(items, tenant_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const tenantsOnTrial = `-- name: TenantsOnTrial :many
 SELECT tenant_id::uuid AS tenant_id, trial_ends_at::timestamptz AS trial_ends_at FROM tenants_on_trial()
 `

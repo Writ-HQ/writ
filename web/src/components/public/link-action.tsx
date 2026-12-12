@@ -22,8 +22,8 @@ type State<I> =
   | { status: "done"; info: I; already: boolean };
 
 type Props<I extends LinkInfo> = {
-  /** The messages namespace: SignupConfirm, ShiftConfirm, PetitionConfirm or Unsubscribe. */
-  namespace: "SignupConfirm" | "ShiftConfirm" | "PetitionConfirm" | "Unsubscribe";
+  /** The messages namespace: SignupConfirm, ShiftConfirm, PetitionConfirm, EventConfirm or Unsubscribe. */
+  namespace: "SignupConfirm" | "ShiftConfirm" | "PetitionConfirm" | "EventConfirm" | "Unsubscribe";
   /** The link's token; "" when the link has none. */
   token: string;
   /** Reads the link, changing nothing. */

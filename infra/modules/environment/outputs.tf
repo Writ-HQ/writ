@@ -80,6 +80,11 @@ output "bootstrap_roles_command" {
   ])
 }
 
+output "map_tiles_bucket" {
+  description = "Upload the basemap here as basemap.pmtiles (decision 0075); empty unless map_tiles_enabled."
+  value       = var.map_tiles_enabled ? aws_s3_bucket.map_tiles[0].bucket : ""
+}
+
 output "files_bucket" {
   description = "The private bucket of import and export files (decision 0032)."
   value       = aws_s3_bucket.files.bucket

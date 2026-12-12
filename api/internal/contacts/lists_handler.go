@@ -222,6 +222,10 @@ func (h *Handler) SetListAssignees(ctx context.Context, req oapi.SetListAssignee
 	return oapi.SetListAssignees200JSONResponse(toAPIList(l)), nil
 }
 
+// ListFilterFromAPI reads a list filter as the API sends it, for other
+// modules that filter people as a list does (the map).
+func ListFilterFromAPI(in *oapi.ListFilter) (ListFilter, error) { return fromAPIListFilter(in) }
+
 func fromAPIListFilter(in *oapi.ListFilter) (ListFilter, error) {
 	var f ListFilter
 	if in == nil {
@@ -235,6 +239,10 @@ func fromAPIListFilter(in *oapi.ListFilter) (ListFilter, error) {
 		f.Consent = &ConsentCondition{Channel: Channel(in.Consent.Channel), Status: ConsentStatus(in.Consent.Status)}
 	}
 	f.City, f.PostalPrefix = value(in.City), value(in.PostalPrefix)
+	if in.DistrictId != nil {
+		id := uuid.UUID(*in.DistrictId)
+		f.DistrictID = &id
+	}
 	f.HasEmail, f.HasPhone = in.HasEmail, in.HasPhone
 	if in.Fields != nil {
 		for i, c := range *in.Fields {
@@ -267,6 +275,10 @@ func toAPIListFilter(f ListFilter) oapi.ListFilter {
 		}
 	}
 	out.City, out.PostalPrefix = optional(f.City), optional(f.PostalPrefix)
+	if f.DistrictID != nil {
+		id := openapi_types.UUID(*f.DistrictID)
+		out.DistrictId = &id
+	}
 	out.HasEmail, out.HasPhone = f.HasEmail, f.HasPhone
 	if len(f.Fields) > 0 {
 		fields := make([]oapi.ListFieldCondition, len(f.Fields))

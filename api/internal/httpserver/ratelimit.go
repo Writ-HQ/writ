@@ -29,7 +29,14 @@ var (
 	// asking to join through a signup form: each request sends an email.
 	// It allows a tablet at an event, not a script.
 	SignupLimit = ratelimit.Limit{Rate: 30, Burst: 30, Period: time.Hour}
+	// TileLimit applies to each address for the basemap's tiles, instead
+	// of AddressLimit: a map asks for a few dozen at each move, and an
+	// office's team shares one address (decision 0075).
+	TileLimit = ratelimit.Limit{Rate: 3000, Burst: 600, Period: time.Minute}
 )
+
+// mapTilesPrefix starts the basemap's tile paths.
+const mapTilesPrefix = "/v1/map-tiles/"
 
 // RateLimitByAddress limits requests without an Authorization header per
 // client address, and signups through a form further (SignupLimit). The
@@ -57,6 +64,12 @@ func RateLimitByAddress(logger *slog.Logger, limiter ratelimit.Limiter, hops int
 				return
 			}
 			address := clientAddress(r, hops)
+			if r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, mapTilesPrefix) {
+				if allowed(w, r, warn, limiter, "tiles", address, TileLimit) {
+					next.ServeHTTP(w, r)
+				}
+				return
+			}
 			if !allowed(w, r, warn, limiter, "address", address, AddressLimit) {
 				return
 			}
