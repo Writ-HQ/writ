@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { CookieConsent } from "@/components/cookie-consent";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { routing } from "@/i18n/routing";
 
@@ -59,7 +60,10 @@ export default async function LocaleLayout({ children, params }: Props) {
     <html lang={locale} className={instrumentSerif.variable} data-scroll-behavior="smooth">
       <body className="min-h-dvh font-sans antialiased">
         <SmoothScroll />
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          {children}
+          <CookieConsent />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

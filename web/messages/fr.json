@@ -892,6 +892,13 @@
       "link": "Signaler un abus"
     }
   },
+  "Cookies": {
+    "title": "Les témoins sur Writ",
+    "body": "Writ n’utilise que les témoins (cookies) dont ce site a besoin pour fonctionner, comme celui qui retient votre langue. Avec « Tout accepter », votre navigateur nous envoie aussi un rapport quand une page ne fonctionne pas, sans noms, adresses courriel ni messages. Aucune mesure d’audience, publicité ni pistage. <policy>Politique relative aux témoins</policy>",
+    "acceptAll": "Tout accepter",
+    "necessaryOnly": "Nécessaires seulement",
+    "settings": "Paramètres des témoins"
+  },
   "Manifesto": {
     "metaTitle": "Notre manifeste",
     "metaDescription": "Pourquoi nous créons Writ : rejoindre les gens autour d’une cause, sans le travail en trop.",

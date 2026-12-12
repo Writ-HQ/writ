@@ -713,7 +713,10 @@ NEXT_PUBLIC_SENTRY_DSN at build time); without it nothing is sent.
 Exception messages, request data and user details never leave (a
 scrubber runs as beforeSend on every event). Terraform's sentry_enabled
 is off: the host is not chosen (sentry.io has no Canadian region). See
-/docs/decisions/0040.
+/docs/decisions/0040. On the public website, browser error reports wait
+for "Accept all" in the cookie box (cookie writ-cookie-choice, 180 days;
+"Cookie settings" in the footer; not on /app, /preview or embeds); see
+/docs/decisions/0072.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
