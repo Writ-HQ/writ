@@ -51,6 +51,8 @@ type Handler struct {
 	db        database.Beginner
 	confirmer Confirmer
 	inserter  jobs.Inserter
+	team      Team
+	provider  Provider
 	now       func() time.Time
 }
 

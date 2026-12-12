@@ -98,6 +98,9 @@ type Zitadel interface {
 	// UpdateUser changes what u sets of a user's name, verified address
 	// and login name (ErrUserExists when the login name is taken).
 	UpdateUser(ctx context.Context, userID string, u UserUpdate) error
+	// DeactivateUser stops the user signing in, for good as far as Writ
+	// is concerned; a user already inactive is no error.
+	DeactivateUser(ctx context.Context, userID string) error
 }
 
 // UserProfile is a user's name and address at Zitadel.
@@ -960,6 +963,19 @@ func (z *REST) UpdateUser(ctx context.Context, userID string, u UserUpdate) erro
 	var ze *zError
 	if errors.As(err, &ze) && ze.status == http.StatusConflict {
 		return ErrUserExists
+	}
+	return classify(err, ErrInvalid)
+}
+
+// DeactivateUser implements Zitadel: POST /v2/users/{id}/deactivate.
+// Zitadel answers a user already inactive with 400 "User already
+// inactive (COMMAND-5gunjw0cd7)" (seen on v4.21.0), which is what was
+// wanted.
+func (z *REST) DeactivateUser(ctx context.Context, userID string) error {
+	err := z.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(userID)+"/deactivate", map[string]any{}, nil)
+	var ze *zError
+	if errors.As(err, &ze) && strings.Contains(ze.message, "COMMAND-5gunjw0cd7") {
+		return nil
 	}
 	return classify(err, ErrInvalid)
 }

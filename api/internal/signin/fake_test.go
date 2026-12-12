@@ -294,6 +294,9 @@ func (f *fakeZitadel) Registered(_ context.Context, userID string) (Registered, 
 		return Registered{}, ErrUnavailable
 	}
 	u := f.user(userID)
+	if u == nil {
+		return Registered{}, ErrUnknownUser
+	}
 	return Registered{Passkeys: u.passkeys, SecurityKeys: u.securityKeys, App: has(u.methods, methodTOTP), Links: u.links}, nil
 }
 
@@ -472,5 +475,19 @@ func (f *fakeZitadel) UpdateUser(_ context.Context, userID string, up UserUpdate
 		u.email, u.unverified = up.Email, false
 	}
 	u.updates = append(u.updates, up)
+	return nil
+}
+
+func (f *fakeZitadel) DeactivateUser(_ context.Context, userID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down {
+		return ErrUnavailable
+	}
+	u := f.user(userID)
+	if u == nil {
+		return ErrUnknownUser
+	}
+	u.locked = true
 	return nil
 }

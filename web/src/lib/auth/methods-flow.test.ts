@@ -16,6 +16,7 @@ function harness(overrides: Partial<MethodsDeps> = {}, cookies: Partial<Record<S
     startEmail: async () => ({ ok: true, data: { state: "email-1" } }),
     finishEmail: async () => ({ ok: true, data: undefined }),
     suspend: async () => ({ ok: true, data: undefined }),
+    account: async () => ({ ok: true, data: undefined }),
     state: (kind) => cookies[kind],
     saveState: (kind, state) => {
       cookies[kind] = state;
@@ -35,6 +36,7 @@ function harness(overrides: Partial<MethodsDeps> = {}, cookies: Partial<Record<S
     startEmail: (b) => (calls.push(["startEmail", b]), deps.startEmail(b)),
     finishEmail: (b) => (calls.push(["finishEmail", b]), deps.finishEmail(b)),
     suspend: (w, on, b) => (calls.push(["suspend", { w, on, ...b }]), deps.suspend(w, on, b)),
+    account: (a, action, b) => (calls.push([action, { a, ...b }]), deps.account(a, action, b)),
   };
   return { deps: spied, calls, cookies };
 }
@@ -214,6 +216,40 @@ describe("changing the address", () => {
       { action: "suspend", workspace, reason: " " },
       { action: "suspend", workspace, reason: "x".repeat(501) },
       { action: "suspend", workspace: "../tenants", reason: "Ticket 0044" },
+    ]) {
+      const h = harness();
+      expect(await runMethodsStep(h.deps, idle, form({ intent: "want", ...fields }))).toEqual({ step: "idle", error: "invalid" });
+      expect(h.calls).toEqual([]);
+    }
+  });
+
+  const account = "01a266ec-f789-788f-8c6f-e5c19a7d7c70";
+
+  it("locks, unlocks and closes an account once the admin confirmed who they are", async () => {
+    for (const [action, done] of [
+      ["lock", "locked"],
+      ["unlock", "unlocked"],
+      ["close", "closed"],
+    ] as const) {
+      const h = harness({}, { confirmed: "ok-0" });
+      expect(await runMethodsStep(h.deps, idle, form({ intent: "want", action, account, reason: " Ticket 0050 " }))).toEqual({ step: "idle", done });
+      expect(h.calls).toEqual([[action, { a: account, reason: "Ticket 0050", confirmation: "ok-0" }]]);
+    }
+  });
+
+  it("says why closing was refused", async () => {
+    for (const code of ["last_owner", "account_closed", "conflict"] as const) {
+      const h = harness({ account: async () => refused(code, 409) }, { confirmed: "ok-0" });
+      expect(await runMethodsStep(h.deps, idle, form({ intent: "want", action: "close", account, reason: "Ticket 0051" }))).toEqual({ step: "idle", error: code });
+    }
+  });
+
+  it("refuses a change to an account without a fitting reason before asking anyone", async () => {
+    for (const fields of [
+      { action: "lock", account, reason: " " },
+      { action: "lock", account, reason: "x".repeat(201) },
+      { action: "close", account, reason: "x".repeat(501) },
+      { action: "close", account: "../me", reason: "Ticket 0052" },
     ]) {
       const h = harness();
       expect(await runMethodsStep(h.deps, idle, form({ intent: "want", ...fields }))).toEqual({ step: "idle", error: "invalid" });

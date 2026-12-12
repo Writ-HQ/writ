@@ -740,8 +740,19 @@ tenants.suspended_at, set only by set_tenant_suspended): a suspended
 workspace is read-only whatever it pays (Billing.ReadOnly), changes get
 403 workspace_suspended, its owners are emailed (job
 workspace.suspension_notice) without the reason, which stays in
-platform_audit_log. Phases 3-5 (accounts, system health, error
-tracking) are planned.
+platform_audit_log. Phase 3 is in (decision 0077): an Accounts tab
+(/app/admin/accounts; GET /v1/admin/accounts with filters, POST
+/v1/admin/accounts/search with the text in the body) and a page per
+account (its workspaces and roles, its security events' types and
+times); locking and unlocking by id and closing (POST
+/v1/admin/accounts/{account_id}/lock, /unlock, /close, each with a
+reason and the confirmation state): closing takes the account off every
+workspace (409 last_owner while the only owner), deactivates and scrubs
+it at Zitadel (which the login client cannot delete), then close_account
+blanks its name, address and picture and sets users.closed_at; an
+access report (POST .../access-report, /app/admin/accounts/[id]/report)
+recorded in platform_audit_log before it is read. Phases 4-5 (system
+health, error tracking) are planned.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

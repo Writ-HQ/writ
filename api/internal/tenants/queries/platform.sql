@@ -33,3 +33,16 @@ FROM platform_workspace(sqlc.arg(tenant_id)::uuid);
 -- name: SetTenantSuspended :one
 SELECT found::boolean AS found, changed::boolean AS changed
 FROM set_tenant_suspended(sqlc.arg(tenant_id)::uuid, sqlc.arg(suspended)::boolean);
+
+-- name: PlatformAccountWorkspaces :many
+SELECT tenant_id::uuid AS tenant_id, name::text AS name, kind::text AS kind, member_id::uuid AS member_id,
+	role::text AS role, status::text AS status, sole_owner::boolean AS sole_owner, joined_at::timestamptz AS joined_at
+FROM platform_account_workspaces(sqlc.arg(user_id)::uuid);
+
+-- name: PlatformAccountCreations :many
+SELECT tenant_id::uuid AS tenant_id, name::text AS name, kind::text AS kind, trial::boolean AS trial,
+	created_at::timestamptz AS created_at
+FROM platform_account_creations(sqlc.arg(user_id)::uuid);
+
+-- name: IsPlatformAdmin :one
+SELECT is_platform_admin()::boolean AS admin;

@@ -41,7 +41,7 @@ export function WorkspaceSuspension({ id, name, suspended, change }: { id: strin
     if (error === "invalid") return t("reasonInvalid");
     if (error === "not_set_up") return t("notSetUp");
     if (error === "confirm_failed" || error === "expired") return tm(`errors.${error}`);
-    if (error === "last") return tm("errors.invalid");
+    if (error === "last" || error === "last_owner" || error === "account_closed" || error === "conflict") return tm("errors.invalid");
     return te(error);
   };
 

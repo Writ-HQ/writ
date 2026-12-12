@@ -114,3 +114,13 @@ WHERE tenant_id = current_tenant_id()
   AND status = 'active'
   AND deleted_at IS NULL
   AND user_id = ANY(sqlc.arg(user_ids)::uuid[]);
+
+-- ClosingMembershipsForUpdate locks every membership the user still has
+-- in the current tenant (active, suspended or invited), for closing their
+-- account (decision 0077). Call it holding the tenant's lock.
+-- name: ClosingMembershipsForUpdate :many
+SELECT * FROM memberships
+WHERE user_id = $1
+  AND tenant_id = current_tenant_id()
+  AND deleted_at IS NULL
+FOR UPDATE;

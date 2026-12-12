@@ -51,6 +51,66 @@ func (e ActivityKind) Valid() bool {
 	}
 }
 
+// Defines values for AdminAccountLocale.
+const (
+	AdminAccountLocaleEn AdminAccountLocale = "en"
+	AdminAccountLocaleFr AdminAccountLocale = "fr"
+)
+
+// Valid indicates whether the value is a known member of the AdminAccountLocale enum.
+func (e AdminAccountLocale) Valid() bool {
+	switch e {
+	case AdminAccountLocaleEn:
+		return true
+	case AdminAccountLocaleFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminAccountStatus.
+const (
+	AdminAccountStatusActive AdminAccountStatus = "active"
+	AdminAccountStatusClosed AdminAccountStatus = "closed"
+	AdminAccountStatusLocked AdminAccountStatus = "locked"
+)
+
+// Valid indicates whether the value is a known member of the AdminAccountStatus enum.
+func (e AdminAccountStatus) Valid() bool {
+	switch e {
+	case AdminAccountStatusActive:
+		return true
+	case AdminAccountStatusClosed:
+		return true
+	case AdminAccountStatusLocked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminAccountWorkspaceStatus.
+const (
+	AdminAccountWorkspaceStatusActive    AdminAccountWorkspaceStatus = "active"
+	AdminAccountWorkspaceStatusInvited   AdminAccountWorkspaceStatus = "invited"
+	AdminAccountWorkspaceStatusSuspended AdminAccountWorkspaceStatus = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the AdminAccountWorkspaceStatus enum.
+func (e AdminAccountWorkspaceStatus) Valid() bool {
+	switch e {
+	case AdminAccountWorkspaceStatusActive:
+		return true
+	case AdminAccountWorkspaceStatusInvited:
+		return true
+	case AdminAccountWorkspaceStatusSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AdminActivityTargetType.
 const (
 	AdminActivityTargetTypeMailing AdminActivityTargetType = "mailing"
@@ -1010,6 +1070,7 @@ func (e EmailChangeRequestLanguage) Valid() bool {
 
 // Defines values for ErrorCode.
 const (
+	ErrorCodeAccountClosed          ErrorCode = "account_closed"
 	ErrorCodeAccountDisabled        ErrorCode = "account_disabled"
 	ErrorCodeAccountExists          ErrorCode = "account_exists"
 	ErrorCodeAlreadyMember          ErrorCode = "already_member"
@@ -1059,6 +1120,8 @@ const (
 // Valid indicates whether the value is a known member of the ErrorCode enum.
 func (e ErrorCode) Valid() bool {
 	switch e {
+	case ErrorCodeAccountClosed:
+		return true
 	case ErrorCodeAccountDisabled:
 		return true
 	case ErrorCodeAccountExists:
@@ -3316,6 +3379,40 @@ type AddressInput struct {
 	Region *string `json:"region,omitempty"`
 }
 
+// AdminAccount An account as the admin panel lists it (decision 0077).
+type AdminAccount struct {
+	ClosedAt  *time.Time `json:"closed_at"`
+	CreatedAt time.Time  `json:"created_at"`
+
+	// DisplayName Empty once closed.
+	DisplayName string `json:"display_name"`
+
+	// Email Empty until the identity provider has supplied a verified address, and once closed.
+	Email         string             `json:"email"`
+	Id            openapi_types.UUID `json:"id"`
+	Locale        AdminAccountLocale `json:"locale"`
+	LockedAt      *time.Time         `json:"locked_at"`
+	PlatformAdmin bool               `json:"platform_admin"`
+
+	// Status Active can sign in; locked is locked and not closed; closed is closed for good.
+	Status AdminAccountStatus `json:"status"`
+
+	// Workspaces Live workspaces it is an active member of.
+	Workspaces int64 `json:"workspaces"`
+}
+
+// AdminAccountLocale defines model for AdminAccount.Locale.
+type AdminAccountLocale string
+
+// AdminAccountAction defines model for AdminAccountAction.
+type AdminAccountAction struct {
+	// Confirmation The state `/v1/me/sign-in-methods/confirm` gave once it was done.
+	Confirmation string `json:"confirmation"`
+
+	// Reason Why, in the administrator's own words, such as a ticket number; at most 200 characters to lock or unlock. Never personal data.
+	Reason string `json:"reason"`
+}
+
 // AdminAccountCounts defines model for AdminAccountCounts.
 type AdminAccountCounts struct {
 	CreatedThisWeek int64 `json:"created_this_week"`
@@ -3323,6 +3420,104 @@ type AdminAccountCounts struct {
 	PlatformAdmins  int64 `json:"platform_admins"`
 	Total           int64 `json:"total"`
 }
+
+// AdminAccountCreation A workspace an account created.
+type AdminAccountCreation struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Trial     bool               `json:"trial"`
+	Workspace AdminWorkspaceName `json:"workspace"`
+}
+
+// AdminAccountDetail defines model for AdminAccountDetail.
+type AdminAccountDetail struct {
+	// Account An account as the admin panel lists it (decision 0077).
+	Account AdminAccount `json:"account"`
+
+	// Events The latest 50, newest first.
+	Events     []AdminAccountEvent     `json:"events"`
+	Workspaces []AdminAccountWorkspace `json:"workspaces"`
+}
+
+// AdminAccountEvent A security event of an account, its type and time.
+type AdminAccountEvent struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Type Such as `account.disabled` or `sign_in_method.added`; new types may be added.
+	Type string `json:"type"`
+}
+
+// AdminAccountPage defines model for AdminAccountPage.
+type AdminAccountPage struct {
+	Data []AdminAccount `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// AdminAccountReport What Writ holds about an account, for the person's access request.
+type AdminAccountReport struct {
+	// Account An account as the admin panel lists it (decision 0077).
+	Account           AdminAccount           `json:"account"`
+	CreatedWorkspaces []AdminAccountCreation `json:"created_workspaces"`
+
+	// Events Every security event Writ still keeps, newest first.
+	Events      []AdminAccountReportEvent `json:"events"`
+	GeneratedAt time.Time                 `json:"generated_at"`
+
+	// Terms Each version of the terms it agreed to, oldest first.
+	Terms      []AdminAccountTerms     `json:"terms"`
+	Workspaces []AdminAccountWorkspace `json:"workspaces"`
+}
+
+// AdminAccountReportEvent defines model for AdminAccountReportEvent.
+type AdminAccountReportEvent struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// Details What the event recorded, such as the method or who locked it and why.
+	Details map[string]interface{} `json:"details"`
+	Id      openapi_types.UUID     `json:"id"`
+	Type    string                 `json:"type"`
+}
+
+// AdminAccountSearch defines model for AdminAccountSearch.
+type AdminAccountSearch struct {
+	Cursor        *string `json:"cursor,omitempty"`
+	Limit         *int    `json:"limit,omitempty"`
+	NoWorkspace   *bool   `json:"no_workspace,omitempty"`
+	PlatformAdmin *bool   `json:"platform_admin,omitempty"`
+
+	// Query Part of the account's name or address.
+	Query string `json:"query"`
+
+	// Status Active can sign in; locked is locked and not closed; closed is closed for good.
+	Status *AdminAccountStatus `json:"status,omitempty"`
+}
+
+// AdminAccountStatus Active can sign in; locked is locked and not closed; closed is closed for good.
+type AdminAccountStatus string
+
+// AdminAccountTerms defines model for AdminAccountTerms.
+type AdminAccountTerms struct {
+	AcceptedAt time.Time `json:"accepted_at"`
+	Version    string    `json:"version"`
+}
+
+// AdminAccountWorkspace A live workspace an account is on.
+type AdminAccountWorkspace struct {
+	JoinedAt time.Time `json:"joined_at"`
+
+	// Role A member's role in a tenant. `owner` has full control; `admin` manages the team, settings and data; `staff` does day-to-day work; `volunteer` has limited access to what is assigned to them.
+	Role Role `json:"role"`
+
+	// SoleOwner Its only active owner; closing the account waits for another.
+	SoleOwner bool                        `json:"sole_owner"`
+	Status    AdminAccountWorkspaceStatus `json:"status"`
+	Workspace AdminWorkspaceName          `json:"workspace"`
+}
+
+// AdminAccountWorkspaceStatus defines model for AdminAccountWorkspace.Status.
+type AdminAccountWorkspaceStatus string
 
 // AdminActivity One action a platform administrator took.
 type AdminActivity struct {
@@ -7774,6 +7969,9 @@ type WorkspaceSuspension struct {
 	Reason string `json:"reason"`
 }
 
+// AccountId defines model for AccountId.
+type AccountId = openapi_types.UUID
+
 // ActivityId defines model for ActivityId.
 type ActivityId = openapi_types.UUID
 
@@ -7950,6 +8148,24 @@ type Unauthorized = Error
 
 // ValidationFailed The body of every error response.
 type ValidationFailed = Error
+
+// ListAdminAccountsParams defines parameters for ListAdminAccounts.
+type ListAdminAccountsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Status Only accounts that can sign in (active), that are locked, or that are closed.
+	Status *AdminAccountStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// PlatformAdmin Only platform administrators (true) or only the others (false).
+	PlatformAdmin *bool `form:"platform_admin,omitempty" json:"platform_admin,omitempty"`
+
+	// NoWorkspace Only accounts on no workspace (true) or only those on one (false).
+	NoWorkspace *bool `form:"no_workspace,omitempty" json:"no_workspace,omitempty"`
+}
 
 // ListAdminActivityParams defines parameters for ListAdminActivity.
 type ListAdminActivityParams struct {
@@ -8738,8 +8954,20 @@ type ReceiveStripeBillingWebhookParams struct {
 // LockAccountJSONRequestBody defines body for LockAccount for application/json ContentType.
 type LockAccountJSONRequestBody = AccountLockRequest
 
+// SearchAdminAccountsJSONRequestBody defines body for SearchAdminAccounts for application/json ContentType.
+type SearchAdminAccountsJSONRequestBody = AdminAccountSearch
+
 // UnlockAccountJSONRequestBody defines body for UnlockAccount for application/json ContentType.
 type UnlockAccountJSONRequestBody = AccountLockRequest
+
+// CloseAdminAccountJSONRequestBody defines body for CloseAdminAccount for application/json ContentType.
+type CloseAdminAccountJSONRequestBody = AdminAccountAction
+
+// LockAdminAccountJSONRequestBody defines body for LockAdminAccount for application/json ContentType.
+type LockAdminAccountJSONRequestBody = AdminAccountAction
+
+// UnlockAdminAccountJSONRequestBody defines body for UnlockAdminAccount for application/json ContentType.
+type UnlockAdminAccountJSONRequestBody = AdminAccountAction
 
 // ApproveMailingReviewJSONRequestBody defines body for ApproveMailingReview for application/json ContentType.
 type ApproveMailingReviewJSONRequestBody = MailingReviewDecision
@@ -9106,12 +9334,33 @@ type ServerInterface interface {
 	// GetReadyz Readiness probe
 	// (GET /readyz)
 	GetReadyz(w http.ResponseWriter, r *http.Request)
+	// ListAdminAccounts Find accounts
+	// (GET /v1/admin/accounts)
+	ListAdminAccounts(w http.ResponseWriter, r *http.Request, params ListAdminAccountsParams)
 	// LockAccount Lock an account
 	// (POST /v1/admin/accounts/lock)
 	LockAccount(w http.ResponseWriter, r *http.Request)
+	// SearchAdminAccounts Search accounts
+	// (POST /v1/admin/accounts/search)
+	SearchAdminAccounts(w http.ResponseWriter, r *http.Request)
 	// UnlockAccount Unlock an account
 	// (POST /v1/admin/accounts/unlock)
 	UnlockAccount(w http.ResponseWriter, r *http.Request)
+	// GetAdminAccount One account, for platform administrators
+	// (GET /v1/admin/accounts/{account_id})
+	GetAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId)
+	// CreateAdminAccountAccessReport What Writ holds about an account
+	// (POST /v1/admin/accounts/{account_id}/access-report)
+	CreateAdminAccountAccessReport(w http.ResponseWriter, r *http.Request, accountId AccountId)
+	// CloseAdminAccount Close an account
+	// (POST /v1/admin/accounts/{account_id}/close)
+	CloseAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId)
+	// LockAdminAccount Lock an account
+	// (POST /v1/admin/accounts/{account_id}/lock)
+	LockAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId)
+	// UnlockAdminAccount Unlock an account
+	// (POST /v1/admin/accounts/{account_id}/unlock)
+	UnlockAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId)
 	// ListAdminActivity What platform administrators did
 	// (GET /v1/admin/activity)
 	ListAdminActivity(w http.ResponseWriter, r *http.Request, params ListAdminActivityParams)
@@ -9976,15 +10225,57 @@ func (_ Unimplemented) GetReadyz(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListAdminAccounts Find accounts
+// (GET /v1/admin/accounts)
+func (_ Unimplemented) ListAdminAccounts(w http.ResponseWriter, r *http.Request, params ListAdminAccountsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // LockAccount Lock an account
 // (POST /v1/admin/accounts/lock)
 func (_ Unimplemented) LockAccount(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// SearchAdminAccounts Search accounts
+// (POST /v1/admin/accounts/search)
+func (_ Unimplemented) SearchAdminAccounts(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // UnlockAccount Unlock an account
 // (POST /v1/admin/accounts/unlock)
 func (_ Unimplemented) UnlockAccount(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAdminAccount One account, for platform administrators
+// (GET /v1/admin/accounts/{account_id})
+func (_ Unimplemented) GetAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateAdminAccountAccessReport What Writ holds about an account
+// (POST /v1/admin/accounts/{account_id}/access-report)
+func (_ Unimplemented) CreateAdminAccountAccessReport(w http.ResponseWriter, r *http.Request, accountId AccountId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CloseAdminAccount Close an account
+// (POST /v1/admin/accounts/{account_id}/close)
+func (_ Unimplemented) CloseAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// LockAdminAccount Lock an account
+// (POST /v1/admin/accounts/{account_id}/lock)
+func (_ Unimplemented) LockAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnlockAdminAccount Unlock an account
+// (POST /v1/admin/accounts/{account_id}/unlock)
+func (_ Unimplemented) UnlockAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -11717,6 +12008,91 @@ func (siw *ServerInterfaceWrapper) GetReadyz(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// ListAdminAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListAdminAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAdminAccountsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "platform_admin" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "platform_admin", r.URL.Query(), &params.PlatformAdmin, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "platform_admin"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "platform_admin", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "no_workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "no_workspace", r.URL.Query(), &params.NoWorkspace, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "no_workspace"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "no_workspace", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAdminAccounts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LockAccount operation middleware
 func (siw *ServerInterfaceWrapper) LockAccount(w http.ResponseWriter, r *http.Request) {
 
@@ -11731,11 +12107,155 @@ func (siw *ServerInterfaceWrapper) LockAccount(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// SearchAdminAccounts operation middleware
+func (siw *ServerInterfaceWrapper) SearchAdminAccounts(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchAdminAccounts(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UnlockAccount operation middleware
 func (siw *ServerInterfaceWrapper) UnlockAccount(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UnlockAccount(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminAccount operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", chi.URLParam(r, "account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminAccount(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAdminAccountAccessReport operation middleware
+func (siw *ServerInterfaceWrapper) CreateAdminAccountAccessReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", chi.URLParam(r, "account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAdminAccountAccessReport(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CloseAdminAccount operation middleware
+func (siw *ServerInterfaceWrapper) CloseAdminAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", chi.URLParam(r, "account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CloseAdminAccount(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LockAdminAccount operation middleware
+func (siw *ServerInterfaceWrapper) LockAdminAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", chi.URLParam(r, "account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LockAdminAccount(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnlockAdminAccount operation middleware
+func (siw *ServerInterfaceWrapper) UnlockAdminAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "account_id" -------------
+	var accountId AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "account_id", chi.URLParam(r, "account_id"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnlockAdminAccount(w, r, accountId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -23795,6 +24315,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/admin/workspaces/{workspace_id}/unsuspend", wrapper.UnsuspendWorkspace)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/accounts", wrapper.ListAdminAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/accounts/search", wrapper.SearchAdminAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/accounts/{account_id}", wrapper.GetAdminAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/accounts/{account_id}/lock", wrapper.LockAdminAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/accounts/{account_id}/unlock", wrapper.UnlockAdminAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/accounts/{account_id}/close", wrapper.CloseAdminAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/accounts/{account_id}/access-report", wrapper.CreateAdminAccountAccessReport)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/healthz", wrapper.GetHealthz)
 	})
 	r.Group(func(r chi.Router) {
@@ -23874,6 +24415,98 @@ func (response GetReadyz200JSONResponse) VisitGetReadyzResponse(w http.ResponseW
 type GetReadyz503JSONResponse HealthStatus
 
 func (response GetReadyz503JSONResponse) VisitGetReadyzResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminAccountsRequestObject struct {
+	Params ListAdminAccountsParams
+}
+
+type ListAdminAccountsResponseObject interface {
+	VisitListAdminAccountsResponse(w http.ResponseWriter) error
+}
+
+type ListAdminAccounts200JSONResponse AdminAccountPage
+
+func (response ListAdminAccounts200JSONResponse) VisitListAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminAccounts400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListAdminAccounts400JSONResponse) VisitListAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminAccounts401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAdminAccounts401JSONResponse) VisitListAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminAccounts403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAdminAccounts403JSONResponse) VisitListAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminAccounts500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAdminAccounts500JSONResponse) VisitListAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminAccounts503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListAdminAccounts503JSONResponse) VisitListAdminAccountsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -24019,6 +24652,112 @@ func (response LockAccount503JSONResponse) VisitLockAccountResponse(w http.Respo
 	return err
 }
 
+type SearchAdminAccountsRequestObject struct {
+	Body *SearchAdminAccountsJSONRequestBody
+}
+
+type SearchAdminAccountsResponseObject interface {
+	VisitSearchAdminAccountsResponse(w http.ResponseWriter) error
+}
+
+type SearchAdminAccounts200JSONResponse AdminAccountPage
+
+func (response SearchAdminAccounts200JSONResponse) VisitSearchAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchAdminAccounts400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SearchAdminAccounts400JSONResponse) VisitSearchAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchAdminAccounts401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SearchAdminAccounts401JSONResponse) VisitSearchAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchAdminAccounts403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SearchAdminAccounts403JSONResponse) VisitSearchAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchAdminAccounts422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SearchAdminAccounts422JSONResponse) VisitSearchAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchAdminAccounts500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SearchAdminAccounts500JSONResponse) VisitSearchAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchAdminAccounts503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SearchAdminAccounts503JSONResponse) VisitSearchAdminAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type UnlockAccountRequestObject struct {
 	Body *UnlockAccountJSONRequestBody
 }
@@ -24142,6 +24881,577 @@ func (response UnlockAccount500JSONResponse) VisitUnlockAccountResponse(w http.R
 type UnlockAccount503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UnlockAccount503JSONResponse) VisitUnlockAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminAccountRequestObject struct {
+	AccountId AccountId `json:"account_id"`
+}
+
+type GetAdminAccountResponseObject interface {
+	VisitGetAdminAccountResponse(w http.ResponseWriter) error
+}
+
+type GetAdminAccount200JSONResponse AdminAccountDetail
+
+func (response GetAdminAccount200JSONResponse) VisitGetAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminAccount401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAdminAccount401JSONResponse) VisitGetAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminAccount403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAdminAccount403JSONResponse) VisitGetAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminAccount404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetAdminAccount404JSONResponse) VisitGetAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminAccount500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetAdminAccount500JSONResponse) VisitGetAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminAccount503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetAdminAccount503JSONResponse) VisitGetAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminAccountAccessReportRequestObject struct {
+	AccountId AccountId `json:"account_id"`
+}
+
+type CreateAdminAccountAccessReportResponseObject interface {
+	VisitCreateAdminAccountAccessReportResponse(w http.ResponseWriter) error
+}
+
+type CreateAdminAccountAccessReport200JSONResponse AdminAccountReport
+
+func (response CreateAdminAccountAccessReport200JSONResponse) VisitCreateAdminAccountAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminAccountAccessReport401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateAdminAccountAccessReport401JSONResponse) VisitCreateAdminAccountAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminAccountAccessReport403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateAdminAccountAccessReport403JSONResponse) VisitCreateAdminAccountAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminAccountAccessReport404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateAdminAccountAccessReport404JSONResponse) VisitCreateAdminAccountAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminAccountAccessReport500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateAdminAccountAccessReport500JSONResponse) VisitCreateAdminAccountAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminAccountAccessReport503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateAdminAccountAccessReport503JSONResponse) VisitCreateAdminAccountAccessReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseAdminAccountRequestObject struct {
+	AccountId AccountId `json:"account_id"`
+	Body      *CloseAdminAccountJSONRequestBody
+}
+
+type CloseAdminAccountResponseObject interface {
+	VisitCloseAdminAccountResponse(w http.ResponseWriter) error
+}
+
+type CloseAdminAccount204Response struct {
+}
+
+func (response CloseAdminAccount204Response) VisitCloseAdminAccountResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CloseAdminAccount400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CloseAdminAccount400JSONResponse) VisitCloseAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseAdminAccount401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CloseAdminAccount401JSONResponse) VisitCloseAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseAdminAccount403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CloseAdminAccount403JSONResponse) VisitCloseAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseAdminAccount404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CloseAdminAccount404JSONResponse) VisitCloseAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseAdminAccount409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CloseAdminAccount409JSONResponse) VisitCloseAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseAdminAccount422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CloseAdminAccount422JSONResponse) VisitCloseAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseAdminAccount500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CloseAdminAccount500JSONResponse) VisitCloseAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseAdminAccount503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CloseAdminAccount503JSONResponse) VisitCloseAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LockAdminAccountRequestObject struct {
+	AccountId AccountId `json:"account_id"`
+	Body      *LockAdminAccountJSONRequestBody
+}
+
+type LockAdminAccountResponseObject interface {
+	VisitLockAdminAccountResponse(w http.ResponseWriter) error
+}
+
+type LockAdminAccount204Response struct {
+}
+
+func (response LockAdminAccount204Response) VisitLockAdminAccountResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type LockAdminAccount400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response LockAdminAccount400JSONResponse) VisitLockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LockAdminAccount401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response LockAdminAccount401JSONResponse) VisitLockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LockAdminAccount403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response LockAdminAccount403JSONResponse) VisitLockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LockAdminAccount404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response LockAdminAccount404JSONResponse) VisitLockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LockAdminAccount409JSONResponse struct{ ConflictJSONResponse }
+
+func (response LockAdminAccount409JSONResponse) VisitLockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LockAdminAccount422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response LockAdminAccount422JSONResponse) VisitLockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LockAdminAccount500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response LockAdminAccount500JSONResponse) VisitLockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LockAdminAccount503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response LockAdminAccount503JSONResponse) VisitLockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockAdminAccountRequestObject struct {
+	AccountId AccountId `json:"account_id"`
+	Body      *UnlockAdminAccountJSONRequestBody
+}
+
+type UnlockAdminAccountResponseObject interface {
+	VisitUnlockAdminAccountResponse(w http.ResponseWriter) error
+}
+
+type UnlockAdminAccount204Response struct {
+}
+
+func (response UnlockAdminAccount204Response) VisitUnlockAdminAccountResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UnlockAdminAccount400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UnlockAdminAccount400JSONResponse) VisitUnlockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockAdminAccount401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UnlockAdminAccount401JSONResponse) VisitUnlockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockAdminAccount403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UnlockAdminAccount403JSONResponse) VisitUnlockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockAdminAccount404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UnlockAdminAccount404JSONResponse) VisitUnlockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockAdminAccount409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UnlockAdminAccount409JSONResponse) VisitUnlockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockAdminAccount422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UnlockAdminAccount422JSONResponse) VisitUnlockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockAdminAccount500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UnlockAdminAccount500JSONResponse) VisitUnlockAdminAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockAdminAccount503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UnlockAdminAccount503JSONResponse) VisitUnlockAdminAccountResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -55433,12 +56743,33 @@ type StrictServerInterface interface {
 	// GetReadyz Readiness probe
 	// (GET /readyz)
 	GetReadyz(ctx context.Context, request GetReadyzRequestObject) (GetReadyzResponseObject, error)
+	// ListAdminAccounts Find accounts
+	// (GET /v1/admin/accounts)
+	ListAdminAccounts(ctx context.Context, request ListAdminAccountsRequestObject) (ListAdminAccountsResponseObject, error)
 	// LockAccount Lock an account
 	// (POST /v1/admin/accounts/lock)
 	LockAccount(ctx context.Context, request LockAccountRequestObject) (LockAccountResponseObject, error)
+	// SearchAdminAccounts Search accounts
+	// (POST /v1/admin/accounts/search)
+	SearchAdminAccounts(ctx context.Context, request SearchAdminAccountsRequestObject) (SearchAdminAccountsResponseObject, error)
 	// UnlockAccount Unlock an account
 	// (POST /v1/admin/accounts/unlock)
 	UnlockAccount(ctx context.Context, request UnlockAccountRequestObject) (UnlockAccountResponseObject, error)
+	// GetAdminAccount One account, for platform administrators
+	// (GET /v1/admin/accounts/{account_id})
+	GetAdminAccount(ctx context.Context, request GetAdminAccountRequestObject) (GetAdminAccountResponseObject, error)
+	// CreateAdminAccountAccessReport What Writ holds about an account
+	// (POST /v1/admin/accounts/{account_id}/access-report)
+	CreateAdminAccountAccessReport(ctx context.Context, request CreateAdminAccountAccessReportRequestObject) (CreateAdminAccountAccessReportResponseObject, error)
+	// CloseAdminAccount Close an account
+	// (POST /v1/admin/accounts/{account_id}/close)
+	CloseAdminAccount(ctx context.Context, request CloseAdminAccountRequestObject) (CloseAdminAccountResponseObject, error)
+	// LockAdminAccount Lock an account
+	// (POST /v1/admin/accounts/{account_id}/lock)
+	LockAdminAccount(ctx context.Context, request LockAdminAccountRequestObject) (LockAdminAccountResponseObject, error)
+	// UnlockAdminAccount Unlock an account
+	// (POST /v1/admin/accounts/{account_id}/unlock)
+	UnlockAdminAccount(ctx context.Context, request UnlockAdminAccountRequestObject) (UnlockAdminAccountResponseObject, error)
 	// ListAdminActivity What platform administrators did
 	// (GET /v1/admin/activity)
 	ListAdminActivity(ctx context.Context, request ListAdminActivityRequestObject) (ListAdminActivityResponseObject, error)
@@ -56374,6 +57705,32 @@ func (sh *strictHandler) GetReadyz(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ListAdminAccounts operation middleware
+func (sh *strictHandler) ListAdminAccounts(w http.ResponseWriter, r *http.Request, params ListAdminAccountsParams) {
+	var request ListAdminAccountsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAdminAccounts(ctx, request.(ListAdminAccountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAdminAccounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAdminAccountsResponseObject); ok {
+		if err := validResponse.VisitListAdminAccountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // LockAccount operation middleware
 func (sh *strictHandler) LockAccount(w http.ResponseWriter, r *http.Request) {
 	var request LockAccountRequestObject
@@ -56405,6 +57762,37 @@ func (sh *strictHandler) LockAccount(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// SearchAdminAccounts operation middleware
+func (sh *strictHandler) SearchAdminAccounts(w http.ResponseWriter, r *http.Request) {
+	var request SearchAdminAccountsRequestObject
+
+	var body SearchAdminAccountsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SearchAdminAccounts(ctx, request.(SearchAdminAccountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchAdminAccounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchAdminAccountsResponseObject); ok {
+		if err := validResponse.VisitSearchAdminAccountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // UnlockAccount operation middleware
 func (sh *strictHandler) UnlockAccount(w http.ResponseWriter, r *http.Request) {
 	var request UnlockAccountRequestObject
@@ -56429,6 +57817,157 @@ func (sh *strictHandler) UnlockAccount(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnlockAccountResponseObject); ok {
 		if err := validResponse.VisitUnlockAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAdminAccount operation middleware
+func (sh *strictHandler) GetAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId) {
+	var request GetAdminAccountRequestObject
+
+	request.AccountId = accountId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAdminAccount(ctx, request.(GetAdminAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminAccountResponseObject); ok {
+		if err := validResponse.VisitGetAdminAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAdminAccountAccessReport operation middleware
+func (sh *strictHandler) CreateAdminAccountAccessReport(w http.ResponseWriter, r *http.Request, accountId AccountId) {
+	var request CreateAdminAccountAccessReportRequestObject
+
+	request.AccountId = accountId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateAdminAccountAccessReport(ctx, request.(CreateAdminAccountAccessReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAdminAccountAccessReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAdminAccountAccessReportResponseObject); ok {
+		if err := validResponse.VisitCreateAdminAccountAccessReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CloseAdminAccount operation middleware
+func (sh *strictHandler) CloseAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId) {
+	var request CloseAdminAccountRequestObject
+
+	request.AccountId = accountId
+
+	var body CloseAdminAccountJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CloseAdminAccount(ctx, request.(CloseAdminAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CloseAdminAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CloseAdminAccountResponseObject); ok {
+		if err := validResponse.VisitCloseAdminAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LockAdminAccount operation middleware
+func (sh *strictHandler) LockAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId) {
+	var request LockAdminAccountRequestObject
+
+	request.AccountId = accountId
+
+	var body LockAdminAccountJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LockAdminAccount(ctx, request.(LockAdminAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LockAdminAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LockAdminAccountResponseObject); ok {
+		if err := validResponse.VisitLockAdminAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnlockAdminAccount operation middleware
+func (sh *strictHandler) UnlockAdminAccount(w http.ResponseWriter, r *http.Request, accountId AccountId) {
+	var request UnlockAdminAccountRequestObject
+
+	request.AccountId = accountId
+
+	var body UnlockAdminAccountJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UnlockAdminAccount(ctx, request.(UnlockAdminAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnlockAdminAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnlockAdminAccountResponseObject); ok {
+		if err := validResponse.VisitUnlockAdminAccountResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

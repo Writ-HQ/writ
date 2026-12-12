@@ -47,6 +47,8 @@ export function SignInMethods({ methods, change }: { methods: Methods; change: C
 
   const words = (error: NonNullable<MethodsView["error"]>) => {
     if (error === "last" || error === "confirm_failed" || error === "expired" || error === "invalid") return t(`errors.${error}`);
+    // Only changes to accounts in the admin panel are refused so.
+    if (error === "last_owner" || error === "account_closed" || error === "conflict") return t("errors.invalid");
     return te(error);
   };
   const keys: Record<SetupMethod, Key[]> = {

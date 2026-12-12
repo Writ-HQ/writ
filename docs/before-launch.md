@@ -83,6 +83,11 @@ here as its checks pass.
       volunteer shift pages still take sign-ups and email their
       confirmation links. Decide whether a suspension should close
       them, before the first suspension for abuse.
+- [ ] **Check closing an account against a real Zitadel** (decision
+      0077). The local check (v4.21.0) showed the login client can
+      update and deactivate a user but not delete one. Check this on
+      the deployed instance, and that a closed account's providers'
+      accounts can sign up again.
 - [ ] **Payments stay off until #123 answers data residency.** Stripe
       stores payment data outside Canada. Set `STRIPE_SECRET_KEY` in no
       deployed environment until #123 says it is acceptable, and for

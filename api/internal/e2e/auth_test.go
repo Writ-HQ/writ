@@ -6,6 +6,7 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -92,6 +93,22 @@ type testAPI struct {
 	// caseNow, when set, is the time the cases module (and so Today) works
 	// at, apart from the clock sign-ins are checked on.
 	caseNow time.Time
+	// closed are the accounts closed at the identity provider, by subject;
+	// providerDown makes closing there fail.
+	closed       []string
+	providerDown bool
+}
+
+// CloseAccount stands in for closing an account at Zitadel (decision
+// 0077): it implements platform.Provider.
+func (a *testAPI) CloseAccount(_ context.Context, subject string, _ uuid.UUID) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.providerDown {
+		return errors.New("e2e: the identity provider is down")
+	}
+	a.closed = append(a.closed, subject)
+	return nil
 }
 
 func (a *testAPI) Now() time.Time {
@@ -217,7 +234,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Shifts:    shifts.NewHandler(shifts.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
 		Petitions: petitions.NewHandler(petitions.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
 		Breaches:  breaches.NewHandler(breaches.NewServiceWithClock(db.App, inserter(t), true, api.CaseNow)),
-		Platform:  platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)),
+		Platform:  platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)).WithAccounts(tenantService, api),
 	}, httpserver.Options{APIKeys: apiKeyService})
 	return api
 }

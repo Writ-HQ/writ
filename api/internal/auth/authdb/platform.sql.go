@@ -7,10 +7,70 @@ package authdb
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const closeAccount = `-- name: CloseAccount :one
+SELECT close_account($1::uuid, $2::text)::text AS result
+`
+
+type CloseAccountParams struct {
+	UserID uuid.UUID
+	Reason string
+}
+
+func (q *Queries) CloseAccount(ctx context.Context, arg CloseAccountParams) (string, error) {
+	row := q.db.QueryRow(ctx, closeAccount, arg.UserID, arg.Reason)
+	var result string
+	err := row.Scan(&result)
+	return result, err
+}
+
+const platformAccount = `-- name: PlatformAccount :one
+SELECT id::uuid AS id, display_name::text AS display_name, email::text AS email, locale::text AS locale,
+	platform_admin::boolean AS platform_admin,
+	(disabled_at IS NOT NULL)::boolean AS has_disabled, coalesce(disabled_at, 'epoch')::timestamptz AS disabled_at,
+	(closed_at IS NOT NULL)::boolean AS has_closed, coalesce(closed_at, 'epoch')::timestamptz AS closed_at,
+	created_at::timestamptz AS created_at, external_auth_id::text AS external_auth_id
+FROM platform_account($1::uuid)
+`
+
+type PlatformAccountRow struct {
+	ID             uuid.UUID
+	DisplayName    string
+	Email          string
+	Locale         string
+	PlatformAdmin  bool
+	HasDisabled    bool
+	DisabledAt     time.Time
+	HasClosed      bool
+	ClosedAt       time.Time
+	CreatedAt      time.Time
+	ExternalAuthID string
+}
+
+func (q *Queries) PlatformAccount(ctx context.Context, userID uuid.UUID) (PlatformAccountRow, error) {
+	row := q.db.QueryRow(ctx, platformAccount, userID)
+	var i PlatformAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.DisplayName,
+		&i.Email,
+		&i.Locale,
+		&i.PlatformAdmin,
+		&i.HasDisabled,
+		&i.DisabledAt,
+		&i.HasClosed,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.ExternalAuthID,
+	)
+	return i, err
+}
 
 const platformAccountCounts = `-- name: PlatformAccountCounts :one
 
@@ -39,6 +99,154 @@ func (q *Queries) PlatformAccountCounts(ctx context.Context, since time.Time) (P
 		&i.CreatedSince,
 	)
 	return i, err
+}
+
+const platformAccountEvents = `-- name: PlatformAccountEvents :many
+SELECT id::uuid AS id, event_type::text AS event_type, metadata::jsonb AS metadata, created_at::timestamptz AS created_at
+FROM platform_account_events($1::uuid, $2::integer)
+`
+
+type PlatformAccountEventsParams struct {
+	UserID   uuid.UUID
+	RowLimit int32
+}
+
+type PlatformAccountEventsRow struct {
+	ID        uuid.UUID
+	EventType string
+	Metadata  json.RawMessage
+	CreatedAt time.Time
+}
+
+func (q *Queries) PlatformAccountEvents(ctx context.Context, arg PlatformAccountEventsParams) ([]PlatformAccountEventsRow, error) {
+	rows, err := q.db.Query(ctx, platformAccountEvents, arg.UserID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlatformAccountEventsRow{}
+	for rows.Next() {
+		var i PlatformAccountEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EventType,
+			&i.Metadata,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const platformAccountTerms = `-- name: PlatformAccountTerms :many
+SELECT version::text AS version, accepted_at::timestamptz AS accepted_at
+FROM platform_account_terms($1::uuid)
+`
+
+type PlatformAccountTermsRow struct {
+	Version    string
+	AcceptedAt time.Time
+}
+
+func (q *Queries) PlatformAccountTerms(ctx context.Context, userID uuid.UUID) ([]PlatformAccountTermsRow, error) {
+	rows, err := q.db.Query(ctx, platformAccountTerms, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlatformAccountTermsRow{}
+	for rows.Next() {
+		var i PlatformAccountTermsRow
+		if err := rows.Scan(&i.Version, &i.AcceptedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const platformAccounts = `-- name: PlatformAccounts :many
+
+SELECT id::uuid AS id, display_name::text AS display_name, email::text AS email, locale::text AS locale,
+	platform_admin::boolean AS platform_admin,
+	(disabled_at IS NOT NULL)::boolean AS has_disabled, coalesce(disabled_at, 'epoch')::timestamptz AS disabled_at,
+	(closed_at IS NOT NULL)::boolean AS has_closed, coalesce(closed_at, 'epoch')::timestamptz AS closed_at,
+	created_at::timestamptz AS created_at, workspaces::bigint AS workspaces
+FROM platform_accounts($1::text, $2::text, $3::boolean,
+	$4::boolean, $5::uuid, $6::integer)
+`
+
+type PlatformAccountsParams struct {
+	Query       *string
+	Status      *string
+	Admin       pgtype.Bool
+	NoWorkspace pgtype.Bool
+	After       uuid.NullUUID
+	RowLimit    int32
+}
+
+type PlatformAccountsRow struct {
+	ID            uuid.UUID
+	DisplayName   string
+	Email         string
+	Locale        string
+	PlatformAdmin bool
+	HasDisabled   bool
+	DisabledAt    time.Time
+	HasClosed     bool
+	ClosedAt      time.Time
+	CreatedAt     time.Time
+	Workspaces    int64
+}
+
+// sqlc cannot tell that a function's result may hold nulls, so each time
+// that may be missing comes with a flag saying whether it is set
+// (migration 00087).
+func (q *Queries) PlatformAccounts(ctx context.Context, arg PlatformAccountsParams) ([]PlatformAccountsRow, error) {
+	rows, err := q.db.Query(ctx, platformAccounts,
+		arg.Query,
+		arg.Status,
+		arg.Admin,
+		arg.NoWorkspace,
+		arg.After,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlatformAccountsRow{}
+	for rows.Next() {
+		var i PlatformAccountsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DisplayName,
+			&i.Email,
+			&i.Locale,
+			&i.PlatformAdmin,
+			&i.HasDisabled,
+			&i.DisabledAt,
+			&i.HasClosed,
+			&i.ClosedAt,
+			&i.CreatedAt,
+			&i.Workspaces,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const platformUserNames = `-- name: PlatformUserNames :many
@@ -70,4 +278,27 @@ func (q *Queries) PlatformUserNames(ctx context.Context, ids []uuid.UUID) ([]Pla
 		return nil, err
 	}
 	return items, nil
+}
+
+const setAccountLocked = `-- name: SetAccountLocked :one
+SELECT found::boolean AS found, changed::boolean AS changed
+FROM set_account_locked($1::uuid, $2::boolean, $3::text)
+`
+
+type SetAccountLockedParams struct {
+	UserID uuid.UUID
+	Locked bool
+	Reason string
+}
+
+type SetAccountLockedRow struct {
+	Found   bool
+	Changed bool
+}
+
+func (q *Queries) SetAccountLocked(ctx context.Context, arg SetAccountLockedParams) (SetAccountLockedRow, error) {
+	row := q.db.QueryRow(ctx, setAccountLocked, arg.UserID, arg.Locked, arg.Reason)
+	var i SetAccountLockedRow
+	err := row.Scan(&i.Found, &i.Changed)
+	return i, err
 }

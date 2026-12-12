@@ -4971,6 +4971,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find accounts
+         * @description Platform administrators only, whose own account is not locked (decision 0077). Accounts, newest first: name, address, language, whether a platform administrator, locked or closed, and on how many live workspaces they are an active member. To search by name or address, use `POST /v1/admin/accounts/search`, which keeps the search text out of the URL. Never what is inside a workspace.
+         */
+        get: operations["listAdminAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search accounts
+         * @description As `GET /v1/admin/accounts`, for accounts whose name or address contains the search text, ignoring case. The text is sent in the body, never in the URL, because URLs are kept in logs and browser history. It changes nothing.
+         */
+        post: operations["searchAdminAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account's ID, for platform administrators. */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One account, for platform administrators
+         * @description Platform administrators only, whose own account is not locked (decision 0077). The account, the workspaces it is on with its role (names only), and the types and times of its latest 50 security events. Nothing inside a workspace; it grants no access to one.
+         */
+        get: operations["getAdminAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account's ID, for platform administrators. */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock an account
+         * @description Platform administrators only, whose own account is not locked, who confirmed it is them in the last ten minutes (`/v1/me/sign-in-methods/confirm`; `confirmation` is the state it gave; `400 sign_in_expired` means confirm again) (decision 0077). Every request the account makes is refused with `account_disabled` until it is unlocked. The reason, at most 200 characters, goes to the account's security events and the admin panel's activity. Locking a locked account changes nothing. `409 account_closed` for a closed account, `409 conflict` for one's own. `503 provider_not_configured` on a server that does not run Writ's own sign-in, which confirming needs.
+         */
+        post: operations["lockAdminAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account's ID, for platform administrators. */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock an account
+         * @description As locking, the other way.
+         */
+        post: operations["unlockAdminAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account's ID, for platform administrators. */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close an account
+         * @description Platform administrators only, with the same confirmation as locking (decision 0077). Takes the account off every workspace (recorded in each workspace's audit log as a removal), closes it at the identity provider (providers' accounts disconnected, name and address replaced with placeholders, deactivated), then locks it in Writ and removes its name, address and picture; its id stays, so what it did in workspaces still reads. The reason goes to the admin panel's activity. Cannot be undone. `409 last_owner` while it is the only owner of a workspace, `409 account_closed` once closed, `409 conflict` for one's own account or a platform administrator's. `503 service_unavailable` when the identity provider cannot be reached: closing again finishes.
+         */
+        post: operations["closeAdminAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}/access-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account's ID, for platform administrators. */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What Writ holds about an account
+         * @description Platform administrators only, whose own account is not locked (decision 0077). For a person's request to see what Writ holds about their account (not what workspaces hold about them, which each workspace answers): the account, its workspaces and roles, the workspaces it created, the terms it agreed to and all its security events with their details. Recorded in the admin panel's activity before it is read.
+         */
+        post: operations["createAdminAccountAccessReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -6395,7 +6550,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -9035,6 +9190,115 @@ export interface components {
             /** @description The state `/v1/me/sign-in-methods/confirm` gave once it was done. */
             confirmation: string;
         };
+        /**
+         * @description Active can sign in; locked is locked and not closed; closed is closed for good.
+         * @enum {string}
+         */
+        AdminAccountStatus: "active" | "locked" | "closed";
+        /** @description An account as the admin panel lists it (decision 0077). */
+        AdminAccount: {
+            /** Format: uuid */
+            id: string;
+            /** @description Empty once closed. */
+            display_name: string;
+            /** @description Empty until the identity provider has supplied a verified address, and once closed. */
+            email: string;
+            /** @enum {string} */
+            locale: "en" | "fr";
+            platform_admin: boolean;
+            status: components["schemas"]["AdminAccountStatus"];
+            /** Format: date-time */
+            locked_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: int64
+             * @description Live workspaces it is an active member of.
+             */
+            workspaces: number;
+        };
+        AdminAccountPage: {
+            data: components["schemas"]["AdminAccount"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** @description A live workspace an account is on. */
+        AdminAccountWorkspace: {
+            workspace: components["schemas"]["AdminWorkspaceName"];
+            role: components["schemas"]["Role"];
+            /** @enum {string} */
+            status: "active" | "invited" | "suspended";
+            /** @description Its only active owner; closing the account waits for another. */
+            sole_owner: boolean;
+            /** Format: date-time */
+            joined_at: string;
+        };
+        /** @description A security event of an account, its type and time. */
+        AdminAccountEvent: {
+            /** Format: uuid */
+            id: string;
+            /** @description Such as `account.disabled` or `sign_in_method.added`; new types may be added. */
+            type: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminAccountDetail: {
+            account: components["schemas"]["AdminAccount"];
+            workspaces: components["schemas"]["AdminAccountWorkspace"][];
+            /** @description The latest 50, newest first. */
+            events: components["schemas"]["AdminAccountEvent"][];
+        };
+        /** @description What Writ holds about an account, for the person's access request. */
+        AdminAccountReport: {
+            account: components["schemas"]["AdminAccount"];
+            workspaces: components["schemas"]["AdminAccountWorkspace"][];
+            created_workspaces: components["schemas"]["AdminAccountCreation"][];
+            /** @description Each version of the terms it agreed to, oldest first. */
+            terms: components["schemas"]["AdminAccountTerms"][];
+            /** @description Every security event Writ still keeps, newest first. */
+            events: components["schemas"]["AdminAccountReportEvent"][];
+            /** Format: date-time */
+            generated_at: string;
+        };
+        /** @description A workspace an account created. */
+        AdminAccountCreation: {
+            workspace: components["schemas"]["AdminWorkspaceName"];
+            trial: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminAccountTerms: {
+            version: string;
+            /** Format: date-time */
+            accepted_at: string;
+        };
+        AdminAccountReportEvent: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            /** @description What the event recorded, such as the method or who locked it and why. */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminAccountSearch: {
+            /** @description Part of the account's name or address. */
+            query: string;
+            status?: components["schemas"]["AdminAccountStatus"];
+            platform_admin?: boolean;
+            no_workspace?: boolean;
+            cursor?: string;
+            limit?: number;
+        };
+        AdminAccountAction: {
+            /** @description Why, in the administrator's own words, such as a ticket number; at most 200 characters to lock or unlock. Never personal data. */
+            reason: string;
+            /** @description The state `/v1/me/sign-in-methods/confirm` gave once it was done. */
+            confirmation: string;
+        };
         /** @description Pagination state returned as `page` by every list endpoint. */
         PageInfo: {
             /** @description Cursor for the next page, or `null` when this is the last page. */
@@ -9207,6 +9471,8 @@ export interface components {
     parameters: {
         /** @description A workspace's ID, for platform administrators. Not `tenant_id`: these operations need no membership of the workspace and grant none. */
         WorkspaceId: string;
+        /** @description An account's ID, for platform administrators. */
+        AccountId: string;
         /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
         TenantId: string;
         /** @description A member's `id` from the team list: the membership, not the user. `404` unless it is an active member of this tenant. */
@@ -18960,6 +19226,227 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAdminAccounts: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Only accounts that can sign in (active), that are locked, or that are closed. */
+                status?: components["schemas"]["AdminAccountStatus"];
+                /** @description Only platform administrators (true) or only the others (false). */
+                platform_admin?: boolean;
+                /** @description Only accounts on no workspace (true) or only those on one (false). */
+                no_workspace?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    searchAdminAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAccountSearch"];
+            };
+        };
+        responses: {
+            /** @description One page of matching accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAdminAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account's ID, for platform administrators. */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    lockAdminAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account's ID, for platform administrators. */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAccountAction"];
+            };
+        };
+        responses: {
+            /** @description Locked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    unlockAdminAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account's ID, for platform administrators. */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAccountAction"];
+            };
+        };
+        responses: {
+            /** @description Unlocked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    closeAdminAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account's ID, for platform administrators. */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAccountAction"];
+            };
+        };
+        responses: {
+            /** @description Closed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createAdminAccountAccessReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account's ID, for platform administrators. */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
