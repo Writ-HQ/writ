@@ -9,7 +9,7 @@ import (
 )
 
 // FailedSince counts the jobs that gave up (River's discarded state) at
-// or after since, for the admin panel (decision 0075). River's tables
+// or after since, for the admin panel (decision 0076). River's tables
 // sit outside row-level security, so the caller checks who is asking.
 // Counts only: a job's arguments name tenants and records.
 func FailedSince(ctx context.Context, tx pgx.Tx, since time.Time) (int64, error) {

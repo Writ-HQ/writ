@@ -15,7 +15,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/purge"
 )
 
-// The admin panel's system health (decision 0078): purge runs and the
+// The admin panel's system health (decision 0079): purge runs and the
 // worker's modes are platform-scoped, written only as their rules allow,
 // and every read of River's jobs and of workspaces' sends checks the
 // caller is a platform administrator.

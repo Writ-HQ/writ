@@ -1,6 +1,6 @@
 -- +goose Up
 
--- The admin panel's foundation (decision 0075). Platform administrators
+-- The admin panel's foundation (decision 0076). Platform administrators
 -- (users.platform_admin, set only by an operator) see facts about
 -- workspaces and accounts, never what is inside a workspace. Everything
 -- here checks the caller in the database.

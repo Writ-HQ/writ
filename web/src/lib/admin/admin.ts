@@ -1,6 +1,6 @@
 import type { components } from "../api/schema.gen";
 
-// The admin panel's wording (decision 0075). The actions are the ones
+// The admin panel's wording (decision 0076). The actions are the ones
 // api/internal/adminlog names; a test reads that file and fails when one
 // is missing here.
 
@@ -109,7 +109,7 @@ export function workspaceFilterParams(f: WorkspaceFilters): URLSearchParams {
 export const ACCOUNT_STATUSES = ["active", "locked", "closed"] as const satisfies readonly components["schemas"]["AdminAccountStatus"][];
 
 /**
- * The account list's filters as the URL carries them (decision 0077). The
+ * The account list's filters as the URL carries them (decision 0078). The
  * search text is not one of them: it names people, so it goes to the API
  * in a body, never a URL.
  */
@@ -149,7 +149,7 @@ export function eventKey(type: string, has: (key: string) => boolean): string | 
   return has(key) ? key : null;
 }
 
-// System health (decision 0078).
+// System health (decision 0079).
 
 /**
  * The mail provider's limits: Amazon SES reviews, then pauses, an account

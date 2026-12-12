@@ -346,7 +346,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	} else {
 		close(inboundDone)
 	}
-	// The admin panel shows how this worker is set up (decision 0078):
+	// The admin panel shows how this worker is set up (decision 0079):
 	// the API cannot see its environment. Words only, never a key.
 	modes := map[string]string{
 		jobs.ModeEmail:          workerMailMode(from, sesOn, dir),

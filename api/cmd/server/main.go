@@ -263,9 +263,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	// Suspending a workspace asks the administrator to confirm who they
 	// are through Writ's own sign-in, and emails its owners when Writ
-	// sends email (decision 0076).
+	// sends email (decision 0077).
 	// Closing an account also closes it at Zitadel through the same
-	// login client (decision 0077).
+	// login client (decision 0078).
 	var confirmer platform.Confirmer
 	var closer platform.Provider
 	if signInService != nil {
@@ -275,7 +275,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if cfg.MailFrom != "" {
 		notices = inserter
 	}
-	// System health (decision 0078) shows how the API is set up, in
+	// System health (decision 0079) shows how the API is set up, in
 	// words; the worker records its own.
 	filesMode := "folder"
 	if scanned {
@@ -322,7 +322,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Breaches: breaches.NewHandler(breaches.NewService(pool, inserter, cfg.MailFrom != "")),
 		Starter:  starter.NewHandler(tenantService.MayCreateKind),
 		SignIn:   signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(auth.NewSignInMethods(pool)),
-		// The admin panel (decision 0075).
+		// The admin panel (decision 0076).
 		Platform: platform.NewHandler(pool, confirmer, notices).WithAccounts(tenantService, closer).WithSystem(system),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})

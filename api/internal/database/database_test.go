@@ -1531,7 +1531,7 @@ func TestProvisionUser(t *testing.T) {
 		// and set_tenant_suspended, platform_workspaces, platform_workspace,
 		// platform_people_count and platform_mailings_sent
 		// (TestWorkspaceSuspensionIsLockedDown), and the account functions
-		// of migration 00087 (TestAccountAdminIsLockedDown).
+		// of migration 00090 (TestAccountAdminIsLockedDown).
 		var names []string
 		err = db.Superuser.QueryRow(ctx, `
 			SELECT array_agg(p.proname::text ORDER BY p.proname)
@@ -2932,7 +2932,7 @@ func TestOpenDoesNotLeakTheURL(t *testing.T) {
 }
 
 // TestPlatformAuditLogIsForAdminsAndAppendOnly checks the admin panel's
-// record (decision 0075): only platform administrators read it, they
+// record (decision 0076): only platform administrators read it, they
 // write only as themselves, nobody changes it, and the panel's counting
 // and naming functions refuse everyone else.
 func TestPlatformAuditLogIsForAdminsAndAppendOnly(t *testing.T) {

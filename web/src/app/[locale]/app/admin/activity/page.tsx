@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-// What Writ's platform admins did (decision 0075), newest first, a page at
+// What Writ's platform admins did (decision 0076), newest first, a page at
 // a time; the cursor rides in the URL and holds an id only. Times are on
 // Toronto's clock, said so, as admins work across Canada's time zones.
 export default async function AdminActivityPage({ params, searchParams }: Props) {

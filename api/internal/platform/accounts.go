@@ -24,13 +24,13 @@ const eventsShown = 50
 // gathers before the retention purge removes them.
 const eventsReported = 10000
 
-// Team takes a closing account off a workspace's team (decision 0077).
+// Team takes a closing account off a workspace's team (decision 0078).
 // *tenants.Service implements it.
 type Team interface {
 	RemoveClosingAccount(ctx context.Context, admin auth.User, tenantID, userID uuid.UUID) error
 }
 
-// Provider closes an account at the identity provider (decision 0077).
+// Provider closes an account at the identity provider (decision 0078).
 // *signin.Service implements it.
 type Provider interface {
 	CloseAccount(ctx context.Context, subject string, id uuid.UUID) error
@@ -466,7 +466,7 @@ func (h *Handler) lock(ctx context.Context, id uuid.UUID, body *oapi.AdminAccoun
 	}
 }
 
-// CloseAdminAccount closes an account (decision 0077).
+// CloseAdminAccount closes an account (decision 0078).
 func (h *Handler) CloseAdminAccount(ctx context.Context, req oapi.CloseAdminAccountRequestObject) (oapi.CloseAdminAccountResponseObject, error) {
 	r := h.close(ctx, req.AccountId, req.Body)
 	switch {

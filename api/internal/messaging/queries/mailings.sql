@@ -166,18 +166,18 @@ SELECT requested_by::uuid AS requested_by, coalesce(scheduled_at, now())::timest
 FROM review_mailing(sqlc.arg(tenant_id)::uuid, sqlc.arg(mailing_id)::uuid, sqlc.arg(approve)::boolean, sqlc.arg(note)::text);
 
 -- CountMailingsInReview runs inside database.WithUser as a platform
--- administrator, for the admin panel's overview (decision 0075).
+-- administrator, for the admin panel's overview (decision 0076).
 -- name: CountMailingsInReview :one
 SELECT count(*)::bigint FROM mailings_in_review();
 
 -- PlatformMailingsSent runs inside database.WithUser as a platform
--- administrator, for the admin panel (decision 0076).
+-- administrator, for the admin panel (decision 0077).
 -- name: PlatformMailingsSent :one
 SELECT mailings::bigint AS mailings, recipients::bigint AS recipients
 FROM platform_mailings_sent(sqlc.arg(tenant_id)::uuid, sqlc.arg(since)::timestamptz);
 
 -- PlatformEmailHealth runs inside database.WithUser as a platform
--- administrator, for the admin panel's system health (decision 0078).
+-- administrator, for the admin panel's system health (decision 0079).
 -- name: PlatformEmailHealth :many
 SELECT tenant_id::uuid AS tenant_id, tenant_name::text AS tenant_name,
 	sent_month::bigint AS sent_month, bounced_month::bigint AS bounced_month, complained_month::bigint AS complained_month,

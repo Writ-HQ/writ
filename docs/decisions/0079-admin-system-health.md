@@ -1,10 +1,10 @@
-# 0078: The admin panel, phase 4: system health
+# 0079: The admin panel, phase 4: system health
 
 Date: 2026-12-12
 
 ## Why
 
-Phase 1 (decision 0075) counted the background jobs that failed in the
+Phase 1 (decision 0076) counted the background jobs that failed in the
 last day, and nothing more. Writ's team could not see, from Writ itself:
 
 - which jobs failed, or run one again;

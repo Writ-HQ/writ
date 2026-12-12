@@ -22,7 +22,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/purge"
 )
 
-// System health (decision 0078): how Writ is running, for platform
+// System health (decision 0079): how Writ is running, for platform
 // administrators. Counts and words only: never a job's arguments or
 // errors, never a key, never an address.
 

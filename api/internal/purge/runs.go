@@ -14,7 +14,7 @@ import (
 )
 
 // Each run of the retention purge is recorded in purge_runs, which this
-// module owns (decision 0078), so the admin panel can say when it last
+// module owns (decision 0079), so the admin panel can say when it last
 // finished. Counts only.
 
 // Outcomes of a run.

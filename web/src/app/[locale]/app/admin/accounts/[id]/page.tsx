@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("accounts")} — Writ` };
 }
 
-// One account as the admin panel sees it (decision 0077): who, the
+// One account as the admin panel sees it (decision 0078): who, the
 // workspaces it is on with its role, the types and times of its security
 // events, locking, closing and its access report. Never what is inside a
 // workspace.

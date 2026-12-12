@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("accounts")} — Writ` };
 }
 
-// Every account, newest first (decision 0077): who, whether they can sign
+// Every account, newest first (decision 0078): who, whether they can sign
 // in, and how many workspaces they are on. The filters and the cursor ride
 // in the URL; a search, which names people, goes through a server action.
 export default async function AdminAccountsPage({ params, searchParams }: Props) {

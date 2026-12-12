@@ -28,7 +28,7 @@ const month = 30 * 24 * time.Hour
 const maxQuery = 100
 
 // Confirmer tells whether a platform administrator has just confirmed who
-// they are (decision 0076): suspending a workspace or lifting it asks for
+// they are (decision 0077): suspending a workspace or lifting it asks for
 // that first. *signin.Service implements it.
 type Confirmer interface {
 	Confirmed(user auth.User, confirmation string) bool
@@ -163,7 +163,7 @@ func notFound(ctx context.Context) oapi.NotFoundJSONResponse {
 	return oapi.NotFoundJSONResponse(apierror.New(ctx, apierror.NotFound, "The resource was not found."))
 }
 
-// SuspendWorkspace suspends a workspace for abuse (decision 0076).
+// SuspendWorkspace suspends a workspace for abuse (decision 0077).
 func (h *Handler) SuspendWorkspace(ctx context.Context, req oapi.SuspendWorkspaceRequestObject) (oapi.SuspendWorkspaceResponseObject, error) {
 	r := h.suspend(ctx, req.WorkspaceId, req.Body, true)
 	switch {

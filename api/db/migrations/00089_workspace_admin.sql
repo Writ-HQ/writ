@@ -1,6 +1,6 @@
 -- +goose Up
 
--- The admin panel, phase 2: workspaces (decision 0076). Platform
+-- The admin panel, phase 2: workspaces (decision 0077). Platform
 -- administrators list and open workspaces (facts and counts only, never
 -- what is inside) and suspend one for abuse. A suspended workspace is
 -- read-only, as one whose trial has ended is, and Writ sends nothing for
@@ -79,7 +79,7 @@ GRANT EXECUTE ON FUNCTION set_tenant_suspended(uuid, boolean) TO writ_app;
 
 -- The list counts each workspace's active members across workspaces, so
 -- the function's owner may read memberships while it scans, as with
--- tenants and users (migration 00085).
+-- tenants and users (migration 00088).
 CREATE POLICY memberships_platform_scan ON memberships
 	FOR SELECT TO writ_owner USING (current_setting('app.platform_scan', true) = 'on');
 

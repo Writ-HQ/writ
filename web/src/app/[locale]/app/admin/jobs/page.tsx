@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-// Background jobs (decision 0078): failed and retrying ones unless the URL
+// Background jobs (decision 0079): failed and retrying ones unless the URL
 // names a state, newest first, a page at a time. Kind, workspace, attempts
 // and times only: never a job's arguments or errors. A failed job can be
 // run again and a waiting one cancelled, each with one click.

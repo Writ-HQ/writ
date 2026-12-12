@@ -336,7 +336,7 @@ func (m Mailer) reviewNotice(a ReviewNoticeArgs, tenantName, mailing, refusal, t
 }
 
 // ReviewsWaiting counts the mailings waiting for review, for the admin
-// panel (decision 0075). tx must come from database.WithUser for a
+// panel (decision 0076). tx must come from database.WithUser for a
 // platform administrator; the database refuses anyone else.
 func ReviewsWaiting(ctx context.Context, tx pgx.Tx) (int64, error) {
 	n, err := messagingdb.New(tx).CountMailingsInReview(ctx)
@@ -347,7 +347,7 @@ func ReviewsWaiting(ctx context.Context, tx pgx.Tx) (int64, error) {
 }
 
 // MailingsSent counts a workspace's mailings sent since since and the
-// emails they went to, for the admin panel (decision 0076). tx must come
+// emails they went to, for the admin panel (decision 0077). tx must come
 // from database.WithUser for a platform administrator.
 func MailingsSent(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, since time.Time) (mailings, emails int64, err error) {
 	r, err := messagingdb.New(tx).PlatformMailingsSent(ctx, messagingdb.PlatformMailingsSentParams{TenantID: tenantID, Since: since})
@@ -374,7 +374,7 @@ type EmailCounts struct {
 
 // EmailHealth counts each workspace's mailings and automatic messages
 // sent since month, with those sent since week, for the admin panel
-// (decision 0078). Workspaces that sent nothing are left out. tx must
+// (decision 0079). Workspaces that sent nothing are left out. tx must
 // come from database.WithUser for a platform administrator.
 func EmailHealth(ctx context.Context, tx pgx.Tx, month, week time.Time) ([]WorkspaceEmail, error) {
 	rows, err := messagingdb.New(tx).PlatformEmailHealth(ctx, messagingdb.PlatformEmailHealthParams{Month: month, Week: week})

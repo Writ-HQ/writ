@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // What Writ holds about one account, on one page to print or save as a
-// PDF, for the person's request to see it (decision 0077). The API records
+// PDF, for the person's request to see it (decision 0078). The API records
 // the report in the admin panel's activity before anything is read, and
 // nothing shows if it refuses. What workspaces hold about the person is
 // each workspace's own access report (decision 0042).

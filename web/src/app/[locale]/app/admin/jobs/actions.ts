@@ -10,7 +10,7 @@ import { routing } from "@/i18n/routing";
 import { workspaceContext } from "@/lib/workspace/server";
 
 // A platform admin runs a background job again or cancels one (decision
-// 0078). No confirmation: each is one click, and the API records it in
+// 0079). No confirmation: each is one click, and the API records it in
 // the admin panel's activity.
 
 const validId = (id: number) => Number.isSafeInteger(id) && id > 0;
