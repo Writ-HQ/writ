@@ -297,6 +297,16 @@ here as its checks pass.
 - [x] **A person's access report includes their petition signatures**
       with the postal code and comment they gave (`GET
       .../people/{id}/petition-signatures`). See decisions/0068.
+- [ ] **Ask again when the terms change.** Writ records who agreed to
+      which version at sign-up (table terms_acceptances, decision 0074),
+      but someone who signed up before a change is not asked to agree to
+      the new version. Decide with the lawyer whether a change needs a
+      fresh agreement, and if so ask for it at sign-in.
+- [ ] **The legal pages cover the Writ product, not only the website.**
+      The terms and privacy policy people agree to at sign-up still say
+      they are about the website and the waitlist, and that separate
+      terms will apply to the product. A lawyer writes the product's
+      terms before sign-up opens. See decisions/0074.
 - [ ] **A lawyer has read the petition page's wording** in both
       languages: what it says about who is asking and the confirmation
       email, as for signup forms. See decisions/0068.

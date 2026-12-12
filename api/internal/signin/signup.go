@@ -5,8 +5,10 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/big"
 	"net/mail"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -49,6 +51,34 @@ type NewAccount struct {
 	GivenName  string `json:"g"`
 	FamilyName string `json:"f"`
 	Language   string `json:"l"`
+	// Terms is the date of the legal pages the person agreed to before
+	// asking (decision 0074), kept with the account once it exists.
+	Terms string `json:"t,omitempty"`
+}
+
+// termsVersion is the shape of NewAccount.Terms: the legal pages' date.
+var termsVersion = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
+
+// Terms keeps who agreed to which version of the legal pages.
+// *auth.TermsRecords implements it.
+type Terms interface {
+	// Accepted records that the account with this Zitadel id, just
+	// created, agreed to the pages dated version at at.
+	Accepted(ctx context.Context, subject, displayName, language, version string, at time.Time) error
+}
+
+// recordTerms keeps the agreement of an account Zitadel has just created.
+// The account exists whatever happens here, so a failure is logged, and
+// the sign-in goes on: refusing now would leave an account its owner
+// could not finish making. Nothing personal is logged.
+func (s *Service) recordTerms(ctx context.Context, userID string, n NewAccount) {
+	if s.terms == nil {
+		return
+	}
+	name := strings.TrimSpace(n.GivenName + " " + n.FamilyName)
+	if err := s.terms.Accepted(ctx, userID, name, n.Language, n.Terms, s.now()); err != nil {
+		slog.ErrorContext(ctx, "signin: recording the terms an account agreed to failed", "error", err.Error())
+	}
 }
 
 // Invitations knows who was invited to a team. *tenants.Service implements
@@ -67,6 +97,9 @@ type SignUp struct {
 	// Existing: the address already has an account, so its email says so
 	// and there is no code.
 	Existing bool `json:"x,omitempty"`
+	// For is the Zitadel id of the account whose address this is to
+	// become (profile.go); "" when an account is being created.
+	For string `json:"u,omitempty"`
 }
 
 // SignUps keeps sign-ups until their account exists. *SignUpStore
@@ -274,6 +307,7 @@ func (s *Service) FinishSignUp(ctx context.Context, address, sealed, password st
 	if err != nil {
 		return Step{}, s.zitadelError(err, ErrUnavailable)
 	}
+	s.recordTerms(ctx, userID, up.NewAccount)
 	if err := s.signUps.Finish(ctx, id); err != nil {
 		return Step{}, err
 	}
@@ -306,7 +340,7 @@ func (s *Service) openSignUp(sealed string, at step) (state, uuid.UUID, error) {
 }
 
 func (n NewAccount) valid() bool {
-	return validEmail(n.Email) && validName(n.GivenName) && validName(n.FamilyName) && validLanguage(n.Language)
+	return validEmail(n.Email) && validName(n.GivenName) && validName(n.FamilyName) && validLanguage(n.Language) && termsVersion.MatchString(n.Terms)
 }
 
 // validEmail: a bare address, as a login name must be.

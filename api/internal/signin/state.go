@@ -63,6 +63,9 @@ const (
 	stepProviderSignUp step = "provider-sign-up"
 	// stepAdding: confirmed, and one is being added (SetupMethod, SetupID).
 	stepAdding step = "adding"
+	// stepEmail: confirmed, and a code was emailed to a new address
+	// (profile.go; SignUp names it).
+	stepEmail step = "email"
 )
 
 // state is where a sign-in has got to. The web app keeps it, sealed, in an

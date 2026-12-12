@@ -83,7 +83,7 @@ WHERE id = sqlc.arg(id) AND status = 'pending';
 
 -- name: FindRsvpByToken :one
 -- The answer a confirmation token was made for, in any tenant (migration
--- 00083). It runs with no tenant set.
+-- 00085). It runs with no tenant set.
 SELECT f.tenant_id::uuid AS tenant_id, f.rsvp_id::uuid AS rsvp_id FROM find_event_rsvp(sqlc.arg(token_hash)::bytea) AS f;
 
 -- name: ToRemind :many

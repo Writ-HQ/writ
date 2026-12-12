@@ -149,7 +149,7 @@ type FindRsvpByTokenRow struct {
 }
 
 // The answer a confirmation token was made for, in any tenant (migration
-// 00083). It runs with no tenant set.
+// 00085). It runs with no tenant set.
 func (q *Queries) FindRsvpByToken(ctx context.Context, tokenHash []byte) (FindRsvpByTokenRow, error) {
 	row := q.db.QueryRow(ctx, findRsvpByToken, tokenHash)
 	var i FindRsvpByTokenRow

@@ -8,6 +8,7 @@ import { inputStyle } from "@/components/auth/fields";
 import { PasswordInput } from "@/components/auth/password-input";
 import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { ProviderUnlinked, type Person } from "@/components/auth/provider-unlinked";
+import { TERMS_VERSION } from "@/components/auth/terms-docs";
 import { primaryButton, secondaryButton } from "@/components/auth/styles";
 import { useInvitation } from "@/components/auth/use-invitation";
 import { Link } from "@/i18n/navigation";
@@ -133,7 +134,8 @@ export function OwnSignInForm({ authRequest, initial, initialEmail, providers, b
   function create(who: Person) {
     setPerson(who);
     setEmail(who.email);
-    send({ intent: "provider_sign_up", locale, ...who, ...(invitation ? { invitation } : {}) });
+    // ProviderUnlinked calls this only once the terms were agreed to (decision 0074).
+    send({ intent: "provider_sign_up", locale, terms: TERMS_VERSION, ...who, ...(invitation ? { invitation } : {}) });
   }
 
   // Done: the browser goes to the callback itself (see SignInView).

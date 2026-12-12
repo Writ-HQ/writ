@@ -681,7 +681,8 @@
         "key_unsupported": "Ce navigateur ne peut pas utiliser de clé d'accès ni de clé de sécurité.",
         "provider_failed": "Cela n'a pas fonctionné, ou vous avez annulé. Réessayez ou connectez-vous autrement.",
         "account_exists": "Vous avez déjà un compte Writ avec cette adresse. Revenez en arrière et choisissez « J'ai déjà un compte Writ ».",
-        "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si vous avez été invité, ouvrez le lien de votre invitation, puis choisissez « Créer un compte »."
+        "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si vous avez été invité, ouvrez le lien de votre invitation, puis choisissez « Créer un compte ».",
+        "terms": "Acceptez les conditions avant de créer votre compte. Si cette page est ouverte depuis un moment, rechargez-la pour voir les conditions à jour."
       }
     },
     "forgot": {
@@ -763,13 +764,34 @@
         "mismatch": "Les deux mots de passe ne sont pas identiques.",
         "not_accepted": "Il manque quelque chose à ce mot de passe. Vérifiez la liste et essayez-en un autre.",
         "closed": "Writ n'accepte pas de nouveaux comptes pour le moment. Si vous avez été invité, ouvrez le lien de votre invitation, puis choisissez « Créer un compte ».",
-        "notInvited": "Votre invitation ne permet pas de créer un compte avec cette adresse. Utilisez celle à laquelle elle a été envoyée. Si cela ne fonctionne pas, demandez une nouvelle invitation."
+        "notInvited": "Votre invitation ne permet pas de créer un compte avec cette adresse. Utilisez celle à laquelle elle a été envoyée. Si cela ne fonctionne pas, demandez une nouvelle invitation.",
+        "terms": "Acceptez les conditions avant de créer votre compte. Si cette page est ouverte depuis un moment, rechargez-la pour voir les conditions à jour."
       }
     },
     "backHome": "Accueil",
     "passwordField": {
       "show": "Afficher le mot de passe",
       "hide": "Masquer le mot de passe"
+    },
+    "terms": {
+      "title": "Avant de créer votre compte",
+      "body": "Les comptes Writ s’accompagnent de quelques règles. Lisez-les, puis cochez la case pour continuer.",
+      "terms": {
+        "title": "Conditions d’utilisation",
+        "what": "L’entente entre vous et Writ pour l’utilisation de Writ."
+      },
+      "privacy": {
+        "title": "Politique de confidentialité",
+        "what": "Les renseignements personnels que Writ recueille, comment ils sont utilisés et protégés, et vos droits."
+      },
+      "acceptableUse": {
+        "title": "Politique d’utilisation acceptable",
+        "what": "Ce à quoi Writ peut servir, et ce à quoi il ne peut pas servir."
+      },
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "agree": "J’ai lu et j’accepte les Conditions d’utilisation, la Politique de confidentialité et la Politique d’utilisation acceptable.",
+      "cancel": "Annuler",
+      "continue": "Accepter et continuer"
     }
   },
   "SignIn": {
@@ -893,6 +915,13 @@
       "body": "Pour signaler un usage abusif de Writ, comme des pourriels envoyés par son entremise ou un espace de travail qui se fait passer pour quelqu’un d’autre, écrivez à <email></email>.",
       "link": "Signaler un abus"
     }
+  },
+  "Cookies": {
+    "title": "Les témoins sur Writ",
+    "body": "Writ n’utilise que les témoins (cookies) dont ce site a besoin pour fonctionner, comme celui qui retient votre langue. Avec « Tout accepter », votre navigateur nous envoie aussi un rapport quand une page ne fonctionne pas, sans noms, adresses courriel ni messages. Aucune mesure d’audience, publicité ni pistage. <policy>Politique relative aux témoins</policy>",
+    "acceptAll": "Tout accepter",
+    "necessaryOnly": "Nécessaires seulement",
+    "settings": "Paramètres des témoins"
   },
   "Manifesto": {
     "metaTitle": "Notre manifeste",
@@ -4231,17 +4260,13 @@
     },
     "profile": {
       "title": "Profil",
-      "description": "Votre compte, la langue d’affichage de Writ et les espaces de travail dont vous faites partie.",
-      "accountTitle": "Votre compte",
-      "accountBody": "Vous vous connectez à Writ avec ce compte. Votre nom et votre courriel en proviennent; modifiez-les là.",
-      "name": "Nom",
+      "description": "Votre nom et votre courriel, votre façon de vous connecter, la langue d’affichage de Writ et les espaces de travail dont vous faites partie.",
+      "accountTitle": "Votre nom",
+      "accountBody": "Comment votre équipe vous voit dans Writ : sur les dossiers, les tâches, les publications et le journal d’activité.",
       "noName": "Aucun nom fourni",
-      "email": "Courriel",
       "noEmail": "Aucun courriel vérifié",
-      "manage": "Gérer votre compte ↗",
-      "securityTitle": "Mot de passe et vérification en deux étapes",
-      "securityBody": "Tout compte Writ exige la vérification en deux étapes. Changez votre mot de passe, ou ajoutez ou retirez un moyen de vérification, dans votre compte de connexion.",
-      "manageSecurity": "Changer le mot de passe ou la vérification ↗",
+      "securityTitle": "Connexion et vérification en deux étapes",
+      "securityBody": "Tout compte Writ exige une deuxième étape. Ajoutez ou retirez des clés d’accès, une application d’authentification ou des clés de sécurité dans les paramètres.",
       "languageTitle": "Langue",
       "languageBody": "La langue d’affichage de Writ sur cet appareil.",
       "workspacesTitle": "Vos espaces de travail",
@@ -4249,7 +4274,52 @@
       "current": "Actuel",
       "signOutTitle": "Déconnexion",
       "signOutBody": "Vous déconnecte de Writ sur cet appareil.",
-      "signOut": "Se déconnecter"
+      "signOut": "Se déconnecter",
+      "givenName": "Prénom",
+      "familyName": "Nom de famille",
+      "saveName": "Enregistrer le nom",
+      "nameSaved": "Votre nom est enregistré.",
+      "nameInvalid": "Entrez un nom d’au plus 100 caractères.",
+      "emailTitle": "Adresse courriel",
+      "emailBody": "Les courriels de Writ arrivent ici, et vous vous connectez avec elle. Pour la changer, vous confirmez votre identité, puis vous entrez un code envoyé à la nouvelle adresse.",
+      "currentEmail": "Actuellement :",
+      "changeEmail": "Changer de courriel",
+      "changeEmailBody": "Entrez la nouvelle adresse. Nous vous demanderons de confirmer votre identité, puis nous y enverrons un code à six chiffres.",
+      "newEmail": "Nouvelle adresse courriel",
+      "sendCode": "Continuer",
+      "emailCodeTitle": "Entrez le code",
+      "emailCodeSent": "Nous avons envoyé un code à six chiffres à {email}. Il fonctionne pendant 30 minutes. Si rien n’arrive, vérifiez vos courriels indésirables.",
+      "emailCodeLabel": "Code reçu par courriel",
+      "emailFinish": "Changer l’adresse",
+      "emailChanged": "Votre adresse courriel est changée. Nous avons aussi prévenu votre ancienne adresse.",
+      "emailInvalid": "Cette adresse ne peut pas être utilisée. Vérifiez-la, et assurez-vous que ce n’est pas celle que vous avez déjà.",
+      "methodsPasskeys": "{count, plural, =0 {Aucune clé d’accès} one {# clé d’accès} other {# clés d’accès}}",
+      "methodsApp": "{on, select, true {Application d’authentification activée} other {Aucune application d’authentification}}",
+      "methodsKeys": "{count, plural, =0 {Aucune clé de sécurité} one {# clé de sécurité} other {# clés de sécurité}}",
+      "manageSignIn": "Gérer votre connexion",
+      "leave": "Quitter",
+      "leaveTitle": "Quitter {name}?",
+      "leaveBody": "Vous perdrez aussitôt l’accès à ses personnes, dossiers et messages. Un propriétaire ou un administrateur peut vous inviter de nouveau.",
+      "leaveConfirm": "Quitter l’espace",
+      "left": "Vous avez quitté {name}.",
+      "avatar": {
+        "edit": "Modifier",
+        "open": "Choisir votre visage",
+        "title": "Choisir votre visage",
+        "body": "Choisissez n’importe quel visage. Il s’affiche à côté de votre nom dans Writ.",
+        "isDefault": "Le visage que Writ a choisi pour vous",
+        "tabs": {
+          "women": "Femmes",
+          "men": "Hommes",
+          "characters": "Personnages"
+        },
+        "useDefault": "Reprendre le visage choisi par Writ",
+        "cancel": "Annuler",
+        "save": "Enregistrer le visage",
+        "saved": "Votre visage est enregistré.",
+        "isChosen": "Votre choix",
+        "face": "Visage {n}"
+      }
     },
     "activity": {
       "title": "Journal d’activité",
@@ -5966,6 +6036,12 @@
           "british_columbia": "Commissariat à l’information et à la protection de la vie privée de la Colombie-Britannique"
         }
       }
+    },
+    "signOut": {
+      "title": "Vous déconnecter de Writ?",
+      "body": "Il vous faudra votre mot de passe et votre deuxième étape, ou votre clé d’accès, pour vous reconnecter.",
+      "cancel": "Rester connecté",
+      "confirm": "Se déconnecter"
     }
   },
   "About": {

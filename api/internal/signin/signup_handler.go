@@ -46,6 +46,7 @@ func (h *Handler) StartSignUp(ctx context.Context, req oapi.StartSignUpRequestOb
 	if ok {
 		state, err := h.service.StartSignUp(ctx, visitor(req.Params.WritClientAddress), req.Body.AuthRequestId, deref(req.Body.Invitation), NewAccount{
 			Email: req.Body.Email, GivenName: req.Body.GivenName, FamilyName: req.Body.FamilyName, Language: string(req.Body.Language),
+			Terms: req.Body.TermsVersion,
 		})
 		if err == nil {
 			return oapi.StartSignUp200JSONResponse{State: state}, nil

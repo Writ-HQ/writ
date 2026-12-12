@@ -21,7 +21,7 @@ import (
 // This file is the public side: an event's page, answering it, and
 // following the link. No one is signed in. Each request finds the tenant
 // from the key or token alone, through a database function (migration
-// 00083), and then works inside that tenant as Writ itself
+// 00085), and then works inside that tenant as Writ itself
 // (database.WithSystem).
 
 // Organisation is who is asking, as the page must say.

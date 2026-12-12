@@ -249,10 +249,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 				return err
 			}
 		}
+		// Names and addresses changed on the profile page (decision 0071).
+		var profiles *signin.ProfileStore
+		if profiles, err = signin.NewProfileStore(auth.NewProfileChanges(pool), inserter, cfg.SignInStateKey); err != nil {
+			return err
+		}
 		signInService, err = signin.NewService(signin.Options{
 			Zitadel:  signin.NewREST(cfg.OIDCIssuer, cfg.SignInZitadelToken, nil),
 			StateKey: cfg.SignInStateKey, WebOrigin: cfg.WebOrigin, PasskeyDomain: cfg.SignInPasskeyDomain,
-			Resets: resets, SignUps: signUps, Invitations: tenantService, Limiter: limiter, OnLimiterError: warn,
+			Resets: resets, SignUps: signUps, Invitations: tenantService, Profiles: profiles, Terms: auth.NewTermsRecords(pool), Limiter: limiter, OnLimiterError: warn,
 		})
 		if err != nil {
 			return err

@@ -216,6 +216,9 @@ func (w *SignUpWorker) Work(ctx context.Context, job *river.Job[SignUpArgs]) err
 }
 
 func signUpNotice(up SignUp) messaging.WritNotice {
+	if up.For != "" {
+		return emailChangeNotice(up)
+	}
 	n := messaging.WritNotice{To: up.Email, Language: up.Language, Words: haveAccountWords, Path: "/login"}
 	if up.Existing {
 		return n

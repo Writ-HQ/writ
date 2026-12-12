@@ -93,6 +93,28 @@ type Zitadel interface {
 	CreateIntentSession(ctx context.Context, userID string, in Intent) (Session, error)
 	// AddLink connects a provider's account to the user.
 	AddLink(ctx context.Context, userID string, l Link) error
+	// Profile reads a user's name, login name and verified address.
+	Profile(ctx context.Context, userID string) (UserProfile, error)
+	// UpdateUser changes what u sets of a user's name, verified address
+	// and login name (ErrUserExists when the login name is taken).
+	UpdateUser(ctx context.Context, userID string, u UserUpdate) error
+}
+
+// UserProfile is a user's name and address at Zitadel.
+type UserProfile struct {
+	GivenName, FamilyName string
+	// Username is the login name.
+	Username string
+	// Email is the verified address, or "".
+	Email string
+}
+
+// UserUpdate is what changes of a user; what is empty stays as it is. A
+// name is both names or neither, and an address is set as verified.
+type UserUpdate struct {
+	GivenName, FamilyName string
+	Email                 string
+	Username              string
 }
 
 // Key is a passkey or a security key, as Zitadel names it.
@@ -883,4 +905,61 @@ func (z *REST) links(ctx context.Context, userID string) ([]Link, error) {
 		}
 	}
 	return out, nil
+}
+
+// Profile implements Zitadel: GET /v2/users/{id}.
+func (z *REST) Profile(ctx context.Context, userID string) (UserProfile, error) {
+	var a struct {
+		User struct {
+			Username string `json:"username"`
+			Human    *struct {
+				Profile struct {
+					GivenName  string `json:"givenName"`
+					FamilyName string `json:"familyName"`
+				} `json:"profile"`
+				Email struct {
+					Email      string `json:"email"`
+					IsVerified bool   `json:"isVerified"`
+				} `json:"email"`
+			} `json:"human"`
+		} `json:"user"`
+	}
+	if err := z.call(ctx, http.MethodGet, "/v2/users/"+url.PathEscape(userID), nil, &a); err != nil {
+		return UserProfile{}, classify(err, ErrUnavailable)
+	}
+	h := a.User.Human
+	if h == nil {
+		return UserProfile{}, ErrUnknownUser
+	}
+	out := UserProfile{GivenName: h.Profile.GivenName, FamilyName: h.Profile.FamilyName, Username: a.User.Username}
+	if h.Email.IsVerified {
+		out.Email = h.Email.Email
+	}
+	return out, nil
+}
+
+// UpdateUser implements Zitadel: PUT /v2/users/human/{id}, which the login
+// client may call (checked on v4.21.0). The display name follows the two
+// names, as Zitadel's own console sets it.
+func (z *REST) UpdateUser(ctx context.Context, userID string, u UserUpdate) error {
+	body := map[string]any{}
+	if u.GivenName != "" || u.FamilyName != "" {
+		body["profile"] = map[string]any{"givenName": u.GivenName, "familyName": u.FamilyName,
+			"displayName": strings.TrimSpace(u.GivenName + " " + u.FamilyName)}
+	}
+	if u.Email != "" {
+		body["email"] = map[string]any{"email": u.Email, "isVerified": true}
+	}
+	if u.Username != "" {
+		body["username"] = u.Username
+	}
+	if len(body) == 0 {
+		return nil
+	}
+	err := z.call(ctx, http.MethodPut, "/v2/users/human/"+url.PathEscape(userID), body, nil)
+	var ze *zError
+	if errors.As(err, &ze) && ze.status == http.StatusConflict {
+		return ErrUserExists
+	}
+	return classify(err, ErrInvalid)
 }

@@ -19,6 +19,8 @@ export const account = {
   name: "Jordan Lee",
   email: "jordan@example.ca",
   initials: "JL",
+  face: { avatar: "profiles/chestnut-fringe", tint: "#c9e3dc" },
+  chosen: null,
 };
 
 /** The workspace the preview is in: an office, seen as its owner, on Eastern time. */

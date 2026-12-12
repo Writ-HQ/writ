@@ -333,20 +333,29 @@ export const en: Record<LegalSlug, LegalDoc> = {
 
   cookies: {
     title: "Cookie policy",
-    description: "The cookie this website uses, and what it does not use.",
+    description: "The cookies this website uses, and what it does not use.",
     intro: [
-      "This website uses one cookie, to remember the language you chose. It does not use analytics, advertising or social media cookies, and it does not track you across other websites.",
+      "This website uses two cookies: one remembers the language you chose, the other remembers your answer to the cookie box. It does not use analytics, advertising or social media cookies, and it does not track you across other websites.",
     ],
     sections: [
       {
-        title: "The cookie we use",
+        title: "The cookies we use",
         body: [
           {
             table: {
               head: ["Name", "What it does", "Kind", "How long"],
-              rows: [["NEXT_LOCALE", "Remembers whether you are reading in English or French.", "Needed for the site to work; set by this website", "Until you close your browser"]],
+              rows: [
+                ["NEXT_LOCALE", "Remembers whether you are reading in English or French.", "Needed for the site to work; set by this website", "Until you close your browser"],
+                ["writ-cookie-choice", "Remembers whether you chose “Accept all” or “Necessary only”, so the box does not ask again.", "Needed for the site to work; set by this website", "180 days"],
+              ],
             },
           },
+        ],
+      },
+      {
+        title: "Error reports",
+        body: [
+          "If you choose “Accept all”, your browser sends us a report when a page on this website breaks, so we can fix it. Names, email addresses, request details and messages are removed before a report is sent, and no cookie is set for it. With “Necessary only”, no reports are sent. You can change your answer at any time with “Cookie settings” at the bottom of every page.",
         ],
       },
       {
@@ -367,7 +376,7 @@ export const en: Record<LegalSlug, LegalDoc> = {
       },
       {
         title: "Changes and contact",
-        body: ["If we start using another cookie, we will list it here first. Questions: {privacyEmail}."],
+        body: ["If we start using another cookie, we will list it here first, and ask you again if it is not needed for the site to work. Questions: {privacyEmail}."],
       },
     ],
   },

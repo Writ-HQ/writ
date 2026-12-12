@@ -3038,6 +3038,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's name and address
+         * @description The user's given and family names and email address, as Zitadel has them now. `503 provider_not_configured` on a server that does not run Writ's own sign-in.
+         */
+        get: operations["getMyProfile"];
+        /**
+         * Change the signed-in user's name
+         * @description Sets the given and family names at Zitadel, the system of record, and Writ's copy of the name at once. The address changes through `/v1/me/email`.
+         */
+        put: operations["updateMyProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the signed-in user's face
+         * @description Sets the face shown for the user, an id from the web app's avatar set (pack and name, such as `profiles/flower-bob`), or clears it with `null` (decision 0073). Writ stores the id only; the web app draws it, and shows the face picked from the user's id for one it does not know.
+         */
+        put: operations["setMyAvatar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start changing the signed-in user's address
+         * @description Needs the `state` of a finished confirmation (`/v1/me/sign-in-methods/confirm`). Emails a six-digit code to the new address, which works for 30 minutes and five tries; an address that already has a Writ account gets an email saying so instead, and the answer is the same. `400 sign_in_expired` means confirm again; 422 when the address is not valid or is the current one.
+         */
+        post: operations["startEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish changing the signed-in user's address
+         * @description With the emailed code. Zitadel gets the new address, verified, as the login name too; Writ's copy changes at once, the change is recorded as a security event, and the old address is told. `400 wrong_code` when the code is not right, `400 sign_in_expired` when it ran out.
+         */
+        post: operations["finishEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/billing": {
         parameters: {
             query?: never;
@@ -5036,6 +5120,8 @@ export interface components {
         CurrentUser: {
             /** Format: uuid */
             id: string;
+            /** @description The face the user chose (`PUT /v1/me/avatar`), such as `profiles/flower-bob`; `null` for the one the web app picks from their id (decision 0073). */
+            avatar: string | null;
             /** @description Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service who has a verified email address (`email` is not null) and has created fewer than three in the last 24 hours (decision 0067). */
             can_create_workspace: boolean;
             /** @description The kinds the user may choose when creating a workspace; empty for someone who may not create one. A campaign only for a platform administrator (decision 0067). */
@@ -5051,6 +5137,11 @@ export interface components {
              * @enum {string}
              */
             locale: "en" | "fr";
+        };
+        /** @description The face to show for the signed-in user. */
+        AvatarChoice: {
+            /** @description A pack and a name, or `null` for the default. */
+            avatar: string | null;
         };
         /** @description Which account to lock or unlock, and why. */
         AccountLockRequest: {
@@ -6224,6 +6315,8 @@ export interface components {
             given_name: string;
             family_name: string;
             language: components["schemas"]["PasswordResetLanguage"];
+            /** @description The date of the legal pages (terms of service, privacy policy, acceptable use policy) the visitor agreed to before asking. Kept with the account once it is created (decision 0074); 422 without it. */
+            terms_version: string;
             /** @description The token from an invitation link, if the visitor came with one. It lets them create an account with the address invited while sign-up is closed. */
             invitation?: string;
         };
@@ -6305,6 +6398,32 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        MyProfile: {
+            given_name: string;
+            family_name: string;
+            /** @description The verified address; empty when there is none. */
+            email: string;
+        };
+        MyProfileUpdate: {
+            given_name: string;
+            family_name: string;
+        };
+        EmailChangeRequest: {
+            state: components["schemas"]["SignInState"];
+            email: string;
+            /**
+             * @description The language of the email with the code.
+             * @enum {string}
+             */
+            language: "en" | "fr";
+        };
+        EmailChangeStarted: {
+            state: components["schemas"]["SignInState"];
+        };
+        EmailChangeFinish: {
+            state: components["schemas"]["SignInState"];
+            code: string;
+        };
         SignInMethodRemove: {
             state: components["schemas"]["SignInState"];
             method: components["schemas"]["SignInRemoveMethod"];
@@ -6353,6 +6472,8 @@ export interface components {
             given_name: string;
             family_name: string;
             language: components["schemas"]["PasswordResetLanguage"];
+            /** @description The date of the legal pages (terms of service, privacy policy, acceptable use policy) the visitor agreed to before asking. Kept with the account once it is created (decision 0074); 422 without it. */
+            terms_version: string;
             /** @description The token from an invitation link, if the visitor came with one. It lets them create an account with the address invited while sign-up is closed. */
             invitation?: string;
         };
@@ -15453,6 +15574,145 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description The profile, changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfile"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setMyAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarChoice"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description The code is on its way. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangeStarted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    finishEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeFinish"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];

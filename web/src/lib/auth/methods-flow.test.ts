@@ -13,6 +13,8 @@ function harness(overrides: Partial<MethodsDeps> = {}, cookies: Partial<Record<S
     add: async () => ({ ok: true, data: { state: "adding-1", method: "passkey", webauthn_creation_options: { publicKey: {} } } }),
     finish: async () => ({ ok: true, data: undefined }),
     remove: async () => ({ ok: true, data: undefined }),
+    startEmail: async () => ({ ok: true, data: { state: "email-1" } }),
+    finishEmail: async () => ({ ok: true, data: undefined }),
     state: (kind) => cookies[kind],
     saveState: (kind, state) => {
       cookies[kind] = state;
@@ -29,6 +31,8 @@ function harness(overrides: Partial<MethodsDeps> = {}, cookies: Partial<Record<S
     add: (b) => (calls.push(["add", b]), deps.add(b)),
     finish: (b) => (calls.push(["finish", b]), deps.finish(b)),
     remove: (b) => (calls.push(["remove", b]), deps.remove(b)),
+    startEmail: (b) => (calls.push(["startEmail", b]), deps.startEmail(b)),
+    finishEmail: (b) => (calls.push(["finishEmail", b]), deps.finishEmail(b)),
   };
   return { deps: spied, calls, cookies };
 }
@@ -131,5 +135,57 @@ describe("keyDay", () => {
     expect(keyDay("Security key, 2026-01-02")).toBeDefined();
     expect(keyDay("My key")).toBeUndefined();
     expect(keyDay("Passkey, 2026-99-99")).toBeUndefined();
+  });
+});
+
+describe("changing the address", () => {
+  const wantEmail = (email = "sam.new@example.test", locale = "fr") => form({ intent: "want", action: "email", email, locale });
+
+  it("confirms first, then sends the code in the page's language", async () => {
+    const h = harness();
+    const view = await runMethodsStep(h.deps, { step: "idle" }, wantEmail(" sam.new@example.test "));
+    expect(view.step).toBe("email_code");
+    expect(h.calls.map((c) => c[0])).toEqual(["confirm", "startEmail"]);
+    expect(h.calls[1]![1]).toEqual({ state: "ok-1", email: "sam.new@example.test", language: "fr" });
+    expect(h.cookies.email).toBe("email-1");
+  });
+
+  it("uses a confirmation already made", async () => {
+    const h = harness({}, { confirmed: "ok-0" });
+    await runMethodsStep(h.deps, { step: "idle" }, wantEmail("sam.new@example.test", "en"));
+    expect(h.calls).toEqual([["startEmail", { state: "ok-0", email: "sam.new@example.test", language: "en" }]]);
+  });
+
+  it("refuses an empty or long address before asking anyone", async () => {
+    const h = harness();
+    expect((await runMethodsStep(h.deps, { step: "idle" }, wantEmail(" "))).error).toBe("invalid");
+    expect((await runMethodsStep(h.deps, { step: "idle" }, wantEmail("a".repeat(201)))).error).toBe("invalid");
+    expect(h.calls).toEqual([]);
+  });
+
+  it("says when the address cannot be used", async () => {
+    const h = harness({ startEmail: async () => refused("validation_failed", 422) }, { confirmed: "ok-0" });
+    expect(await runMethodsStep(h.deps, { step: "idle" }, wantEmail())).toEqual({ step: "idle", error: "invalid" });
+  });
+
+  it("finishes with the code, and forgets the state", async () => {
+    const h = harness({}, { email: "email-1" });
+    const view = await runMethodsStep(h.deps, { step: "email_code" }, form({ intent: "email_code", code: "123 456" }));
+    expect(view).toEqual({ step: "idle", done: "email_changed" });
+    expect(h.calls).toEqual([["finishEmail", { state: "email-1", code: "123456" }]]);
+    expect(h.cookies.email).toBeUndefined();
+  });
+
+  it("keeps asking after a wrong code, and stops when it ran out", async () => {
+    const wrong = harness({ finishEmail: async () => refused("wrong_code") }, { email: "email-1" });
+    const prev: MethodsView = { step: "email_code" };
+    expect(await runMethodsStep(wrong.deps, prev, form({ intent: "email_code", code: "000000" }))).toEqual({ step: "email_code", error: "wrong_code" });
+    expect(wrong.cookies.email).toBe("email-1");
+    expect((await runMethodsStep(wrong.deps, prev, form({ intent: "email_code", code: "12" }))).error).toBe("wrong_code");
+
+    const expired = harness({ finishEmail: async () => refused("sign_in_expired") }, { email: "email-1" });
+    expect(await runMethodsStep(expired.deps, prev, form({ intent: "email_code", code: "123456" }))).toEqual({ step: "idle", error: "expired" });
+    expect(expired.cookies.email).toBeUndefined();
+    expect(await runMethodsStep(harness().deps, prev, form({ intent: "email_code", code: "123456" }))).toEqual({ step: "idle", error: "expired" });
   });
 });

@@ -22,7 +22,7 @@ workspace may hide. The setup's "signups" goal turns it on.
 ## What changed
 
 - **Module `gatherings`** (the Go name; `events` is the webhook
-  package). Tables `events` and `event_rsvps` (migration 00083), both
+  package). Tables `events` and `event_rsvps` (migration 00085), both
   under forced row-level security, with cross-tenant tests.
 - **An event** has:
   - a title in English, French or both;

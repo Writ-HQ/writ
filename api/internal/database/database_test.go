@@ -465,7 +465,7 @@ var allTables = []string{
 	"person_organisations", "person_phones", "person_relationships",
 	"person_tags", "petition_signatures", "petitions", "security_events", "shift_signups", "shifts", "sign_ups", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
 	"social_messages",
-	"social_posts", "social_threads", "tags", "tasks", "tenants", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
+	"social_posts", "social_threads", "tags", "tasks", "tenants", "terms_acceptances", "users", "volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints",
 	"workspace_creations",
 }
 
@@ -740,7 +740,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// emails, one filed and one not (seedCaseEmail).
 		// Organisations, relationships, automatic messages, payments,
 		// mail templates, activities, tasks, memberships, shifts, petitions, events, API keys, webhooks,
-		// breaches and subscriptions to Writ are not in the shared fixture: their own
+		// breaches, subscriptions to Writ and terms agreed to are not in the shared fixture: their own
 		// isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
 			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0, "api_keys": 0, "api_key_uses": 0, "webhook_endpoints": 0, "webhook_deliveries": 0,
@@ -749,7 +749,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
 			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0,
 			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0, "events": 0, "event_rsvps": 0,
-			"workspace_creations": 0, "sign_ups": 0}
+			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
 				w, ok := want[table]
@@ -1637,6 +1637,72 @@ func TestAuditLogIsAppendOnly(t *testing.T) {
 	if action != "membership.created" {
 		t.Errorf("the audit event was changed: action = %q", action)
 	}
+}
+
+func TestTermsAcceptancesBelongToOneUserAndAreAppendOnly(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	var id uuid.UUID
+	err := inUser(t, f.a.user.ID, func(tx pgx.Tx) error {
+		row, err := authdb.New(tx).InsertTermsAcceptance(ctx, authdb.InsertTermsAcceptanceParams{Version: "2026-12-12", AcceptedAt: time.Now()})
+		id = row.ID
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("a user cannot read another user's, even in a shared tenant", func(t *testing.T) {
+		addMembership(t, f.a, f.b.user.ID, "active")
+		err := inUserAndTenant(t, f.a.tenant.ID, f.b.user.ID, func(tx pgx.Tx) error {
+			var n int
+			if err := tx.QueryRow(ctx, "SELECT count(*) FROM terms_acceptances WHERE id = $1 OR user_id = $2", id, f.a.user.ID).Scan(&n); err != nil {
+				return err
+			}
+			if n != 0 {
+				t.Errorf("user B can see user A's terms")
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("a user cannot record one for another user", func(t *testing.T) {
+		err := inUser(t, f.b.user.ID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "INSERT INTO terms_acceptances (user_id, version, accepted_at) VALUES ($1, '2026-12-12', now())", f.a.user.ID)
+			return err
+		})
+		requireSQLState(t, err, insufficientPrivilege)
+	})
+
+	t.Run("a version must be a date", func(t *testing.T) {
+		err := inUser(t, f.a.user.ID, func(tx pgx.Tx) error {
+			_, err := authdb.New(tx).InsertTermsAcceptance(ctx, authdb.InsertTermsAcceptanceParams{Version: "v2", AcceptedAt: time.Now()})
+			return err
+		})
+		requireSQLState(t, err, "23514") // check_violation
+	})
+
+	for name, sql := range map[string]string{
+		"update": "UPDATE terms_acceptances SET version = '2027-01-01' WHERE id = $1",
+		"delete": "DELETE FROM terms_acceptances WHERE id = $1",
+	} {
+		t.Run("the user cannot "+name+" their own", func(t *testing.T) {
+			err := inUser(t, f.a.user.ID, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, sql, id)
+				return err
+			})
+			requireSQLState(t, err, insufficientPrivilege)
+		})
+		t.Run("a superuser cannot "+name, func(t *testing.T) {
+			_, err := db.Superuser.Exec(ctx, sql, id)
+			requireSQLState(t, err, insufficientPrivilege)
+		})
+	}
+	_, err = db.Superuser.Exec(ctx, "TRUNCATE terms_acceptances")
+	requireSQLState(t, err, insufficientPrivilege)
 }
 
 func TestSecurityEventsBelongToOneUserAndAreAppendOnly(t *testing.T) {

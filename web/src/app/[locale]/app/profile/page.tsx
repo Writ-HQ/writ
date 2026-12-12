@@ -4,17 +4,23 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { buttonStyles } from "@/components/app/button";
-import { SignOutForm } from "@/components/auth/sign-out-form";
+import { SignOutButton } from "@/components/auth/sign-out-dialog";
 import { accountFrom } from "@/components/dashboard/account";
+import { AccountAvatar } from "@/components/dashboard/account-avatar";
+import { AvatarPicker } from "@/components/settings/avatar-picker";
 import { PageTitle } from "@/components/dashboard/kit";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { EmailChange, LeaveWorkspace, NameForm } from "@/components/settings/profile-editor";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { getMe } from "@/lib/api/server";
-import { accountPageUrl } from "@/lib/auth/account-page";
-import { readAuthConfig } from "@/lib/auth/config";
+import { callApi } from "@/lib/api/call";
+import { apiFor, getMe } from "@/lib/api/server";
+import { ownSignInConfigured } from "@/lib/auth/own-sign-in";
 import { redirectForProblem } from "@/lib/auth/server";
 import { workspaceContext } from "@/lib/workspace/server";
+
+import { changeMyEmail, chooseAvatar, leaveWorkspaceFromProfile, renameMe } from "./actions";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -23,11 +29,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("title")} — Writ` };
 }
 
-// The signed-in person's own page: who they are signed in as, the
-// language Writ is shown in, the workspaces they belong to and their role
-// in each, and signing out. Name, email, password and two-step
-// verification belong to their sign-in account (Zitadel), so this page
-// shows them and links there rather than changing them.
+// The signed-in person's own page (decision 0071): their name and address,
+// changed here (Zitadel keeps both; the API changes them there), how they
+// sign in, the language Writ is shown in, their workspaces, and signing
+// out. Without Writ's own sign-in on this server, the name and address are
+// shown and not changed.
 export default async function ProfilePage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
@@ -39,8 +45,12 @@ export default async function ProfilePage({ params }: Props) {
   const me = await getMe(session);
   if (!me.ok) redirectForProblem(me.problem, session, locale);
   const account = accountFrom(me.data);
-  const auth = readAuthConfig();
-  const manage = auth.ok ? accountPageUrl(auth.config.issuer) : null;
+  const api = apiFor(session);
+  const own = ownSignInConfigured() && api;
+  const [profile, methods] = own
+    ? await Promise.all([callApi(() => api.GET("/v1/me/profile")), callApi(() => api.GET("/v1/me/sign-in-methods"))])
+    : [null, null];
+  const editable = profile?.ok ? { givenName: profile.data.given_name, familyName: profile.data.family_name, email: profile.data.email } : null;
 
   return (
     <div>
@@ -48,29 +58,42 @@ export default async function ProfilePage({ params }: Props) {
 
       <section aria-labelledby="who-heading" className="mt-8">
         <SettingsCard headingId="who-heading" title={t("accountTitle")} body={t("accountBody")}>
-          <div className="flex items-center gap-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-bright text-[16px] font-medium text-ink">{account.initials}</span>
-            <dl className="grid min-w-0 gap-x-8 gap-y-2 text-[13.5px] sm:grid-cols-[auto_1fr]">
-              <dt className="text-muted">{t("name")}</dt>
-              <dd className="truncate">{account.name || <span className="text-muted">{t("noName")}</span>}</dd>
-              <dt className="text-muted">{t("email")}</dt>
-              <dd className="truncate">{account.email || <span className="text-muted">{t("noEmail")}</span>}</dd>
-            </dl>
+          <div className="flex items-start gap-4">
+            {api ? <AvatarPicker account={account} choose={chooseAvatar} /> : <AccountAvatar account={account} className="size-14" />}
+            <div className="min-w-0 flex-1">
+              {editable ? (
+                <NameForm profile={editable} rename={renameMe} />
+              ) : (
+                <p className="truncate pt-3 text-[14px] font-medium">{account.name || <span className="text-muted">{t("noName")}</span>}</p>
+              )}
+            </div>
           </div>
-          {manage && (
-            <a href={manage} target="_blank" rel="noopener noreferrer" className={`${buttonStyles({ size: "sm" })} mt-5`}>
-              {t("manage")}
-            </a>
+        </SettingsCard>
+      </section>
+
+      <section aria-labelledby="email-heading" className="mt-8">
+        <SettingsCard headingId="email-heading" title={t("emailTitle")} body={t("emailBody")}>
+          {editable ? (
+            <EmailChange email={editable.email} change={changeMyEmail} />
+          ) : (
+            <p className="text-[13.5px] font-medium">{account.email || <span className="text-muted">{t("noEmail")}</span>}</p>
           )}
         </SettingsCard>
       </section>
 
       <section aria-labelledby="security-heading" className="mt-8">
         <SettingsCard headingId="security-heading" title={t("securityTitle")} body={t("securityBody")}>
-          {manage && (
-            <a href={manage} target="_blank" rel="noopener noreferrer" className={buttonStyles({ size: "sm" })}>
-              {t("manageSecurity")}
-            </a>
+          {methods?.ok && (
+            <ul className="mb-4 flex flex-wrap gap-2 text-[12.5px]" data-sign-in-summary>
+              <li className="rounded-full bg-panel px-2.5 py-1 ring-1 ring-line">{t("methodsPasskeys", { count: methods.data.passkeys.length })}</li>
+              <li className="rounded-full bg-panel px-2.5 py-1 ring-1 ring-line">{t("methodsApp", { on: String(methods.data.authenticator_app) })}</li>
+              <li className="rounded-full bg-panel px-2.5 py-1 ring-1 ring-line">{t("methodsKeys", { count: methods.data.security_keys.length })}</li>
+            </ul>
+          )}
+          {own && (
+            <Link href="/app/settings/sign-in" className={buttonStyles({ size: "sm" })}>
+              {t("manageSignIn")}
+            </Link>
           )}
         </SettingsCard>
       </section>
@@ -92,7 +115,10 @@ export default async function ProfilePage({ params }: Props) {
                     {tr(w.role)} · {tk(w.kind)}
                   </span>
                 </span>
-                {w.id === current?.id && <span className="rounded-full bg-panel px-2 py-0.5 text-[12px] text-ink/70 ring-1 ring-line">{t("current")}</span>}
+                <span className="flex items-center gap-2">
+                  {w.id === current?.id && <span className="rounded-full bg-panel px-2 py-0.5 text-[12px] text-ink/70 ring-1 ring-line">{t("current")}</span>}
+                  <LeaveWorkspace id={w.id} name={w.name} leave={leaveWorkspaceFromProfile} />
+                </span>
               </li>
             ))}
           </ul>
@@ -101,9 +127,9 @@ export default async function ProfilePage({ params }: Props) {
 
       <section aria-labelledby="sign-out-heading" className="mt-8">
         <SettingsCard headingId="sign-out-heading" title={t("signOutTitle")} body={t("signOutBody")}>
-          <SignOutForm locale={locale} className={buttonStyles({ size: "sm" })}>
+          <SignOutButton locale={locale} className={buttonStyles({ size: "sm" })}>
             {t("signOut")}
-          </SignOutForm>
+          </SignOutButton>
         </SettingsCard>
       </section>
     </div>

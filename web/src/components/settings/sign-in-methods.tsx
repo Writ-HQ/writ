@@ -111,7 +111,7 @@ export function SignInMethods({ methods, change }: { methods: Methods; change: C
         title={view.step === "setup" && view.setup ? t(`setup.${view.setup.method}`) : t("confirm.title")}
         description={view.step === "setup" ? undefined : t("confirm.body")}
       >
-        <Step key={view.step} view={view} pending={pending} send={send} error={view.error ? words(view.error) : undefined} />
+        <ConfirmStep key={view.step} view={view} pending={pending} send={send} error={view.error ? words(view.error) : undefined} />
       </Dialog>
     </div>
   );
@@ -143,9 +143,10 @@ function MethodRow({ method, item, pending, onRemove }: { method: SetupMethod | 
   );
 }
 
-/** What the dialog asks for: who the person is, or the new method. */
-function Step({ view, pending, send, error }: { view: MethodsView; pending: boolean; send: (fields: Record<string, string>) => void; error?: string }) {
+/** What the dialog asks for: who the person is, the new method, or the code sent to a new address. */
+export function ConfirmStep({ view, pending, send, error }: { view: MethodsView; pending: boolean; send: (fields: Record<string, string>) => void; error?: string }) {
   const t = useTranslations("App.signInMethods");
+  const tp = useTranslations("App.profile");
   const ts = useTranslations("Auth.signIn");
   const [usePassword, setUsePassword] = useState(false);
   const [keyProblem, setKeyProblem] = useState<"key_cancelled" | "key_unsupported" | undefined>();
@@ -211,6 +212,17 @@ function Step({ view, pending, send, error }: { view: MethodsView; pending: bool
         <form onSubmit={submit("code", "code")} className="flex flex-col items-start gap-4">
           {codeInput}
           {button(ts("continue"))}
+        </form>
+      )}
+      {step === "email_code" && (
+        <form onSubmit={submit("email_code", "code")} className="flex flex-col items-start gap-4">
+          <p className="text-[13.5px]" data-email-code>
+            {tp("emailCodeSent", { email: view.wanted?.action === "email" ? view.wanted.email : "" })}
+          </p>
+          <Field label={tp("emailCodeLabel")}>
+            {(ids) => <Input {...ids} name="code" required inputMode="numeric" pattern="[0-9 ]{6,7}" maxLength={7} autoComplete="one-time-code" />}
+          </Field>
+          {button(tp("emailFinish"))}
         </form>
       )}
       {(step === "passkey" || step === "security_key") && (

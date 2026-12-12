@@ -127,7 +127,16 @@ instance allows. A person manages their own in Settings -> Your sign-in
 (phase 2b; /app/settings/sign-in, /v1/me/sign-in-methods): the API asks
 who they are first (passkey, or password and second step; good for ten
 minutes), refuses to remove the last way in (409 last_sign_in_method),
-and records each change as a security event. Forgotten passwords are in
+and records each change as a security event. The profile page
+(/app/profile; decision 0071) changes one's own name (PUT
+/v1/me/profile, written to users at once) and address (POST /v1/me/email
+and /email/finish: the same who-are-you step, then a code to the new
+address through sign_ups; Zitadel hears only once it is right; security
+event profile.email_changed; job signin.email_changed tells the old
+address, sealed), lists sign-in methods and workspaces (leave), and
+shows a face from @winkfold/avatars picked by user id, or one the person
+chose from all 118 in a window (women, men, characters; users.avatar,
+PUT /v1/me/avatar; decision 0073); signing out asks first. Forgotten passwords are in
 (phase 3; /forgot-password and /reset-password#token; POST
 /v1/sign-in/forgot-password, /reset-password/check and /reset-password):
 the API seals Zitadel's code into the link and the worker emails it
@@ -152,7 +161,12 @@ provider intents, offered only when Zitadel has them and "External IDP
 allowed" is on (the API applies that). A provider is a first step, as a
 password is. An account at one that is connected to no Writ account is
 never matched by address: its owner logs in to connect it, or creates an
-account. providers-check.py checks them with a stand-in.
+account. providers-check.py checks them with a stand-in. Both ways of
+creating an account first ask the person to agree to the terms, privacy
+and acceptable use policies in a window (decision 0074); the API
+requires terms_version (the legal pages' LEGAL_UPDATED date) and records
+it with the time in terms_acceptances (user-scoped, append-only, never
+purged) once the account exists.
 OIDC_AUDIENCE is the Zitadel project ID.
 Zitadel is the system of record for sign-ins.
 security_events is a user-scoped, append-only table (RLS on app.user_id)
@@ -735,7 +749,10 @@ NEXT_PUBLIC_SENTRY_DSN at build time); without it nothing is sent.
 Exception messages, request data and user details never leave (a
 scrubber runs as beforeSend on every event). Terraform's sentry_enabled
 is off: the host is not chosen (sentry.io has no Canadian region). See
-/docs/decisions/0040.
+/docs/decisions/0040. On the public website, browser error reports wait
+for "Accept all" in the cookie box (cookie writ-cookie-choice, 180 days;
+"Cookie settings" in the footer; not on /app, /preview or embeds); see
+/docs/decisions/0072.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

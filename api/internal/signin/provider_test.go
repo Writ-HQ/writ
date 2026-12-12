@@ -320,7 +320,7 @@ func TestProviderHandlers(t *testing.T) {
 		t.Fatalf("provider = %+v", p)
 	}
 	up, _ := h.StartProviderSignUp(ctx, oapi.StartProviderSignUpRequestObject{Params: oapi.StartProviderSignUpParams{WritSignInKey: clientKey},
-		Body: &oapi.StartProviderSignUpJSONRequestBody{State: step.State, Email: pwOnly, GivenName: "R", FamilyName: "E", Language: "en"}})
+		Body: &oapi.StartProviderSignUpJSONRequestBody{State: step.State, Email: pwOnly, GivenName: "R", FamilyName: "E", Language: "en", TermsVersion: testTerms}})
 	if got, ok := up.(oapi.StartProviderSignUp409JSONResponse); !ok || got.Code != apierror.AccountExists {
 		t.Fatalf("sign-up = %#v", up)
 	}

@@ -19,6 +19,15 @@ type SecurityEvent struct {
 	CreatedAt time.Time
 }
 
+type TermsAcceptance struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Version    string
+	AcceptedAt time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type User struct {
 	ID              uuid.UUID
 	ExternalAuthID  string
@@ -30,4 +39,5 @@ type User struct {
 	ProfileSyncedAt *time.Time
 	DisabledAt      *time.Time
 	PlatformAdmin   bool
+	Avatar          *string
 }

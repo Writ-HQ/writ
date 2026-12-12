@@ -357,6 +357,7 @@ func (s *Service) createWith(ctx context.Context, st state, who Identity, n NewA
 	if err != nil {
 		return Step{}, s.zitadelError(err, ErrUnavailable)
 	}
+	s.recordTerms(ctx, userID, n)
 	return s.signInWith(ctx, st, userID)
 }
 

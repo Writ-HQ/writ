@@ -96,7 +96,7 @@ func (h *Handler) StartProviderSignUp(ctx context.Context, req oapi.StartProvide
 	b := req.Body
 	r := h.run(ctx, req.Params.WritSignInKey, req.Params.WritClientAddress, func(address string) (Step, error) {
 		return h.service.StartProviderSignUp(ctx, address, b.State, deref(b.Invitation), NewAccount{
-			Email: b.Email, GivenName: b.GivenName, FamilyName: b.FamilyName, Language: string(b.Language),
+			Email: b.Email, GivenName: b.GivenName, FamilyName: b.FamilyName, Language: string(b.Language), Terms: b.TermsVersion,
 		})
 	})
 	switch r.status {

@@ -63,12 +63,12 @@ UPDATE events SET cancelled_at = now(), cancelled_by = sqlc.narg(cancelled_by) W
 UPDATE events SET deleted_at = now() WHERE id = sqlc.arg(id) AND deleted_at IS NULL;
 
 -- name: FindPublicEvent :one
--- The public event a page's key names, in any tenant (migration 00083).
+-- The public event a page's key names, in any tenant (migration 00085).
 -- It runs with no tenant set.
 SELECT f.tenant_id::uuid AS tenant_id, f.event_id::uuid AS event_id FROM find_event(sqlc.arg(key)::text) AS f;
 
 -- name: EventsStartingBetween :many
 -- The live, not cancelled events of every tenant that start after from
--- and by until (migration 00083). It runs with no tenant set.
+-- and by until (migration 00085). It runs with no tenant set.
 SELECT f.tenant_id::uuid AS tenant_id, f.event_id::uuid AS event_id
 FROM events_starting_between(sqlc.arg(from_at)::timestamptz, sqlc.arg(until_at)::timestamptz) AS f;

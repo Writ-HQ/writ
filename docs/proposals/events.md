@@ -20,7 +20,7 @@ about an event is political or kind-specific.
 | Add and change events, add people, check in (`event.write`) | yes | yes | yes | |
 | Delete events, remove an RSVP (`event.manage`) | yes | yes | | |
 
-## Tables (migration 00083)
+## Tables (migration 00085)
 
 All are tenant-scoped with forced RLS, and each has cross-tenant tests.
 

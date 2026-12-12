@@ -241,6 +241,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	river.AddWorker(workers, signUps)
 	river.AddWorker(workers, &signin.PasswordChangedWorker{Users: resets, Mailer: mailer})
+	emailChanged, err := signin.NewEmailChangedWorker(mailer, signInKey)
+	if err != nil {
+		return err
+	}
+	river.AddWorker(workers, emailChanged)
 	river.AddWorker(workers, &social.ReplyWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.ProfileWorker{DB: pool, Meta: meta, Sealer: sealer})
 	river.AddWorker(workers, &social.CommentReplyWorker{DB: pool, Meta: meta, Sealer: sealer})

@@ -681,7 +681,8 @@
         "key_unsupported": "This browser cannot use passkeys or security keys.",
         "provider_failed": "That didn't work, or you cancelled. Try again, or log in another way.",
         "account_exists": "You already have a Writ account with this address. Go back and choose “I already have a Writ account”.",
-        "closed": "Writ is not taking new accounts right now. If you were invited, open the link in your invitation, then choose “Create an account”."
+        "closed": "Writ is not taking new accounts right now. If you were invited, open the link in your invitation, then choose “Create an account”.",
+        "terms": "Agree to the terms before creating your account. If this page has been open a while, reload it to see the terms as they are now."
       }
     },
     "forgot": {
@@ -763,13 +764,34 @@
         "mismatch": "The two passwords are not the same.",
         "not_accepted": "That password is missing something. Check the list and try another.",
         "closed": "Writ is not taking new accounts right now. If you were invited, open the link in your invitation, then choose “Create an account”.",
-        "notInvited": "Your invitation doesn't let you create an account with this address. Use the address it was sent to. If that doesn't work, ask for a new invitation."
+        "notInvited": "Your invitation doesn't let you create an account with this address. Use the address it was sent to. If that doesn't work, ask for a new invitation.",
+        "terms": "Agree to the terms before creating your account. If this page has been open a while, reload it to see the terms as they are now."
       }
     },
     "backHome": "Home",
     "passwordField": {
       "show": "Show password",
       "hide": "Hide password"
+    },
+    "terms": {
+      "title": "Before you create your account",
+      "body": "Writ accounts come with a few rules. Read them, then tick the box to go on.",
+      "terms": {
+        "title": "Terms of service",
+        "what": "The agreement between you and Writ for using Writ."
+      },
+      "privacy": {
+        "title": "Privacy policy",
+        "what": "What personal information Writ collects, how it is used and protected, and your rights."
+      },
+      "acceptableUse": {
+        "title": "Acceptable use policy",
+        "what": "What Writ may and may not be used for."
+      },
+      "newTab": "(opens in a new tab)",
+      "agree": "I have read and agree to the Terms of service, the Privacy policy and the Acceptable use policy.",
+      "cancel": "Cancel",
+      "continue": "Agree and continue"
     }
   },
   "SignIn": {
@@ -893,6 +915,13 @@
       "body": "To report abuse of Writ, such as spam sent through it or a workspace pretending to be someone else, email <email></email>.",
       "link": "Report abuse"
     }
+  },
+  "Cookies": {
+    "title": "Cookies on Writ",
+    "body": "Writ uses only the cookies this site needs to work, such as the one that remembers your language. With “Accept all”, your browser also sends us a report when a page breaks, with names, email addresses and messages removed. No analytics, advertising or tracking. <policy>Cookie policy</policy>",
+    "acceptAll": "Accept all",
+    "necessaryOnly": "Necessary only",
+    "settings": "Cookie settings"
   },
   "Manifesto": {
     "metaTitle": "Our manifesto",
@@ -4231,17 +4260,13 @@
     },
     "profile": {
       "title": "Profile",
-      "description": "Your account, the language Writ is shown in, and the workspaces you belong to.",
-      "accountTitle": "Your account",
-      "accountBody": "You sign in to Writ with this account. Your name and email come from it, so change them there.",
-      "name": "Name",
+      "description": "Your name and email, how you sign in, the language Writ is shown in, and the workspaces you belong to.",
+      "accountTitle": "Your name",
+      "accountBody": "How you appear to your team in Writ: on cases, tasks, posts and the activity log.",
       "noName": "No name given",
-      "email": "Email",
       "noEmail": "No verified email",
-      "manage": "Manage your account ↗",
-      "securityTitle": "Password and two-step verification",
-      "securityBody": "Every Writ account needs two-step verification. Change your password, or add or remove a way to verify, in your sign-in account.",
-      "manageSecurity": "Change password or verification ↗",
+      "securityTitle": "Sign-in and two-step verification",
+      "securityBody": "Every Writ account needs a second step. Add or remove passkeys, an authenticator app or security keys in Settings.",
       "languageTitle": "Language",
       "languageBody": "The language Writ is shown in on this device.",
       "workspacesTitle": "Your workspaces",
@@ -4249,7 +4274,52 @@
       "current": "Current",
       "signOutTitle": "Sign out",
       "signOutBody": "Signs you out of Writ on this device.",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "givenName": "First name",
+      "familyName": "Last name",
+      "saveName": "Save name",
+      "nameSaved": "Your name is saved.",
+      "nameInvalid": "Enter a name of up to 100 characters.",
+      "emailTitle": "Email address",
+      "emailBody": "Writ's emails come here, and you sign in with it. To change it, you confirm it's you, then enter a code we send to the new address.",
+      "currentEmail": "Now:",
+      "changeEmail": "Change email",
+      "changeEmailBody": "Enter the new address. We'll ask you to confirm it's you, then email a six-digit code to it.",
+      "newEmail": "New email address",
+      "sendCode": "Continue",
+      "emailCodeTitle": "Enter the code",
+      "emailCodeSent": "We sent a six-digit code to {email}. It works for 30 minutes. If nothing arrives, check your spam folder.",
+      "emailCodeLabel": "Code from the email",
+      "emailFinish": "Change email",
+      "emailChanged": "Your email address is changed. We told your old address too.",
+      "emailInvalid": "That address can't be used. Check it, and make sure it isn't the one you have now.",
+      "methodsPasskeys": "{count, plural, =0 {No passkeys} one {# passkey} other {# passkeys}}",
+      "methodsApp": "{on, select, true {Authenticator app on} other {No authenticator app}}",
+      "methodsKeys": "{count, plural, =0 {No security keys} one {# security key} other {# security keys}}",
+      "manageSignIn": "Manage how you sign in",
+      "leave": "Leave",
+      "leaveTitle": "Leave {name}?",
+      "leaveBody": "You'll lose access to its people, cases and messages at once. An owner or admin can invite you back.",
+      "leaveConfirm": "Leave workspace",
+      "left": "You left {name}.",
+      "avatar": {
+        "edit": "Edit",
+        "open": "Choose your face",
+        "title": "Choose your face",
+        "body": "Pick any face. It shows beside your name in Writ.",
+        "isDefault": "The face Writ picked for you",
+        "tabs": {
+          "women": "Women",
+          "men": "Men",
+          "characters": "Characters"
+        },
+        "useDefault": "Use the face Writ picked",
+        "cancel": "Cancel",
+        "save": "Save face",
+        "saved": "Your face is saved.",
+        "isChosen": "Your choice",
+        "face": "Face {n}"
+      }
     },
     "activity": {
       "title": "Activity log",
@@ -5966,6 +6036,12 @@
           "british_columbia": "Office of the Information and Privacy Commissioner for British Columbia"
         }
       }
+    },
+    "signOut": {
+      "title": "Sign out of Writ?",
+      "body": "You'll need your password and second step, or your passkey, to sign in again.",
+      "cancel": "Stay signed in",
+      "confirm": "Sign out"
     }
   },
   "About": {

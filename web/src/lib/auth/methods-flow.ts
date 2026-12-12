@@ -5,7 +5,8 @@ import { errorFor, isSetupMethod, type SetupMethod, type SetupView, type SignInE
 import { setupView } from "./setup-view";
 
 // Changing one's own sign-in methods in Settings (decision 0069, phase
-// 2b), apart from Next.js so that it can be tested. The API decides
+// 2b), and one's own address on the profile page (decision 0071), apart
+// from Next.js so that it can be tested. The API decides
 // everything: it asks who the person is before any change, and its
 // answers come back as sealed states kept in two cookies, one while it is
 // asking and one that allows changes for ten minutes. Never logs what was
@@ -14,13 +15,16 @@ import { setupView } from "./setup-view";
 type Schemas = components["schemas"];
 
 /** What the person asked to change. */
-export type Wanted = { action: "add"; method: SetupMethod } | { action: "remove"; method: SetupMethod | "provider"; id?: string };
+export type Wanted =
+  | { action: "add"; method: SetupMethod }
+  | { action: "remove"; method: SetupMethod | "provider"; id?: string }
+  | { action: "email"; email: string; language: "en" | "fr" };
 
 export type MethodsError = SignInError | "last" | "confirm_failed";
 
 export type MethodsView = {
-  /** idle: the list. The rest are asked in a dialog. */
-  step: "idle" | "password" | "passkey" | "code" | "security_key" | "setup";
+  /** idle: the list. The rest are asked in a dialog; email_code is the code sent to a new address. */
+  step: "idle" | "password" | "passkey" | "code" | "security_key" | "setup" | "email_code";
   wanted?: Wanted;
   passwordAllowed?: boolean;
   /** With passkey and security_key: the options for navigator.credentials.get. */
@@ -28,17 +32,19 @@ export type MethodsView = {
   setup?: SetupView;
   error?: MethodsError;
   /** With idle: what was just done. */
-  done?: "added" | "removed";
+  done?: "added" | "removed" | "email_changed";
 };
 
-/** Where a sealed state is kept: while confirming, and once confirmed. */
-export type StateKind = "confirming" | "confirmed";
+/** Where a sealed state is kept: while confirming, once confirmed, and while a new address waits for its code. */
+export type StateKind = "confirming" | "confirmed" | "email";
 
 export type MethodsDeps = {
   confirm: (body: Schemas["SignInMethodConfirm"]) => Promise<ApiResult<Schemas["SignInStep"]>>;
   add: (body: Schemas["SignInSetupRequest"]) => Promise<ApiResult<Schemas["SignInSetup"]>>;
   finish: (body: Schemas["SignInSetupFinishRequest"]) => Promise<ApiResult<unknown>>;
   remove: (body: Schemas["SignInMethodRemove"]) => Promise<ApiResult<unknown>>;
+  startEmail: (body: Schemas["EmailChangeRequest"]) => Promise<ApiResult<Schemas["EmailChangeStarted"]>>;
+  finishEmail: (body: Schemas["EmailChangeFinish"]) => Promise<ApiResult<unknown>>;
   state: (kind: StateKind) => string | undefined;
   saveState: (kind: StateKind, state: string) => void;
   clearState: (kind: StateKind) => void;
@@ -51,6 +57,7 @@ export async function runMethodsStep(deps: MethodsDeps, prev: MethodsView, form:
     return wanted ? change(deps, wanted) : { step: "idle", error: "invalid" };
   }
   if (intent === "setup_finish") return finish(deps, prev, form);
+  if (intent === "email_code") return finishEmail(deps, prev, form);
 
   // An answer to the confirmation.
   const state = deps.state("confirming");
@@ -81,6 +88,11 @@ function readWanted(form: FormData): Wanted | undefined {
   const action = form.get("action");
   const method = form.get("method");
   const id = form.get("id");
+  if (action === "email") {
+    const email = String(form.get("email") ?? "").trim();
+    const language = form.get("locale") === "fr" ? "fr" : "en";
+    return email && email.length <= 200 ? { action, email, language } : undefined;
+  }
   if (action === "add") return isSetupMethod(method) ? { action, method } : undefined;
   if (action !== "remove" || (!isSetupMethod(method) && method !== "provider")) return undefined;
   return { action, method, ...(typeof id === "string" && id ? { id } : {}) };
@@ -91,6 +103,12 @@ async function change(deps: MethodsDeps, wanted: Wanted, confirmedNow = false): 
   const state = deps.state("confirmed");
   if (!state) return confirmedNow ? { step: "idle", error: "unavailable" } : confirm(deps, {}, wanted);
   // Each branch awaits its own call so that its answer keeps its type.
+  if (wanted.action === "email") {
+    const result = await deps.startEmail({ state, email: wanted.email, language: wanted.language });
+    if (!result.ok) return refusedChange(deps, wanted, result, confirmedNow);
+    deps.saveState("email", result.data.state);
+    return { step: "email_code", wanted };
+  }
   if (wanted.action === "add") {
     const result = await deps.add({ state, method: wanted.method });
     if (!result.ok) return refusedChange(deps, wanted, result, confirmedNow);
@@ -157,4 +175,21 @@ async function finish(deps: MethodsDeps, prev: MethodsView, form: FormData): Pro
   if (error === "expired") deps.clearState("confirmed");
   if (error === "expired" || error === "locked") return { step: "idle", error };
   return { ...prev, error: error === "failed" ? "confirm_failed" : error };
+}
+
+/** The code emailed to the new address. */
+async function finishEmail(deps: MethodsDeps, prev: MethodsView, form: FormData): Promise<MethodsView> {
+  const state = deps.state("email");
+  if (!state) return { step: "idle", error: "expired" };
+  const code = digits(form);
+  if (!/^[0-9]{6}$/.test(code)) return { ...prev, error: "wrong_code" };
+  const result = await deps.finishEmail({ state, code });
+  if (result.ok) {
+    deps.clearState("email");
+    return { step: "idle", done: "email_changed" };
+  }
+  const error = errorFor(result);
+  if (error === "wrong_code" || error === "limited") return { ...prev, error };
+  deps.clearState("email");
+  return { step: "idle", error };
 }

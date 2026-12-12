@@ -111,7 +111,7 @@ type EventsStartingBetweenRow struct {
 }
 
 // The live, not cancelled events of every tenant that start after from
-// and by until (migration 00083). It runs with no tenant set.
+// and by until (migration 00085). It runs with no tenant set.
 func (q *Queries) EventsStartingBetween(ctx context.Context, arg EventsStartingBetweenParams) ([]EventsStartingBetweenRow, error) {
 	rows, err := q.db.Query(ctx, eventsStartingBetween, arg.FromAt, arg.UntilAt)
 	if err != nil {
@@ -141,7 +141,7 @@ type FindPublicEventRow struct {
 	EventID  uuid.UUID
 }
 
-// The public event a page's key names, in any tenant (migration 00083).
+// The public event a page's key names, in any tenant (migration 00085).
 // It runs with no tenant set.
 func (q *Queries) FindPublicEvent(ctx context.Context, key string) (FindPublicEventRow, error) {
 	row := q.db.QueryRow(ctx, findPublicEvent, key)
