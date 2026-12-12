@@ -150,6 +150,7 @@ func TestListsThatUpdateThemselves(t *testing.T) {
 			{"name": "x", "filter": map[string]any{"fields": []map[string]any{{"field_id": ward.Id, "value": "Ward 9"}}}},
 			{"name": "x", "filter": map[string]any{"fields": []map[string]any{{"field_id": ward.Id, "value": nil}}}},
 			{"name": "x", "filter": map[string]any{"postal_prefix": "K1%"}},
+			{"name": "x", "filter": map[string]any{"district_id": uuid.New()}},
 			{"name": "x", "filter": map[string]any{"consent": map[string]any{"channel": "fax", "status": "opted_in"}}},
 		} {
 			requireError(t, call(t, api, staff, http.MethodPost, listsPath(tenant), body), http.StatusUnprocessableEntity, apierror.ValidationFailed)

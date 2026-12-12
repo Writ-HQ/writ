@@ -21,7 +21,7 @@ locals {
     # The load balancer is the one proxy in front of the API: the client's
     # address is the last one it adds to X-Forwarded-For (rate limiting).
     TRUSTED_PROXY_HOPS = "1"
-  }, local.web_url_environment, local.api_mail_environment, local.files_environment, local.api_inbound_environment, local.meta_environment, local.signin_environment)
+  }, local.web_url_environment, local.api_mail_environment, local.files_environment, local.api_inbound_environment, local.meta_environment, local.signin_environment, local.map_tiles_environment)
   api_secrets = merge({
     DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
     ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn

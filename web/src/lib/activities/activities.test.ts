@@ -29,7 +29,7 @@ const mail = { id: "m1", name: "Spring", delivered: false, bounced: false, compl
 
 describe("the timeline", () => {
   it("shows each role what the API shows it", () => {
-    expect(visibleSources("staff", [])).toEqual(["activities", "cases", "mailings", "consent", "conversations"]);
+    expect(visibleSources("staff", [])).toEqual(["activities", "cases", "mailings", "consent", "conversations", "events"]);
     expect(visibleSources("volunteer", ["nonprofit"])).toEqual([]);
   });
 
