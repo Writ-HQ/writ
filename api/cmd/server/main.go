@@ -20,6 +20,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/billing"
+	"github.com/Writ-HQ/writ/api/internal/breaches"
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/config"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
@@ -277,8 +278,10 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Webhooks:  webhooks.NewHandler(webhookService),
 		Shifts:    shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
 		Petitions: petitions.NewHandler(petitions.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
-		Starter:   starter.NewHandler(tenantService.MayCreateKind),
-		SignIn:    signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(auth.NewSignInMethods(pool)),
+		// Breaches (decision 0070): with email, owners hear of each report.
+		Breaches: breaches.NewHandler(breaches.NewService(pool, inserter, cfg.MailFrom != "")),
+		Starter:  starter.NewHandler(tenantService.MayCreateKind),
+		SignIn:   signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(auth.NewSignInMethods(pool)),
 	}, httpserver.Options{APIKeys: apiKeyService, Docs: cfg.DocsEnabled(), Limiter: limiter, TrustedProxyHops: cfg.TrustedProxyHops,
 		WebOrigin: cfg.WebOrigin, Reporter: reporter})
 	srv := httpserver.New(cfg.Addr(), router, logger)

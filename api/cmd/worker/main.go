@@ -248,6 +248,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	})
 	river.AddWorker(workers, &messaging.TrialScanWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.ReviewNoticeWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &messaging.BreachNoticeWorker{DB: pool, Mailer: mailer})
 	// Events from Stripe (decision 0057): the worker records them, and
 	// never calls Stripe.
 	// A payment asked for a membership adds its term (decision 0062),

@@ -127,6 +127,12 @@ const (
 	SignUpClosed Code = oapi.ErrorCodeSignUpClosed
 	// AccountExists: the visitor already has an account (409).
 	AccountExists Code = oapi.ErrorCodeAccountExists
+	// BreachClosed: the breach record is closed; reopen it to change it
+	// (409).
+	BreachClosed Code = oapi.ErrorCodeBreachClosed
+	// BreachIncomplete: the breach cannot be closed yet; the details name
+	// what is missing (409).
+	BreachIncomplete Code = oapi.ErrorCodeBreachIncomplete
 )
 
 // Codes lists every error code.
@@ -172,6 +178,8 @@ var Codes = []Code{
 	PasswordNotAccepted,
 	SignUpClosed,
 	AccountExists,
+	BreachClosed,
+	BreachIncomplete,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason
