@@ -32,7 +32,7 @@ export function DuplicatesPanel({
   const { run } = useAction(merge);
   return (
     <Card title={t("title")} hint={t("hint")}>
-      <ul className="flex flex-col divide-y divide-line text-[13.5px]">
+      <ul className="flex flex-col divide-y divide-line text-[15px]">
         {duplicates.map((d) => {
           const name = fullName(d) ?? t("unnamed");
           return (
@@ -41,7 +41,7 @@ export function DuplicatesPanel({
                 {name}
               </Link>
               <span className="min-w-0 flex-1 truncate text-muted">{[d.email, d.phone && displayPhone(d.phone)].filter(Boolean).join(" · ")}</span>
-              <span className="text-[12px] text-muted">{t("same", { reasons: d.reasons.map((r) => t(`reasons.${r}`)).join(", ") })}</span>
+              <span className="text-[13.5px] text-muted">{t("same", { reasons: d.reasons.map((r) => t(`reasons.${r}`)).join(", ") })}</span>
               {canMerge && (
                 <ConfirmButton
                   title={t("mergeTitle", { name })}

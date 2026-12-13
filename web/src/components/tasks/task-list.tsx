@@ -51,7 +51,7 @@ export function TaskList({
   const [editing, setEditing] = useState<Task | "new" | null>(null);
 
   return (
-    <div className="flex flex-col gap-3 text-[13.5px]">
+    <div className="flex flex-col gap-3 text-[15px]">
       {canWrite && (
         <div className="flex justify-end">
           <Button size="sm" variant="primary" onClick={() => setEditing("new")}>
@@ -130,7 +130,7 @@ function Row({
       <div className="min-w-0 flex-1">
         <p className={cn("font-medium", task.done && "text-muted line-through")}>{task.title}</p>
         {task.notes && <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-ink/70">{task.notes}</p>}
-        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[14px] text-muted">
           {due && (
             <span className={cn(state === "overdue" && "font-medium text-bad", state === "today" && "font-medium text-ink")}>
               {state === "overdue" ? t("overdue", { date: due }) : state === "today" ? t("dueToday") : t("due", { date: due })}

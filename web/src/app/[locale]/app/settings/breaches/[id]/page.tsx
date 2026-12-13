@@ -32,13 +32,13 @@ async function StepCard({ n, step, done, children }: { n: number; step: Step; do
     <section aria-labelledby={`step-${step}`} className="rounded-[20px] bg-white p-6 ring-1 ring-line">
       <header className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <p className="text-[12px] font-medium tracking-wide text-muted uppercase">{t("label", { n })}</p>
+          <p className="text-[13.5px] font-medium tracking-wide text-muted uppercase">{t("label", { n })}</p>
           <h2 id={`step-${step}`} className="text-[16px] font-semibold">
             {t(`${step}.title`)}
           </h2>
-          <p className="text-[13px] text-muted">{t(`${step}.hint`)}</p>
+          <p className="text-[14.5px] text-muted">{t(`${step}.hint`)}</p>
         </div>
-        <span className={`rounded-full px-2.5 py-0.5 text-[12px] ${done ? "bg-ink text-white" : "bg-panel text-ink/70"}`}>{done ? t("done") : t("todo")}</span>
+        <span className={`rounded-full px-2.5 py-0.5 text-[13.5px] ${done ? "bg-ink text-white" : "bg-panel text-ink/70"}`}>{done ? t("done") : t("todo")}</span>
       </header>
       {children}
     </section>
@@ -87,7 +87,7 @@ export default async function BreachPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/settings/breaches" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/settings/breaches" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("backToList")}
       </Link>
       <div className="mt-3">
@@ -96,7 +96,7 @@ export default async function BreachPage({ params }: Props) {
           description={breach.reported_by ? t("fields.reportedBy", { name: name(breach.reported_by), date: when(breach.created_at) }) : undefined}
           action={
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-full px-2.5 py-1 text-[12.5px] ring-1 ring-line ${locked ? "text-muted" : "font-medium"}`}>{t(`statuses.${breach.status}`)}</span>
+              <span className={`rounded-full px-2.5 py-1 text-[14px] ring-1 ring-line ${locked ? "text-muted" : "font-medium"}`}>{t(`statuses.${breach.status}`)}</span>
               <Link href={`/app/settings/breaches/${id}/report`} className={buttonStyles({})}>
                 {t("printReport")}
               </Link>
@@ -104,8 +104,8 @@ export default async function BreachPage({ params }: Props) {
           }
         />
       </div>
-      <p className="mt-3 max-w-2xl text-[12.5px] leading-[1.5] text-muted">{t("disclaimer")}</p>
-      {locked && <p className="mt-3 rounded-xl bg-panel px-4 py-3 text-[13.5px]">{t("close.closedNote")}</p>}
+      <p className="mt-3 max-w-2xl text-[14px] leading-[1.5] text-muted">{t("disclaimer")}</p>
+      {locked && <p className="mt-3 rounded-xl bg-panel px-4 py-3 text-[15px]">{t("close.closedNote")}</p>}
 
       <div className="mt-6 flex flex-col gap-4">
         <StepCard n={1} step="details" done={done.details}>
@@ -116,13 +116,13 @@ export default async function BreachPage({ params }: Props) {
         </StepCard>
         <StepCard n={3} step="assessment" done={done.assessment}>
           <AssessmentForm key={breach.updated_at} breach={breach} update={updateBreach} locked={locked} />
-          {breach.assessed_at && <p className="mt-3 text-[12.5px] text-muted">{t("fields.assessedBy", { name: name(breach.assessed_by), date: when(breach.assessed_at) })}</p>}
+          {breach.assessed_at && <p className="mt-3 text-[14px] text-muted">{t("fields.assessedBy", { name: name(breach.assessed_by), date: when(breach.assessed_at) })}</p>}
         </StepCard>
         <StepCard n={4} step="notifying" done={done.notifying}>
           <NotifyForm key={breach.updated_at} breach={breach} update={updateBreach} locked={locked} suggested={suggested} />
           {notice && (
             <div className="mt-6 border-t border-line pt-5">
-              <h3 className="mb-2 text-[14.5px] font-semibold">{t("notice.title")}</h3>
+              <h3 className="mb-2 text-[16px] font-semibold">{t("notice.title")}</h3>
               <NoticeDraft
                 key={breach.updated_at}
                 en={notice.en}
@@ -160,7 +160,7 @@ async function History({ events, when, name, locale }: { events: BreachEvent[]; 
       <h2 id="breach-history" className="mb-3 text-[16px] font-semibold">
         {t("title")}
       </h2>
-      <ol className="flex flex-col gap-2 text-[13.5px]">
+      <ol className="flex flex-col gap-2 text-[15px]">
         {events.map((e) => (
           <li key={e.id} className="flex flex-wrap justify-between gap-x-4">
             <span>{t(`actions.${e.action}`, { name: name(e.actor), parts: list.format(e.parts.map((p) => t(`parts.${p}`))) })}</span>

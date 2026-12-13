@@ -18,7 +18,7 @@ export function RsvpPill({ status }: { status: RsvpStatus }) {
     no_show: "bg-bad/10 text-bad",
     cancelled: "bg-panel text-muted",
   };
-  return <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[12px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
+  return <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[13.5px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
 }
 
 /** Events: what, when, where and who is going. Each opens its own page. */
@@ -28,8 +28,8 @@ export function EventsTable({ events, timeZone }: { events: Event[]; timeZone: s
   const times = useEventTimes(timeZone);
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-[13.5px]" aria-label={t("label")}>
-        <thead className="text-[12.5px] text-muted">
+      <table className="w-full border-collapse text-left text-[15px]" aria-label={t("label")}>
+        <thead className="text-[14px] text-muted">
           <tr className="border-b border-line">
             <th scope="col" className="py-2 pr-4 font-medium">
               {t("event")}
@@ -52,15 +52,15 @@ export function EventsTable({ events, timeZone }: { events: Event[]; timeZone: s
                 <Link href={`/app/events/${e.id}`} className="font-medium underline-offset-2 hover:underline">
                   {eventTitle(e, locale)}
                 </Link>
-                {e.cancelled_at && <span className="ml-2 rounded-full bg-bad/10 px-2 py-0.5 text-[12px] text-bad">{t("cancelled")}</span>}
-                {!e.cancelled_at && e.public && <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[12px] text-muted">{t("public")}</span>}
+                {e.cancelled_at && <span className="ml-2 rounded-full bg-bad/10 px-2 py-0.5 text-[13.5px] text-bad">{t("cancelled")}</span>}
+                {!e.cancelled_at && e.public && <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[13.5px] text-muted">{t("public")}</span>}
               </td>
               <td className="py-2.5 pr-4 whitespace-nowrap text-ink/80">{times(e)}</td>
               <td className="max-w-[16rem] truncate py-2.5 pr-4 text-ink/80">{e.place || (e.online_url ? t("online") : "—")}</td>
               <td className="py-2.5 whitespace-nowrap tabular-nums">
                 {e.capacity === null ? t("goingCount", { going: e.going }) : t("goingOf", { going: e.going, capacity: e.capacity })}
-                {placesLeft(e) === 0 && <span className="ml-2 text-[12px] text-muted">{t("full")}</span>}
-                {e.waitlisted > 0 && <span className="ml-2 text-[12px] text-muted">{t("waitlisted", { count: e.waitlisted })}</span>}
+                {placesLeft(e) === 0 && <span className="ml-2 text-[13.5px] text-muted">{t("full")}</span>}
+                {e.waitlisted > 0 && <span className="ml-2 text-[13.5px] text-muted">{t("waitlisted", { count: e.waitlisted })}</span>}
               </td>
             </tr>
           ))}

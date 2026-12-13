@@ -55,12 +55,12 @@ export function AutomaticMessageCard({ message, dateFields, save }: { message: A
     <form onSubmit={submit} noValidate className="flex flex-col gap-4" aria-labelledby={`automatic-${kind}`}>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 id={`automatic-${kind}`} className="text-[15px] font-semibold">
+          <h2 id={`automatic-${kind}`} className="text-[16.5px] font-semibold">
             {t(`${kind}.title`)}
           </h2>
-          <p className="mt-0.5 text-[13.5px] text-muted">{t(`${kind}.what`)}</p>
+          <p className="mt-0.5 text-[15px] text-muted">{t(`${kind}.what`)}</p>
         </div>
-        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[13.5px] font-medium">
+        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[15px] font-medium">
           <input type="checkbox" role="switch" className="size-4 accent-ink" {...form.register("enabled")} />
           {enabled ? t("on") : t("off")}
         </label>
@@ -85,7 +85,7 @@ export function AutomaticMessageCard({ message, dateFields, save }: { message: A
         <div className="grid gap-4 lg:grid-cols-2">
           {(["en", "fr"] as const).map((lang) => (
             <fieldset key={lang} className="flex flex-col gap-3">
-              <legend className="mb-1 text-[13px] font-semibold">{t(`language.${lang}`)}</legend>
+              <legend className="mb-1 text-[14.5px] font-semibold">{t(`language.${lang}`)}</legend>
               <Field label={t("subject")} error={problem(`${lang}Subject`)}>
                 {(ids) => <Input maxLength={AUTO_SUBJECT_MAX} {...ids} {...form.register(lang === "en" ? "enSubject" : "frSubject")} />}
               </Field>
@@ -96,11 +96,11 @@ export function AutomaticMessageCard({ message, dateFields, save }: { message: A
           ))}
         </div>
       ) : (
-        <p className="text-[13.5px] text-muted">{t("case_quiet.wording")}</p>
+        <p className="text-[15px] text-muted">{t("case_quiet.wording")}</p>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[12.5px] text-muted">
+        <p className="text-[14px] text-muted">
           {t("sent", { count: message.sent_last_30_days })}
           {message.updated_at && <> · {t("updated", { when: format.dateTime(new Date(message.updated_at), { dateStyle: "medium" }) })}</>}
         </p>

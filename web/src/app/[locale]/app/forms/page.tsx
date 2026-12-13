@@ -63,7 +63,7 @@ export default async function FormsPage({ params, searchParams }: Props) {
     <div>
       {title}
       {manage && mail && !mail.configured && (
-        <p role="note" className="mt-6 max-w-3xl rounded-xl bg-warning/10 px-4 py-3 text-[13.5px] leading-[1.55] text-ink/80">
+        <p role="note" className="mt-6 rounded-xl bg-warning/10 px-4 py-3 text-[15px] leading-[1.55] text-ink/80">
           {t("needsMail")}
         </p>
       )}

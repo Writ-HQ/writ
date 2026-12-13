@@ -20,8 +20,8 @@ export function NoWorkspace({ email, canCreate = false }: { email: string | null
       {canCreate && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-white p-5 ring-1 ring-line">
           <div className="min-w-0 max-w-xl">
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{t("createTitle")}</h2>
-            <p className="mt-0.5 text-[13.5px] text-muted">{t("createBody")}</p>
+            <h2 className="text-[16.5px] font-semibold tracking-[-0.01em]">{t("createTitle")}</h2>
+            <p className="mt-0.5 text-[15px] text-muted">{t("createBody")}</p>
           </div>
           <Link href="/app/new-workspace" className={buttonStyles({ variant: "primary" })}>
             {t("create")}

@@ -13,7 +13,7 @@ export function HouseholdRiding({ place, ridingSetId }: { place: HouseholdPlace;
   const locale = useLocale();
   const district = mainDistrict(place, ridingSetId);
   return (
-    <div className="mt-3 text-[13px]">
+    <div className="mt-3 text-[14.5px]">
       <p>
         <span className="text-muted">{t("riding")} </span>
         {district ? districtName(district, locale) : place.accuracy === "pending" ? t("pending") : t("unknown")}

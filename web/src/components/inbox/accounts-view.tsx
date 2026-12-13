@@ -29,15 +29,15 @@ export function AccountsList({
   const locale = useLocale();
   const { run } = useAction(disconnect);
   if (accounts.length === 0)
-    return <p className="text-[14px] text-muted">{t("none")}</p>;
+    return <p className="text-[15.5px] text-muted">{t("none")}</p>;
   return (
-    <ul role="list" className="flex flex-col divide-y divide-line text-[14px]">
+    <ul role="list" className="flex flex-col divide-y divide-line text-[15.5px]">
       {accounts.map((a) => (
         <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
           <PlatformMark platform={a.platform} className="size-5" />
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{a.name}</span>
-            <span className="block text-[12.5px] text-muted">
+            <span className="block text-[14px] text-muted">
               {a.status === "connected"
                 ? t("connectedOn", {
                     kind: t(`kinds.${a.platform}`),
@@ -54,7 +54,7 @@ export function AccountsList({
                   })}
             </span>
             {a.status === "connected" && a.needs_reconnect_since && (
-              <span className="mt-1 block text-[12.5px] font-medium text-warning">
+              <span className="mt-1 block text-[14px] font-medium text-warning">
                 {t(canManage ? "needsReconnect" : "needsReconnectStaff", {
                   date: format.dateTime(new Date(a.needs_reconnect_since), {
                     dateStyle: "medium",
@@ -96,7 +96,7 @@ function HistoryLine({
   const note = historyNote(account, canManage);
   if (!note) return null;
   return (
-    <span className="mt-1 block text-[12.5px] text-muted">
+    <span className="mt-1 block text-[14px] text-muted">
       {note.key === "done"
         ? t("done", {
             conversations: note.conversations,
@@ -124,14 +124,14 @@ export function ConnectAccounts({
   const { run, pending } = useAction(start);
   if (mode === "off") {
     return (
-      <div className="rounded-xl bg-panel px-4 py-3.5 text-[14px] leading-[1.55]">
+      <div className="rounded-xl bg-panel px-4 py-3.5 text-[15.5px] leading-[1.55]">
         <p className="font-medium">{t("offTitle")}</p>
         <p className="mt-1 text-muted">{t("offBody")}</p>
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-3 text-[14px] leading-[1.55]">
+    <div className="flex flex-col gap-3 text-[15.5px] leading-[1.55]">
       <p className="text-muted">{t("how")}</p>
       <ul className="list-disc pl-5 text-muted">
         <li>{t("howPages")}</li>

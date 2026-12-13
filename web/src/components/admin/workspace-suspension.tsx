@@ -55,9 +55,9 @@ export function WorkspaceSuspension({ id, name, suspended, change }: { id: strin
 
   return (
     <div className="flex flex-col items-start gap-4" data-suspension>
-      <p className="max-w-2xl text-[13.5px] leading-[1.55] text-ink/80">{suspended ? t("suspendedIntro") : t("suspendIntro")}</p>
+      <p className="max-w-2xl text-[15px] leading-[1.55] text-ink/80">{suspended ? t("suspendedIntro") : t("suspendIntro")}</p>
       {view.step === "idle" && view.error && (
-        <p role="alert" data-suspension-error className="rounded-lg bg-panel px-3 py-2.5 text-[13.5px]">
+        <p role="alert" data-suspension-error className="rounded-lg bg-panel px-3 py-2.5 text-[15px]">
           {words(view.error)}
         </p>
       )}
@@ -74,7 +74,7 @@ export function WorkspaceSuspension({ id, name, suspended, change }: { id: strin
           <Field label={t("reason")} hint={t("reasonHint")}>
             {(ids) => <Textarea {...ids} name="reason" required maxLength={500} rows={3} />}
           </Field>
-          <p className="text-[12.5px] text-muted">{t("confirmNote")}</p>
+          <p className="text-[14px] text-muted">{t("confirmNote")}</p>
           <Button type="submit" variant={suspended ? "primary" : "danger"} pending={pending}>
             {t("continue")}
           </Button>

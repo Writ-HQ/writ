@@ -22,7 +22,7 @@ export async function TrialBanner({ billing, timeZone, canPay, now = new Date() 
   switch (banner.kind) {
     case "suspended":
       return (
-        <div role="status" className="mb-6 rounded-[20px] bg-warning/10 px-5 py-4 text-[13.5px] leading-[1.55]">
+        <div role="status" className="mb-6 rounded-[20px] bg-warning/10 px-5 py-4 text-[15px] leading-[1.55]">
           <p className="max-w-3xl">
             <span className="font-semibold">{t("suspendedTitle")}</span> <span className="text-ink/80">{t("suspendedBody")}</span>
           </p>
@@ -44,14 +44,14 @@ export async function TrialBanner({ billing, timeZone, canPay, now = new Date() 
   return (
     <div
       role="status"
-      className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-5 py-4 text-[13.5px] leading-[1.55] ${urgent ? "bg-warning/10" : "bg-accent-soft"}`}
+      className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-5 py-4 text-[15px] leading-[1.55] ${urgent ? "bg-warning/10" : "bg-accent-soft"}`}
     >
       <p className="max-w-3xl min-w-0">
         <span className="font-semibold">{title}</span> <span className="text-ink/80">{body}</span>
         {!canPay && <span className="text-ink/80"> {t("askOwner")}</span>}
       </p>
       {canPay && (
-        <Link href="/app/settings/billing" className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[13px] font-medium ring-1 ring-line hover:bg-panel">
+        <Link href="/app/settings/billing" className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[14.5px] font-medium ring-1 ring-line hover:bg-panel">
           {banner.kind === "pastDue" || (banner.kind === "readOnly" && banner.reason === "pastDue") ? t("fixPayment") : t("choosePlan")}
         </Link>
       )}
@@ -68,7 +68,7 @@ export async function TrialDaysLeft({ billing, now = new Date() }: { billing: Bi
   if (days === null) return null;
   const t = await getTranslations("App.trial");
   return (
-    <p className="mb-4 text-[13.5px] text-muted">
+    <p className="mb-4 text-[15px] text-muted">
       {t("daysLeft", { days })}{" "}
       <Link href="/app/settings#plan" className="font-medium text-accent hover:underline">
         {t("planLink")}

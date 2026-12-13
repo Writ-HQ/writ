@@ -78,8 +78,8 @@ export default async function AdminSystemPage({ params }: Props) {
       </Card>
 
       <Card title={t("providers.title")} hint={t("providers.hint")}>
-        <table className="w-full text-left text-[13.5px]">
-          <thead className="text-[12px] text-muted">
+        <table className="w-full text-left text-[15px]">
+          <thead className="text-[13.5px] text-muted">
             <tr className="border-b border-line">
               <th className="py-2 pr-4 font-medium">{t("providers.name")}</th>
               <th className="px-3 py-2 font-medium">{t("providers.source")}</th>
@@ -96,7 +96,7 @@ export default async function AdminSystemPage({ params }: Props) {
             ))}
           </tbody>
         </table>
-        {s.worker_started_at === null && <p className="mt-3 text-[13px] text-muted">{t("providers.noWorker")}</p>}
+        {s.worker_started_at === null && <p className="mt-3 text-[14.5px] text-muted">{t("providers.noWorker")}</p>}
       </Card>
 
       <Card
@@ -109,18 +109,18 @@ export default async function AdminSystemPage({ params }: Props) {
             .filter((x) => x.state !== "pending" || x.count > 0)
             .map((x) => (
               <div key={x.state}>
-                <dt className="text-[13px] leading-snug text-muted">{t(`jobs.states.${x.state}`)}</dt>
+                <dt className="text-[14.5px] leading-snug text-muted">{t(`jobs.states.${x.state}`)}</dt>
                 <dd className={`mt-1 text-[22px] font-semibold tabular-nums ${x.state === "failed" && x.last_day > 0 ? "text-amber-700" : ""}`}>{n(x.count)}</dd>
                 {(x.state === "failed" || x.state === "cancelled" || x.state === "completed") && (
-                  <dd className="text-[12.5px] text-muted">{t("jobs.lastDay", { count: x.last_day })}</dd>
+                  <dd className="text-[14px] text-muted">{t("jobs.lastDay", { count: x.last_day })}</dd>
                 )}
               </div>
             ))}
         </dl>
         {s.jobs.by_kind.length > 0 && (
           <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-[13.5px]">
-              <thead className="text-[12px] text-muted">
+            <table className="w-full min-w-[560px] text-left text-[15px]">
+              <thead className="text-[13.5px] text-muted">
                 <tr className="border-b border-line">
                   <th className="py-2 pr-4 font-medium">{t("jobs.kind")}</th>
                   <th className="px-3 py-2 font-medium">{t("jobs.waiting")}</th>
@@ -132,7 +132,7 @@ export default async function AdminSystemPage({ params }: Props) {
                 {s.jobs.by_kind.map((k) => (
                   <tr key={k.kind}>
                     <td className="py-2 pr-4">
-                      <code className="text-[12.5px]">{k.kind}</code>
+                      <code className="text-[14px]">{k.kind}</code>
                     </td>
                     <td className="px-3 py-2 tabular-nums">{n(k.waiting)}</td>
                     <td className="px-3 py-2 tabular-nums">{t("jobs.dayWeek", { day: k.completed_day, week: k.completed_week })}</td>
@@ -146,8 +146,8 @@ export default async function AdminSystemPage({ params }: Props) {
       </Card>
 
       <Card title={t("email.title")} hint={t("email.hint", { bounces: format.number(BOUNCE_LIMIT, { style: "percent" }), complaints: format.number(COMPLAINT_LIMIT, { style: "percent", maximumFractionDigits: 1 }) })}>
-        <table className="w-full text-left text-[13.5px]">
-          <thead className="text-[12px] text-muted">
+        <table className="w-full text-left text-[15px]">
+          <thead className="text-[13.5px] text-muted">
             <tr className="border-b border-line">
               <th className="py-2 pr-4 font-medium">
                 <span className="sr-only">{t("email.period")}</span>
@@ -162,11 +162,11 @@ export default async function AdminSystemPage({ params }: Props) {
             {emailRow(t("email.month"), s.email.month)}
           </tbody>
         </table>
-        <h3 className="mt-5 text-[13.5px] font-semibold">{t("email.nearest")}</h3>
+        <h3 className="mt-5 text-[15px] font-semibold">{t("email.nearest")}</h3>
         {s.email.workspaces.length === 0 ? (
-          <p className="mt-2 text-[13px] text-muted">{t("email.noneNear")}</p>
+          <p className="mt-2 text-[14.5px] text-muted">{t("email.noneNear")}</p>
         ) : (
-          <table className="mt-2 w-full text-left text-[13.5px]">
+          <table className="mt-2 w-full text-left text-[15px]">
             <tbody className="divide-y divide-line">
               {s.email.workspaces.map((w) => (
                 <tr key={w.workspace.id}>
@@ -190,13 +190,13 @@ export default async function AdminSystemPage({ params }: Props) {
       </Card>
 
       <Card title={t("purge.title")} hint={t("purge.hint")}>
-        <p className={`text-[13.5px] ${s.purge.overdue ? "font-semibold text-amber-700" : ""}`} role={s.purge.overdue ? "status" : undefined}>
+        <p className={`text-[15px] ${s.purge.overdue ? "font-semibold text-amber-700" : ""}`} role={s.purge.overdue ? "status" : undefined}>
           {s.purge.last_succeeded_at
             ? t(s.purge.overdue ? "purge.overdue" : "purge.last", { date: when(s.purge.last_succeeded_at) })
             : t("purge.never")}
         </p>
         {s.purge.runs.length > 0 && (
-          <ol className="mt-4 divide-y divide-line text-[13.5px]">
+          <ol className="mt-4 divide-y divide-line text-[15px]">
             {s.purge.runs.map((r) => (
               <li key={r.id} className="py-2">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -207,7 +207,7 @@ export default async function AdminSystemPage({ params }: Props) {
                   {r.outcome !== "running" && <span className="text-muted">{t("purge.removed", { count: purgeRemoved(r.counts), workspaces: r.counts.tenants ?? 0 })}</span>}
                 </div>
                 {purgeRemoved(r.counts) > 0 && (
-                  <p className="mt-1 text-[12.5px] text-muted">
+                  <p className="mt-1 text-[14px] text-muted">
                     {PURGE_COUNTS.filter((k) => k !== "tenants" && (r.counts[k] ?? 0) > 0)
                       .map((k) => `${t(`purge.counts.${k}`)} ${n(r.counts[k] ?? 0)}`)
                       .join(" · ")}
@@ -225,12 +225,12 @@ export default async function AdminSystemPage({ params }: Props) {
 function Check({ label, good, text, note }: { label: string; good: boolean; text: string; note?: string }) {
   return (
     <div>
-      <dt className="text-[13px] leading-snug text-muted">{label}</dt>
-      <dd className={`mt-1 flex items-center gap-2 text-[15px] font-semibold ${good ? "" : "text-red-700"}`}>
+      <dt className="text-[14.5px] leading-snug text-muted">{label}</dt>
+      <dd className={`mt-1 flex items-center gap-2 text-[16.5px] font-semibold ${good ? "" : "text-red-700"}`}>
         <span aria-hidden className={`size-2 rounded-full ${good ? "bg-emerald-600" : "bg-red-600"}`} />
         {text}
       </dd>
-      {note && <dd className="mt-0.5 text-[12.5px] text-muted">{note}</dd>}
+      {note && <dd className="mt-0.5 text-[14px] text-muted">{note}</dd>}
     </div>
   );
 }

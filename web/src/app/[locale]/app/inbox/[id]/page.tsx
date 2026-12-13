@@ -90,21 +90,21 @@ export default async function ThreadPage({ params, searchParams }: Props) {
     <div>
       <MarkRead threadId={id} unread={thread.unread && canReply} update={updateThread} />
       <RefreshWhile active={(list !== null && anyInFlight(list)) || (commentList !== null && anyCommentInFlight(commentList))} />
-      <Link href="/app/inbox" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/inbox" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("thread.back")}
       </Link>
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+          <p className="flex flex-wrap items-center gap-2 text-[14.5px] text-muted">
             <AccountLabel platform={row.platform} name={row.accountName} />
-            {isComments && <span className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] font-medium text-ink/60">{t("commentBadge")}</span>}
-            <span className={thread.status === "open" ? "rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-medium text-accent-deep" : "rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] font-medium text-ink/60"}>
+            {isComments && <span className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[13.5px] font-medium text-ink/60">{t("commentBadge")}</span>}
+            <span className={thread.status === "open" ? "rounded-full bg-accent-soft px-2 py-0.5 text-[13.5px] font-medium text-accent-deep" : "rounded-full bg-ink/[0.05] px-2 py-0.5 text-[13.5px] font-medium text-ink/60"}>
               {t(`statusOnly.${thread.status}`)}
             </span>
           </p>
           <h1 className="mt-1 text-[24px] font-semibold tracking-[-0.02em]">{who}</h1>
           {isComments && row.postUrl && (
-            <a href={row.postUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[13px] text-muted underline hover:text-ink">
+            <a href={row.postUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[14.5px] text-muted underline hover:text-ink">
               {t("comments.viewPost")}
             </a>
           )}
@@ -126,7 +126,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
           )}
           {isComments ? (
             commentList === null ? (
-              <p className="text-[14px] text-bad">{t("comments.loadError")}</p>
+              <p className="text-[15.5px] text-bad">{t("comments.loadError")}</p>
             ) : (
               <>
                 {canReply && <ReconnectNotice accounts={reconnect} canManage={can(role, "social.manage")} className="mb-4" />}
@@ -145,7 +145,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
               </>
             )
           ) : list === null ? (
-            <p className="text-[14px] text-bad">{t("messages.loadError")}</p>
+            <p className="text-[15.5px] text-bad">{t("messages.loadError")}</p>
           ) : (
             <Messages messages={list} who={who} zone={ws.current.timeZone} />
           )}

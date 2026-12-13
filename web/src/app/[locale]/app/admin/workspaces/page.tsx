@@ -41,8 +41,8 @@ export default async function AdminWorkspacesPage({ params, searchParams }: Prop
 
   return (
     <div>
-      <p className="max-w-2xl text-[14px] leading-[1.55] text-muted">{t("description")}</p>
-      <form method="get" className="mt-5 flex flex-wrap items-end gap-3 text-[13.5px]">
+      <p className="max-w-2xl text-[15.5px] leading-[1.55] text-muted">{t("description")}</p>
+      <form method="get" className="mt-5 flex flex-wrap items-end gap-3 text-[15px]">
         <label className="flex w-full flex-col gap-1 sm:w-64">
           <span className="text-muted">{t("search")}</span>
           <Input type="search" name="q" defaultValue={filters.q ?? ""} maxLength={100} placeholder={t("searchPlaceholder")} />
@@ -89,8 +89,8 @@ export default async function AdminWorkspacesPage({ params, searchParams }: Prop
           <EmptyState title={t("none")} body={t("noneBody")} />
         ) : (
           <div className="overflow-x-auto rounded-[20px] bg-white ring-1 ring-line">
-            <table className="w-full min-w-[640px] text-left text-[13.5px]">
-              <thead className="text-[12px] text-muted">
+            <table className="w-full min-w-[640px] text-left text-[15px]">
+              <thead className="text-[13.5px] text-muted">
                 <tr className="border-b border-line">
                   <th className="px-5 py-3 font-medium">{t("columns.name")}</th>
                   <th className="px-3 py-3 font-medium">{t("columns.kind")}</th>
@@ -106,15 +106,15 @@ export default async function AdminWorkspacesPage({ params, searchParams }: Prop
                       <Link href={`/app/admin/workspaces/${w.id}`} className="font-medium hover:underline">
                         {w.name}
                       </Link>
-                      <span className="block text-[12.5px] text-muted">{w.slug}</span>
+                      <span className="block text-[14px] text-muted">{w.slug}</span>
                     </td>
                     <td className="px-3 py-3">{tk(w.kind)}</td>
                     <td className="px-3 py-3">
                       {tb(w.billing.status)}
                       {w.billing.suspended_at ? (
-                        <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-[12px] font-medium">{t("suspended")}</span>
+                        <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-[13.5px] font-medium">{t("suspended")}</span>
                       ) : w.billing.read_only ? (
-                        <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[12px] text-muted">{t("readOnly")}</span>
+                        <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[13.5px] text-muted">{t("readOnly")}</span>
                       ) : null}
                     </td>
                     <td className="px-3 py-3 tabular-nums">{t("members", { count: w.members })}</td>

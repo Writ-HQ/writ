@@ -14,7 +14,7 @@ export function PetitionPill({ status }: { status: PetitionStatus }) {
     open: "bg-good/10 text-good",
     closed: "bg-accent-soft text-accent-deep",
   };
-  return <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[12px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
+  return <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[13.5px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
 }
 
 /** Signatures, against the goal when there is one. */
@@ -35,8 +35,8 @@ export function PetitionsTable({ petitions, timeZone }: { petitions: Petition[];
   const count = useCount();
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-[13.5px]" aria-label={t("label")}>
-        <thead className="text-[12.5px] text-muted">
+      <table className="w-full border-collapse text-left text-[15px]" aria-label={t("label")}>
+        <thead className="text-[14px] text-muted">
           <tr className="border-b border-line">
             <th scope="col" className="py-2 pr-4 font-medium">{t("petition")}</th>
             <th scope="col" className="py-2 pr-4 font-medium">{t("status")}</th>

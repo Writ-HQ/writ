@@ -232,7 +232,7 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-[220px] flex-col gap-1 text-[12.5px] text-muted">
+        <label className="flex min-w-[220px] flex-col gap-1 text-[14px] text-muted">
           {t("show")}
           <Select value={show} onChange={(e) => setShow(e.target.value)}>
             <option value="everyone">{t("everyone")}</option>
@@ -259,7 +259,7 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
         </label>
         {caseLayer && (
           <>
-            <label className="flex flex-col gap-1 text-[12.5px] text-muted">
+            <label className="flex flex-col gap-1 text-[14px] text-muted">
               {t("status")}
               <Select value={status} onChange={(e) => setStatus(e.target.value as "" | "open" | "waiting")}>
                 <option value="">{t("anyStatus")}</option>
@@ -268,7 +268,7 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
               </Select>
             </label>
             {topics.length > 0 && (
-              <label className="flex flex-col gap-1 text-[12.5px] text-muted">
+              <label className="flex flex-col gap-1 text-[14px] text-muted">
                 {t("topic")}
                 <Select value={topic} onChange={(e) => setTopic(e.target.value)}>
                   <option value="">{t("anyTopic")}</option>
@@ -280,13 +280,13 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
                 </Select>
               </label>
             )}
-            <label className="flex items-center gap-2 pb-2.5 text-[13.5px]">
+            <label className="flex items-center gap-2 pb-2.5 text-[15px]">
               <input type="checkbox" className="size-4 accent-ink" checked={mine} onChange={(e) => setMine(e.target.checked)} />
               {t("mine")}
             </label>
           </>
         )}
-        <fieldset className="ml-auto flex items-center gap-1 rounded-lg border border-line p-1 text-[13px]">
+        <fieldset className="ml-auto flex items-center gap-1 rounded-lg border border-line p-1 text-[14.5px]">
           <legend className="sr-only">{t("display")}</legend>
           {[false, true].map((h) => (
             <label key={String(h)} className={`cursor-pointer rounded-md px-2.5 py-1 ${heat === h ? "bg-ink text-white" : "text-ink/80 hover:bg-panel"}`}>
@@ -299,7 +299,7 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
 
       <div ref={container} role="region" aria-label={t("label")} className="h-[68vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-line bg-panel" />
 
-      <div className="flex flex-col gap-1 text-[13px]" aria-live="polite">
+      <div className="flex flex-col gap-1 text-[14.5px]" aria-live="polite">
         {failed ? (
           <p className="text-bad">{t("error")}</p>
         ) : summary ? (
@@ -313,7 +313,7 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
         {riding && <p className="text-muted">{t("riding", { riding: districtName(riding, locale) })}</p>}
         {!lookupSet && <p className="text-muted">{t("noBoundaries")}</p>}
         {noBasemap && <p className="text-muted">{t("noBasemap")}</p>}
-        <p className="text-[12px] text-muted">{t("postalNote")}</p>
+        <p className="text-[13.5px] text-muted">{t("postalNote")}</p>
       </div>
     </div>
   );
@@ -335,7 +335,7 @@ export function showingOf(show: string, status: "" | "open" | "waiting", topic: 
 /** A household's people, as links to their pages, built without HTML strings. */
 function householdCard(h: MapHousehold, t: ReturnType<typeof useTranslations<"App.map">>, locale: string): HTMLElement {
   const root = document.createElement("div");
-  root.className = "text-[13px]";
+  root.className = "text-[14.5px]";
   const heading = document.createElement("p");
   heading.className = "mb-1 font-medium";
   heading.textContent = t("household", { count: h.people.length });

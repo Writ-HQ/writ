@@ -33,13 +33,13 @@ export default async function NewTemplatePage({ params }: Props) {
   }
   return (
     <div>
-      <Link href="/app/email/templates" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/email/templates" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("newTitle")} description={t("newDescription")} />
       </div>
-      <div className="mt-6 max-w-3xl">
+      <div className="mt-6">
         <TemplateEditor
           templateId={null}
           initial={emptyTemplate}

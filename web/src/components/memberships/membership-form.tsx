@@ -56,7 +56,7 @@ function Payment({
         </Field>
       )}
       {by === "later" ? (
-        <p className="text-[12.5px] leading-[1.5] text-muted sm:col-span-2">{t("form.laterHint")}</p>
+        <p className="text-[14px] leading-[1.5] text-muted sm:col-span-2">{t("form.laterHint")}</p>
       ) : (
         <Field label={t("form.note")} hint={t("form.noteHint")} className="sm:col-span-2">
           {(p) => <Textarea {...p} rows={2} maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />}
@@ -85,7 +85,7 @@ export function MembershipForm({ personId, types, today, create }: { personId: s
   const [startProblem, setStartProblem] = useState(false);
   const type = live.find((y) => y.id === typeId);
 
-  if (live.length === 0) return <p className="text-[13.5px] text-muted">{t("form.noTypes")}</p>;
+  if (live.length === 0) return <p className="text-[15px] text-muted">{t("form.noTypes")}</p>;
 
   return (
     <form

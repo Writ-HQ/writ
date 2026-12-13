@@ -64,7 +64,7 @@ export default async function ProfilePage({ params }: Props) {
               {editable ? (
                 <NameForm profile={editable} rename={renameMe} />
               ) : (
-                <p className="truncate pt-3 text-[14px] font-medium">{account.name || <span className="text-muted">{t("noName")}</span>}</p>
+                <p className="truncate pt-3 text-[15.5px] font-medium">{account.name || <span className="text-muted">{t("noName")}</span>}</p>
               )}
             </div>
           </div>
@@ -76,7 +76,7 @@ export default async function ProfilePage({ params }: Props) {
           {editable ? (
             <EmailChange email={editable.email} change={changeMyEmail} />
           ) : (
-            <p className="text-[13.5px] font-medium">{account.email || <span className="text-muted">{t("noEmail")}</span>}</p>
+            <p className="text-[15px] font-medium">{account.email || <span className="text-muted">{t("noEmail")}</span>}</p>
           )}
         </SettingsCard>
       </section>
@@ -84,7 +84,7 @@ export default async function ProfilePage({ params }: Props) {
       <section aria-labelledby="security-heading" className="mt-8">
         <SettingsCard headingId="security-heading" title={t("securityTitle")} body={t("securityBody")}>
           {methods?.ok && (
-            <ul className="mb-4 flex flex-wrap gap-2 text-[12.5px]" data-sign-in-summary>
+            <ul className="mb-4 flex flex-wrap gap-2 text-[14px]" data-sign-in-summary>
               <li className="rounded-full bg-panel px-2.5 py-1 ring-1 ring-line">{t("methodsPasskeys", { count: methods.data.passkeys.length })}</li>
               <li className="rounded-full bg-panel px-2.5 py-1 ring-1 ring-line">{t("methodsApp", { on: String(methods.data.authenticator_app) })}</li>
               <li className="rounded-full bg-panel px-2.5 py-1 ring-1 ring-line">{t("methodsKeys", { count: methods.data.security_keys.length })}</li>
@@ -100,7 +100,7 @@ export default async function ProfilePage({ params }: Props) {
 
       <section aria-labelledby="language-heading" className="mt-8">
         <SettingsCard headingId="language-heading" title={t("languageTitle")} body={t("languageBody")}>
-          <LocaleSwitcher href="/app/profile" className="text-[14px]" />
+          <LocaleSwitcher href="/app/profile" className="text-[15.5px]" />
         </SettingsCard>
       </section>
 
@@ -108,15 +108,15 @@ export default async function ProfilePage({ params }: Props) {
         <SettingsCard headingId="workspaces-heading" title={t("workspacesTitle")} body={t("workspacesBody")}>
           <ul className="flex flex-col divide-y divide-line rounded-xl ring-1 ring-line">
             {workspaces.map((w) => (
-              <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-[13.5px]">
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-[15px]">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{w.name}</span>
-                  <span className="block text-[12.5px] text-muted">
+                  <span className="block text-[14px] text-muted">
                     {tr(w.role)} · {tk(w.kind)}
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
-                  {w.id === current?.id && <span className="rounded-full bg-panel px-2 py-0.5 text-[12px] text-ink/70 ring-1 ring-line">{t("current")}</span>}
+                  {w.id === current?.id && <span className="rounded-full bg-panel px-2 py-0.5 text-[13.5px] text-ink/70 ring-1 ring-line">{t("current")}</span>}
                   <LeaveWorkspace id={w.id} name={w.name} leave={leaveWorkspaceFromProfile} />
                 </span>
               </li>

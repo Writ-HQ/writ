@@ -17,11 +17,11 @@ export function PaymentsTable({ payments, showPerson = true }: { payments: Payme
   const ts = useTranslations("App.payments.status");
   const format = useFormatter();
   const locale = useLocale();
-  if (payments.length === 0) return <p className="rounded-[20px] bg-white p-6 text-[14px] text-muted ring-1 ring-line">{t("empty")}</p>;
+  if (payments.length === 0) return <p className="rounded-[20px] bg-white p-6 text-[15.5px] text-muted ring-1 ring-line">{t("empty")}</p>;
   return (
     <div className="overflow-x-auto rounded-[20px] bg-white ring-1 ring-line">
-      <table className="w-full border-collapse text-left text-[13.5px]" aria-label={t("label")}>
-        <thead className="text-[12.5px] text-muted">
+      <table className="w-full border-collapse text-left text-[15px]" aria-label={t("label")}>
+        <thead className="text-[14px] text-muted">
           <tr className="border-b border-line">
             <th scope="col" className="px-4 py-3 font-medium">{t("date")}</th>
             <th scope="col" className="px-4 py-3 font-medium">{t("description")}</th>
@@ -37,7 +37,7 @@ export function PaymentsTable({ payments, showPerson = true }: { payments: Payme
               <td className="px-4 py-3 whitespace-nowrap">{format.dateTime(new Date(p.paid_at ?? p.created_at), { dateStyle: "medium" })}</td>
               <td className="px-4 py-3">
                 <span className="font-medium">{p.description}</span>
-                <span className="block text-[12.5px] text-muted">
+                <span className="block text-[14px] text-muted">
                   {t(`kind.${p.kind}`)}
                   {p.subscription_status === "cancelled" && <> · {t("cancelled")}</>}
                 </span>
@@ -45,7 +45,7 @@ export function PaymentsTable({ payments, showPerson = true }: { payments: Payme
               <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                 {formatCents(p.amount_cents, locale)}
                 {p.refunded_cents > 0 && p.status !== "refunded" && (
-                  <span className="block text-[12.5px] text-muted">{t("refunded", { amount: formatCents(p.refunded_cents, locale) })}</span>
+                  <span className="block text-[14px] text-muted">{t("refunded", { amount: formatCents(p.refunded_cents, locale) })}</span>
                 )}
               </td>
               {showPerson && (

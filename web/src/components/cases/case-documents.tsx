@@ -67,7 +67,7 @@ export function CaseDocuments({
   };
 
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
+    <div className="flex flex-col gap-4 text-[15px]">
       <RefreshWhile active={anyScanning(documents)} everyMs={4000} />
       {documents === null ? (
         <p className="text-muted">{t("error")}</p>
@@ -89,12 +89,12 @@ export function CaseDocuments({
                 ) : (
                   <span className="font-medium break-words text-ink/70">{d.name}</span>
                 )}
-                <p className="text-[12px] text-muted">
+                <p className="text-[13.5px] text-muted">
                   {t(`kinds.${kindKey(d.content_type)}`)} · {size(d.byte_size)} · {d.uploaded_by?.display_name || t("formerMember")} ·{" "}
                   {format.dateTime(new Date(d.created_at), { dateStyle: "medium" })}
                 </p>
                 {d.scan_status !== "clean" && d.scan_status !== "unscanned" && (
-                  <p className={cn("mt-0.5 text-[12px]", d.scan_status === "pending" ? "text-muted" : "text-bad")}>{t(`scan.${d.scan_status}`)}</p>
+                  <p className={cn("mt-0.5 text-[13.5px]", d.scan_status === "pending" ? "text-muted" : "text-bad")}>{t(`scan.${d.scan_status}`)}</p>
                 )}
               </div>
               {canDelete && (
@@ -120,7 +120,7 @@ export function CaseDocuments({
             <label
               htmlFor={inputId}
               className={cn(
-                "inline-flex cursor-pointer items-center rounded-lg px-3 py-2 text-[13.5px] font-medium ring-1 ring-line hover:bg-panel focus-within:ring-2 focus-within:ring-ink",
+                "inline-flex cursor-pointer items-center rounded-lg px-3 py-2 text-[15px] font-medium ring-1 ring-line hover:bg-panel focus-within:ring-2 focus-within:ring-ink",
                 add.pending && "cursor-wait opacity-60",
               )}
             >
@@ -138,7 +138,7 @@ export function CaseDocuments({
               />
             </label>
           </div>
-          <p className="text-[12.5px] text-muted" aria-live="polite">
+          <p className="text-[14px] text-muted" aria-live="polite">
             {problem ? <span className="text-bad">{t(`problems.${problem}`)}</span> : t("hint")}
           </p>
         </div>

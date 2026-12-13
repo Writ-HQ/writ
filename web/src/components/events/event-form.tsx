@@ -107,14 +107,14 @@ export function EventForm({ event, timeZone, today, create, update, onDone }: Pr
       <Field label={t("descriptionFr")}>
         {(p) => <Textarea {...p} lang="fr" maxLength={DESCRIPTION_MAX} value={f.descriptionFr} onChange={(e) => set("descriptionFr", e.target.value)} />}
       </Field>
-      <label className="flex items-start gap-2 text-[13.5px] sm:col-span-2">
+      <label className="flex items-start gap-2 text-[15px] sm:col-span-2">
         <input type="checkbox" className="mt-0.5 size-4 accent-ink" checked={f.public} onChange={(e) => set("public", e.target.checked)} />
         <span>
           <span className="font-medium">{t("public")}</span>
-          <span className="block text-[12.5px] text-muted">{t("publicHint")}</span>
+          <span className="block text-[14px] text-muted">{t("publicHint")}</span>
         </span>
       </label>
-      <p className="text-[12.5px] text-muted sm:col-span-2">
+      <p className="text-[14px] text-muted sm:col-span-2">
         {t("timeZone", {
           zone: isTimeZone(timeZone) ? tc(`zones.${zoneName(timeZone)}`) : timeZone,
         })}

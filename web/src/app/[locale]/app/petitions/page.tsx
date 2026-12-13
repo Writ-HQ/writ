@@ -73,7 +73,7 @@ export default async function PetitionsPage({ params, searchParams }: Props) {
         {page === null ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : page.data.length === 0 ? (
-          <p className="text-[13.5px] text-muted">{t(status ? "noneOfStatus" : "none")}</p>
+          <p className="text-[15px] text-muted">{t(status ? "noneOfStatus" : "none")}</p>
         ) : (
           <PetitionsTable petitions={page.data} timeZone={ws.current.timeZone} />
         )}

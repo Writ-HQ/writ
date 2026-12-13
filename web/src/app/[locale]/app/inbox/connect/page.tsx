@@ -38,7 +38,7 @@ export default async function ConnectPage({ params, searchParams }: Props) {
   return (
     <div>
       <PageTitle title={t("title")} />
-      <div className="mt-6 max-w-3xl">
+      <div className="mt-6">
         <Card>
           {/* Always the same component, so its state outlives the render
               that follows the action (see FinishConnect). */}

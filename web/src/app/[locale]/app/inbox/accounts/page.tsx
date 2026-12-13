@@ -43,13 +43,13 @@ export default async function AccountsPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/inbox" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/inbox" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("thread.back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("accounts.title")} description={t("accounts.description")} />
       </div>
-      <div className="mt-6 flex max-w-3xl flex-col gap-5">
+      <div className="mt-6 flex flex-col gap-5">
         {accounts === null ? (
           <LoadError title={t("accounts.loadError")} body={t("loadErrorBody")} />
         ) : (
@@ -62,7 +62,7 @@ export default async function AccountsPage({ params }: Props) {
             <ConnectAccounts mode={mode} start={startConnect} />
           </Card>
         ) : (
-          <p className="text-[13.5px] text-muted">{t("accounts.askManager")}</p>
+          <p className="text-[15px] text-muted">{t("accounts.askManager")}</p>
         )}
       </div>
     </div>

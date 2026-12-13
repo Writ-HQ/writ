@@ -79,7 +79,7 @@ export function AccountChange({ id, name, action, change }: { id: string; name: 
   return (
     <div className="flex flex-col items-start gap-3" data-account-change={action}>
       {view.step === "idle" && view.error && (
-        <p role="alert" data-account-error className="rounded-lg bg-panel px-3 py-2.5 text-[13.5px]">
+        <p role="alert" data-account-error className="rounded-lg bg-panel px-3 py-2.5 text-[15px]">
           {words(view.error)}
         </p>
       )}
@@ -91,7 +91,7 @@ export function AccountChange({ id, name, action, change }: { id: string; name: 
           <Field label={t("reason")} hint={t("reasonHint")}>
             {(ids) => <Textarea {...ids} name="reason" required maxLength={MAX_REASON[action]} rows={3} />}
           </Field>
-          <p className="text-[12.5px] text-muted">{t("confirmNote")}</p>
+          <p className="text-[14px] text-muted">{t("confirmNote")}</p>
           <Button type="submit" variant={action === "unlock" ? "primary" : "danger"} pending={pending}>
             {t("continue")}
           </Button>

@@ -36,13 +36,13 @@ export default async function MembershipTypesPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/memberships" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/memberships" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("types.title")} description={t("types.description")} />
       </div>
-      <Card className="mt-6 max-w-3xl">
+      <Card className="mt-6">
         {types === null ? <LoadError title={t("loadError")} body={t("loadErrorBody")} /> : <TypeSettings types={types} actions={{ create: createType, update: updateType }} />}
       </Card>
     </div>

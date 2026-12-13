@@ -140,7 +140,7 @@ export function CasesView({
             ))}
           </Select>
         )}
-        <label className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-[13.5px] text-ink/75 hover:bg-ink/[0.04]">
+        <label className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-[15px] text-ink/75 hover:bg-ink/[0.04]">
           <input type="checkbox" checked={filters.attention} onChange={(e) => setFilter("attention", e.target.checked ? "1" : null)} className="accent-ink" />
           {t("attentionOnly")}
         </label>

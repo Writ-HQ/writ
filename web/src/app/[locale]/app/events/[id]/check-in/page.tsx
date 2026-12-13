@@ -52,15 +52,15 @@ export default async function CheckInPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-xl">
-      <Link href={`/app/events/${event.id}`} className="text-[13px] text-muted hover:text-ink">
+      <Link href={`/app/events/${event.id}`} className="text-[14.5px] text-muted hover:text-ink">
         ← {eventTitle(event, locale)}
       </Link>
       <h1 className="mt-3 text-[24px] font-semibold tracking-[-0.02em]">{t("checkIn.title")}</h1>
       <Card className="mt-5">
         {event.cancelled_at ? (
-          <p className="text-[13.5px] text-muted">{t("checkIn.cancelled")}</p>
+          <p className="text-[15px] text-muted">{t("checkIn.cancelled")}</p>
         ) : !hasStarted(event, now) ? (
-          <p className="text-[13.5px] text-muted">{t("checkIn.notYet")}</p>
+          <p className="text-[15px] text-muted">{t("checkIn.notYet")}</p>
         ) : rsvps === null ? (
           <LoadError title={t("rsvps.loadError")} body={t("loadErrorBody")} />
         ) : (

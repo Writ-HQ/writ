@@ -10,7 +10,7 @@ export function Toaster() {
       position="bottom-right"
       toastOptions={{
         classNames: {
-          toast: "!rounded-xl !bg-white !text-ink !ring-1 !ring-line !border-0 !shadow-[0_12px_32px_-12px_rgb(15_23_42/0.25)] !text-[13.5px]",
+          toast: "!rounded-xl !bg-white !text-ink !ring-1 !ring-line !border-0 !shadow-[0_12px_32px_-12px_rgb(15_23_42/0.25)] !text-[15px]",
           description: "!text-muted",
           error: "!text-bad",
         },

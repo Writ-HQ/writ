@@ -58,7 +58,7 @@ export function AccountList({ initial, filters, search, pager }: { initial: Page
 
   return (
     <div>
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-3 text-[13.5px]" role="search">
+      <form onSubmit={submit} className="flex flex-wrap items-end gap-3 text-[15px]" role="search">
         <label className="flex w-full flex-col gap-1 sm:w-72">
           <span className="text-muted">{t("search")}</span>
           <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={100} placeholder={t("searchPlaceholder")} />
@@ -80,9 +80,9 @@ export function AccountList({ initial, filters, search, pager }: { initial: Page
           </Button>
         )}
       </form>
-      <p className="mt-1.5 text-[12.5px] text-muted">{t("searchNote")}</p>
+      <p className="mt-1.5 text-[14px] text-muted">{t("searchNote")}</p>
       {failed && (
-        <p role="alert" className="mt-3 rounded-lg bg-panel px-3 py-2.5 text-[13.5px]">
+        <p role="alert" className="mt-3 rounded-lg bg-panel px-3 py-2.5 text-[15px]">
           {t("searchError")}
         </p>
       )}
@@ -108,8 +108,8 @@ function AccountTable({ rows }: { rows: Account[] }) {
   const format = useFormatter();
   return (
     <div className="overflow-x-auto rounded-[20px] bg-white ring-1 ring-line">
-      <table className="w-full min-w-[640px] text-left text-[13.5px]">
-        <thead className="text-[12px] text-muted">
+      <table className="w-full min-w-[640px] text-left text-[15px]">
+        <thead className="text-[13.5px] text-muted">
           <tr className="border-b border-line">
             <th className="px-5 py-3 font-medium">{t("columns.name")}</th>
             <th className="px-3 py-3 font-medium">{t("columns.status")}</th>
@@ -124,8 +124,8 @@ function AccountTable({ rows }: { rows: Account[] }) {
                 <Link href={`/app/admin/accounts/${a.id}`} className="font-medium break-words hover:underline">
                   {accountName(a, t)}
                 </Link>
-                {a.platform_admin && <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[12px] text-muted">{t("adminBadge")}</span>}
-                <span className="block text-[12.5px] break-words text-muted">{a.email || t("noEmail")}</span>
+                {a.platform_admin && <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[13.5px] text-muted">{t("adminBadge")}</span>}
+                <span className="block text-[14px] break-words text-muted">{a.email || t("noEmail")}</span>
               </td>
               <td className="px-3 py-3">
                 <StatusBadge status={a.status} />
@@ -149,5 +149,5 @@ export function accountName(a: Pick<Account, "display_name" | "status">, t: (key
 export function StatusBadge({ status }: { status: Account["status"] }) {
   const t = useTranslations("App.admin.accounts.statuses");
   const tone = { active: "text-muted", locked: "bg-warning/15 font-medium", closed: "bg-panel font-medium" }[status];
-  return <span className={`rounded-full px-2 py-0.5 text-[12px] ${tone}`}>{t(status)}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-[13.5px] ${tone}`}>{t(status)}</span>;
 }

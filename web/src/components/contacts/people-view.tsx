@@ -100,7 +100,7 @@ export function PeopleView({
           cell: ({ getValue }) => (
             <span className="flex flex-wrap gap-1">
               {getValue().map((tag) => (
-                <span key={tag.id} className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] text-ink/70">
+                <span key={tag.id} className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[13.5px] text-ink/70">
                   {tag.name}
                 </span>
               ))}
@@ -145,7 +145,7 @@ export function PeopleView({
     <div className="mt-6 flex flex-col gap-6 lg:flex-row">
       {(lists.length > 0 || everyone || manageLists) && (
         <nav aria-label={t("listsLabel")} className="lg:w-52 lg:shrink-0">
-          <p className="px-2.5 pb-1.5 text-[11.5px] font-medium text-faint">{t("listsTitle")}</p>
+          <p className="px-2.5 pb-1.5 text-[13px] font-medium text-faint">{t("listsTitle")}</p>
           <ul className="flex gap-1 overflow-x-auto lg:flex-col">
             {everyone && (
               <li>
@@ -163,7 +163,7 @@ export function PeopleView({
             ))}
           </ul>
           {manageLists && (
-            <Link href="/app/contacts/lists" className="mt-1 block px-2.5 py-[7px] text-[13px] font-medium text-accent underline-offset-2 hover:underline">
+            <Link href="/app/contacts/lists" className="mt-1 block px-2.5 py-[7px] text-[14.5px] font-medium text-accent underline-offset-2 hover:underline">
               {t("allLists")}
             </Link>
           )}
@@ -238,7 +238,7 @@ export function PeopleView({
         </div>
 
         {listId && manageLists && (
-          <p className="mt-3 text-[13px]">
+          <p className="mt-3 text-[14.5px]">
             <Link href={`/app/contacts/lists/${listId}`} className="font-medium text-ink underline-offset-2 hover:underline">
               {t("aboutList")}
             </Link>
@@ -246,7 +246,7 @@ export function PeopleView({
         )}
 
         {found && (
-          <p role="status" className="mt-4 flex items-center gap-2 text-[13.5px] text-muted">
+          <p role="status" className="mt-4 flex items-center gap-2 text-[15px] text-muted">
             {t("searchResults", { count: found.rows.length, more: found.nextCursor ? "yes" : "no" })}
             <button
               type="button"
@@ -292,7 +292,7 @@ function ListLink({ on, onClick, children }: { on: boolean; onClick: () => void;
       onClick={onClick}
       aria-current={on ? "page" : undefined}
       className={cn(
-        "w-full truncate rounded-lg px-2.5 py-[7px] text-left text-[13.5px] whitespace-nowrap transition-colors",
+        "w-full truncate rounded-lg px-2.5 py-[7px] text-left text-[15px] whitespace-nowrap transition-colors",
         on ? "bg-accent-soft font-medium text-accent-deep" : "text-ink/65 hover:bg-ink/[0.04] hover:text-ink",
       )}
     >

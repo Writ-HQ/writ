@@ -38,13 +38,13 @@ export default async function NewPetitionPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/petitions" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/petitions" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("newTitle")} description={t("newDescription")} />
       </div>
-      <Card className="mt-6 max-w-4xl">
+      <Card className="mt-6">
         <PetitionForm petition={null} tags={tags} timeZone={ws.current.timeZone} create={createPetition} />
       </Card>
     </div>

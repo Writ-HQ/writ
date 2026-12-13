@@ -31,7 +31,7 @@ export function MailingReviewCard({
   const locale = useLocale();
   const back = useMailAction(withdraw, "unschedule");
   return (
-    <div className="flex flex-col gap-3 text-[13.5px] leading-[1.55]">
+    <div className="flex flex-col gap-3 text-[15px] leading-[1.55]">
       <p className="text-ink/85">{t("body", { threshold: format.number(reviewThreshold) })}</p>
       {requestedAt && (
         <p className="text-muted">{t("requested", { date: format.dateTime(new Date(requestedAt), { dateStyle: "medium", timeStyle: "short", timeZone }) })}</p>
@@ -43,10 +43,10 @@ export function MailingReviewCard({
               {t("withdraw")}
             </Button>
           </div>
-          <p className="text-[12.5px] text-muted">{t("withdrawHint")}</p>
+          <p className="text-[14px] text-muted">{t("withdrawHint")}</p>
         </div>
       ) : (
-        <p className="text-[12.5px] text-muted">{t("askToWithdraw")}</p>
+        <p className="text-[14px] text-muted">{t("askToWithdraw")}</p>
       )}
     </div>
   );

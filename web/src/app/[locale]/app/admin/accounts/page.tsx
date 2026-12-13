@@ -41,8 +41,8 @@ export default async function AdminAccountsPage({ params, searchParams }: Props)
 
   return (
     <div>
-      <p className="max-w-2xl text-[14px] leading-[1.55] text-muted">{t("description")}</p>
-      <form method="get" className="mt-5 flex flex-wrap items-end gap-3 text-[13.5px]">
+      <p className="max-w-2xl text-[15.5px] leading-[1.55] text-muted">{t("description")}</p>
+      <form method="get" className="mt-5 flex flex-wrap items-end gap-3 text-[15px]">
         <label className="flex flex-col gap-1">
           <span className="text-muted">{t("status")}</span>
           <Select name="status" defaultValue={filters.status ?? ""}>

@@ -60,13 +60,13 @@ export default async function MembershipPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/memberships" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/memberships" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{type ? typeName(type, locale) : t("membership")}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15.5px] text-muted">
             <StatusPill status={m.status} />
             {m.person.deleted ? (
               <span>{t("table.deletedPerson")}</span>
@@ -90,14 +90,14 @@ export default async function MembershipPage({ params }: Props) {
       </div>
 
       {m.monthly_payments && (
-        <p className={`mt-5 max-w-3xl rounded-xl p-4 text-[13.5px] leading-[1.55] ${m.status === "cancelled" ? "bg-bad/10 text-bad" : "bg-panel"}`}>
+        <p className={`mt-5 rounded-xl p-4 text-[15px] leading-[1.55] ${m.status === "cancelled" ? "bg-bad/10 text-bad" : "bg-panel"}`}>
           {m.status === "cancelled" ? t("monthly.cancelled") : t("monthly.active")}
         </p>
       )}
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Card title={t("details")}>
-          <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-4 gap-y-2 text-[13.5px]">
+          <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-4 gap-y-2 text-[15px]">
             <dt className="text-muted">{t("joined")}</dt>
             <dd>{m.joined_on ? day(m.joined_on) : t("notYet")}</dd>
             <dt className="text-muted">{t("ends")}</dt>
@@ -115,7 +115,7 @@ export default async function MembershipPage({ params }: Props) {
                 <dt className="text-muted">{t("cancelledOn")}</dt>
                 <dd>
                   {when(m.cancelled_at)}
-                  {m.cancelled_by && <span className="block text-[12.5px] text-muted">{t("by", { name: m.cancelled_by.display_name || t("formerMember") })}</span>}
+                  {m.cancelled_by && <span className="block text-[14px] text-muted">{t("by", { name: m.cancelled_by.display_name || t("formerMember") })}</span>}
                 </dd>
               </>
             )}
@@ -123,16 +123,16 @@ export default async function MembershipPage({ params }: Props) {
         </Card>
         <Card title={t("termsTitle")} hint={t("termsHint")}>
           {m.terms.length === 0 ? (
-            <p className="text-[13.5px] text-muted">{t("noTerms")}</p>
+            <p className="text-[15px] text-muted">{t("noTerms")}</p>
           ) : (
-            <ul role="list" className="flex flex-col divide-y divide-line text-[13.5px]">
+            <ul role="list" className="flex flex-col divide-y divide-line text-[15px]">
               {m.terms.map((term) => (
                 <li key={term.id} className="flex flex-wrap gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0">
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">
                       {term.ends_on ? t("termDays", { from: day(term.starts_on), to: day(term.ends_on) }) : t("termForLife", { from: day(term.starts_on) })}
                     </span>
-                    <span className="block text-[12.5px] text-muted">
+                    <span className="block text-[14px] text-muted">
                       {[
                         t(`paidBy.${term.paid_by}`),
                         term.amount_cents !== null && formatCents(term.amount_cents, locale),

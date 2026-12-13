@@ -41,7 +41,7 @@ export default async function PaymentSettingsPage({ params, searchParams }: Prop
   return (
     <div>
       <PageTitle title={t("account.title")} description={t("account.description")} />
-      <div className="mt-6 flex max-w-2xl flex-col gap-4">
+      <div className="mt-6 flex flex-col gap-4">
         {account === null ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : (
@@ -52,7 +52,7 @@ export default async function PaymentSettingsPage({ params, searchParams }: Prop
             actions={{ start: startOnboarding, refresh: refreshAccount, disconnect: disconnectAccount }}
           />
         )}
-        <Link href="/app/payments" className="text-[13.5px] font-medium underline underline-offset-2">
+        <Link href="/app/payments" className="text-[15px] font-medium underline underline-offset-2">
           {t("toPayments")}
         </Link>
       </div>

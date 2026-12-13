@@ -110,18 +110,18 @@ export default async function PersonPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/contacts" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/contacts" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-bright text-[16px] font-medium">{initialsOf(person)}</span>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-[26px] font-semibold tracking-[-0.02em]">{name ?? t("unnamed")}</h1>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-muted">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
             <span>{t("speaks", { language: person.language })}</span>
             <span>{t("added", { date: format.dateTime(new Date(person.created_at), { dateStyle: "medium", timeZone: ws.current.timeZone }) })}</span>
             {person.tags.map((tag) => (
-              <span key={tag.id} className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] text-ink/70">
+              <span key={tag.id} className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[13.5px] text-ink/70">
                 {tag.name}
               </span>
             ))}
@@ -150,15 +150,15 @@ export default async function PersonPage({ params }: Props) {
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
         <Section title={t("reach")}>
           {person.emails.length === 0 && person.phones.length === 0 ? (
-            <p className="text-[13.5px] text-muted">{t("noReach")}</p>
+            <p className="text-[15px] text-muted">{t("noReach")}</p>
           ) : (
-            <ul className="flex flex-col gap-2 text-[13.5px]">
+            <ul className="flex flex-col gap-2 text-[15px]">
               {person.emails.map((e, i) => (
                 <li key={e} className="flex items-center justify-between gap-3">
                   <a href={`mailto:${e}`} className="truncate text-ink underline-offset-2 hover:underline">
                     {e}
                   </a>
-                  {i === 0 && person.emails.length > 1 && <span className="text-[12px] text-muted">{t("main")}</span>}
+                  {i === 0 && person.emails.length > 1 && <span className="text-[13.5px] text-muted">{t("main")}</span>}
                 </li>
               ))}
               {person.phones.map((p) => (
@@ -166,7 +166,7 @@ export default async function PersonPage({ params }: Props) {
                   <a href={`tel:${p.number}`} className="text-ink underline-offset-2 hover:underline">
                     {displayPhone(p.number)}
                   </a>
-                  <span className="text-[12px] text-muted">{t(`phoneKinds.${p.kind}`)}</span>
+                  <span className="text-[13.5px] text-muted">{t(`phoneKinds.${p.kind}`)}</span>
                 </li>
               ))}
             </ul>
@@ -211,7 +211,7 @@ export default async function PersonPage({ params }: Props) {
             <div className="flex flex-col gap-4">
               <PaymentsTable payments={payments.data} showPerson={false} />
               {paymentAccount?.status === "active" && can(role, "payment.request") && (
-                <details className="text-[13.5px]">
+                <details className="text-[15px]">
                   <summary className="cursor-pointer font-medium">{t("requestPayment")}</summary>
                   <div className="mt-3">
                     <RequestPayment request={requestPayment} personId={id} />
@@ -228,7 +228,7 @@ export default async function PersonPage({ params }: Props) {
               {memberships && membershipTypes ? (
                 <MembershipsTable memberships={memberships.data} types={membershipTypes} showPerson={false} />
               ) : (
-                <p className="text-[13.5px] text-muted">{t("membershipsError")}</p>
+                <p className="text-[15px] text-muted">{t("membershipsError")}</p>
               )}
               {can(role, "membership.write") && (
                 <div>
@@ -256,7 +256,7 @@ export default async function PersonPage({ params }: Props) {
                 actions={{ setVolunteering, logHours, changeHours, deleteHours }}
               />
             ) : (
-              <p className="text-[13.5px] text-muted">{t("volunteeringError")}</p>
+              <p className="text-[15px] text-muted">{t("volunteeringError")}</p>
             )}
           </Section>
         )}
@@ -266,7 +266,7 @@ export default async function PersonPage({ params }: Props) {
             {personEvents ? (
               <PersonEvents events={personEvents.data} more={personEvents.more} timeZone={ws.current.timeZone} />
             ) : (
-              <p className="text-[13.5px] text-muted">{t("eventsError")}</p>
+              <p className="text-[15px] text-muted">{t("eventsError")}</p>
             )}
           </Section>
         )}
@@ -278,9 +278,9 @@ export default async function PersonPage({ params }: Props) {
         {fields.length > 0 && (
           <Section title={t("fields")}>
             {valued.length === 0 ? (
-              <p className="text-[13.5px] text-muted">{t("noFields")}</p>
+              <p className="text-[15px] text-muted">{t("noFields")}</p>
             ) : (
-              <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-4 gap-y-2 text-[13.5px]">
+              <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-4 gap-y-2 text-[15px]">
                 {valued.map((f) => {
                   const v = fieldToText(f.kind, person.fields[f.id]);
                   return (
@@ -298,18 +298,18 @@ export default async function PersonPage({ params }: Props) {
         {cases && (
           <Section title={t("cases")}>
             {!cases.ok ? (
-              <p className="text-[13.5px] text-muted">{t("casesError")}</p>
+              <p className="text-[15px] text-muted">{t("casesError")}</p>
             ) : cases.data.data.length === 0 ? (
-              <p className="text-[13.5px] text-muted">{t("noCases")}</p>
+              <p className="text-[15px] text-muted">{t("noCases")}</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-line text-[13.5px]">
+              <ul className="flex flex-col divide-y divide-line text-[15px]">
                 {cases.data.data.map((c) => (
                   <li key={c.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
                     <span className="text-muted tabular-nums">#{c.number}</span>
                     <Link href={`/app/casework/${c.id}`} className="min-w-0 flex-1 truncate underline-offset-2 hover:underline">
                       {c.summary}
                     </Link>
-                    <span className="text-[12px] text-muted">{tc(`status.${c.status}`)}</span>
+                    <span className="text-[13.5px] text-muted">{tc(`status.${c.status}`)}</span>
                   </li>
                 ))}
               </ul>
@@ -319,7 +319,7 @@ export default async function PersonPage({ params }: Props) {
       </div>
 
       <section className="mt-5">
-        <Card title={t("tasks")} action={<Link href="/app/tasks" className="text-[13px] text-muted hover:text-ink">{t("allTasks")}</Link>}>
+        <Card title={t("tasks")} action={<Link href="/app/tasks" className="text-[14.5px] text-muted hover:text-ink">{t("allTasks")}</Link>}>
           {tasks.ok ? (
             <TaskList
               tasks={tasks.data.data}
@@ -332,7 +332,7 @@ export default async function PersonPage({ params }: Props) {
               actions={{ add: addTask, change: changeTask, remove: deleteTask }}
             />
           ) : (
-            <p className="text-[13.5px] text-muted">{t("tasksError")}</p>
+            <p className="text-[15px] text-muted">{t("tasksError")}</p>
           )}
         </Card>
       </section>

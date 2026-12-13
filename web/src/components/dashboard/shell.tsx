@@ -75,8 +75,8 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
       >
         <AccountAvatar account={account} />
         <span className={`min-w-0 flex-1 ${slim ? "lg:hidden" : ""}`}>
-          <span className="block truncate text-[13.5px] font-medium">{label}</span>
-          {account.name && account.email && <span className="block truncate text-[12px] text-white/50">{account.email}</span>}
+          <span className="block truncate text-[15px] font-medium">{label}</span>
+          {account.name && account.email && <span className="block truncate text-[13.5px] text-white/50">{account.email}</span>}
         </span>
         <Glyph className={`size-3.5 shrink-0 text-white/40 ${slim ? "lg:hidden" : ""}`} d="M5 10l3 3 3-3M5 6l3-3 3 3" />
       </button>
@@ -86,7 +86,7 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
           role="menu"
           className="absolute bottom-full left-0 z-50 mb-1 w-full min-w-[200px] overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.25)]"
         >
-          <Link href="/app/profile" role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink">
+          <Link href="/app/profile" role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-[15px] text-ink/75 hover:bg-panel hover:text-ink">
             {t("profile")}
           </Link>
           {signOut && (
@@ -98,7 +98,7 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
                   setOpen(false);
                   setLeaving(true);
                 }}
-                className="block w-full px-3 py-2 text-left text-[13.5px] text-ink/75 hover:bg-panel hover:text-ink"
+                className="block w-full px-3 py-2 text-left text-[15px] text-ink/75 hover:bg-panel hover:text-ink"
               >
                 {t("signOut")}
               </button>
@@ -229,7 +229,7 @@ export function DashboardShell({
 
           {admin ? (
             <nav aria-label={ta("tabs.label")} className="mt-7 flex min-h-0 flex-1 flex-col gap-0.5">
-              <p className={`px-2.5 pb-1 text-[11.5px] font-medium text-white/40 ${slim ? "lg:sr-only" : ""}`}>{ta("title")}</p>
+              <p className={`px-2.5 pb-1 text-[13px] font-medium text-white/40 ${slim ? "lg:sr-only" : ""}`}>{ta("title")}</p>
               {ADMIN_TABS.map((tab) => (
                 <SideLink key={tab.key} href={tab.href} d={tab.d} label={ta(`tabs.${tab.key}`)} on={adminTab === tab.key} slim={slim} />
               ))}
@@ -249,17 +249,17 @@ export function DashboardShell({
                     {starts &&
                       (slim ? (
                         <>
-                          <p className="mt-5 px-2.5 pb-1 text-[11.5px] font-medium text-white/40 lg:hidden">{t(`shell.groups.${group}`)}</p>
+                          <p className="mt-5 px-2.5 pb-1 text-[13px] font-medium text-white/40 lg:hidden">{t(`shell.groups.${group}`)}</p>
                           <span aria-hidden="true" className="mx-3 my-2.5 hidden h-px bg-white/10 lg:block" />
                         </>
                       ) : (
-                        <p className="mt-5 px-2.5 pb-1 text-[11.5px] font-medium text-white/40">{t(`shell.groups.${group}`)}</p>
+                        <p className="mt-5 px-2.5 pb-1 text-[13px] font-medium text-white/40">{t(`shell.groups.${group}`)}</p>
                       ))}
                     <Link
                       href={s.href}
                       aria-current={on ? "page" : undefined}
                       title={slim ? label : undefined}
-                      className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] whitespace-nowrap transition-colors ${
+                      className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors ${
                         slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
                       } ${last ? "mt-auto" : ""} ${
                         on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"
@@ -271,8 +271,8 @@ export function DashboardShell({
                       <span className={slim ? "lg:sr-only" : ""}>{label}</span>
                       {badges[s.key] !== undefined && (
                         <span
-                          className={`ml-auto rounded-full bg-white/[0.12] px-1.5 text-[11px] font-medium text-white/80 ${
-                            slim ? "lg:absolute lg:top-0.5 lg:right-1 lg:ml-0 lg:bg-accent-bright lg:px-1 lg:text-[9.5px] lg:leading-[14px] lg:text-ink" : ""
+                          className={`ml-auto rounded-full bg-white/[0.12] px-1.5 text-[12.5px] font-medium text-white/80 ${
+                            slim ? "lg:absolute lg:top-0.5 lg:right-1 lg:ml-0 lg:bg-accent-bright lg:px-1 lg:text-[11px] lg:leading-[14px] lg:text-ink" : ""
                           }`}
                         >
                           {(badges[s.key] ?? 0) > 99 ? "99+" : badges[s.key]}
@@ -323,7 +323,7 @@ export function DashboardShell({
         </header>
 
         <main className="min-h-[calc(100dvh-57px)] bg-white px-5 pt-7 pb-20 sm:px-8 lg:px-10 lg:pt-9">
-          <div className="mx-auto max-w-6xl">
+          <div className="mx-auto max-w-5xl">
             {!admin && banner}
             {children}
           </div>
@@ -341,7 +341,7 @@ function SideLink({ href, d, label, on, slim, last = false }: { href: string; d:
       href={href}
       aria-current={on ? "page" : undefined}
       title={slim ? label : undefined}
-      className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] whitespace-nowrap transition-colors ${
+      className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors ${
         slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
       } ${last ? "mt-auto" : ""} ${on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"}`}
     >
@@ -416,7 +416,7 @@ function WorkspaceMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={t("workspaceMenu", { name })}
-        className="flex h-9 max-w-[60vw] items-center gap-2 rounded-md border border-white/15 bg-white/[0.08] pr-2.5 pl-3.5 text-[13.5px] font-medium text-white transition-colors hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:opacity-60 sm:max-w-xs"
+        className="flex h-9 max-w-[60vw] items-center gap-2 rounded-md border border-white/15 bg-white/[0.08] pr-2.5 pl-3.5 text-[15px] font-medium text-white transition-colors hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:opacity-60 sm:max-w-xs"
       >
         <span className="truncate">{name}</span>
         <Glyph className="size-3.5 shrink-0 text-white/60" d="M4 6l4 4 4-4" />
@@ -427,7 +427,7 @@ function WorkspaceMenu({
           role="menu"
           className="absolute top-full right-0 z-50 mt-1.5 w-72 max-w-[85vw] overflow-hidden rounded-xl border border-line bg-white py-1 text-ink shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]"
         >
-          <p className="px-3 pt-1.5 pb-1 text-[11.5px] font-medium text-faint">{t("workspaces")}</p>
+          <p className="px-3 pt-1.5 pb-1 text-[13px] font-medium text-faint">{t("workspaces")}</p>
           {list.map((w) => (
             <button
               key={w.id}
@@ -438,7 +438,7 @@ function WorkspaceMenu({
                 setOpen(false);
                 if (w.id !== current) onSwitch(w.id);
               }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-[15px] text-ink/80 hover:bg-panel hover:text-ink"
             >
               <span className="min-w-0 flex-1 truncate">{w.name}</span>
               {w.id === current && <Glyph className="size-3.5 shrink-0 text-ink" d="M3.5 8.5l3 3 6-7" />}
@@ -451,7 +451,7 @@ function WorkspaceMenu({
                   href="/app/new-workspace"
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
+                  className="flex items-center gap-2 px-3 py-2 text-[15px] text-ink/80 hover:bg-panel hover:text-ink"
                 >
                   <Glyph className="size-3.5 shrink-0" d="M8 3.5v9M3.5 8h9" />
                   {t("createWorkspace")}
@@ -462,7 +462,7 @@ function WorkspaceMenu({
                   href="/app/admin"
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 text-[13.5px] text-ink/80 hover:bg-panel hover:text-ink"
+                  className="flex items-center gap-2 px-3 py-2 text-[15px] text-ink/80 hover:bg-panel hover:text-ink"
                 >
                   <Glyph className="size-3.5 shrink-0" d="M8 1.5l5.5 2v4c0 3.2-2.4 5.6-5.5 7-3.1-1.4-5.5-3.8-5.5-7v-4z" />
                   {t("adminPanel")}

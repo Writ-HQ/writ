@@ -87,11 +87,11 @@ export function EmailChange({ email, change }: { email: string; change: Change }
 
   return (
     <div className="flex flex-col items-start gap-4">
-      <p className="text-[13.5px]">
+      <p className="text-[15px]">
         <span className="text-muted">{t("currentEmail")}</span> <span className="font-medium">{email || t("noEmail")}</span>
       </p>
       {view.step === "idle" && view.error && (
-        <p role="alert" data-email-error className="rounded-lg bg-panel px-3 py-2.5 text-[13.5px]">
+        <p role="alert" data-email-error className="rounded-lg bg-panel px-3 py-2.5 text-[15px]">
           {words(view.error)}
         </p>
       )}

@@ -35,13 +35,13 @@ export default async function NewEventPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/events" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/events" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("newTitle")} description={t("newDescription")} />
       </div>
-      <Card className="mt-6 max-w-3xl">
+      <Card className="mt-6">
         <EventForm event={null} timeZone={ws.current.timeZone} today={todayIn(ws.current.timeZone)} create={createEvent} />
       </Card>
     </div>

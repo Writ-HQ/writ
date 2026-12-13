@@ -38,7 +38,7 @@ export function Dialog({
         <RadixDialog.Overlay className={overlay} />
         <RadixDialog.Content className={cn(panel, className)} {...(description ? {} : { "aria-describedby": undefined })}>
           <RadixDialog.Title className="text-[16px] font-semibold tracking-[-0.01em]">{title}</RadixDialog.Title>
-          {description && <RadixDialog.Description className="mt-1.5 text-[13.5px] leading-[1.55] text-muted">{description}</RadixDialog.Description>}
+          {description && <RadixDialog.Description className="mt-1.5 text-[15px] leading-[1.55] text-muted">{description}</RadixDialog.Description>}
           <div className="mt-5">{children}</div>
           <RadixDialog.Close
             aria-label={t("close")}
@@ -101,7 +101,7 @@ export function ConfirmButton({
         <AlertDialog.Overlay className={overlay} />
         <AlertDialog.Content className={panel}>
           <AlertDialog.Title className="text-[16px] font-semibold tracking-[-0.01em]">{title}</AlertDialog.Title>
-          <AlertDialog.Description className="mt-1.5 text-[13.5px] leading-[1.55] text-muted">{description}</AlertDialog.Description>
+          <AlertDialog.Description className="mt-1.5 text-[15px] leading-[1.55] text-muted">{description}</AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-2">
             <AlertDialog.Cancel asChild>
               <Button disabled={pending}>{t("cancel")}</Button>

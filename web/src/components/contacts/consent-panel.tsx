@@ -43,12 +43,12 @@ export function ConsentPanel({
   const format = useFormatter();
   const [open, setOpen] = useState(false);
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
+    <div className="flex flex-col gap-4 text-[15px]">
       <ul className="grid grid-cols-2 gap-2">
         {consentChannels.map((c) => (
           <li key={c} className="flex items-center justify-between gap-2 rounded-xl bg-panel px-3 py-2">
             <span>{t(`channels.${c}`)}</span>
-            <span className={cn("rounded-full px-2 py-0.5 text-[12px] font-medium", tone[consent[c]])}>{t(`statuses.${consent[c]}`)}</span>
+            <span className={cn("rounded-full px-2 py-0.5 text-[13.5px] font-medium", tone[consent[c]])}>{t(`statuses.${consent[c]}`)}</span>
           </li>
         ))}
       </ul>
@@ -60,7 +60,7 @@ export function ConsentPanel({
         </div>
       )}
       <div>
-        <p className="text-[12px] font-medium text-muted">{t("history")}</p>
+        <p className="text-[13.5px] font-medium text-muted">{t("history")}</p>
         {history === null ? (
           <p className="mt-1 text-muted">{t("historyError")}</p>
         ) : history.length === 0 ? (
@@ -79,7 +79,7 @@ export function ConsentPanel({
                   {format.dateTime(new Date(h.occurred_at), { dateStyle: "medium" })}
                   {h.recorded_by ? ` · ${t("by", { name: h.recorded_by.display_name || t("formerMember") })}` : ""}
                 </span>
-                {h.note && <span className="block text-[12.5px] text-ink/70">{h.note}</span>}
+                {h.note && <span className="block text-[14px] text-ink/70">{h.note}</span>}
               </li>
             ))}
           </ol>

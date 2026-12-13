@@ -36,13 +36,13 @@ export default async function SkillsPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/shifts" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/shifts" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("skills.title")} description={t("skills.description")} />
       </div>
-      <Card className="mt-6 max-w-3xl">
+      <Card className="mt-6">
         {skills === null ? <LoadError title={t("loadError")} body={t("loadErrorBody")} /> : <SkillSettings skills={skills} actions={{ create: createSkill, update: updateSkill }} />}
       </Card>
     </div>

@@ -54,16 +54,16 @@ export default async function FormPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/forms" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/forms" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-[13px] text-muted">
+          <p className="flex items-center gap-2 text-[14.5px] text-muted">
             <FormStatusBadge status={form.status} />
           </p>
           <h1 className="mt-1 text-[24px] font-semibold tracking-[-0.02em]">{form.name}</h1>
-          <p className="mt-1 max-w-2xl text-[13.5px] text-muted">{form.status === "open" ? t("openNote") : t("closedNote")}</p>
+          <p className="mt-1 max-w-2xl text-[15px] text-muted">{form.status === "open" ? t("openNote") : t("closedNote")}</p>
         </div>
         {manage && (
           <div className="flex gap-2">
@@ -73,7 +73,7 @@ export default async function FormPage({ params }: Props) {
         )}
       </div>
       {manage && !mailReady && form.status === "closed" && (
-        <p role="note" className="mt-4 max-w-3xl rounded-xl bg-warning/10 px-4 py-3 text-[13.5px] leading-[1.55] text-ink/80">
+        <p role="note" className="mt-4 rounded-xl bg-warning/10 px-4 py-3 text-[15px] leading-[1.55] text-ink/80">
           {t("needsMail")}
         </p>
       )}
@@ -85,20 +85,20 @@ export default async function FormPage({ params }: Props) {
         <Card title={t("countsTitle")}>
           <dl className="grid grid-cols-2 gap-4">
             <div>
-              <dt className="text-[12.5px] text-muted">{t("confirmed")}</dt>
+              <dt className="text-[14px] text-muted">{t("confirmed")}</dt>
               <dd className="mt-0.5 text-[24px] font-semibold tabular-nums">{form.stats.confirmed}</dd>
             </div>
             <div>
-              <dt className="text-[12.5px] text-muted">{t("pending")}</dt>
+              <dt className="text-[14px] text-muted">{t("pending")}</dt>
               <dd className="mt-0.5 text-[24px] font-semibold tabular-nums">{form.stats.pending}</dd>
             </div>
           </dl>
-          <p className="mt-3 text-[12.5px] leading-[1.5] text-muted">{t("countsHint")}</p>
+          <p className="mt-3 text-[14px] leading-[1.5] text-muted">{t("countsHint")}</p>
         </Card>
       </div>
 
       {manage && (
-        <div className="mt-5 max-w-3xl">
+        <div className="mt-5">
           <FormPicture formId={form.id} formKey={form.key} open={form.status === "open"} picture={form.picture} set={setFormPicture} remove={removeFormPicture} />
         </div>
       )}
@@ -126,13 +126,13 @@ export default async function FormPage({ params }: Props) {
 async function ReadOnly({ form, tags }: { form: SignupForm; tags: string[] }) {
   const t = await getTranslations("App.forms.form");
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       {(["en", "fr"] as const).map((lang) => (
         <Card key={lang} title={t(`text.${lang}`)}>
           <div lang={lang}>
-            <p className="text-[15px] font-medium">{form[lang].title}</p>
+            <p className="text-[16.5px] font-medium">{form[lang].title}</p>
             {paragraphs(form[lang].intro).map((p, i) => (
-              <p key={i} className="mt-2 text-[13.5px] leading-[1.55] whitespace-pre-line text-muted">
+              <p key={i} className="mt-2 text-[15px] leading-[1.55] whitespace-pre-line text-muted">
                 {p}
               </p>
             ))}
@@ -140,8 +140,8 @@ async function ReadOnly({ form, tags }: { form: SignupForm; tags: string[] }) {
         </Card>
       ))}
       <Card title={t("givesTitle")}>
-        <p className="text-[13.5px]">{form.ask_phone ? t("asksPhone") : t("noPhone")}</p>
-        <p className="mt-2 text-[13.5px]">{tags.length ? t("tags", { tags: tags.join(", ") }) : t("noTags")}</p>
+        <p className="text-[15px]">{form.ask_phone ? t("asksPhone") : t("noPhone")}</p>
+        <p className="mt-2 text-[15px]">{tags.length ? t("tags", { tags: tags.join(", ") }) : t("noTags")}</p>
       </Card>
     </div>
   );

@@ -68,14 +68,14 @@ export default async function BreachReportPage({ params }: Props) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/app/settings/breaches/${id}`} className="text-[13px] text-muted hover:text-ink">
+        <Link href={`/app/settings/breaches/${id}`} className="text-[14.5px] text-muted hover:text-ink">
           ← {t("number", { number: b.number })}
         </Link>
         <PrintReport label={t("printReport")} fileName={reportFileName(b.number, today)} />
       </div>
-      <p className="mt-3 max-w-2xl text-[13.5px] leading-[1.55] text-muted print:hidden">{r("reportPage.intro")}</p>
+      <p className="mt-3 max-w-2xl text-[15px] leading-[1.55] text-muted print:hidden">{r("reportPage.intro")}</p>
 
-      <article className="mt-6 flex flex-col gap-5 rounded-[20px] bg-white p-8 text-[13.5px] leading-[1.55] ring-1 ring-line print:mt-0 print:p-0 print:ring-0">
+      <article className="mt-6 flex flex-col gap-5 rounded-[20px] bg-white p-8 text-[15px] leading-[1.55] ring-1 ring-line print:mt-0 print:p-0 print:ring-0">
         <header>
           <p className="text-muted">{ws.current.name}</p>
           <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.02em]">
@@ -117,7 +117,7 @@ export default async function BreachReportPage({ params }: Props) {
           {b.notified_how.length > 0 && <>: {b.notified_how.map((h) => r(`notifiedHows.${h}` as Parameters<typeof t>[0])).join(", ")}</>}
         </Part>
         <Part title={r("reportPage.contact")}>{b.contact_name.trim() || b.contact_email.trim() ? [b.contact_name, b.contact_email].filter((s) => s.trim()).join(", ") : empty}</Part>
-        <footer className="text-[12px] text-muted">{r("reportPage.madeBy", { workspace: ws.current.name, date: day(today) })}</footer>
+        <footer className="text-[13.5px] text-muted">{r("reportPage.madeBy", { workspace: ws.current.name, date: day(today) })}</footer>
       </article>
     </div>
   );

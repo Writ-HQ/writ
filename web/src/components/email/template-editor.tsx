@@ -89,8 +89,8 @@ export function TemplateEditor({ templateId, initial, actions }: { templateId: s
 
       {langs.map((l) => (
         <fieldset key={l} className="flex flex-col gap-4">
-          <legend className="mb-1 text-[13px] font-semibold">{t(`version.${l}`)}</legend>
-          <p className="-mt-2 text-[12.5px] text-muted">{tt("versionHint")}</p>
+          <legend className="mb-1 text-[14.5px] font-semibold">{t(`version.${l}`)}</legend>
+          <p className="-mt-2 text-[14px] text-muted">{tt("versionHint")}</p>
           <Field label={t("subject")} error={msg(errors[`${l}_subject`]?.message)}>
             {(ids) => <Input maxLength={SUBJECT_MAX} autoComplete="off" lang={l} {...ids} {...form.register(`${l}_subject`)} />}
           </Field>
@@ -118,7 +118,7 @@ export function TemplateEditor({ templateId, initial, actions }: { templateId: s
         <Card title={tt("useCardTitle")} hint={tt("useCardHint")}>
           <div className="flex flex-col gap-1.5">
             {dirty ? (
-              <p className="rounded-xl bg-panel px-3.5 py-3 text-[13px] leading-[1.55] text-ink/80">{tt("saveFirst")}</p>
+              <p className="rounded-xl bg-panel px-3.5 py-3 text-[14.5px] leading-[1.55] text-ink/80">{tt("saveFirst")}</p>
             ) : (
               <UseTemplateButton templateId={templateId} name={initial.name} start={actions.start} />
             )}

@@ -39,13 +39,13 @@ export default async function NewPostPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/posts" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/posts" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("newTitle")} description={t("newDescription")} />
       </div>
-      <div className="mt-6 max-w-3xl">
+      <div className="mt-6">
         {accounts === null ? (
           <LoadError title={tp("loadError")} body={tp("loadErrorBody")} />
         ) : pages.length === 0 ? (

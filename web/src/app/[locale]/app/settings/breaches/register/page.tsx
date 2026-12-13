@@ -45,14 +45,14 @@ export default async function BreachRegisterPage({ params }: Props) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href="/app/settings/breaches" className="text-[13px] text-muted hover:text-ink">
+        <Link href="/app/settings/breaches" className="text-[14.5px] text-muted hover:text-ink">
           ← {t("backToList")}
         </Link>
         <PrintReport label={t("printRegister")} fileName={`breach-register-${today}`} />
       </div>
-      <p className="mt-3 max-w-2xl text-[13.5px] leading-[1.55] text-muted print:hidden">{t("register.intro")}</p>
+      <p className="mt-3 max-w-2xl text-[15px] leading-[1.55] text-muted print:hidden">{t("register.intro")}</p>
 
-      <article className="mt-6 flex flex-col gap-5 rounded-[20px] bg-white p-8 text-[13px] leading-[1.5] ring-1 ring-line print:mt-0 print:p-0 print:ring-0">
+      <article className="mt-6 flex flex-col gap-5 rounded-[20px] bg-white p-8 text-[14.5px] leading-[1.5] ring-1 ring-line print:mt-0 print:p-0 print:ring-0">
         <header>
           <p className="text-muted">{ws.current.name}</p>
           <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.02em]">{t("register.heading")}</h1>
@@ -62,7 +62,7 @@ export default async function BreachRegisterPage({ params }: Props) {
           <p className="text-muted">{t("none")}</p>
         ) : (
           <table className="w-full border-collapse text-left">
-            <thead className="text-[12px] text-muted">
+            <thead className="text-[13.5px] text-muted">
               <tr className="border-b border-line">
                 <th scope="col" className="py-1.5 pr-3 font-medium">{t("register.number")}</th>
                 <th scope="col" className="py-1.5 pr-3 font-medium">{t("register.titleCol")}</th>
@@ -94,7 +94,7 @@ export default async function BreachRegisterPage({ params }: Props) {
             </tbody>
           </table>
         )}
-        <footer className="text-[12px] text-muted">{t("reportPage.madeBy", { workspace: ws.current.name, date: day(today) })}</footer>
+        <footer className="text-[13.5px] text-muted">{t("reportPage.madeBy", { workspace: ws.current.name, date: day(today) })}</footer>
       </article>
     </div>
   );

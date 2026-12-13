@@ -183,8 +183,8 @@ export function MailingEditor({
 
       {langs.map((l) => (
         <fieldset key={l} className="flex flex-col gap-4">
-          <legend className="mb-1 text-[13px] font-semibold">{t(`version.${l}`)}</legend>
-          <p className="-mt-2 text-[12.5px] text-muted">{t("versionHint")}</p>
+          <legend className="mb-1 text-[14.5px] font-semibold">{t(`version.${l}`)}</legend>
+          <p className="-mt-2 text-[14px] text-muted">{t("versionHint")}</p>
           <Field label={t("subject")} error={msg(errors[`${l}_subject`]?.message)}>
             {(ids) => <Input maxLength={SUBJECT_MAX} autoComplete="off" lang={l} {...ids} {...form.register(`${l}_subject`)} />}
           </Field>
@@ -195,7 +195,7 @@ export function MailingEditor({
       ))}
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-1 text-[13px] font-semibold">{t("whoTitle")}</legend>
+        <legend className="mb-1 text-[14.5px] font-semibold">{t("whoTitle")}</legend>
         <Field label={t("audience")} hint={t("audienceHint")} error={msg(errors.list_id?.message)}>
           {(ids) => (
             <Select {...ids} {...form.register("list_id")}>
@@ -210,15 +210,15 @@ export function MailingEditor({
           )}
         </Field>
         <div className="flex flex-col gap-2">
-          <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px]">
+          <label className="flex cursor-pointer items-start gap-2.5 text-[15px]">
             <input type="checkbox" className="mt-0.5 accent-ink" {...form.register("require_opt_in")} />
             <span>
               <span className="font-medium">{t("optIn")}</span>
-              <span className="mt-0.5 block text-[12.5px] leading-[1.5] text-muted">{t("optInHint")}</span>
+              <span className="mt-0.5 block text-[14px] leading-[1.5] text-muted">{t("optInHint")}</span>
             </span>
           </label>
           {!optIn && (
-            <p role="note" className="rounded-xl bg-warning/10 px-3.5 py-3 text-[13px] leading-[1.55] text-ink/85">
+            <p role="note" className="rounded-xl bg-warning/10 px-3.5 py-3 text-[14.5px] leading-[1.55] text-ink/85">
               {t("optInOff")}
             </p>
           )}
@@ -226,16 +226,16 @@ export function MailingEditor({
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-1 text-[13px] font-semibold">{t("abTest.title")}</legend>
-        <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px]">
+        <legend className="mb-1 text-[14.5px] font-semibold">{t("abTest.title")}</legend>
+        <label className="flex cursor-pointer items-start gap-2.5 text-[15px]">
           <input type="checkbox" className="mt-0.5 accent-ink" {...form.register("test_on")} />
           <span>
             <span className="font-medium">{t("abTest.on")}</span>
-            <span className="mt-0.5 block text-[12.5px] leading-[1.5] text-muted">{t("abTest.onHint")}</span>
+            <span className="mt-0.5 block text-[14px] leading-[1.5] text-muted">{t("abTest.onHint")}</span>
           </span>
         </label>
         {errors.test_on?.message && (
-          <p role="alert" className="text-[12.5px] text-bad">
+          <p role="alert" className="text-[14px] text-bad">
             {msg(errors.test_on.message)}
           </p>
         )}
@@ -273,7 +273,7 @@ export function MailingEditor({
                 )}
               </Field>
             </div>
-            <p className="rounded-xl bg-panel px-3.5 py-3 text-[13px] leading-[1.55] text-ink/80">
+            <p className="rounded-xl bg-panel px-3.5 py-3 text-[14.5px] leading-[1.55] text-ink/80">
               {clicksCounted ? t("abTest.howClicks") : t("abTest.howChosen")}
             </p>
           </>
@@ -281,7 +281,7 @@ export function MailingEditor({
       </fieldset>
 
       {scheduling.at && dirty && (
-        <p role="note" className="rounded-xl bg-warning/10 px-3.5 py-3 text-[13px] leading-[1.55] text-ink/85">
+        <p role="note" className="rounded-xl bg-warning/10 px-3.5 py-3 text-[14.5px] leading-[1.55] text-ink/85">
           {t("unschedulesOnSave")}
         </p>
       )}
@@ -299,7 +299,7 @@ export function MailingEditor({
   return (
     <div className="flex flex-col gap-5">
       {scheduling.refusal && (
-        <div role="note" className="rounded-[20px] bg-warning/10 px-5 py-4 text-[13.5px] leading-[1.55]">
+        <div role="note" className="rounded-[20px] bg-warning/10 px-5 py-4 text-[15px] leading-[1.55]">
           <p className="font-semibold">{t("refused.title")}</p>
           <p className="mt-0.5 text-ink/80">{t("refused.body")}</p>
           <p className="mt-1 whitespace-pre-line text-ink/80">{scheduling.refusal}</p>
@@ -307,7 +307,7 @@ export function MailingEditor({
         </div>
       )}
       {scheduling.failure && (
-        <div role="note" className="rounded-[20px] bg-warning/10 px-5 py-4 text-[13.5px] leading-[1.55]">
+        <div role="note" className="rounded-[20px] bg-warning/10 px-5 py-4 text-[15px] leading-[1.55]">
           <p className="font-semibold">{t("failed.title")}</p>
           <p className="mt-0.5 text-ink/80">{t(`failed.${scheduling.failure}`)}</p>
         </div>
@@ -381,9 +381,9 @@ function SendPanel({
     <div className="flex flex-col gap-5">
       <Card title={t("title")} hint={t("hint")}>
         <div className="flex flex-col gap-3">
-          {notice && <p className="rounded-xl bg-panel px-3.5 py-3 text-[13px] leading-[1.55] text-ink/80">{t(`blocked.${notice}`)}</p>}
+          {notice && <p className="rounded-xl bg-panel px-3.5 py-3 text-[14.5px] leading-[1.55] text-ink/80">{t(`blocked.${notice}`)}</p>}
           {!listMissing && !dirty && (
-            <p className="text-[13.5px]" aria-live="polite">
+            <p className="text-[15px]" aria-live="polite">
               {reach.reach.state === "counting" && <span className="text-muted">{t("counting")}</span>}
               {reach.reach.state === "failed" && (
                 <>
@@ -402,7 +402,7 @@ function SendPanel({
             </p>
           )}
           {!listMissing && !dirty && saved.test_on && known && known.test_group !== null && known.count > 0 && (
-            <p className="text-[13px] leading-[1.55] text-muted">
+            <p className="text-[14.5px] leading-[1.55] text-muted">
               {t("testGroups", {
                 group: known.test_group,
                 rest: Math.max(0, known.count - 2 * known.test_group),
@@ -413,7 +413,7 @@ function SendPanel({
             <Button pending={test.pending} disabled={blocker !== null} onClick={() => void test.run([locale, mailingId], t("testSent"))}>
               {t("test")}
             </Button>
-            <p className="text-[12.5px] text-muted">{t("testHint")}</p>
+            <p className="text-[14px] text-muted">{t("testHint")}</p>
           </div>
           {canSend ? (
             <div className="flex flex-col gap-1.5">
@@ -440,17 +440,17 @@ function SendPanel({
               >
                 {t("send")}
               </ConfirmButton>
-              <p className="text-[12.5px] text-muted">{t("sendHint", { who, consent })}</p>
+              <p className="text-[14px] text-muted">{t("sendHint", { who, consent })}</p>
             </div>
           ) : (
-            <p className="text-[12.5px] text-muted">{t("askToSend")}</p>
+            <p className="text-[14px] text-muted">{t("askToSend")}</p>
           )}
         </div>
       </Card>
       <Card title={ts("cardTitle")} hint={scheduling.at ? undefined : ts("hint")}>
         <div className="flex flex-col gap-3">
           {scheduling.at && (
-            <p className="text-[13.5px]">
+            <p className="text-[15px]">
               <span className="font-medium">{ts("scheduledFor", { date: format.dateTime(new Date(scheduling.at), postTimeFormat(scheduling.timeZone)) })}</span>
             </p>
           )}
@@ -473,9 +473,9 @@ function SendPanel({
               )}
             </div>
           ) : (
-            <p className="text-[12.5px] text-muted">{scheduling.at ? ts("askToChange") : ts("askToSchedule")}</p>
+            <p className="text-[14px] text-muted">{scheduling.at ? ts("askToChange") : ts("askToSchedule")}</p>
           )}
-          {canSend && scheduleBlocked && !scheduling.at && <p className="text-[12.5px] text-muted">{t(`blocked.${scheduleBlocked}`)}</p>}
+          {canSend && scheduleBlocked && !scheduling.at && <p className="text-[14px] text-muted">{t(`blocked.${scheduleBlocked}`)}</p>}
         </div>
       </Card>
       <div className="flex items-center justify-between gap-2">

@@ -66,18 +66,18 @@ export async function WorkspaceOverview({
       <section className="bg-sky relative overflow-hidden rounded-[28px] p-6 ring-1 ring-ink/[0.06] sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-xl min-w-0">
-            <p className="text-[13px] font-medium text-ink/55">{workspace.name}</p>
+            <p className="text-[14.5px] font-medium text-ink/55">{workspace.name}</p>
             <h1 className="mt-2 text-[30px] leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[34px]">{name ? t("title", { name }) : t("titleNoName")}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             {can(role, "person.write") && (
-              <Link href="/app/contacts/new" className="flex h-9 items-center gap-1.5 rounded-full bg-white/80 px-3.5 text-[13px] font-medium ring-1 ring-ink/[0.08] backdrop-blur hover:bg-white">
+              <Link href="/app/contacts/new" className="flex h-9 items-center gap-1.5 rounded-full bg-white/80 px-3.5 text-[14.5px] font-medium ring-1 ring-ink/[0.08] backdrop-blur hover:bg-white">
                 <Glyph className="size-3.5" d="M8 3.5v9M3.5 8h9" />
                 {t("addPerson")}
               </Link>
             )}
             {can(role, "case.write") && (
-              <Link href="/app/casework/new" className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-ink/85">
+              <Link href="/app/casework/new" className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[14.5px] font-medium text-white hover:bg-ink/85">
                 <Glyph className="size-3.5" d="M8 3.5v9M3.5 8h9" />
                 {t("openCase")}
               </Link>
@@ -105,7 +105,7 @@ export async function WorkspaceOverview({
               <ul className="flex flex-col divide-y divide-line">
                 {lists.slice(0, MAX_LISTS).map((l) => (
                   <li key={l.id}>
-                    <Link href={`/app/contacts?list=${l.id}`} className="flex items-center justify-between gap-3 py-2.5 text-[13.5px] hover:text-accent">
+                    <Link href={`/app/contacts?list=${l.id}`} className="flex items-center justify-between gap-3 py-2.5 text-[15px] hover:text-accent">
                       <span className="truncate">{l.name}</span>
                       <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
                     </Link>
@@ -138,13 +138,13 @@ async function Checklist({ steps, hide }: { steps: ChecklistStep[]; hide?: (loca
                 <span className="grid size-5 shrink-0 place-items-center rounded-full bg-good text-white" aria-hidden>
                   <Glyph className="size-3" d="M3.5 8.5l3 3 6-7" />
                 </span>
-                <span className="min-w-0 flex-1 text-[13.5px] line-through decoration-ink/25">{t(`items.${s.item}`)}</span>
+                <span className="min-w-0 flex-1 text-[15px] line-through decoration-ink/25">{t(`items.${s.item}`)}</span>
                 <span className="sr-only">{t("done")}</span>
               </div>
             ) : (
               <Link href={checklistHref(s.item)} className="flex items-center gap-3 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
                 <span className="size-5 shrink-0 rounded-full ring-2 ring-ink/20 ring-inset" aria-hidden />
-                <span className="min-w-0 flex-1 text-[13.5px]">{t(`items.${s.item}`)}</span>
+                <span className="min-w-0 flex-1 text-[15px]">{t(`items.${s.item}`)}</span>
                 <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
               </Link>
             )}
@@ -164,7 +164,7 @@ async function Tasks({ tasks }: { tasks: Task[] }) {
         <li key={task.kind}>
           <Link href={taskHref(task.kind)} className="flex items-center gap-3 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
             <span className={`size-2 shrink-0 rounded-full ${task.kind === "my_cases_overdue" || task.kind === "my_tasks_overdue" ? "bg-bad" : "bg-accent"}`} aria-hidden />
-            <span className="min-w-0 flex-1 text-[13.5px]">{t(`tasks.${task.kind}`, { count: task.count })}</span>
+            <span className="min-w-0 flex-1 text-[15px]">{t(`tasks.${task.kind}`, { count: task.count })}</span>
             <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
           </Link>
         </li>
@@ -185,12 +185,12 @@ async function Figures({ cases }: { cases: CaseFigures }) {
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-line ring-1 ring-line">
         {rows.map((r) => (
           <div key={r.key} className="bg-white px-4 py-4">
-            <dt className="text-[12.5px] text-muted">{t(`figures.${r.key}`)}</dt>
+            <dt className="text-[14px] text-muted">{t(`figures.${r.key}`)}</dt>
             <dd className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-[26px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{format.number(r.value.this_period)}</span>
               <Delta value={change(r.value)} />
             </dd>
-            <dd className="mt-1.5 text-[12px] text-muted">{t("before", { count: r.value.last_period })}</dd>
+            <dd className="mt-1.5 text-[13.5px] text-muted">{t("before", { count: r.value.last_period })}</dd>
           </div>
         ))}
       </dl>
@@ -210,9 +210,9 @@ async function Inbox({ inbox }: { inbox: InboxFigures | null }) {
       ) : (
         <Link href="/app/inbox?unread=1" className="flex items-center gap-4 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
           <span className="text-[26px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{format.number(inbox.unread)}</span>
-          <span className="min-w-0 flex-1 text-[13.5px]">
+          <span className="min-w-0 flex-1 text-[15px]">
             <span className="block">{t("unread", { count: inbox.unread })}</span>
-            <span className="block text-[12.5px] text-muted">{t("unreadSplit", { messages: inbox.messages, comments: inbox.comments })}</span>
+            <span className="block text-[14px] text-muted">{t("unreadSplit", { messages: inbox.messages, comments: inbox.comments })}</span>
           </span>
           <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
         </Link>
@@ -235,14 +235,14 @@ async function UpNext({ posts, timeZone }: { posts: UpcomingPost[] | null; timeZ
           {posts.map((p) => (
             <li key={p.id}>
               <Link href={`/app/posts/${p.id}`} className="flex flex-col gap-0.5 py-2.5 hover:text-accent">
-                <span className="text-[12.5px] text-muted">
+                <span className="text-[14px] text-muted">
                   {p.at
                     ? format.dateTime(new Date(p.at), { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone })
                     : t("goingOut")}
                   {" · "}
                   {p.account ? t("postAccount", { account: p.account, platform: p.platform }) : t(`platforms.${p.platform}`)}
                 </span>
-                <span className="line-clamp-2 text-[13.5px]">{p.text}</span>
+                <span className="line-clamp-2 text-[15px]">{p.text}</span>
               </Link>
             </li>
           ))}
@@ -253,5 +253,5 @@ async function UpNext({ posts, timeZone }: { posts: UpcomingPost[] | null; timeZ
 }
 
 function Quiet({ children }: { children: React.ReactNode }) {
-  return <p className="text-[13.5px] text-muted">{children}</p>;
+  return <p className="text-[15px] text-muted">{children}</p>;
 }

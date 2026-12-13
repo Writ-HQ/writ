@@ -88,9 +88,9 @@ export function ShiftForm({ shift, skills, timeZone, today, create, update, onDo
       </Field>
       {offered.length > 0 && (
         <fieldset className="sm:col-span-2">
-          <legend className="text-[13px] font-medium text-ink/80">{t("skills")}</legend>
-          <p className="mt-1 text-[12.5px] text-muted">{t("skillsHint")}</p>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[13.5px]">
+          <legend className="text-[14.5px] font-medium text-ink/80">{t("skills")}</legend>
+          <p className="mt-1 text-[14px] text-muted">{t("skillsHint")}</p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[15px]">
             {offered.map((s) => (
               <label key={s.id} className="flex items-center gap-2">
                 <input
@@ -103,17 +103,17 @@ export function ShiftForm({ shift, skills, timeZone, today, create, update, onDo
               </label>
             ))}
           </div>
-          {problems.skills && <p className="mt-1.5 text-[12.5px] text-bad">{t("problems.skills")}</p>}
+          {problems.skills && <p className="mt-1.5 text-[14px] text-bad">{t("problems.skills")}</p>}
         </fieldset>
       )}
-      <label className="flex items-start gap-2 text-[13.5px] sm:col-span-2">
+      <label className="flex items-start gap-2 text-[15px] sm:col-span-2">
         <input type="checkbox" className="mt-0.5 size-4 accent-ink" checked={f.public} onChange={(e) => set("public", e.target.checked)} />
         <span>
           <span className="font-medium">{t("public")}</span>
-          <span className="block text-[12.5px] text-muted">{t("publicHint")}</span>
+          <span className="block text-[14px] text-muted">{t("publicHint")}</span>
         </span>
       </label>
-      <p className="text-[12.5px] text-muted sm:col-span-2">{t("timeZone", { zone: isTimeZone(timeZone) ? tc(`zones.${zoneName(timeZone)}`) : timeZone })}</p>
+      <p className="text-[14px] text-muted sm:col-span-2">{t("timeZone", { zone: isTimeZone(timeZone) ? tc(`zones.${zoneName(timeZone)}`) : timeZone })}</p>
       <div className="flex justify-end sm:col-span-2">
         <Button type="submit" variant="primary" pending={make.pending || change.pending}>
           {shift ? t("save") : t("add")}

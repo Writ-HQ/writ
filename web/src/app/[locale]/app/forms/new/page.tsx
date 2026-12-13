@@ -40,7 +40,7 @@ export default async function NewFormPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/forms" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/forms" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">

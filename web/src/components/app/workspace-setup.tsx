@@ -152,7 +152,7 @@ export function WorkspaceSetup({
               if (c !== "office" && c !== "campaign") setLevel(null);
             }}
           />
-          {!kinds.includes("campaign") && <p className="text-[13px] leading-[1.55] text-muted">{t("kind.campaignsByWrit")}</p>}
+          {!kinds.includes("campaign") && <p className="text-[14.5px] leading-[1.55] text-muted">{t("kind.campaignsByWrit")}</p>}
           {choice === "group" && (
             <Choices
               legend={t("kind.charityQuestion")}
@@ -179,8 +179,8 @@ export function WorkspaceSetup({
       break;
     case "confirm":
       body = kind && (
-        <div className="grid gap-3 text-[14px]">
-          <p className="rounded-xl bg-panel px-4 py-3 text-[15px] font-medium">
+        <div className="grid gap-3 text-[15.5px]">
+          <p className="rounded-xl bg-panel px-4 py-3 text-[16.5px] font-medium">
             {tk(`kinds.${kind}`)}
             {hasLevel(kind) && level && <span className="font-normal text-muted"> · {t(`kind.levels.${level}`)}</span>}
           </p>
@@ -226,31 +226,31 @@ export function WorkspaceSetup({
       body = summary && (
         <div className="grid gap-6">
           <div>
-            <h3 className="text-[13px] font-medium text-ink/80">{t("summary.workspace")}</h3>
-            <p className="mt-1 text-[14px]">
+            <h3 className="text-[14.5px] font-medium text-ink/80">{t("summary.workspace")}</h3>
+            <p className="mt-1 text-[15.5px]">
               {name.trim()} · {kind && tk(`kinds.${kind}`)} · {province && <ProvinceName code={province} />}
             </p>
           </div>
           <div>
-            <h3 className="text-[13px] font-medium text-ink/80">{t("summary.sections")}</h3>
-            <p className="mt-1 text-[14px]">{summary.sections.map((s) => nav(s)).join(", ")}</p>
-            <p className="mt-1 text-[12.5px] text-muted">{t("summary.sectionsHint")}</p>
+            <h3 className="text-[14.5px] font-medium text-ink/80">{t("summary.sections")}</h3>
+            <p className="mt-1 text-[15.5px]">{summary.sections.map((s) => nav(s)).join(", ")}</p>
+            <p className="mt-1 text-[14px] text-muted">{t("summary.sectionsHint")}</p>
           </div>
           <div>
-            <h3 className="text-[13px] font-medium text-ink/80">{t("summary.items")}</h3>
-            <p className="mt-1 text-[12.5px] text-muted">{t("summary.itemsHint")}</p>
+            <h3 className="text-[14.5px] font-medium text-ink/80">{t("summary.items")}</h3>
+            <p className="mt-1 text-[14px] text-muted">{t("summary.itemsHint")}</p>
             {summary.items.length === 0 ? (
-              <p className="mt-2 text-[13.5px] text-muted">{t("summary.none")}</p>
+              <p className="mt-2 text-[15px] text-muted">{t("summary.none")}</p>
             ) : (
               itemTypes.map((type) => {
                 const of = summary.items.filter((i) => i.type === type);
                 if (of.length === 0) return null;
                 return (
                   <fieldset key={type} className="mt-3">
-                    <legend className="text-[12.5px] font-medium text-muted">{t(`summary.types.${type}`)}</legend>
+                    <legend className="text-[14px] font-medium text-muted">{t(`summary.types.${type}`)}</legend>
                     <div className="mt-1 grid gap-1 sm:grid-cols-2">
                       {of.map((i) => (
-                        <label key={i.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13.5px] hover:bg-panel">
+                        <label key={i.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[15px] hover:bg-panel">
                           <input
                             type="checkbox"
                             className="size-4 shrink-0 accent-ink"
@@ -274,8 +274,8 @@ export function WorkspaceSetup({
             )}
           </div>
           <div>
-            <h3 className="text-[13px] font-medium text-ink/80">{t("summary.team")}</h3>
-            <p className="mt-1 text-[14px]">{t("summary.invites", { count: named.length })}</p>
+            <h3 className="text-[14.5px] font-medium text-ink/80">{t("summary.team")}</h3>
+            <p className="mt-1 text-[15.5px]">{t("summary.invites", { count: named.length })}</p>
           </div>
         </div>
       );
@@ -285,11 +285,11 @@ export function WorkspaceSetup({
   const last = current === "summary";
   return (
     <div className="rounded-[20px] bg-white p-5 ring-1 ring-line">
-      <p className="text-[12.5px] text-muted">{t("stepOf", { n: step + 1, total: setupSteps.length })}</p>
+      <p className="text-[14px] text-muted">{t("stepOf", { n: step + 1, total: setupSteps.length })}</p>
       <h2 ref={heading} tabIndex={-1} className="mt-1 text-[17px] font-semibold tracking-[-0.01em] outline-none">
         {t(`${current}.title`)}
       </h2>
-      <p className="mt-0.5 max-w-xl text-[13.5px] text-muted">{t(`${current}.body`)}</p>
+      <p className="mt-0.5 max-w-xl text-[15px] text-muted">{t(`${current}.body`)}</p>
       <form
         className="mt-5"
         noValidate
@@ -391,7 +391,7 @@ function Team({ invites, setInvites }: { invites: Invite[]; setInvites: (f: (pre
             {t("add")}
           </Button>
         ) : (
-          <p className="text-[12.5px] text-muted">{t("max", { max: MAX_SETUP_INVITES })}</p>
+          <p className="text-[14px] text-muted">{t("max", { max: MAX_SETUP_INVITES })}</p>
         )}
       </div>
     </div>
@@ -415,14 +415,14 @@ function Choices<T extends string>({
 }) {
   return (
     <fieldset>
-      <legend className={hideLegend ? "sr-only" : "text-[13px] font-medium text-ink/80"}>{legend}</legend>
+      <legend className={hideLegend ? "sr-only" : "text-[14.5px] font-medium text-ink/80"}>{legend}</legend>
       <div className={`grid gap-2 ${hideLegend ? "" : "mt-2"}`}>
         {options.map((o) => (
           <label key={o.value} className="flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 ring-1 ring-line hover:bg-panel has-[:checked]:ring-ink">
             <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="mt-1 accent-ink" />
             <span>
-              <span className="block text-[14px] font-medium">{o.label}</span>
-              {o.hint && <span className="block text-[12.5px] text-muted">{o.hint}</span>}
+              <span className="block text-[15.5px] font-medium">{o.label}</span>
+              {o.hint && <span className="block text-[14px] text-muted">{o.hint}</span>}
             </span>
           </label>
         ))}
@@ -460,8 +460,8 @@ function Checks<T extends string>({
               className="mt-1 size-4 shrink-0 accent-ink"
             />
             <span>
-              <span className="block text-[14px] font-medium">{o.label}</span>
-              {o.hint && <span className="block text-[12.5px] text-muted">{o.hint}</span>}
+              <span className="block text-[15.5px] font-medium">{o.label}</span>
+              {o.hint && <span className="block text-[14px] text-muted">{o.hint}</span>}
             </span>
           </label>
         ))}
