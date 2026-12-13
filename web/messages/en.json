@@ -6627,5 +6627,39 @@
     "metaTitle": "Payment not made",
     "title": "No payment was made",
     "body": "Nothing was charged. You can go back to the link you were sent to pay later."
+  },
+  "NotFound": {
+    "metaTitle": "Page not found",
+    "eyebrow": "Error 404",
+    "title": "This page has wandered off.",
+    "body": "The page you were looking for isn’t here. It may have moved, or the link may have a typing mistake.",
+    "asked": "You asked for <path></path>",
+    "home": "Back to the home page",
+    "report": "Tell us about a broken link",
+    "places": {
+      "title": "Maybe you were looking for",
+      "features": {
+        "title": "Features",
+        "body": "Everything Writ does, from contacts and cases to email and events."
+      },
+      "docs": {
+        "title": "Documentation",
+        "body": "How to set up Writ and use each part of it."
+      },
+      "faq": {
+        "title": "Questions and answers",
+        "body": "Pricing, privacy, data in Canada and more."
+      },
+      "contact": {
+        "title": "Contact us",
+        "body": "Talk to a person about a demo, help or anything else."
+      }
+    },
+    "app": {
+      "title": "We couldn’t find that",
+      "body": "It may have been deleted, it may belong to another workspace, or the address may be wrong.",
+      "overview": "Go to the overview",
+      "back": "Go back"
+    }
   }
 }
