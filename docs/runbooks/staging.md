@@ -427,6 +427,22 @@ aws s3 rm --recursive --region ca-central-1 "s3://$(terraform output -raw files_
 aws s3 rm --recursive --region ca-central-1 "s3://$(terraform output -raw files_bucket)/tenants/<tenant id>/exports/"
 ```
 
+## Turning staging off and on
+
+To stop paying for staging while nobody uses it (decision 0084), from
+the repository root, with the AWS profile set:
+
+```sh
+make staging-off      # services to no tasks, databases stopped, alarms held
+make staging-on       # databases first (5-10 minutes), then everything else
+make staging-status
+```
+
+Off, everything at api, auth and app.staging is down, and deploys fail
+(nothing changes). An apply turns the services back on; run
+`make staging-off` again if staging should stay off. AWS starts a stopped
+database by itself after seven days: `make staging-off` stops it again.
+
 ## Working hours
 
 **Off since decision 0082: staging is always on.** The team works on it
