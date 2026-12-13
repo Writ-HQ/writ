@@ -169,10 +169,11 @@ resource "aws_vpc_security_group_egress_rule" "tasks_postgres" {
 module "github_deploy" {
   source = "../github-deploy"
 
-  name                 = "${local.name}-github-deploy"
-  github_repository    = var.github_repository
-  branch               = var.deploy_branch
-  create_oidc_provider = var.create_github_oidc_provider
+  name                      = "${local.name}-github-deploy"
+  github_repository         = var.github_repository
+  github_subject_repository = var.github_subject_repository
+  branch                    = var.deploy_branch
+  create_oidc_provider      = var.create_github_oidc_provider
 
   ecr_repository_arns   = concat([for r in aws_ecr_repository.this : r.arn], [for r in aws_ecr_repository.zitadel : r.arn])
   cluster_name          = aws_ecs_cluster.this.name

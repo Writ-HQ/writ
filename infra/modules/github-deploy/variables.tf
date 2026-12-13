@@ -8,6 +8,12 @@ variable "github_repository" {
   type        = string
 }
 
+variable "github_subject_repository" {
+  description = "The repository as GitHub's tokens name it, when that differs from github_repository: with immutable subject claims, owner@<owner id>/name@<repository id> (GET /repos/{owner}/{repo}/actions/oidc/customization/sub shows it). Null uses github_repository."
+  type        = string
+  default     = null
+}
+
 variable "branch" {
   description = "The only branch allowed to assume the role."
   type        = string

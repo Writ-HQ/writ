@@ -29,6 +29,10 @@ module "staging" {
   oidc_audience          = var.oidc_audience
 
   github_repository = "Writ-HQ/writ"
+  # The repository uses immutable subject claims, so its tokens name it by
+  # its owner's and its own ids: a renamed or re-created repository with
+  # the same name cannot deploy.
+  github_subject_repository = "Writ-HQ@355745742/writ@1455123194"
 
   api_desired_count = var.api_desired_count
   web_enabled       = false
