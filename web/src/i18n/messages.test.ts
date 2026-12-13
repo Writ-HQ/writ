@@ -46,6 +46,7 @@ describe("messages", () => {
   const sameInBothLanguages = new Set([
     // The same word, or a name, in both languages.
     "Features.screens.contacts.eyebrow",
+    "NotFound.places.docs.title",
     "App.admin.system.checks.redis",
     "App.admin.system.providers.name",
     "App.admin.system.providers.sources.api",

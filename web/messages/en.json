@@ -21,7 +21,6 @@
       "login": "Log in",
       "demo": "See a demo",
       "menu": "Menu",
-      "about": "About",
       "blog": "Blog",
       "contact": "Contact",
       "docs": "Docs",
@@ -289,7 +288,6 @@
       "company": "Company",
       "resources": "Resources",
       "getStarted": "Get started",
-      "about": "About",
       "contact": "Contact",
       "privacy": "Privacy",
       "terms": "Terms of service",
@@ -1078,7 +1076,7 @@
     "cards": {
       "demo": {
         "title": "See a demo",
-        "body": "A walkthrough of Writ with our team, using fictional data."
+        "body": "Book a 30-minute walkthrough of Writ with our team, using fictional data."
       },
       "support": {
         "title": "Help with Writ",
@@ -1122,6 +1120,39 @@
     },
     "replies": "A person reads every message and answers by email, in English or French.",
     "privacy": "We use your details only to reply to you. We never share or sell them. See our <link>privacy policy</link>."
+  },
+  "Demo": {
+    "metaTitle": "Book a demo",
+    "metaDescription": "Book a 30-minute walkthrough of Writ with our team, using fictional data.",
+    "nav": "Book a demo",
+    "eyebrow": "Support",
+    "title": "Book a demo",
+    "subtitle": "A 30-minute video call with our team. We show you Writ with fictional data and answer your questions. Pick a time that suits you.",
+    "book": {
+      "notice": "The calendar comes from Cal.com, the booking service we use. It loads only when you ask for it, and the details you enter go to Cal.com to book the call.",
+      "show": "Show available times",
+      "calendar": "Available times for a demo"
+    },
+    "strip": {
+      "text": "No time that works? <strong>Write to us and we will find one.</strong>",
+      "button": "Write to us"
+    },
+    "toc": {
+      "book": "Pick a time",
+      "cover": "What we cover",
+      "before": "Before the call"
+    },
+    "cover": {
+      "intro": "We shape the call around your organisation. Usually:",
+      "i1": "Keeping people, conversations and cases in one place.",
+      "i2": "Email, signup forms, events and the social inbox.",
+      "i3": "How Writ keeps your data in Canada, separate from everyone else’s.",
+      "i4": "Pricing, setting up, and moving your contacts over."
+    },
+    "before": {
+      "preview": "Want a look first? Open the <link>preview</link>, Writ’s overview filled with fictional data.",
+      "privacy": "We use your booking details only to hold the call and follow up with you. We never share or sell them. See our <link>privacy policy</link>."
+    }
   },
   "Docs": {
     "resources": "Resources",
@@ -6662,41 +6693,6 @@
       "postalNote": "Households placed only by their postal code are not on the map."
     }
   },
-  "About": {
-    "metaTitle": "About Writ",
-    "metaDescription": "Writ keeps every supporter, case and conversation in one place, for the people who run campaigns and serve constituents in Canada.",
-    "home": "Writ home",
-    "statement": "We help the people who run campaigns and serve constituents keep every supporter, case and conversation in one place.",
-    "p1": "Staying in touch with people looks simple.",
-    "p2": "It is not. Every person has a story: what they asked for, what they agreed to receive, who on your team spoke to them last, and what was promised.",
-    "p3": "Most campaigns and offices keep that across many tools. A spreadsheet of supporters, an inbox full of requests, a separate tool for email, messages on someone's phone, and the rest in people's heads. When a volunteer moves on or an election ends, much of it leaves with them.",
-    "p4": "That does not last.",
-    "p5": "Writ puts it in one place: contacts and households, lists, casework, email and signup forms, the Facebook and Instagram inbox, and a team where each person sees only what their role needs. Consent is recorded for every person and every channel.",
-    "p6": "So you can spend your time on people, not on tools.",
-    "principles": {
-      "title": "What we hold to",
-      "yours": {
-        "title": "Your data is yours.",
-        "desc": "We never sell it, share it or use it for anything but running Writ for you."
-      },
-      "apart": {
-        "title": "Offices and campaigns stay apart.",
-        "desc": "Writ will not move a constituency office's people into a campaign."
-      },
-      "canada": {
-        "title": "Built for Canada.",
-        "desc": "Hosted in Canada, with consent, retention and deletion designed in from the start."
-      },
-      "everyone": {
-        "title": "Open to everyone.",
-        "desc": "Writ is non-partisan: it serves every party, and people of no party at all."
-      }
-    },
-    "signoff": "With thanks,",
-    "team": "The Writ team",
-    "manifesto": "Read our manifesto",
-    "contact": "Write to us"
-  },
   "GlobalError": {
     "title": "Something went wrong",
     "body": "Writ hit an unexpected error. Nothing you entered was sent anywhere. Please try again.",
@@ -6717,5 +6713,39 @@
     "talkToUs": "Talk to us",
     "demo": "See a demo",
     "faqTitle": "What people ask us."
+  },
+  "NotFound": {
+    "metaTitle": "Page not found",
+    "eyebrow": "Error 404",
+    "title": "This page has wandered off.",
+    "body": "The page you were looking for isn’t here. It may have moved, or the link may have a typing mistake.",
+    "asked": "You asked for <path></path>",
+    "home": "Back to the home page",
+    "report": "Tell us about a broken link",
+    "places": {
+      "title": "Maybe you were looking for",
+      "features": {
+        "title": "Features",
+        "body": "Everything Writ does, from contacts and cases to email and events."
+      },
+      "docs": {
+        "title": "Documentation",
+        "body": "How to set up Writ and use each part of it."
+      },
+      "faq": {
+        "title": "Questions and answers",
+        "body": "Pricing, privacy, data in Canada and more."
+      },
+      "contact": {
+        "title": "Contact us",
+        "body": "Talk to a person about a demo, help or anything else."
+      }
+    },
+    "app": {
+      "title": "We couldn’t find that",
+      "body": "It may have been deleted, it may belong to another workspace, or the address may be wrong.",
+      "overview": "Go to the overview",
+      "back": "Go back"
+    }
   }
 }

@@ -108,12 +108,11 @@ function useSearchItems(legal: Record<LegalSlug, string>): SearchItem[] {
   const t = useTranslations("Landing");
   const tabs = useTranslations("Docs.tabs");
   const locale = useLocale() as Locale;
-  const page = (key: "contact" | "about" | "manifesto" | "changelog" | "brand" | "security", href: string) => ({ label: t(`footer.${key}`), href });
+  const page = (key: "contact" | "manifesto" | "changelog" | "brand" | "security", href: string) => ({ label: t(`footer.${key}`), href });
   return [
     { label: tabs("docs"), href: "/docs" },
     ...DOC_SLUGS.map((slug) => ({ label: docs[locale][slug].title, href: `/docs/${slug}`, note: tabs("docs") })),
     page("contact", "/contact"),
-    page("about", "/about"),
     page("manifesto", "/manifesto"),
     page("changelog", "/changelog"),
     page("brand", "/brand"),

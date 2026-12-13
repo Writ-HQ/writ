@@ -7,7 +7,6 @@ import {
   BuildingSolid,
   ChatSolid,
   ChevronDown,
-  InfoSolid,
   LayersSolid,
   LedgerSolid,
   LockSolid,
@@ -177,7 +176,6 @@ function useMenus() {
     { label: t("builtFor.businesses.title"), href: "/use-cases/businesses", icon: BuildingSolid },
   ];
   const company: MenuItem[] = [
-    { label: t("nav.about"), href: "/about", icon: InfoSolid },
     { label: t("nav.manifesto"), href: "/manifesto", icon: LedgerSolid },
     { label: t("nav.blog"), icon: NewspaperSolid },
     { label: t("nav.contact"), href: "/contact", icon: MailSolid },
@@ -259,7 +257,7 @@ export function Navbar() {
           <Link href="/login" className="hidden h-8 items-center rounded-full px-4 text-sm whitespace-nowrap leading-[18px] font-medium hover:bg-ink/5 md:inline-flex lg:max-xl:px-2">
             {t("login")}
           </Link>
-          <Pill variant="outline" size="sm" href="/contact" className="max-md:hidden">
+          <Pill variant="outline" size="sm" href="/demo" className="max-md:hidden">
             {t("demo")}
           </Pill>
           <Pill size="sm" href={start.href}>
@@ -285,7 +283,7 @@ export function Navbar() {
                 <Link href="/login" className="inline-flex items-center text-[13px] font-medium">
                   {t("login")}
                 </Link>
-                <Pill variant="outline" size="sm" href="/contact">
+                <Pill variant="outline" size="sm" href="/demo">
                   {t("demo")}
                 </Pill>
               </div>
