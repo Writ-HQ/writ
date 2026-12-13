@@ -74,7 +74,7 @@ the latest and pin it there before the first apply:
 
 ```sh
 aws rds describe-db-engine-versions --engine postgres --region ca-central-1 \
-  --query 'DBEngineVersions[?starts_with(EngineVersion, `18`)].EngineVersion' --output text
+  --query "DBEngineVersions[?starts_with(EngineVersion, '18')].EngineVersion" --output text
 ```
 
 ### 4. First apply, with no API tasks

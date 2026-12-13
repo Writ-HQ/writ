@@ -130,7 +130,7 @@ resource "aws_wafv2_ip_set" "nat" {
   count = local.waf_on ? 1 : 0
 
   name               = "${local.name}-nat"
-  description        = "The environment's own NAT gateways"
+  description        = "The environment own NAT gateways"
   scope              = "REGIONAL"
   ip_address_version = "IPV4"
   addresses          = [for ip in module.network.nat_public_ips : "${ip}/32"]
