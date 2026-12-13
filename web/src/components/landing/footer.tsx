@@ -99,7 +99,6 @@ export function Footer() {
               <LinkColumn
                 title={f("company")}
                 links={[
-                  { label: f("about"), href: "/about" },
                   { label: f("manifesto"), href: "/manifesto" },
                   { label: f("contact"), href: "/contact" },
                 ]}
