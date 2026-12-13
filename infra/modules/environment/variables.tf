@@ -415,6 +415,12 @@ variable "github_repository" {
   type        = string
 }
 
+variable "github_subject_repository" {
+  description = "The repository as GitHub's tokens name it, if not github_repository: owner@<id>/name@<id> with immutable subject claims (modules/github-deploy)."
+  type        = string
+  default     = null
+}
+
 variable "deploy_branch" {
   type    = string
   default = "main"

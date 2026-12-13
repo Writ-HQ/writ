@@ -98,3 +98,18 @@ run "other_task_families" {
     error_message = "The role may run the migration and the families named, and nothing else."
   }
 }
+
+# A repository with immutable subject claims: the role trusts the ids, and
+# never the plain name.
+run "immutable_subject" {
+  command = plan
+
+  variables {
+    github_subject_repository = "Example-Org@1001/example@2002"
+  }
+
+  assert {
+    condition     = jsondecode(data.aws_iam_policy_document.trust.json).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == "repo:Example-Org@1001/example@2002:ref:refs/heads/main"
+    error_message = "With immutable subjects, only that repository's main branch, by its ids, may assume the role."
+  }
+}
