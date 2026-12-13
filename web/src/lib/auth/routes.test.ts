@@ -106,6 +106,13 @@ describe("GET /api/auth/login", () => {
     const response = await startSignIn(get("/api/auth/login?locale=fr"), { ...deps, discover: () => Promise.reject(new TypeError("fetch failed")) });
     expect(location(response).pathname).toBe("/fr/sign-in/unavailable");
   });
+
+  it("sends the unavailable page to APP_URL, not the server's own address", async () => {
+    // Behind a load balancer, the server sees the address it listens on.
+    const request = new NextRequest(new URL("/api/auth/login?locale=fr", "http://0.0.0.0:3000"));
+    const response = await startSignIn(request, { ...deps, discover: () => Promise.reject(new TypeError("fetch failed")) });
+    expect(location(response).origin).toBe(APP_URL);
+  });
 });
 
 describe("GET /api/auth/callback", () => {

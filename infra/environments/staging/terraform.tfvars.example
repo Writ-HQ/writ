@@ -21,9 +21,13 @@ base_domain = "example.ca"
 # start: its access tokens carry it as audience.
 oidc_audience = "123456789012345678"
 
-# The web app's origin, once it is deployed: the API lets its public
-# pages call it, and email links to it. Required with mail.
+# The web app's origin. Setting it runs the web app on AWS at that host
+# (decision 0081); the API lets its public pages call it, and email links
+# to it. Required with mail.
 # web_url = "https://app.staging.example.ca"
+
+# The web application's client ID in staging's Zitadel (PKCE, no secret).
+# web_oidc_client_id = "123456789012345678"
 
 # Amazon SES, after the steps in docs/decisions/0028-ses.md. Leave out to
 # keep sending off.

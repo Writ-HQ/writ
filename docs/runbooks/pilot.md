@@ -90,8 +90,11 @@ application in Zitadel, the instance settings (Register allowed stays
 **off**), Vercel's environment variables, the end-to-end check. Keep
 "Opening sign-up" for later: it waits on billing (#123).
 
-**Settings:** in Vercel, `APP_URL`, `NEXT_PUBLIC_API_URL`, the OIDC
-settings and `SESSION_SECRET` (that runbook's table). Set `ABUSE_EMAIL` once Writ has an address someone reads.
+**Settings:** on AWS (decision 0081), Terraform's `web_url` and
+`web_oidc_client_id`, and the session secret (runbooks/staging.md,
+"Turning on the web app"); on Vercel instead, `APP_URL`,
+`NEXT_PUBLIC_API_URL`, the OIDC settings and `SESSION_SECRET` (that
+runbook's table). Set `ABUSE_EMAIL` once Writ has an address someone reads.
 In Terraform, `web_url` is the web app's origin, so the API allows it
 (CORS).
 

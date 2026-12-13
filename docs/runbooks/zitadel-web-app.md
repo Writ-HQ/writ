@@ -138,6 +138,11 @@ off.
 
 ## 3. Vercel environment variables
 
+Staging runs the web app on AWS instead (decision 0081): Terraform sets
+these from `web_url` and `web_oidc_client_id`, and the session keys are
+the secret `writ/<env>/web/session-secret` (runbooks/staging.md,
+"Turning on the web app"). This section is for a deployment on Vercel.
+
 Set these per environment in the Vercel project (Settings → Environment
 Variables), then **redeploy**: Vercel applies a changed variable only to
 new deployments. None of them is `NEXT_PUBLIC_`; the browser never sees

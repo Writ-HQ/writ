@@ -93,3 +93,7 @@ output "error_report_key_secret_name" {
 output "cost" {
   value = module.staging.cost
 }
+
+output "web" {
+  value = module.staging.web
+}

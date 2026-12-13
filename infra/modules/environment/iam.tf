@@ -26,6 +26,7 @@ locals {
       aws_secretsmanager_secret.webhook_secret_key[*].arn,
       [for s in aws_secretsmanager_secret.signin : s.arn],
       aws_secretsmanager_secret.error_report_key[*].arn,
+      aws_secretsmanager_secret.session_secret[*].arn,
     )
     migrate = [aws_secretsmanager_secret.db["owner-url"].arn]
     # The purge, as writ_owner like the migration, with a role of its own

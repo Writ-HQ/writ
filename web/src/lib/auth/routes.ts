@@ -43,7 +43,9 @@ export async function startSignIn(request: NextRequest, deps: RouteDeps): Promis
     oidc = await deps.discover(config);
   } catch (error) {
     console.error("sign-in: identity provider unreachable", summarize(error));
-    return toProblem(request, locale, "unavailable");
+    // To APP_URL, not the request's origin: behind a load balancer the
+    // server sees its own address (0.0.0.0:3000), not the site's.
+    return toProblem(request, locale, "unavailable", config);
   }
 
   const codeVerifier = client.randomPKCECodeVerifier();

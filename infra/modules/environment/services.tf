@@ -90,12 +90,11 @@ module "web" {
   log_retention_days = var.log_retention_days
 
   container_port = local.web_port
-  environment = merge({
-    PORT = tostring(local.web_port)
-  }, local.sentry_environment, local.web_meta_environment)
-  # The server's DSN. The browser's, NEXT_PUBLIC_SENTRY_DSN, is set when
-  # the web image is built (decision 0040).
-  secrets = merge(local.sentry_secrets, local.signin_web_secrets, local.error_reports_secrets)
+  # web.tf. The server's Sentry DSN is a secret; the browser's,
+  # NEXT_PUBLIC_SENTRY_DSN, is set when the web image is built (decision
+  # 0040).
+  environment = local.web_environment
+  secrets     = local.web_secrets
   # Next.js writes its cache next to the application.
   readonly_root_filesystem = false
 
@@ -107,7 +106,7 @@ module "web" {
   security_group_ids = [aws_security_group.tasks.id]
   target_group_arn   = aws_lb_target_group.web[0].arn
 
-  depends_on = [aws_lb_listener.https]
+  depends_on = [aws_lb_listener.https, aws_lb_listener_rule.web]
 }
 
 # Background jobs (River). Same image as the API, different entrypoint,

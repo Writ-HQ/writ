@@ -35,7 +35,10 @@ module "staging" {
   github_subject_repository = "Writ-HQ@355745742/writ@1455123194"
 
   api_desired_count = var.api_desired_count
-  web_enabled       = false
+  # The web app runs beside the API once web_url is set: at its own host,
+  # such as app.staging.<base_domain> (decision 0081).
+  web_enabled        = var.web_url != null
+  web_oidc_client_id = var.web_oidc_client_id
 
   # The worker runs imports, exports, email and posts. Like the API, it
   # waits for the first image: 0 tasks, and no purge, until one exists.

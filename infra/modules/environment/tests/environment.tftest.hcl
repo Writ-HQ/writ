@@ -434,7 +434,9 @@ run "sentry_on" {
     error_message = "The DSN is never in plain text, and reports name the environment."
   }
   assert {
-    condition     = length(local.execution_secrets.app) == 4
+    # The database URL, the erasure key, Redis, the DSN, and the web app's
+    # session secret (decision 0081).
+    condition     = length(local.execution_secrets.app) == 5
     error_message = "The app execution role can read the DSN secret."
   }
 }
@@ -561,7 +563,8 @@ run "meta_and_webhooks_on" {
     error_message = "The app id (the same for the web app's login) and version are plain settings; the secrets never are."
   }
   assert {
-    condition     = length(local.execution_secrets.app) == 7
+    # Plus the web app's session secret (decision 0081).
+    condition     = length(local.execution_secrets.app) == 8
     error_message = "The app execution role can read the three Meta secrets and the webhook key, beside the database URL, the erasure key and Redis."
   }
 }
@@ -1244,5 +1247,53 @@ run "map_tiles_on" {
   assert {
     condition     = !contains(keys(local.worker_environment), "MAP_TILES_BUCKET") && aws_iam_role_policy.map_tiles_access[0].name == "map-tiles"
     error_message = "Only the API reads the basemap."
+  }
+}
+
+# Decision 0081: the web app at its own host beside the API's.
+run "web_on_its_own_host" {
+  command = plan
+
+  variables {
+    web_enabled        = true
+    web_url            = "https://app.staging.example.ca"
+    web_oidc_client_id = "123456789012345678"
+    route53_zone_id    = "Z0123456789ABCDEFGHIJ"
+  }
+
+  assert {
+    condition     = local.web_own_host && local.web_host == "app.staging.example.ca"
+    error_message = "web_url on another host gives the web app its own host."
+  }
+  assert {
+    condition = (length(aws_lb_listener_rule.web) == 1 && length(aws_lb_listener_rule.api) == 0 &&
+    one(one(aws_lb_listener_rule.web[0].condition).host_header).values == toset(["app.staging.example.ca"]))
+    error_message = "The web host goes to the web app; the API keeps every other host, with no path rule."
+  }
+  assert {
+    condition = (length(aws_acm_certificate.web) == 1 && aws_acm_certificate.web[0].domain_name == "app.staging.example.ca" &&
+    length(aws_lb_listener_certificate.web) == 1 && length(aws_route53_record.web) == 1)
+    error_message = "The web host has its own certificate on the listener and a DNS record."
+  }
+  assert {
+    condition = (local.web_environment.APP_URL == "https://app.staging.example.ca" &&
+      local.web_environment.API_URL == "https://api.staging.example.ca" &&
+      local.web_environment.NEXT_PUBLIC_API_URL == "https://api.staging.example.ca" &&
+      local.web_environment.OIDC_CLIENT_ID == "123456789012345678" &&
+    local.web_environment.ENVIRONMENT == "staging")
+    error_message = "The web app knows its own address, the API's, and its Zitadel client."
+  }
+  assert {
+    condition     = contains(keys(local.web_secrets), "SESSION_SECRET") && !contains(keys(local.web_environment), "SESSION_SECRET")
+    error_message = "The cookie keys reach the web app only as a secret."
+  }
+  assert {
+    # The database URL, the erasure key, Redis and the session secret.
+    condition     = length(aws_secretsmanager_secret.session_secret) == 1 && length(local.execution_secrets.app) == 4
+    error_message = "The web app's tasks may read their cookie keys."
+  }
+  assert {
+    condition     = output.web.url == "https://app.staging.example.ca" && output.web.session_secret_name == "writ/staging/web/session-secret"
+    error_message = "The output names the web app's address and the secret to fill."
   }
 }
