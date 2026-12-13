@@ -6,7 +6,8 @@ GENERATED := api/internal/oapi web/src/lib/api \
 	api/internal/forms/formsdb api/internal/social/socialdb
 
 .PHONY: run web worker test lint vuln migrate migrate-status devtoken db-up db-down redis-up demo-seed \
-	zitadel-up zitadel-seed zitadel-down generate generate-api generate-web generate-check infra-check
+	zitadel-up zitadel-seed zitadel-down generate generate-api generate-web generate-check infra-check \
+	staging-off staging-on staging-status
 
 # Every Terraform directory: the two that are applied and the modules.
 INFRA_DIRS := infra/bootstrap infra/environments/staging \
@@ -96,3 +97,15 @@ infra-check:
 		terraform -chdir=$$dir validate; \
 		if [ -d $$dir/tests ]; then terraform -chdir=$$dir test; fi; \
 	done
+	bash infra/scripts/staging-power.test.sh
+
+# Turn all of staging off or on with one command, or see what is on
+# (decision 0084). Uses AWS_PROFILE and AWS_REGION; acts on real AWS.
+staging-off:
+	infra/scripts/staging-power.sh off
+
+staging-on:
+	infra/scripts/staging-power.sh on
+
+staging-status:
+	infra/scripts/staging-power.sh status

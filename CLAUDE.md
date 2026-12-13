@@ -211,7 +211,9 @@ deploy builds the image for the task definition's architecture), the
 worker on Fargate Spot. Its office_hours (weekdays 08:00-20:00 Toronto:
 services scaled to zero and the database stopped outside them) is off:
 staging is always on (decision 0082); the code stays for turning it
-back on. Self-hosted Zitadel is written but
+back on. `make staging-off` / `staging-on` / `staging-status` turn all of
+staging off or on by hand (infra/scripts/staging-power.sh; decision
+0084). Self-hosted Zitadel is written but
 not applied (decision 0033, issue #86): zitadel*.tf in
 /infra/modules/environment (own RDS, Zitadel and Login V2 in one task at
 auth.<env>.<base_domain>, which becomes the API's OIDC issuer; off unless
@@ -990,5 +992,8 @@ Run from the repo root:
 - npm --prefix web run typecheck / lint / test / build — check the web
   app (CI runs all four; test includes the en/fr message check)
 - make infra-check — format-check, validate and plan-test the Terraform
-  code against a mocked provider (no AWS access, applies nothing)
+  code against a mocked provider (no AWS access, applies nothing), and
+  test the staging on/off script against a stand-in aws
+- make staging-off / staging-on / staging-status — turn all of staging
+  off or on (real AWS; AWS_PROFILE), or see what runs
 - [add further web commands as they are created]
