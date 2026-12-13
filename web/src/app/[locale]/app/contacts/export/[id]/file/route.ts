@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { routing } from "@/i18n/routing";
 import { fileLink, fileName } from "@/lib/exports/exports";
+import { siteOrigin } from "@/lib/site/origin";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
@@ -34,13 +35,13 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     upstream = got.response;
     body = (got.data as ReadableStream | undefined) ?? undefined;
   } catch {
-    return NextResponse.redirect(new URL(`/${locale}/app/contacts/export?problem=unavailable`, _request.url), 303);
+    return NextResponse.redirect(new URL(`/${locale}/app/contacts/export?problem=unavailable`, siteOrigin(_request.url)), 303);
   }
   if (upstream.status === 303) {
     const link = fileLink(upstream.headers.get("Location"));
     if (!link) {
       console.error("exports: the API's download link was not an https URL");
-      return NextResponse.redirect(new URL(`/${locale}/app/contacts/export?problem=unavailable`, _request.url), 303);
+      return NextResponse.redirect(new URL(`/${locale}/app/contacts/export?problem=unavailable`, siteOrigin(_request.url)), 303);
     }
     const res = NextResponse.redirect(link, 303);
     res.headers.set("Cache-Control", "no-store");
@@ -50,7 +51,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   if (!upstream.ok || !body) {
     // Expired, not theirs, or gone: back to the exports page, which says what there is.
     const problem = upstream.status === 409 || upstream.status === 404 ? "gone" : "unavailable";
-    return NextResponse.redirect(new URL(`/${locale}/app/contacts/export?problem=${problem}`, _request.url), 303);
+    return NextResponse.redirect(new URL(`/${locale}/app/contacts/export?problem=${problem}`, siteOrigin(_request.url)), 303);
   }
   return new NextResponse(body, {
     headers: {

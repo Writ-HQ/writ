@@ -59,6 +59,12 @@ variable "web_url" {
   default     = null
 }
 
+variable "web_oidc_client_id" {
+  description = "The client ID of the web application in staging's Zitadel (PKCE): the web app's OIDC_CLIENT_ID. Not secret."
+  type        = string
+  default     = null
+}
+
 variable "oidc_audience" {
   description = "Audience required in access tokens: the ID of the project in staging's Zitadel, known after its first start."
   type        = string

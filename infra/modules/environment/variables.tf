@@ -162,6 +162,12 @@ variable "web_enabled" {
   default     = false
 }
 
+variable "web_oidc_client_id" {
+  description = "The client ID of the web application in the environment's Zitadel (PKCE, no secret): the web app's OIDC_CLIENT_ID. Not secret. Null leaves the web app's sign-in unconfigured."
+  type        = string
+  default     = null
+}
+
 variable "web_desired_count" {
   type    = number
   default = 1

@@ -23,6 +23,9 @@ function globalError(locale: "en" | "fr"): unknown {
 }
 
 const nextConfig: NextConfig = {
+  // The Docker image (web/Dockerfile) runs the standalone server; local
+  // builds and Vercel keep the default output.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   // Smaller responses and no framework fingerprint.
   poweredByHeader: false,
   reactStrictMode: true,

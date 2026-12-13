@@ -3,6 +3,11 @@ name: Deploy staging
 # Builds the API image, pushes it, applies database migrations and rolls
 # the new image out to staging: the API, then the background worker. The
 # daily purge's task definition gets the new image too, for its next run.
+# Then the web app, where Terraform runs it (decision 0081): its image is
+# built with the API's address Terraform gave its task definition, and
+# rolled out the same way. A push deploys what it changed (api/ or web/);
+# a run by hand deploys both. Each deploy is recorded as a GitHub
+# deployment (staging-api, staging-web) with its address.
 # It never changes infrastructure: Terraform is applied by a person
 # (docs/runbooks/staging.md).
 #
@@ -26,6 +31,7 @@ on:
     branches: [main]
     paths:
       - "api/**"
+      - "web/**"
       - ".github/workflows/deploy-staging.yml"
   # Run by hand, from main, to redeploy or to pick up a Terraform change
   # to the task definitions.
@@ -34,6 +40,7 @@ on:
 permissions:
   contents: read
   id-token: write # to request the OIDC token
+  deployments: write # to record each deploy in GitHub's Deployments
 
 # One deploy at a time, in order. A running deploy is never cancelled
 # halfway through a migration.
@@ -49,14 +56,49 @@ env:
   MIGRATE_FAMILY: writ-staging-migrate
   WORKER_SERVICE: writ-staging-worker
   WORKER_FAMILY: writ-staging-worker
+  WEB_SERVICE: writ-staging-web
+  WEB_FAMILY: writ-staging-web
+  WEB_REPOSITORY: writ-staging-web
   PURGE_FAMILY: writ-staging-purge
   API_REPOSITORY: writ-staging-api
   TAGS: key=project,value=writ key=environment,value=staging
 
 jobs:
+  # What this run deploys: on a push, the parts it changed (the workflow
+  # itself counts for both); by hand, both.
+  changes:
+    name: Decide what to deploy
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.decide.outputs.api }}
+      web: ${{ steps.decide.outputs.web }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Decide
+        id: decide
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "push" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "api=true" >> "$GITHUB_OUTPUT"
+            echo "web=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          both=$(echo "$changed" | grep -c '^\.github/workflows/deploy-staging\.yml$' || true)
+          api=$(echo "$changed" | grep -c '^api/' || true)
+          web=$(echo "$changed" | grep -c '^web/' || true)
+          echo "api=$([ "$api$both" != "00" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "web=$([ "$web$both" != "00" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   deploy:
     name: Build, migrate and deploy
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -69,6 +111,12 @@ jobs:
           exit 1
 
       - uses: actions/checkout@v7
+
+      - name: Record the deploy in GitHub
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/deployment.sh start staging-api
 
       - name: Assume the deploy role
         uses: aws-actions/configure-aws-credentials@v6
@@ -228,3 +276,144 @@ jobs:
             exit 1
           fi
           echo "Deployed $TASK_DEFINITION"
+
+      - name: Record the outcome in GitHub
+        if: always() && steps.deployment.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ steps.deployment.outputs.id }}
+          OUTCOME: ${{ job.status }}
+        run: .github/scripts/deployment.sh finish "$DEPLOYMENT_ID" "$OUTCOME" https://api.staging.writhq.ca
+
+  # The web app, after the API (its pages may call what the new API
+  # added), or alone when only web/ changed. Skipped where Terraform does
+  # not run it (no task definition).
+  deploy-web:
+    name: Build and deploy the web app
+    needs: [changes, deploy]
+    if: >-
+      always() && needs.changes.outputs.web == 'true' &&
+      needs.deploy.result != 'failure' && needs.deploy.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assume the deploy role
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: deploy-staging-web-${{ github.run_id }}
+
+      # The task definition Terraform keeps carries what the build needs:
+      # the CPU architecture, the API's address and the app's own.
+      - name: Read the web app's task definition
+        id: web
+        run: |
+          if ! aws ecs describe-task-definition --task-definition "$WEB_FAMILY" \
+              --query taskDefinition --output json > "$RUNNER_TEMP/web.json" 2>/dev/null; then
+            echo "::notice::No web app in staging yet (Terraform's web_url is unset); nothing to deploy."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          env_of() { jq -r --arg n "$1" '.containerDefinitions[0].environment[] | select(.name == $n) | .value' "$RUNNER_TEMP/web.json"; }
+          case "$(jq -r '.runtimePlatform.cpuArchitecture // "X86_64"' "$RUNNER_TEMP/web.json")" in
+            ARM64) platform=linux/arm64 ;;
+            *) platform=linux/amd64 ;;
+          esac
+          api_url=$(env_of NEXT_PUBLIC_API_URL)
+          app_url=$(env_of APP_URL)
+          if [ -z "$api_url" ] || [ -z "$app_url" ]; then
+            echo "::error::$WEB_FAMILY has no NEXT_PUBLIC_API_URL or APP_URL. Apply Terraform first."
+            exit 1
+          fi
+          {
+            echo "skip=false"
+            echo "platform=$platform"
+            echo "api_url=$api_url"
+            echo "app_url=$app_url"
+            echo "tag=$GITHUB_SHA-${platform#linux/}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Record the deploy in GitHub
+        id: deployment
+        if: steps.web.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/deployment.sh start staging-web
+
+      - name: Log in to ECR
+        id: ecr
+        if: steps.web.outputs.skip == 'false'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Decide the image name
+        id: image
+        if: steps.web.outputs.skip == 'false'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ steps.web.outputs.tag }}
+        run: |
+          echo "ref=$REGISTRY/$WEB_REPOSITORY:$TAG" >> "$GITHUB_OUTPUT"
+          # Tags are immutable: a re-run reuses the image.
+          if aws ecr describe-images --repository-name "$WEB_REPOSITORY" \
+              --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v4
+        if: steps.web.outputs.skip == 'false' && steps.image.outputs.exists == 'false'
+
+      - name: Build and push the web image
+        if: steps.web.outputs.skip == 'false' && steps.image.outputs.exists == 'false'
+        uses: docker/build-push-action@v7
+        with:
+          context: web
+          platforms: ${{ steps.web.outputs.platform }}
+          push: true
+          tags: ${{ steps.image.outputs.ref }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ steps.web.outputs.api_url }}
+            GIT_COMMIT=${{ github.sha }}
+          provenance: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Deploy the web app
+        if: steps.web.outputs.skip == 'false'
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: |
+          jq --arg image "$IMAGE" '
+            .containerDefinitions[0].image = $image
+            | {family, taskRoleArn, executionRoleArn, networkMode,
+               containerDefinitions, requiresCompatibilities, cpu,
+               memory, runtimePlatform}' "$RUNNER_TEMP/web.json" > "$RUNNER_TEMP/web-new.json"
+          # shellcheck disable=SC2086 # TAGS is a list of arguments
+          task=$(aws ecs register-task-definition \
+            --cli-input-json "file://$RUNNER_TEMP/web-new.json" --tags $TAGS \
+            --query taskDefinition.taskDefinitionArn --output text)
+          aws ecs update-service --cluster "$CLUSTER" --service "$WEB_SERVICE" \
+            --task-definition "$task" >/dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$WEB_SERVICE"
+          running=$(aws ecs describe-services --cluster "$CLUSTER" \
+            --services "$WEB_SERVICE" \
+            --query 'services[0].deployments[?status==`PRIMARY`] | [0].taskDefinition' \
+            --output text)
+          if [ "$running" != "$task" ]; then
+            echo "::error::The web deploy was rolled back; the service is running $running."
+            exit 1
+          fi
+          echo "Deployed $task"
+
+      - name: Record the outcome in GitHub
+        if: always() && steps.deployment.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ steps.deployment.outputs.id }}
+          OUTCOME: ${{ job.status }}
+          APP_URL: ${{ steps.web.outputs.app_url }}
+        run: .github/scripts/deployment.sh finish "$DEPLOYMENT_ID" "$OUTCOME" "$APP_URL"

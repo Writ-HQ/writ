@@ -123,3 +123,18 @@ run "first_apply_before_an_image" {
     error_message = "Before the first image, working hours start no tasks either."
   }
 }
+
+# Decision 0081: setting web_url runs the web app on AWS at that host.
+run "web_app_at_its_own_host" {
+  command = plan
+
+  variables {
+    web_url            = "https://app.staging.example.ca"
+    web_oidc_client_id = "123456789012345678"
+  }
+
+  assert {
+    condition     = output.web.url == "https://app.staging.example.ca" && output.web.own_host
+    error_message = "Staging serves the web app at web_url's own host."
+  }
+}

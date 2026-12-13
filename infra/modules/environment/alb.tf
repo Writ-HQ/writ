@@ -158,16 +158,17 @@ resource "aws_lb_listener" "https" {
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   certificate_arn   = aws_acm_certificate_validation.this.certificate_arn
 
-  # While web is off everything goes to the API. With web on, web is the
-  # default and the rule below sends the API's paths to the API.
+  # While web is off, or on its own host (web.tf), everything else goes to
+  # the API. With web on the API's host, web is the default and the rule
+  # below sends the API's paths to the API.
   default_action {
     type             = "forward"
-    target_group_arn = var.web_enabled ? aws_lb_target_group.web[0].arn : aws_lb_target_group.api.arn
+    target_group_arn = var.web_enabled && !local.web_own_host ? aws_lb_target_group.web[0].arn : aws_lb_target_group.api.arn
   }
 }
 
 resource "aws_lb_listener_rule" "api" {
-  count = var.web_enabled ? 1 : 0
+  count = var.web_enabled && !local.web_own_host ? 1 : 0
 
   listener_arn = aws_lb_listener.https.arn
   priority     = 10

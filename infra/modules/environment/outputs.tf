@@ -230,3 +230,12 @@ output "cost" {
     budget_thresholds_usd = var.budget_alert_thresholds_usd
   }
 }
+
+output "web" {
+  description = "The web app (decision 0081): its address, and the secret a person fills with its cookie keys before the first deploy. Null while web is off."
+  value = var.web_enabled ? {
+    url                 = coalesce(var.web_url, local.api_url)
+    own_host            = local.web_own_host
+    session_secret_name = aws_secretsmanager_secret.session_secret[0].name
+  } : null
+}

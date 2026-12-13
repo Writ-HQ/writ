@@ -48,3 +48,6 @@ __pycache__/
 
 # MapLibre's worker, copied from the installed package by web/scripts/maplibre-worker.mjs
 /web/public/map/maplibre-gl-worker.mjs
+
+# Saved Terraform plans can hold sensitive values.
+*.tfplan

@@ -255,6 +255,40 @@ above, the key needs a value before the API restarts with it.
 The key can be changed at any time: put a new value in both places and
 restart both. Reports sent in between are refused, and nothing else.
 
+## Turning on the web app
+
+The web app runs on AWS beside the API, at its own host name (decision
+0081): `app.staging.<base_domain>`. Its image is built and deployed by
+the same workflow as the API.
+
+1. In staging's Zitadel, the web application (runbooks/zitadel-web-app.md,
+   section 1) with `https://app.staging.<base_domain>/api/auth/callback`
+   as redirect URI, `/en` and `/fr` there as post-logout URIs, Refresh
+   Token, token type JWT and development mode off. Note its client ID.
+2. In `terraform.tfvars`:
+   ```hcl
+   web_url            = "https://app.staging.<base_domain>"
+   web_oidc_client_id = "<client ID>"
+   ```
+   Plan and apply. The plan adds the web service, its target group, a
+   certificate and DNS record for the host, a listener rule, and the
+   secret `writ/staging/web/session-secret`; the API's `WEB_URL` changes
+   (CORS and email links). The web service has no image yet, so its
+   tasks fail to start until step 4: expect its alarm.
+3. Put the cookie keys, without seeing them:
+   ```sh
+   aws secretsmanager put-secret-value --secret-id writ/staging/web/session-secret \
+     --secret-string "$(openssl rand -base64 32)"
+   ```
+4. Deploy by hand: `gh workflow run deploy-staging.yml --ref main`. The
+   run deploys the API (for `WEB_URL`), then builds and deploys the web
+   app.
+
+**Check:** `https://app.staging.<base_domain>/en` opens Writ's home page;
+"Log in" goes to `auth.staging.<base_domain>`, signing in with a second
+factor comes back to Today, and signing out returns to the home page.
+The repository's Deployments list `staging-web` with the address.
+
 ## Applying a change
 
 ```sh
@@ -278,8 +312,12 @@ by hand: `gh workflow run deploy-staging.yml --ref main`.
 
 ## Deploys
 
-Merging to `main` with changes under `/api` runs
-`.github/workflows/deploy-staging.yml`: build, push, migrate, deploy. It
+Merging to `main` with changes under `/api` or `/web` runs
+`.github/workflows/deploy-staging.yml`: for `/api`, build, push, migrate
+and deploy the API and the worker; for `/web`, build and deploy the web
+app, after the API when both changed. A run by hand deploys both. Each
+deploy shows in the repository's Deployments (`staging-api`,
+`staging-web`) with its address and run. It
 authenticates with OIDC; there are no AWS keys in GitHub. If the new tasks
 do not become healthy, ECS returns to the previous version by itself and
 the workflow fails.
@@ -289,7 +327,11 @@ serving. Write them so that the previous version keeps working: add
 first, remove in a later release.
 
 The image is built for the CPU architecture the API's task definition
-names (ARM64 in staging) and tagged `<commit>-arm64` (or `-amd64`). A
+names (ARM64 in staging) and tagged `<commit>-arm64` (or `-amd64`). The
+web image the same, from the web app's task definition, which also gives
+the build the API's address (`NEXT_PUBLIC_API_URL`, written into the
+browser's code). The web app needs no database, so a web-only deploy
+works at any hour; its service still runs only in working hours. A
 merge outside working hours fails at the migration, because the database
 is stopped, and deploys nothing; run the workflow again by hand in
 working hours: `gh workflow run deploy-staging.yml --ref main`.
