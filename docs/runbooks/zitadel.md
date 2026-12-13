@@ -85,7 +85,12 @@ aws ecs describe-tasks --cluster writ-staging --tasks <task arn> \
        `writ/staging/zitadel/role-password` and gives it the `zitadel`
        database (`infra/zitadel/initdb/01-zitadel-role.sh`).
 4. [ ] **Create the schemas**: `run_task_commands.init` (`zitadel init
-       zitadel`, as the `zitadel` role).
+       zitadel`, as the `zitadel` role). It runs Writ's Zitadel image,
+       which is not in ECR before the first setup: build and push it
+       first as the workflow does (`infra/zitadel/Dockerfile`, both
+       platforms, `ZITADEL_IMAGE=ghcr.io/zitadel/zitadel@<digest from
+       release.json>`, tagged with the release's version), and copy the
+       login image. The workflow then finds both and skips building.
 5. [ ] **Build and set up**: in GitHub, Actions → **Zitadel setup and
        upgrade** → Run workflow, from `main`, with **first setup**
        ticked. Needs `DEPLOY_ENABLED` and `AWS_DEPLOY_ROLE_ARN`, as the
