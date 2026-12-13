@@ -7,7 +7,6 @@ import {
   BuildingSolid,
   ChatSolid,
   ChevronDown,
-  InfoSolid,
   LayersSolid,
   LedgerSolid,
   LockSolid,
@@ -177,7 +176,6 @@ function useMenus() {
     { label: t("builtFor.businesses.title"), href: "/#built-for", icon: BuildingSolid },
   ];
   const company: MenuItem[] = [
-    { label: t("nav.about"), href: "/about", icon: InfoSolid },
     { label: t("nav.manifesto"), href: "/manifesto", icon: LedgerSolid },
     { label: t("nav.blog"), icon: NewspaperSolid },
     { label: t("nav.contact"), href: "/contact", icon: MailSolid },
