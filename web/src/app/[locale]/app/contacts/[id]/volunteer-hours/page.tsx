@@ -55,7 +55,7 @@ export default async function VolunteerHoursPage({ params, searchParams }: Props
 
   return (
     <div>
-      <Link href={`/app/contacts/${id}`} className="text-[13px] text-muted hover:text-ink">
+      <Link href={`/app/contacts/${id}`} className="text-[14px] text-muted hover:text-ink">
         ← {name}
       </Link>
       <div className="mt-3">

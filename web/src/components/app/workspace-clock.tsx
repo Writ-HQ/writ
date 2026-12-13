@@ -33,10 +33,10 @@ export function WorkspaceClock({
 
   return (
     <div className="rounded-[20px] bg-white p-5 ring-1 ring-line">
-      <h2 id={headingId} className="text-[15px] font-semibold tracking-[-0.01em]">
+      <h2 id={headingId} className="text-[16px] font-semibold tracking-[-0.01em]">
         {t("title")}
       </h2>
-      <p className="mt-0.5 max-w-2xl text-[13.5px] text-muted">{t("body")}</p>
+      <p className="mt-0.5 max-w-2xl text-[14.5px] text-muted">{t("body")}</p>
       {canChange ? (
         <form
           className="mt-4 flex flex-wrap items-end gap-2"
@@ -61,7 +61,7 @@ export function WorkspaceClock({
           </Button>
         </form>
       ) : (
-        <p className="mt-3 text-[13.5px]">{t(`zones.${zoneName(zone)}`)}</p>
+        <p className="mt-3 text-[14.5px]">{t(`zones.${zoneName(zone)}`)}</p>
       )}
     </div>
   );

@@ -15,7 +15,7 @@ export function SignOutDialog({ open, onOpenChange, locale }: { open: boolean; o
     <Dialog open={open} onOpenChange={onOpenChange} title={t("title")} description={t("body")}>
       <div className="flex flex-wrap justify-end gap-2" data-sign-out-dialog>
         <Button onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
-        <SignOutForm locale={locale} className="inline-flex h-9 items-center rounded-lg bg-ink px-4 text-[13.5px] font-medium text-white hover:bg-ink/90">
+        <SignOutForm locale={locale} className="inline-flex h-9 items-center rounded-lg bg-ink px-4 text-[14.5px] font-medium text-white hover:bg-ink/90">
           {t("confirm")}
         </SignOutForm>
       </div>

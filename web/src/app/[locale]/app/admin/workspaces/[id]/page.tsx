@@ -40,7 +40,7 @@ export default async function AdminWorkspacePage({ params }: Props) {
   const n = (v: number) => format.number(v);
 
   const back = (
-    <Link href="/app/admin/workspaces" className="text-[13px] font-medium text-accent hover:underline">
+    <Link href="/app/admin/workspaces" className="text-[14px] font-medium text-accent hover:underline">
       ← {t("back")}
     </Link>
   );
@@ -64,9 +64,9 @@ export default async function AdminWorkspacePage({ params }: Props) {
       <div>
         {back}
         <h2 className="mt-3 text-[20px] font-semibold tracking-[-0.01em]">{w.name}</h2>
-        <p className="mt-1 text-[13.5px] text-muted">
+        <p className="mt-1 text-[14.5px] text-muted">
           {tk(w.kind)} · {tb(w.billing.status)}
-          {w.billing.suspended_at && <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-[12px] font-medium text-ink">{t("suspended")}</span>}
+          {w.billing.suspended_at && <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-[13px] font-medium text-ink">{t("suspended")}</span>}
         </p>
       </div>
 
@@ -90,11 +90,11 @@ export default async function AdminWorkspacePage({ params }: Props) {
               </Fact>
             ))}
           </Facts>
-          <h3 className="mt-4 text-[12px] font-medium text-muted">{t("owners")}</h3>
+          <h3 className="mt-4 text-[13px] font-medium text-muted">{t("owners")}</h3>
           {d.owners.length === 0 ? (
-            <p className="mt-1 text-[13.5px]">{t("noOwners")}</p>
+            <p className="mt-1 text-[14.5px]">{t("noOwners")}</p>
           ) : (
-            <ul className="mt-1 flex flex-col gap-1 text-[13.5px]">
+            <ul className="mt-1 flex flex-col gap-1 text-[14.5px]">
               {d.owners.map((o) => (
                 <li key={o.id} className="min-w-0 break-words">
                   <span className="font-medium">{o.display_name || o.email || o.id}</span>{" "}
@@ -122,7 +122,7 @@ export default async function AdminWorkspacePage({ params }: Props) {
 }
 
 function Facts({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-[13.5px]">{children}</dl>;
+  return <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-[14.5px]">{children}</dl>;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {

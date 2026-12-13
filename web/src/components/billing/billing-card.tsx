@@ -71,7 +71,7 @@ export function BillingCard({
   const dot = state.kind === "active" || state.kind === "comped" ? "bg-good" : state.kind === "trial" ? "bg-ink/25" : "bg-warning";
   return (
     <Card title={t("title")} hint={t("hint")}>
-      <div className="flex flex-col gap-4 text-[14px]">
+      <div className="flex flex-col gap-4 text-[15px]">
         {returnedFrom === "done" && status !== "active" && <p role="status">{t("confirming")}</p>}
         {returnedFrom === "cancelled" && <p role="status">{t("cancelled")}</p>}
         <p className="flex items-center gap-2">
@@ -80,7 +80,7 @@ export function BillingCard({
         </p>
         <p className="text-muted">{explain}</p>
         {subscription && subscription.status !== "ended" && subscription.status !== "pending" && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13.5px]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14.5px]">
             <dt className="text-muted">{t("plan")}</dt>
             <dd>{subscription.plan ? t(`plans.${subscription.plan}`) : t("planOther")}</dd>
             {subscription.current_period_end && (
@@ -92,7 +92,7 @@ export function BillingCard({
           </dl>
         )}
         {!offered && status !== "comped" && (
-          <p className="text-[13.5px]">
+          <p className="text-[14.5px]">
             {t("notOffered")}{" "}
             <Link href="/contact" className="font-medium underline underline-offset-2">
               {t("contact")}
@@ -115,7 +115,7 @@ export function BillingCard({
             </Button>
           </div>
         )}
-        {offered && <p className="text-[12.5px] leading-[1.5] text-muted">{t("stripe")}</p>}
+        {offered && <p className="text-[13.5px] leading-[1.5] text-muted">{t("stripe")}</p>}
       </div>
     </Card>
   );

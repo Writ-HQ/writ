@@ -40,7 +40,7 @@ export function HouseholdPanel({
   const [editing, setEditing] = useState<"person" | "household" | null>(null);
   const others = household?.members.filter((m) => m.id !== personId) ?? [];
   return (
-    <div className="flex flex-col gap-3 text-[13.5px]">
+    <div className="flex flex-col gap-3 text-[14.5px]">
       {household ? (
         <address className="not-italic">
           {addressLines(household.address).map((line) => (
@@ -54,7 +54,7 @@ export function HouseholdPanel({
       )}
       {others.length > 0 && (
         <div>
-          <p className="text-[12px] text-muted">{t("livesWith")}</p>
+          <p className="text-[13px] text-muted">{t("livesWith")}</p>
           <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
             {others.map((m) => (
               <li key={m.id}>

@@ -44,13 +44,13 @@ export default async function ApiKeysPage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <Link href="/app/settings" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/settings" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("title")} description={t("description")} action={<CreateApiKeyButton roles={keyRoles(ws.current.role)} create={createApiKey} />} />
       </div>
-      <p className="mt-3 text-[13px] text-muted">
+      <p className="mt-3 text-[14px] text-muted">
         {t("workspaceId")} <code className="font-mono text-ink select-all">{ws.current.id}</code>
       </p>
       <div className="mt-6">

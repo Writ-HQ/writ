@@ -18,10 +18,10 @@ export function SettingsCard({
     <div className="rounded-[20px] bg-white p-5 ring-1 ring-line">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-2xl">
-          <h2 id={headingId} className="text-[15px] font-semibold tracking-[-0.01em]">
+          <h2 id={headingId} className="text-[16px] font-semibold tracking-[-0.01em]">
             {title}
           </h2>
-          {body && <p className="mt-0.5 text-[13.5px] text-muted">{body}</p>}
+          {body && <p className="mt-0.5 text-[14.5px] text-muted">{body}</p>}
         </div>
         {action}
       </div>

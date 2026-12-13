@@ -218,7 +218,7 @@ export function PersonForm({
 
       <Card title={t("tags")}>
         {tags.length === 0 && !canManageTags ? (
-          <p className="text-[13.5px] text-muted">{t("noTags")}</p>
+          <p className="text-[14.5px] text-muted">{t("noTags")}</p>
         ) : (
           <fieldset>
             <legend className="sr-only">{t("tags")}</legend>
@@ -228,7 +228,7 @@ export function PersonForm({
                 return (
                   <label
                     key={tag.id}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[13px] ring-1 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-accent/40 ${on ? "bg-accent-soft text-accent-deep ring-accent-bright" : "bg-white text-ink/70 ring-line hover:bg-panel"}`}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[14px] ring-1 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-accent/40 ${on ? "bg-accent-soft text-accent-deep ring-accent-bright" : "bg-white text-ink/70 ring-line hover:bg-panel"}`}
                   >
                     <input type="checkbox" value={tag.id} className="sr-only" {...form.register("tag_ids")} />
                     {tag.name}

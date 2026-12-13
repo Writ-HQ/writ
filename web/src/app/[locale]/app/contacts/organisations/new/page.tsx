@@ -32,7 +32,7 @@ export default async function NewOrganisationPage({ params }: Props) {
   }
   return (
     <div>
-      <Link href="/app/contacts/organisations" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/contacts/organisations" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">

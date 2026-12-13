@@ -18,8 +18,8 @@ export function FormLinks({ formKey, titles }: { formKey: string; titles: { en: 
         <CopyRow key={lang} label={t(lang)} value={origin ? formLink(origin, lang, formKey) : ""} />
       ))}
       <details className="group mt-1">
-        <summary className="cursor-pointer text-[13px] font-medium text-ink/80 hover:text-ink">{t("embed")}</summary>
-        <p className="mt-2 text-[12.5px] leading-[1.5] text-muted">{t("embedHint")}</p>
+        <summary className="cursor-pointer text-[14px] font-medium text-ink/80 hover:text-ink">{t("embed")}</summary>
+        <p className="mt-2 text-[13.5px] leading-[1.5] text-muted">{t("embedHint")}</p>
         <div className="mt-3 flex flex-col gap-3">
           {(["en", "fr"] as const).map((lang) => (
             <CopyRow key={lang} label={t(lang)} value={origin ? embedSnippet(origin, lang, formKey, titles[lang]) : ""} openable={false} />

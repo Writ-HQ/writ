@@ -49,7 +49,7 @@ export default async function NewMembershipPage({ params, searchParams }: Props)
 
   return (
     <div>
-      <Link href="/app/memberships" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/memberships" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
@@ -59,9 +59,9 @@ export default async function NewMembershipPage({ params, searchParams }: Props)
         {person?.ok ? (
           <>
             <Card title={t("form.person")}>
-              <p className="flex items-center justify-between gap-3 text-[14px]">
+              <p className="flex items-center justify-between gap-3 text-[15px]">
                 <span className="font-medium">{fullName(person.data) ?? t("table.unnamed")}</span>
-                <Link href="/app/memberships/new" className="text-[13px] text-muted underline-offset-2 hover:text-ink hover:underline">
+                <Link href="/app/memberships/new" className="text-[14px] text-muted underline-offset-2 hover:text-ink hover:underline">
                   {t("form.changePerson")}
                 </Link>
               </p>
@@ -76,7 +76,7 @@ export default async function NewMembershipPage({ params, searchParams }: Props)
           </>
         ) : (
           <Card title={t("form.whoFor")} hint={t("form.whoForHint")}>
-            {person && <p className="mb-3 text-[13px] text-bad">{t("form.personGone")}</p>}
+            {person && <p className="mb-3 text-[14px] text-bad">{t("form.personGone")}</p>}
             <PersonPicker search={searchPeople} hrefPrefix="/app/memberships/new?person=" />
           </Card>
         )}

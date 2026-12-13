@@ -40,10 +40,10 @@ export function CreateWorkspace({
     <div className="rounded-[20px] bg-white p-5 ring-1 ring-line">
       {headingId && (
         <>
-          <h2 id={headingId} className="text-[15px] font-semibold tracking-[-0.01em]">
+          <h2 id={headingId} className="text-[16px] font-semibold tracking-[-0.01em]">
             {t("title")}
           </h2>
-          <p className="mt-0.5 max-w-2xl text-[13.5px] text-muted">{t("body")}</p>
+          <p className="mt-0.5 max-w-2xl text-[14.5px] text-muted">{t("body")}</p>
         </>
       )}
       <form

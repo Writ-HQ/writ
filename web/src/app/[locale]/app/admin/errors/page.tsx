@@ -48,7 +48,7 @@ export default async function AdminErrorsPage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <p className="max-w-2xl text-[14px] leading-[1.55] text-muted">{t("description")}</p>
+      <p className="max-w-2xl text-[15px] leading-[1.55] text-muted">{t("description")}</p>
       <div className="mt-4 flex flex-col gap-2">
         <Filters label={t("filterStatus")} items={statuses} />
         <Filters label={t("filterService")} items={services} />
@@ -60,8 +60,8 @@ export default async function AdminErrorsPage({ params, searchParams }: Props) {
           <EmptyState title={t("none")} body={f.status === "open" && !f.service ? t("noneBody") : t("noneHere")} />
         ) : (
           <div className="overflow-x-auto rounded-[20px] bg-white ring-1 ring-line">
-            <table className="w-full min-w-[760px] text-left text-[13.5px]">
-              <thead className="text-[12px] text-muted">
+            <table className="w-full min-w-[760px] text-left text-[14.5px]">
+              <thead className="text-[13px] text-muted">
                 <tr className="border-b border-line">
                   <th className="px-5 py-3 font-medium">{t("columns.error")}</th>
                   <th className="px-3 py-3 font-medium">{t("columns.service")}</th>
@@ -75,11 +75,11 @@ export default async function AdminErrorsPage({ params, searchParams }: Props) {
                   <tr key={e.id}>
                     <td className="max-w-[28rem] px-5 py-3 break-words">
                       <Link href={`/app/admin/errors/${e.id}`} className="font-medium hover:underline">
-                        <code className="text-[12.5px]">{e.type}</code>
+                        <code className="text-[13.5px]">{e.type}</code>
                       </Link>
-                      {e.level === "panic" && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[11.5px] text-red-700">{t("panic")}</span>}
+                      {e.level === "panic" && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[12.5px] text-red-700">{t("panic")}</span>}
                       {e.summary && <span className="ml-2 text-muted">{e.summary}</span>}
-                      <span className="block text-[12.5px] text-muted">{errorWhere(e) || t("nowhere")}</span>
+                      <span className="block text-[13.5px] text-muted">{errorWhere(e) || t("nowhere")}</span>
                     </td>
                     <td className="px-3 py-3">{t(`services.${e.service}`)}</td>
                     <td className="px-3 py-3">
@@ -87,7 +87,7 @@ export default async function AdminErrorsPage({ params, searchParams }: Props) {
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums">
                       {format.number(e.occurrences)}
-                      <span className="block text-[12.5px] text-muted">{t("lastDay", { count: e.last_day })}</span>
+                      <span className="block text-[13.5px] text-muted">{t("lastDay", { count: e.last_day })}</span>
                     </td>
                     <td className="px-5 py-3 text-muted tabular-nums">
                       <time dateTime={e.last_seen_at}>{when(e.last_seen_at)}</time>
@@ -112,7 +112,7 @@ function Filters({ label, items }: { label: string; items: { key: string; label:
           key={i.key}
           href={i.href}
           aria-current={i.on ? "page" : undefined}
-          className={`rounded-full px-3 py-1 text-[13px] ring-1 ${i.on ? "bg-ink text-white ring-ink" : "bg-white ring-line hover:bg-panel"}`}
+          className={`rounded-full px-3 py-1 text-[14px] ring-1 ${i.on ? "bg-ink text-white ring-ink" : "bg-white ring-line hover:bg-panel"}`}
         >
           {i.label}
         </Link>

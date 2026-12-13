@@ -29,16 +29,16 @@ export function CheckIn({ event, rsvps, now, setStatus }: { event: Event; rsvps:
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13.5px] text-muted" aria-live="polite">
+      <p className="text-[14.5px] text-muted" aria-live="polite">
         {t("count", { arrived, total: all.length })}
       </p>
       <Input type="search" aria-label={t("find")} placeholder={t("find")} value={find} onChange={(e) => setFind(e.target.value)} autoComplete="off" />
       {all.length === 0 ? (
-        <p className="text-[13.5px] text-muted">{t("none")}</p>
+        <p className="text-[14.5px] text-muted">{t("none")}</p>
       ) : shown.length === 0 ? (
-        <p className="text-[13.5px] text-muted">{t("noMatch")}</p>
+        <p className="text-[14.5px] text-muted">{t("noMatch")}</p>
       ) : (
-        <ul role="list" className="flex flex-col divide-y divide-line text-[14px]">
+        <ul role="list" className="flex flex-col divide-y divide-line text-[15px]">
           {shown.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-3 py-3">
               <span className="flex min-w-0 flex-wrap items-center gap-2">

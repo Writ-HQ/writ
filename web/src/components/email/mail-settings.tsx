@@ -36,10 +36,10 @@ export function MailSettingsPanel({
   save: (locale: string, body: unknown) => Promise<ActionResult>;
 }) {
   const t = useTranslations("App.email.settings");
-  if (!settings) return <p className="text-[13.5px] text-muted">{t("loadError")}</p>;
+  if (!settings) return <p className="text-[14.5px] text-muted">{t("loadError")}</p>;
   if (!canManage) {
     return settings.configured ? (
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13.5px]">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[14.5px]">
         <dt className="text-muted">{t("fromName")}</dt>
         <dd>{settings.from_name}</dd>
         <dt className="text-muted">{t("replyTo")}</dt>
@@ -48,7 +48,7 @@ export function MailSettingsPanel({
         <dd className="whitespace-pre-line">{settings.postal_address}</dd>
       </dl>
     ) : (
-      <p className="text-[13.5px] text-muted">{t("askManager")}</p>
+      <p className="text-[14.5px] text-muted">{t("askManager")}</p>
     );
   }
   return <SettingsForm initial={settingsToForm(settings)} save={save} />;

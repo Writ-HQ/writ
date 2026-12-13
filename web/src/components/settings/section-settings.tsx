@@ -55,14 +55,14 @@ export function SectionSettings({
           <legend className="sr-only">{t("title")}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {choosable.map((s) => (
-              <label key={s} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13.5px] hover:bg-panel">
+              <label key={s} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[14.5px] hover:bg-panel">
                 <input type="checkbox" className="size-4 shrink-0 accent-ink" checked={chosen.has(s)} onChange={() => toggle(s)} />
                 {nav(s)}
               </label>
             ))}
           </div>
         </fieldset>
-        <p className="mt-3 text-[12.5px] text-muted">{t("always")}</p>
+        <p className="mt-3 text-[13.5px] text-muted">{t("always")}</p>
         <div className="mt-4">
           <Button type="submit" variant="primary" pending={pending} disabled={!changed}>
             {t("save")}

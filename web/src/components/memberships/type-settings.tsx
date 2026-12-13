@@ -28,7 +28,7 @@ export function TypeSettings({ types, actions }: { types: MembershipType[]; acti
   const locale = useLocale();
   const [editing, setEditing] = useState<MembershipType | "new" | null>(null);
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
+    <div className="flex flex-col gap-4 text-[14.5px]">
       {types.length === 0 ? (
         <p className="text-muted">{t("none")}</p>
       ) : (
@@ -38,9 +38,9 @@ export function TypeSettings({ types, actions }: { types: MembershipType[]; acti
               <div className="min-w-0 flex-1">
                 <p className="font-medium">
                   {typeName(y, locale)}
-                  {y.archived && <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[12px] font-normal text-muted">{t("archived")}</span>}
+                  {y.archived && <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[13px] font-normal text-muted">{t("archived")}</span>}
                 </p>
-                <p className="text-[12.5px] text-muted">
+                <p className="text-[13.5px] text-muted">
                   <TypeLine type={y} /> · {t("members", { count: y.members })}
                 </p>
               </div>
@@ -121,7 +121,7 @@ function TypeForm({ type, actions, onDone }: { type: MembershipType | null; acti
           <input type="checkbox" className="mt-0.5 size-4 accent-ink" checked={archived} onChange={(e) => setArchived(e.target.checked)} />
           <span>
             <span className="font-medium">{t("types.archive")}</span>
-            <span className="block text-[12.5px] text-muted">{t("types.archiveHint")}</span>
+            <span className="block text-[13.5px] text-muted">{t("types.archiveHint")}</span>
           </span>
         </label>
       )}

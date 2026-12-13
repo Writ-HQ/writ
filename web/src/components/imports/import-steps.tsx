@@ -29,7 +29,7 @@ export function ImportSteps({ imp, fields, tags, check, commit, undo }: { imp: I
   if (imp.status === "committing") {
     return (
       <Card className="mt-6">
-        <p role="status" className="flex items-center gap-2 text-[14px]">
+        <p role="status" className="flex items-center gap-2 text-[15px]">
           <Spinner /> {t("committing", { count: imp.check?.ok ?? imp.row_count })}
         </p>
       </Card>
@@ -39,8 +39,8 @@ export function ImportSteps({ imp, fields, tags, check, commit, undo }: { imp: I
   const ended = imp.status as "undone" | "failed" | "expired";
   return (
     <Card className="mt-6">
-      <p className="text-[14px] font-semibold">{t(`ended.${ended}.title`)}</p>
-      <p className="mt-1 text-[13.5px] text-muted">{ended === "undone" ? t("ended.undone.body", { count: imp.undone_count ?? 0 }) : t(`ended.${ended}.body`)}</p>
+      <p className="text-[15px] font-semibold">{t(`ended.${ended}.title`)}</p>
+      <p className="mt-1 text-[14.5px] text-muted">{ended === "undone" ? t("ended.undone.body", { count: imp.undone_count ?? 0 }) : t(`ended.${ended}.body`)}</p>
       <Link href="/app/contacts/import" className={cn(buttonStyles({ size: "sm" }), "mt-4 self-start")}>
         {t("startAgain")}
       </Link>
@@ -77,9 +77,9 @@ function MatchColumns({ imp, fields, tags, check, onChecked }: { imp: Import; fi
   return (
     <div className="mt-6 flex flex-col gap-5">
       <Card title={t("matchTitle")} hint={t("matchHint")}>
-        <table className="w-full text-left text-[13.5px]">
+        <table className="w-full text-left text-[14.5px]">
           <thead>
-            <tr className="border-b border-line text-[12px] text-muted">
+            <tr className="border-b border-line text-[13px] text-muted">
               <th scope="col" className="py-2 pr-4 font-medium">
                 {t("column")}
               </th>
@@ -123,7 +123,7 @@ function MatchColumns({ imp, fields, tags, check, onChecked }: { imp: Import; fi
           </tbody>
         </table>
         {problems.length > 0 && (
-          <ul role="alert" className="mt-3 flex flex-col gap-1 text-[13px] text-bad">
+          <ul role="alert" className="mt-3 flex flex-col gap-1 text-[14px] text-bad">
             {problems.map((p, i) => (
               <li key={i}>
                 {p.kind === "nothing"
@@ -136,17 +136,17 @@ function MatchColumns({ imp, fields, tags, check, onChecked }: { imp: Import; fi
       </Card>
 
       <Card title={t("optionsTitle")}>
-        <div className="flex flex-col gap-5 text-[13.5px]">
+        <div className="flex flex-col gap-5 text-[14.5px]">
           {tags.length > 0 && (
             <fieldset>
-              <legend className="text-[13px] font-medium text-ink/80">{t("tagEveryone")}</legend>
+              <legend className="text-[14px] font-medium text-ink/80">{t("tagEveryone")}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {tags.map((tag) => {
                   const on = tagIds.includes(tag.id);
                   return (
                     <label
                       key={tag.id}
-                      className={`flex cursor-pointer items-center rounded-full px-3 py-1 text-[13px] ring-1 has-focus-visible:ring-2 has-focus-visible:ring-accent/40 ${on ? "bg-accent-soft text-accent-deep ring-accent-bright" : "bg-white text-ink/70 ring-line hover:bg-panel"}`}
+                      className={`flex cursor-pointer items-center rounded-full px-3 py-1 text-[14px] ring-1 has-focus-visible:ring-2 has-focus-visible:ring-accent/40 ${on ? "bg-accent-soft text-accent-deep ring-accent-bright" : "bg-white text-ink/70 ring-line hover:bg-panel"}`}
                     >
                       <input
                         type="checkbox"
@@ -162,7 +162,7 @@ function MatchColumns({ imp, fields, tags, check, onChecked }: { imp: Import; fi
             </fieldset>
           )}
           <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-ink/80">{t("consent")}</span>
+            <span className="text-[14px] font-medium text-ink/80">{t("consent")}</span>
             <Select value={consent} onChange={(e) => setConsent(e.target.value)} className="max-w-sm">
               <option value="">{t("consentNone")}</option>
               {consentChannels.map((c) => (
@@ -171,10 +171,10 @@ function MatchColumns({ imp, fields, tags, check, onChecked }: { imp: Import; fi
                 </option>
               ))}
             </Select>
-            <span className="text-[12.5px] text-muted">{t("consentHint")}</span>
+            <span className="text-[13.5px] text-muted">{t("consentHint")}</span>
           </label>
           <fieldset>
-            <legend className="text-[13px] font-medium text-ink/80">{t("duplicates")}</legend>
+            <legend className="text-[14px] font-medium text-ink/80">{t("duplicates")}</legend>
             <div className="mt-2 flex flex-col gap-1.5">
               {(["skip", "create"] as const).map((v) => (
                 <label key={v} className="flex items-center gap-2">
@@ -215,23 +215,23 @@ function Review({ imp, commit, onRematch }: { imp: Import; commit: Step; onRemat
             ] as const
           ).map(([k, n, tone]) => (
             <div key={k} className="rounded-xl bg-panel px-3 py-3">
-              <dt className="text-[12px] text-muted">{t(`counts.${k}`)}</dt>
+              <dt className="text-[13px] text-muted">{t(`counts.${k}`)}</dt>
               <dd className={cn("text-[22px] font-semibold tabular-nums", n > 0 && tone)}>{n}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-[13px] text-muted">
+        <p className="mt-3 text-[14px] text-muted">
           {imp.options?.on_duplicate === "create" ? t("duplicatesCreated", { count: c.duplicates }) : t("duplicatesSkipped", { count: c.duplicates })}
         </p>
-        {c.erased > 0 && <p className="mt-1 text-[13px] text-muted">{t("erasedSkipped", { count: c.erased })}</p>}
+        {c.erased > 0 && <p className="mt-1 text-[14px] text-muted">{t("erasedSkipped", { count: c.erased })}</p>}
       </Card>
 
       {c.preview.length > 0 && (
         <Card title={t("previewTitle")} hint={t("previewHint")}>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
+            <table className="w-full text-left text-[14px]">
               <thead>
-                <tr className="border-b border-line text-[12px] text-muted">
+                <tr className="border-b border-line text-[13px] text-muted">
                   {(["row", "name", "email", "phone", "language", "city"] as const).map((h) => (
                     <th key={h} scope="col" className="py-2 pr-4 font-medium whitespace-nowrap">
                       {t(`previewColumns.${h}`)}
@@ -258,7 +258,7 @@ function Review({ imp, commit, onRematch }: { imp: Import; commit: Step; onRemat
 
       {c.problems.length > 0 && (
         <Card title={t("problemsTitle", { count: c.errors })} hint={t("problemsHint")}>
-          <ul className="flex flex-col gap-1.5 text-[13px]">
+          <ul className="flex flex-col gap-1.5 text-[14px]">
             {shown.map((p, i) => (
               <li key={`${p.row}-${i}`}>
                 <span className="font-medium">{t("problemAt", { row: p.row, column: (targets as readonly string[]).includes(p.target) ? t(`targets.${p.target as ImportTarget}`) : p.target })}</span>
@@ -267,7 +267,7 @@ function Review({ imp, commit, onRematch }: { imp: Import; commit: Step; onRemat
               </li>
             ))}
           </ul>
-          {c.problems.length > shown.length && <p className="mt-2 text-[12.5px] text-muted">{t("moreProblems", { count: c.problems.length - shown.length })}</p>}
+          {c.problems.length > shown.length && <p className="mt-2 text-[13.5px] text-muted">{t("moreProblems", { count: c.problems.length - shown.length })}</p>}
         </Card>
       )}
 
@@ -295,8 +295,8 @@ function Done({ imp, undo }: { imp: Import; undo: Step }) {
   const { run } = useAction(undo);
   return (
     <Card className="mt-6">
-      <p className="text-[15px] font-semibold">{t("doneTitle", { count: imp.created_count ?? 0 })}</p>
-      <p className="mt-1 text-[13.5px] text-muted">{t("doneBody", { skipped: imp.skipped_count ?? 0 })}</p>
+      <p className="text-[16px] font-semibold">{t("doneTitle", { count: imp.created_count ?? 0 })}</p>
+      <p className="mt-1 text-[14.5px] text-muted">{t("doneBody", { skipped: imp.skipped_count ?? 0 })}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href="/app/contacts" className={buttonStyles({ variant: "primary", size: "sm" })}>
           {t("seePeople")}

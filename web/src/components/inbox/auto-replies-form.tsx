@@ -76,8 +76,8 @@ export function AutoRepliesForm({
         </Field>
         {shown && (
           <div className="sm:col-span-2">
-            <p className="text-[12.5px] text-muted">{t("preview")}</p>
-            <p className="mt-1 max-w-[85%] rounded-2xl bg-ink px-3.5 py-2.5 text-[14px] leading-[1.5] whitespace-pre-wrap text-white">{shown}</p>
+            <p className="text-[13.5px] text-muted">{t("preview")}</p>
+            <p className="mt-1 max-w-[85%] rounded-2xl bg-ink px-3.5 py-2.5 text-[15px] leading-[1.5] whitespace-pre-wrap text-white">{shown}</p>
           </div>
         )}
       </div>
@@ -94,8 +94,8 @@ export function AutoRepliesForm({
         onChange={(e) => set(key, e.target.checked)}
       />
       <span>
-        <span className="text-[14px] font-medium">{label}</span>
-        <span className="block text-[12.5px] text-muted">{hint}</span>
+        <span className="text-[15px] font-medium">{label}</span>
+        <span className="block text-[13.5px] text-muted">{hint}</span>
       </span>
     </label>
   );
@@ -120,12 +120,12 @@ export function AutoRepliesForm({
           <>
             {texts("away")}
             <fieldset className="flex flex-col gap-3">
-              <legend className="mb-1 text-[13px] font-medium text-ink/80">{t("hours")}</legend>
+              <legend className="mb-1 text-[14px] font-medium text-ink/80">{t("hours")}</legend>
               <div className="flex flex-wrap gap-2">
                 {WEEKDAYS.map((d) => {
                   const on = form.days.includes(d);
                   return (
-                    <label key={d} className={`cursor-pointer rounded-full px-3 py-1 text-[13px] ring-1 ${on ? "bg-ink text-white ring-ink" : "ring-line"}`}>
+                    <label key={d} className={`cursor-pointer rounded-full px-3 py-1 text-[14px] ring-1 ${on ? "bg-ink text-white ring-ink" : "ring-line"}`}>
                       <input
                         type="checkbox"
                         className="sr-only"
@@ -146,14 +146,14 @@ export function AutoRepliesForm({
                   {(ids) => <Input {...ids} type="time" disabled={!canManage} value={form.closes} onChange={(e) => set("closes", e.target.value)} />}
                 </Field>
               </div>
-              <p className="text-[12.5px] text-muted">{t("hoursHint")}</p>
+              <p className="text-[13.5px] text-muted">{t("hoursHint")}</p>
             </fieldset>
           </>
         )}
       </section>
 
       {problem && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[14px] text-bad">
           {t(`problems.${problem}`)}
         </p>
       )}

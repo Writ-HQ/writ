@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 // Hook Form's register() spreads straight onto them.
 
 export const controlStyle =
-  "h-9 w-full rounded-lg bg-white px-3 text-[13.5px] ring-1 ring-line transition-shadow placeholder:text-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 aria-invalid:ring-bad/60 disabled:bg-panel disabled:text-muted";
+  "h-9 w-full rounded-lg bg-white px-3 text-[14.5px] ring-1 ring-line transition-shadow placeholder:text-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 aria-invalid:ring-bad/60 disabled:bg-panel disabled:text-muted";
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(controlStyle, className)} {...rest} />;
@@ -62,17 +62,17 @@ export function Field({
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-[13px] font-medium text-ink/80">
+      <label htmlFor={id} className="text-[14px] font-medium text-ink/80">
         {label}
       </label>
       {children({ id, ...(describedBy ? { "aria-describedby": describedBy } : {}), ...(error ? { "aria-invalid": true as const } : {}) })}
       {hint && !error && (
-        <p id={hintId} className="text-[12.5px] text-muted">
+        <p id={hintId} className="text-[13.5px] text-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-[12.5px] text-bad">
+        <p id={errorId} className="text-[13.5px] text-bad">
           {error}
         </p>
       )}

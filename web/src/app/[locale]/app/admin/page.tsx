@@ -41,21 +41,21 @@ export default async function AdminOverviewPage({ params }: Props) {
         <dl className="grid gap-4 sm:grid-cols-2">
           <Stat label={t("inReview")} value={n(o.mailings_in_review)} warn={o.mailings_in_review > 0}>
             {o.mailings_in_review > 0 && (
-              <Link href="/app/admin/reviews" className="text-[13px] underline underline-offset-2">
+              <Link href="/app/admin/reviews" className="text-[14px] underline underline-offset-2">
                 {t("review")}
               </Link>
             )}
           </Stat>
           <Stat label={t("failedJobs")} value={n(o.failed_jobs)} warn={o.failed_jobs > 0}>
             {o.failed_jobs > 0 && (
-              <Link href="/app/admin/jobs" className="text-[13px] underline underline-offset-2">
+              <Link href="/app/admin/jobs" className="text-[14px] underline underline-offset-2">
                 {t("seeJobs")}
               </Link>
             )}
           </Stat>
           <Stat label={t("newErrors")} value={n(o.errors.new_today)} warn={o.errors.new_today > 0}>
             {o.errors.new_today > 0 && (
-              <Link href="/app/admin/errors" className="text-[13px] underline underline-offset-2">
+              <Link href="/app/admin/errors" className="text-[14px] underline underline-offset-2">
                 {t("seeErrors")}
               </Link>
             )}
@@ -96,7 +96,7 @@ export default async function AdminOverviewPage({ params }: Props) {
 function Stat({ label, value, warn = false, children }: { label: string; value: string; warn?: boolean; children?: ReactNode }) {
   return (
     <div>
-      <dt className="text-[13px] leading-snug text-muted">{label}</dt>
+      <dt className="text-[14px] leading-snug text-muted">{label}</dt>
       <dd className={`mt-1 text-[24px] font-semibold tabular-nums ${warn ? "text-amber-700" : ""}`}>{value}</dd>
       {children}
     </div>
@@ -105,7 +105,7 @@ function Stat({ label, value, warn = false, children }: { label: string; value: 
 
 function Breakdown({ rows }: { rows: { key: string; label: string; value: string }[] }) {
   return (
-    <ul className="divide-y divide-line text-[13.5px]">
+    <ul className="divide-y divide-line text-[14.5px]">
       {rows.map((r) => (
         <li key={r.key} className="flex justify-between gap-4 py-2">
           <span>{r.label}</span>

@@ -36,7 +36,7 @@ export default async function SkillsPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/shifts" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/shifts" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">

@@ -68,7 +68,7 @@ export default async function PetitionPage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <Link href="/app/petitions" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/petitions" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
@@ -77,7 +77,7 @@ export default async function PetitionPage({ params, searchParams }: Props) {
             <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{petitionTitle(petition, locale)}</h1>
             <PetitionPill status={petition.status} />
           </div>
-          {petition.addressed_to && <p className="mt-1 text-[14px] text-muted">{t("to", { to: petition.addressed_to })}</p>}
+          {petition.addressed_to && <p className="mt-1 text-[15px] text-muted">{t("to", { to: petition.addressed_to })}</p>}
         </div>
         <PetitionActions
           petition={petition}
@@ -92,7 +92,7 @@ export default async function PetitionPage({ params, searchParams }: Props) {
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="flex flex-col gap-5">
           <Card title={t("details")}>
-            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-x-4 gap-y-2 text-[13.5px]">
+            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-x-4 gap-y-2 text-[14.5px]">
               <dt className="text-muted">{t("signed")}</dt>
               <dd className="tabular-nums">
                 {petition.goal === null
@@ -121,13 +121,13 @@ export default async function PetitionPage({ params, searchParams }: Props) {
             return (
               <Card key={lang} title={t(lang === "en" ? "textEn" : "textFr")}>
                 <div lang={lang}>
-                  <p className="text-[14px] font-medium">{title}</p>
+                  <p className="text-[15px] font-medium">{title}</p>
                   {paragraphs(statement).map((p, i) => (
-                    <p key={i} className="mt-2 text-[13.5px] leading-[1.55] whitespace-pre-line text-ink/85">
+                    <p key={i} className="mt-2 text-[14.5px] leading-[1.55] whitespace-pre-line text-ink/85">
                       {p}
                     </p>
                   ))}
-                  {!statement.trim() && <p className="mt-2 text-[13.5px] text-muted">{t("noStatement")}</p>}
+                  {!statement.trim() && <p className="mt-2 text-[14.5px] text-muted">{t("noStatement")}</p>}
                 </div>
               </Card>
             );
@@ -138,7 +138,7 @@ export default async function PetitionPage({ params, searchParams }: Props) {
             </Card>
           ) : (
             <Card title={t("links.title")}>
-              <p className="text-[13.5px] text-muted">{t(petition.status === "draft" ? "links.draft" : "links.closed")}</p>
+              <p className="text-[14.5px] text-muted">{t(petition.status === "draft" ? "links.draft" : "links.closed")}</p>
             </Card>
           )}
         </div>

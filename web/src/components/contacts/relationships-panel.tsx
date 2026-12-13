@@ -37,7 +37,7 @@ export function RelationshipsPanel({
   const [adding, setAdding] = useState(false);
   const removing = useAction(remove);
   return (
-    <div className="flex flex-col gap-3 text-[13.5px]">
+    <div className="flex flex-col gap-3 text-[14.5px]">
       {relationships === null ? (
         <p className="text-muted">{t("loadError")}</p>
       ) : relationships.length === 0 ? (
@@ -120,7 +120,7 @@ function AddRelationship({ personId, search, add, onDone }: { personId: string; 
     );
   }
   return (
-    <div className="flex flex-col gap-3 text-[13.5px]">
+    <div className="flex flex-col gap-3 text-[14.5px]">
       <form
         role="search"
         className="flex gap-2"
@@ -143,7 +143,7 @@ function AddRelationship({ personId, search, add, onDone }: { personId: string; 
               <li key={p.id}>
                 <button type="button" onClick={() => setChosen(p)} className="flex w-full flex-wrap items-baseline gap-x-3 py-2 text-left hover:text-accent-deep">
                   <span className="font-medium">{fullName(p) ?? t("unnamed")}</span>
-                  <span className="text-[12.5px] text-muted">{[p.email, p.phone && displayPhone(p.phone), p.city].filter(Boolean).join(" · ")}</span>
+                  <span className="text-[13.5px] text-muted">{[p.email, p.phone && displayPhone(p.phone), p.city].filter(Boolean).join(" · ")}</span>
                 </button>
               </li>
             ))}

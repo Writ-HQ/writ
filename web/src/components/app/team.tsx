@@ -60,7 +60,7 @@ export function Team({
           <h2 id={headingId} className="text-[17px] font-semibold tracking-[-0.01em]">
             {t("title")}
           </h2>
-          <p className="mt-0.5 text-[13.5px] text-muted">{t("yourRole", { workspace: workspaceName, role: tr(role) })}</p>
+          <p className="mt-0.5 text-[14.5px] text-muted">{t("yourRole", { workspace: workspaceName, role: tr(role) })}</p>
         </div>
         {manage && <InviteButton role={role} invite={actions.invite} />}
       </div>
@@ -68,7 +68,7 @@ export function Team({
       {members ? (
         <Members members={members} role={role} myUserId={myUserId} actions={actions} />
       ) : (
-        <p className="rounded-[20px] bg-white px-5 py-4 text-[13.5px] text-muted ring-1 ring-line">{t("volunteerNote")}</p>
+        <p className="rounded-[20px] bg-white px-5 py-4 text-[14.5px] text-muted ring-1 ring-line">{t("volunteerNote")}</p>
       )}
 
       {invitations && <Invitations invitations={invitations} actor={role} revoke={actions.revokeInvitation} invite={actions.invite} />}
@@ -93,9 +93,9 @@ function Members({ members, role, myUserId, actions }: { members: TeamMember[]; 
               <span className="flex flex-col">
                 <span className="font-medium">
                   {m.display_name || m.email || t("unnamed")}
-                  {m.user_id === myUserId && <span className="ml-1.5 text-[12px] font-normal text-muted">{t("you")}</span>}
+                  {m.user_id === myUserId && <span className="ml-1.5 text-[13px] font-normal text-muted">{t("you")}</span>}
                 </span>
-                {m.display_name && m.email && <span className="text-[12.5px] text-muted">{m.email}</span>}
+                {m.display_name && m.email && <span className="text-[13.5px] text-muted">{m.email}</span>}
               </span>
             );
           },
@@ -133,7 +133,7 @@ function RoleCell({ member, actor, self, changeRole }: { member: TeamMember; act
       value={member.role}
       disabled={pending}
       onChange={(e) => void run([locale, member.id, e.target.value], t("roleChanged", { name }))}
-      className="h-8 w-auto min-w-[8.5rem] text-[13px]"
+      className="h-8 w-auto min-w-[8.5rem] text-[14px]"
     >
       {assignableRoles(actor).map((r) => (
         <option key={r} value={r}>
@@ -187,9 +187,9 @@ function Invitations({ invitations, actor, revoke, invite }: { invitations: Team
   const t = useTranslations("App.team");
   return (
     <div>
-      <h3 className="text-[15px] font-semibold tracking-[-0.01em]">{t("pendingTitle")}</h3>
+      <h3 className="text-[16px] font-semibold tracking-[-0.01em]">{t("pendingTitle")}</h3>
       {invitations.length === 0 ? (
-        <p className="mt-2 text-[13.5px] text-muted">{t("pendingEmpty")}</p>
+        <p className="mt-2 text-[14.5px] text-muted">{t("pendingEmpty")}</p>
       ) : (
         <ul className="mt-3 divide-y divide-line rounded-[20px] bg-white ring-1 ring-line">
           {invitations.map((i) => (
@@ -222,7 +222,7 @@ function InvitationRow({ invitation: i, actor, revoke, invite }: { invitation: T
           ? t("emailRejected")
           : t("notEmailedYet");
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-[13.5px]">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-[14.5px]">
       <span className="min-w-0 flex-1 truncate font-medium">{i.email}</span>
       <span className="text-muted">{tr(i.role)}</span>
       <span className="text-muted">{sent}</span>
@@ -325,11 +325,11 @@ function InviteForm({ role, defaultRole, invite, onInvited }: { role: Role; defa
           </Select>
         )}
       </Field>
-      <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px]">
+      <label className="flex cursor-pointer items-start gap-2.5 text-[14.5px]">
         <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-ink" {...form.register("sendEmail")} />
         <span>
           {t("sendEmail")}
-          <span className="block text-[12.5px] text-muted">{t("sendEmailHint")}</span>
+          <span className="block text-[13.5px] text-muted">{t("sendEmailHint")}</span>
         </span>
       </label>
       <div className="mt-2 flex justify-end">
@@ -354,8 +354,8 @@ function InviteLink({ link, onDone }: { link: string; onDone: () => void }) {
   };
   return (
     <div className="flex flex-col gap-4">
-      <Input readOnly value={link} aria-label={t("linkLabel")} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[12.5px]" />
-      <p className="text-[12.5px] text-muted">{t("linkOnce")}</p>
+      <Input readOnly value={link} aria-label={t("linkLabel")} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[13.5px]" />
+      <p className="text-[13.5px] text-muted">{t("linkOnce")}</p>
       <div className="flex justify-end gap-2">
         <Button onClick={copy}>{copied ? t("copied") : t("copy")}</Button>
         <Button variant="primary" onClick={onDone}>

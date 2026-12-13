@@ -75,7 +75,7 @@ export default async function EmailPage({ params, searchParams }: Props) {
       />
 
       {settings && !settings.configured && (
-        <div role="note" className="mt-6 rounded-[20px] bg-warning/10 px-5 py-4 text-[13.5px] leading-[1.55]">
+        <div role="note" className="mt-6 rounded-[20px] bg-warning/10 px-5 py-4 text-[14.5px] leading-[1.55]">
           <p className="font-semibold">{t("notReady.title")}</p>
           <p className="mt-0.5 text-ink/80">
             {manage ? (

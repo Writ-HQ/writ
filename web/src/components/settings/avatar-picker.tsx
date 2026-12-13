@@ -73,7 +73,7 @@ export function AvatarPicker({ account, choose }: { account: Account; choose: Ch
         className="group relative shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         <AccountAvatar account={account} className="size-14" />
-        <span className="absolute -right-1 -bottom-1 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-medium shadow ring-1 ring-line group-hover:bg-ink group-hover:text-white">
+        <span className="absolute -right-1 -bottom-1 rounded-full bg-white px-1.5 py-0.5 text-[11px] font-medium shadow ring-1 ring-line group-hover:bg-ink group-hover:text-white">
           {t("edit")}
         </span>
         <span className="sr-only">{t("open")}</span>
@@ -83,7 +83,7 @@ export function AvatarPicker({ account, choose }: { account: Account; choose: Ch
         <div data-avatar-picker className="mt-4">
           <div className="flex items-center gap-4">
             <FaceAvatar face={picked ? faceFor(picked) : account.face} name={account.name || account.email} className="size-16" />
-            <div className="min-w-0 text-[13px]">
+            <div className="min-w-0 text-[14px]">
               <p className="font-medium">{picked === null ? t("isDefault") : t("isChosen")}</p>
             </div>
           </div>
@@ -101,7 +101,7 @@ export function AvatarPicker({ account, choose }: { account: Account; choose: Ch
                 data-avatar-tab={x.key}
                 onClick={() => setTab(x.key)}
                 className={cn(
-                  "-mb-px border-b-2 px-3 py-2 text-[13px] font-medium",
+                  "-mb-px border-b-2 px-3 py-2 text-[14px] font-medium",
                   tab === x.key ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink",
                 )}
               >
@@ -141,7 +141,7 @@ export function AvatarPicker({ account, choose }: { account: Account; choose: Ch
               data-avatar-default
               onClick={() => setPicked(null)}
               disabled={picked === null}
-              className="text-[13px] font-medium text-muted underline-offset-2 hover:text-ink hover:underline disabled:no-underline disabled:opacity-50"
+              className="text-[14px] font-medium text-muted underline-offset-2 hover:text-ink hover:underline disabled:no-underline disabled:opacity-50"
             >
               {t("useDefault")}
             </button>

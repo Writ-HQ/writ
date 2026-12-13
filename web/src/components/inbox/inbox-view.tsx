@@ -68,7 +68,7 @@ export function InboxView({
           aria-pressed={filters.unread}
           onClick={() => setFilter("unread", filters.unread ? null : "1")}
           className={cn(
-            "rounded-full px-3 py-1.5 text-[13px] font-medium ring-1 transition-colors",
+            "rounded-full px-3 py-1.5 text-[14px] font-medium ring-1 transition-colors",
             filters.unread ? "bg-accent-soft text-accent-deep ring-accent-bright/60" : "bg-white text-ink/65 ring-line hover:text-ink",
           )}
         >
@@ -87,7 +87,7 @@ export function InboxView({
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-4 rounded-[20px] bg-white px-6 py-12 text-center text-[14px] text-muted ring-1 ring-line">
+        <p className="mt-4 rounded-[20px] bg-white px-6 py-12 text-center text-[15px] text-muted ring-1 ring-line">
           {filters.unread
             ? t("noneUnread")
             : filters.status === "done"
@@ -122,13 +122,13 @@ function ThreadItem({ row, now }: { row: ThreadRow; now: string }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className={cn("truncate text-[15px]", row.unread ? "font-semibold" : "font-medium")}>{who}</span>
-            <time dateTime={row.lastMessageAt} className="shrink-0 text-[12.5px] text-muted tabular-nums">
+            <span className={cn("truncate text-[16px]", row.unread ? "font-semibold" : "font-medium")}>{who}</span>
+            <time dateTime={row.lastMessageAt} className="shrink-0 text-[13.5px] text-muted tabular-nums">
               {format.relativeTime(new Date(row.lastMessageAt), new Date(now))}
             </time>
           </span>
-          <span className={cn("mt-0.5 line-clamp-1 text-[14px]", row.unread ? "text-ink" : "text-ink/70")}>{row.preview ?? t("noText")}</span>
-          <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
+          <span className={cn("mt-0.5 line-clamp-1 text-[15px]", row.unread ? "text-ink" : "text-ink/70")}>{row.preview ?? t("noText")}</span>
+          <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-muted">
             <AccountLabel platform={row.platform} name={row.accountName} />
             {row.kind === "comments" && (
               <span className="inline-flex items-center gap-1">

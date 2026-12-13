@@ -51,7 +51,7 @@ export function ReplyBox({
   }
 
   return (
-    <div className="flex flex-col gap-2 text-[14px]">
+    <div className="flex flex-col gap-2 text-[15px]">
       <p
         role="status"
         className={cn(
@@ -79,10 +79,10 @@ export function ReplyBox({
             rows={4}
             placeholder={t("placeholder")}
             aria-label={t("label")}
-            className="text-[14px]"
+            className="text-[15px]"
           />
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[12.5px] text-muted tabular-nums">{t("count", { count: text.length, max: MAX_REPLY })}</p>
+            <p className="text-[13.5px] text-muted tabular-nums">{t("count", { count: text.length, max: MAX_REPLY })}</p>
             <Button type="submit" variant="primary" pending={pending} disabled={!text.trim()}>
               {t("send")}
             </Button>

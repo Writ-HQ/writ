@@ -43,7 +43,7 @@ export function FinishConnect({ back, finish }: { back: MetaReturn; finish: Fini
 
   if (returned.kind !== "code") {
     return (
-      <div className="flex flex-col gap-4 text-[14px]">
+      <div className="flex flex-col gap-4 text-[15px]">
         <p>{returned.kind === "cancelled" ? t("cancelled") : t("expired")}</p>
         <div>
           <Link href="/app/inbox/accounts" className={buttonStyles({ variant: "primary" })}>
@@ -56,7 +56,7 @@ export function FinishConnect({ back, finish }: { back: MetaReturn; finish: Fini
 
   if (!result) {
     return (
-      <p role="status" className="flex items-center gap-2 text-[14px] text-muted">
+      <p role="status" className="flex items-center gap-2 text-[15px] text-muted">
         <Spinner />
         {t("finishing")}
       </p>
@@ -77,7 +77,7 @@ export function FinishConnect({ back, finish }: { back: MetaReturn; finish: Fini
                 ? t("metaDown")
                 : errorText(te, result.error);
     return (
-      <div className="flex flex-col gap-4 text-[14px]">
+      <div className="flex flex-col gap-4 text-[15px]">
         <p role="alert" className="text-bad">
           {words}
         </p>
@@ -92,7 +92,7 @@ export function FinishConnect({ back, finish }: { back: MetaReturn; finish: Fini
 
   const { connected, taken } = result.data;
   return (
-    <div className="flex flex-col gap-4 text-[14px] leading-[1.55]">
+    <div className="flex flex-col gap-4 text-[15px] leading-[1.55]">
       {connected.length > 0 ? (
         <div>
           <p className="font-medium">{t("connected", { count: connected.length })}</p>

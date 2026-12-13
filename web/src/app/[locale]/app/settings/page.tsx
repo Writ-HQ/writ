@@ -156,7 +156,7 @@ export default async function SettingsPage({ params }: Props) {
       {index.length > 3 && (
         <nav aria-label={ts("index.label")} className="mt-6 flex flex-wrap gap-2">
           {index.map((s) => (
-            <Link key={s.id} href={`#${s.id}`} className="rounded-full bg-white px-3 py-1.5 text-[13px] text-ink/75 ring-1 ring-line hover:bg-panel hover:text-ink">
+            <Link key={s.id} href={`#${s.id}`} className="rounded-full bg-white px-3 py-1.5 text-[14px] text-ink/75 ring-1 ring-line hover:bg-panel hover:text-ink">
               {s.label}
             </Link>
           ))}
@@ -233,10 +233,10 @@ export default async function SettingsPage({ params }: Props) {
       {payments && (
         <section id="payments" aria-labelledby="payments-heading" className="mt-8 scroll-mt-20">
           <Card>
-            <h2 id="payments-heading" className="text-[14.5px] font-semibold">
+            <h2 id="payments-heading" className="text-[15.5px] font-semibold">
               {ts("payments.title")}
             </h2>
-            <p className="mt-1 text-[13.5px] text-muted">{ts("payments.body")}</p>
+            <p className="mt-1 text-[14.5px] text-muted">{ts("payments.body")}</p>
             <div className="mt-3">
               <Link href="/app/settings/payments" className={buttonStyles({})}>
                 {ts("payments.open")}

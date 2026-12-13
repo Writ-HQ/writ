@@ -86,13 +86,13 @@ export function PostsView({
               <li key={p.id}>
                 <Link href={`/app/posts/${p.id}`} className="flex flex-col gap-1.5 px-5 py-4 transition-colors hover:bg-panel sm:flex-row sm:items-start sm:gap-4">
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 text-[12.5px] text-muted">
+                    <p className="flex items-center gap-2 text-[13.5px] text-muted">
                       <PlatformMark platform={p.platform} />
                       <span className="truncate">{account?.name ?? t("unknownPage")}</span>
                       {account?.status === "disconnected" && <span className="text-bad">· {t("disconnected")}</span>}
                     </p>
-                    <p className="mt-1 line-clamp-2 text-[14px] leading-[1.5] whitespace-pre-line">{p.text}</p>
-                    <p className="mt-1 text-[12.5px] text-muted">{line(p)}</p>
+                    <p className="mt-1 line-clamp-2 text-[15px] leading-[1.5] whitespace-pre-line">{p.text}</p>
+                    <p className="mt-1 text-[13.5px] text-muted">{line(p)}</p>
                   </div>
                   <PostStateBadge state={stateOf(p)} />
                 </Link>

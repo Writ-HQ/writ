@@ -71,7 +71,7 @@ export function PetitionForm({ petition, tags, timeZone, create, update, onDone 
         }
       }}
     >
-      {fixed && <p className="rounded-[10px] bg-panel px-3.5 py-2.5 text-[13px] text-ink/80 sm:col-span-2">{t("textFixedHint")}</p>}
+      {fixed && <p className="rounded-[10px] bg-panel px-3.5 py-2.5 text-[14px] text-ink/80 sm:col-span-2">{t("textFixedHint")}</p>}
       <Field label={t("titleEn")} error={error("title")}>
         {(p) => <Input {...p} lang="en" disabled={fixed} maxLength={TITLE_MAX} value={f.titleEn} onChange={(e) => set("titleEn", e.target.value)} autoComplete="off" />}
       </Field>
@@ -100,13 +100,13 @@ export function PetitionForm({ petition, tags, timeZone, create, update, onDone 
       <Field label={t("closesAt")}>{(p) => <Input {...p} type="time" value={f.closesAt} onChange={(e) => set("closesAt", e.target.value)} />}</Field>
 
       <fieldset className="flex flex-col gap-3 sm:col-span-2">
-        <legend className="text-[13px] font-medium text-ink/80">{t("page")}</legend>
+        <legend className="text-[14px] font-medium text-ink/80">{t("page")}</legend>
         {(["showCount", "askPostalCode", "askComment"] as const).map((k) => (
-          <label key={k} className="flex items-start gap-2 text-[13.5px]">
+          <label key={k} className="flex items-start gap-2 text-[14.5px]">
             <input type="checkbox" className="mt-0.5 size-4 accent-ink" checked={f[k]} onChange={(e) => set(k, e.target.checked)} />
             <span>
               <span className="font-medium">{t(`${k}.label`)}</span>
-              <span className="block text-[12.5px] text-muted">{t(`${k}.hint`)}</span>
+              <span className="block text-[13.5px] text-muted">{t(`${k}.hint`)}</span>
             </span>
           </label>
         ))}
@@ -114,9 +114,9 @@ export function PetitionForm({ petition, tags, timeZone, create, update, onDone 
 
       {tags.length > 0 && (
         <fieldset className="sm:col-span-2">
-          <legend className="text-[13px] font-medium text-ink/80">{t("tags")}</legend>
-          <p className="mt-1 text-[12.5px] text-muted">{t("tagsHint", { max: TAGS_MAX })}</p>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[13.5px]">
+          <legend className="text-[14px] font-medium text-ink/80">{t("tags")}</legend>
+          <p className="mt-1 text-[13.5px] text-muted">{t("tagsHint", { max: TAGS_MAX })}</p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[14.5px]">
             {tags.map((tag) => (
               <label key={tag.id} className="flex items-center gap-2">
                 <input
@@ -129,11 +129,11 @@ export function PetitionForm({ petition, tags, timeZone, create, update, onDone 
               </label>
             ))}
           </div>
-          {problems.tags && <p className="mt-1.5 text-[12.5px] text-bad">{t("problems.tags", { max: TAGS_MAX })}</p>}
+          {problems.tags && <p className="mt-1.5 text-[13.5px] text-bad">{t("problems.tags", { max: TAGS_MAX })}</p>}
         </fieldset>
       )}
 
-      <p className="text-[12.5px] text-muted sm:col-span-2">{t("timeZone", { zone: isTimeZone(timeZone) ? tc(`zones.${zoneName(timeZone)}`) : timeZone })}</p>
+      <p className="text-[13.5px] text-muted sm:col-span-2">{t("timeZone", { zone: isTimeZone(timeZone) ? tc(`zones.${zoneName(timeZone)}`) : timeZone })}</p>
       <div className="flex justify-end sm:col-span-2">
         <Button type="submit" variant="primary" pending={make.pending || change.pending}>
           {petition ? t("save") : t("add")}

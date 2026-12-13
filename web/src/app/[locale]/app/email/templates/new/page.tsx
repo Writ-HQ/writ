@@ -33,7 +33,7 @@ export default async function NewTemplatePage({ params }: Props) {
   }
   return (
     <div>
-      <Link href="/app/email/templates" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/email/templates" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">

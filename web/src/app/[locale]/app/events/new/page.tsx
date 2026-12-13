@@ -35,7 +35,7 @@ export default async function NewEventPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/events" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/events" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">

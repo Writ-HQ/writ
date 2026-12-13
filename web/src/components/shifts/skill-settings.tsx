@@ -26,7 +26,7 @@ export function SkillSettings({ skills, actions }: { skills: Skill[]; actions: A
   const [editing, setEditing] = useState<Skill | "new" | null>(null);
   const live = skills.filter((s) => !s.archived).length;
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
+    <div className="flex flex-col gap-4 text-[14.5px]">
       {skills.length === 0 ? (
         <p className="text-muted">{t("none")}</p>
       ) : (
@@ -35,7 +35,7 @@ export function SkillSettings({ skills, actions }: { skills: Skill[]; actions: A
             <li key={s.id} className="flex flex-wrap items-center gap-3 py-2.5 first:pt-0 last:pb-0">
               <p className="min-w-0 flex-1 font-medium">
                 {skillName(s, locale)}
-                {s.archived && <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[12px] font-normal text-muted">{t("archived")}</span>}
+                {s.archived && <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[13px] font-normal text-muted">{t("archived")}</span>}
               </p>
               <Button size="sm" variant="ghost" onClick={() => setEditing(s)} aria-label={t("editLabel", { name: skillName(s, locale) })}>
                 {t("edit")}
@@ -91,7 +91,7 @@ function SkillForm({ skill, actions, onDone }: { skill: Skill | null; actions: A
           <input type="checkbox" className="mt-0.5 size-4 accent-ink" checked={archived} onChange={(e) => setArchived(e.target.checked)} />
           <span>
             <span className="font-medium">{t("archive")}</span>
-            <span className="block text-[12.5px] text-muted">{t("archiveHint")}</span>
+            <span className="block text-[13.5px] text-muted">{t("archiveHint")}</span>
           </span>
         </label>
       )}

@@ -15,5 +15,5 @@ const tone: Record<MailingStatus, string> = {
 
 export function MailingStatusBadge({ status }: { status: MailingStatus }) {
   const t = useTranslations("App.email.status");
-  return <span className={cn("inline-block rounded-full px-2 py-0.5 text-[12px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
+  return <span className={cn("inline-block rounded-full px-2 py-0.5 text-[13px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
 }

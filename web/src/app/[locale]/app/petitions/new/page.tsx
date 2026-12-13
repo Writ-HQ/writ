@@ -38,7 +38,7 @@ export default async function NewPetitionPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/petitions" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/petitions" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">

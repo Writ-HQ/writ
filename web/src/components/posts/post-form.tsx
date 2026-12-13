@@ -103,13 +103,13 @@ export function PostForm({
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       {editing && wasApproved && (
-        <p className="rounded-xl bg-warning/10 px-4 py-3 text-[13.5px] leading-[1.55] text-warning" role="note">
+        <p className="rounded-xl bg-warning/10 px-4 py-3 text-[14.5px] leading-[1.55] text-warning" role="note">
           {t("backToDraft")}
         </p>
       )}
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-[13px] font-medium text-ink/80">{t("page")}</legend>
+        <legend className="mb-2 text-[14px] font-medium text-ink/80">{t("page")}</legend>
         {choosable.map((a) => (
           <label
             key={a.id}
@@ -121,21 +121,21 @@ export function PostForm({
           >
             <input type="radio" value={a.id} disabled={a.status !== "connected"} className="accent-ink" {...form.register("account_id")} />
             <PlatformMark platform={a.platform} />
-            <span className="text-[14px] font-medium">{a.name}</span>
-            <span className="ml-auto text-right text-[12.5px] text-muted">
+            <span className="text-[15px] font-medium">{a.name}</span>
+            <span className="ml-auto text-right text-[13.5px] text-muted">
               {a.status !== "connected" ? t("disconnected") : a.platform === "facebook" ? t("facebookPage") : t("instagramAccount")}
             </span>
           </label>
         ))}
-        {msg("account_id") && <p className="text-[12.5px] text-bad">{msg("account_id")}</p>}
-        <p className="text-[12.5px] text-muted">{t("pageHint")}</p>
+        {msg("account_id") && <p className="text-[13.5px] text-bad">{msg("account_id")}</p>}
+        <p className="text-[13.5px] text-muted">{t("pageHint")}</p>
       </fieldset>
 
       <Field label={t("text")} hint={t("textHint")} error={msg("text")}>
         {(ids) => (
           <div className="flex flex-col gap-1">
             <Textarea rows={7} {...ids} {...form.register("text")} />
-            <p className={cn("text-right text-[12px] tabular-nums", length > MAX_TEXT ? "text-bad" : "text-faint")} aria-live="polite">
+            <p className={cn("text-right text-[13px] tabular-nums", length > MAX_TEXT ? "text-bad" : "text-faint")} aria-live="polite">
               {t("count", { count: length, max: MAX_TEXT })}
             </p>
           </div>
@@ -158,12 +158,12 @@ export function PostForm({
       />
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-[13px] font-medium text-ink/80">{t("when")}</legend>
-        <label className="flex cursor-pointer items-center gap-2 text-[14px]">
+        <legend className="mb-2 text-[14px] font-medium text-ink/80">{t("when")}</legend>
+        <label className="flex cursor-pointer items-center gap-2 text-[15px]">
           <input type="radio" value="approved" className="accent-ink" {...form.register("when")} />
           {t("whenApproved")}
         </label>
-        <label className="flex cursor-pointer items-center gap-2 text-[14px]">
+        <label className="flex cursor-pointer items-center gap-2 text-[15px]">
           <input type="radio" value="at" className="accent-ink" {...form.register("when")} />
           {t("whenAt")}
         </label>
@@ -175,10 +175,10 @@ export function PostForm({
             <Field label={t("time")} hint={t("zone")} error={msg("time")}>
               {(ids) => <Input type="time" step={60} {...ids} {...form.register("time")} />}
             </Field>
-            {at && <p className="text-[12.5px] text-muted sm:col-span-2">{t("goesOut", { when: format.dateTime(new Date(at), postTimeFormat(zone)) })}</p>}
+            {at && <p className="text-[13.5px] text-muted sm:col-span-2">{t("goesOut", { when: format.dateTime(new Date(at), postTimeFormat(zone)) })}</p>}
           </div>
         )}
-        <p className="text-[12.5px] text-muted">{t("whenHint")}</p>
+        <p className="text-[13.5px] text-muted">{t("whenHint")}</p>
       </fieldset>
 
       <div className="flex justify-end gap-2">

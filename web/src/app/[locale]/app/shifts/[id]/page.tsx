@@ -71,13 +71,13 @@ export default async function ShiftPage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <Link href="/app/shifts" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/shifts" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{shiftTitle(shift, locale)}</h1>
-          <p className="mt-1 text-[14px] text-muted">{shiftTimes(format, shift, zone)}</p>
+          <p className="mt-1 text-[15px] text-muted">{shiftTimes(format, shift, zone)}</p>
         </div>
         <ShiftActions
           shift={shift}
@@ -92,7 +92,7 @@ export default async function ShiftPage({ params, searchParams }: Props) {
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className="flex flex-col gap-5">
           <Card title={t("details")}>
-            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-x-4 gap-y-2 text-[13.5px]">
+            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-x-4 gap-y-2 text-[14.5px]">
               <dt className="text-muted">{t("place")}</dt>
               <dd>{shift.place || t("noPlace")}</dd>
               <dt className="text-muted">{t("places")}</dt>
@@ -102,7 +102,7 @@ export default async function ShiftPage({ params, searchParams }: Props) {
               <dt className="text-muted">{t("page")}</dt>
               <dd>{shift.public ? t("pageOpen") : t("pageClosed")}</dd>
             </dl>
-            {description && <p className="mt-4 text-[13.5px] leading-[1.55] whitespace-pre-line text-ink/85">{description}</p>}
+            {description && <p className="mt-4 text-[14.5px] leading-[1.55] whitespace-pre-line text-ink/85">{description}</p>}
           </Card>
           {shift.public && (
             <Card title={t("links")} hint={t("linksHint")}>
@@ -117,12 +117,12 @@ export default async function ShiftPage({ params, searchParams }: Props) {
                 <SignUpChosen shiftId={shift.id} personId={chosen.data.id} name={fullName(chosen.data) ?? t("signups.unnamed")} signUp={signUp} />
               ) : placesLeft(shift) > 0 ? (
                 <div className="flex flex-col gap-2">
-                  <p className="text-[13px] font-medium text-ink/80">{t("signups.find")}</p>
-                  {chosen && <p className="text-[13px] text-bad">{t("signups.personGone")}</p>}
+                  <p className="text-[14px] font-medium text-ink/80">{t("signups.find")}</p>
+                  {chosen && <p className="text-[14px] text-bad">{t("signups.personGone")}</p>}
                   <PersonPicker search={searchPeople} hrefPrefix={`/app/shifts/${shift.id}?add=`} />
                 </div>
               ) : (
-                <p className="text-[13.5px] text-muted">{t("signups.full")}</p>
+                <p className="text-[14.5px] text-muted">{t("signups.full")}</p>
               ))}
             {signups === null ? (
               <LoadError title={t("signups.loadError")} body={t("loadErrorBody")} />

@@ -47,7 +47,7 @@ export default async function ReviewsPage({ params }: Props) {
 
   return (
     <div>
-      <p className="max-w-2xl text-[14px] leading-[1.55] text-muted">{t("description")}</p>
+      <p className="max-w-2xl text-[15px] leading-[1.55] text-muted">{t("description")}</p>
       <div className="mt-5 flex flex-col gap-5">
         {!got.ok ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
@@ -56,7 +56,7 @@ export default async function ReviewsPage({ params }: Props) {
         ) : (
           got.data.data.map((r) => (
             <Card key={r.mailing_id} title={r.tenant_name} hint={`${tk(r.tenant_kind)} · ${t("requested", { date: when(r.requested_at) })}`}>
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13.5px]">
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[14.5px]">
                 <dt className="text-muted">{t("audience")}</dt>
                 <dd className="font-medium">{t("people", { count: r.recipient_count })}</dd>
                 <dt className="text-muted">{t("from")}</dt>
@@ -69,9 +69,9 @@ export default async function ReviewsPage({ params }: Props) {
                 if (!c) return null;
                 return (
                   <section key={l} className="mt-4 rounded-xl bg-panel px-4 py-3">
-                    <h3 className="text-[12px] font-medium text-muted">{t(`lang.${l}`)}</h3>
-                    <p className="mt-1 text-[14px] font-semibold">{c.subject}</p>
-                    <p className="mt-2 max-h-72 overflow-y-auto text-[13.5px] leading-[1.55] whitespace-pre-line text-ink/85">{c.body}</p>
+                    <h3 className="text-[13px] font-medium text-muted">{t(`lang.${l}`)}</h3>
+                    <p className="mt-1 text-[15px] font-semibold">{c.subject}</p>
+                    <p className="mt-2 max-h-72 overflow-y-auto text-[14.5px] leading-[1.55] whitespace-pre-line text-ink/85">{c.body}</p>
                   </section>
                 );
               })}

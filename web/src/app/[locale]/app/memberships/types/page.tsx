@@ -36,7 +36,7 @@ export default async function MembershipTypesPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/memberships" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/memberships" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">

@@ -105,8 +105,8 @@ function Secret({ token, onDone }: { token: string; onDone: () => void }) {
   };
   return (
     <div className="flex flex-col gap-4">
-      <Input readOnly value={token} aria-label={t("secretLabel")} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[12.5px]" />
-      <p className="text-[12.5px] text-muted">{t("secretOnce")}</p>
+      <Input readOnly value={token} aria-label={t("secretLabel")} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[13.5px]" />
+      <p className="text-[13.5px] text-muted">{t("secretOnce")}</p>
       <div className="flex justify-end gap-2">
         <Button onClick={copy}>{copied ? t("copied") : t("copy")}</Button>
         <Button variant="primary" onClick={onDone}>
@@ -133,7 +133,7 @@ export function ApiKeyList({ keys, timeZone, revoke }: { keys: ApiKey[]; timeZon
         cell: (c) => (
           <span>
             <span className="font-medium">{c.getValue()}</span>
-            <code className="ml-2 text-[12px] text-muted">{c.row.original.prefix}…</code>
+            <code className="ml-2 text-[13px] text-muted">{c.row.original.prefix}…</code>
           </span>
         ),
       }),

@@ -53,14 +53,14 @@ export default async function AdminJobsPage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <p className="max-w-2xl text-[14px] leading-[1.55] text-muted">{t("description")}</p>
+      <p className="max-w-2xl text-[15px] leading-[1.55] text-muted">{t("description")}</p>
       <nav aria-label={t("filter")} className="mt-4 flex flex-wrap gap-2">
         {filters.map((f) => (
           <Link
             key={f.key}
             href={f.href}
             aria-current={f.on ? "page" : undefined}
-            className={`rounded-full px-3 py-1 text-[13px] ring-1 ${f.on ? "bg-ink text-white ring-ink" : "bg-white ring-line hover:bg-panel"}`}
+            className={`rounded-full px-3 py-1 text-[14px] ring-1 ${f.on ? "bg-ink text-white ring-ink" : "bg-white ring-line hover:bg-panel"}`}
           >
             {f.label}
           </Link>
@@ -73,8 +73,8 @@ export default async function AdminJobsPage({ params, searchParams }: Props) {
           <EmptyState title={t("none")} body={state ? t("noneInState") : t("noneBody")} />
         ) : (
           <div className="overflow-x-auto rounded-[20px] bg-white ring-1 ring-line">
-            <table className="w-full min-w-[760px] text-left text-[13.5px]">
-              <thead className="text-[12px] text-muted">
+            <table className="w-full min-w-[760px] text-left text-[14.5px]">
+              <thead className="text-[13px] text-muted">
                 <tr className="border-b border-line">
                   <th className="px-5 py-3 font-medium">{t("columns.job")}</th>
                   <th className="px-3 py-3 font-medium">{t("columns.workspace")}</th>
@@ -91,8 +91,8 @@ export default async function AdminJobsPage({ params, searchParams }: Props) {
                   return (
                     <tr key={j.id}>
                       <td className="px-5 py-3">
-                        <code className="text-[12.5px]">{j.kind}</code>
-                        <span className="block text-[12.5px] text-muted tabular-nums">{t("id", { id: j.id })}</span>
+                        <code className="text-[13.5px]">{j.kind}</code>
+                        <span className="block text-[13.5px] text-muted tabular-nums">{t("id", { id: j.id })}</span>
                       </td>
                       <td className="max-w-[16rem] px-3 py-3 break-words">
                         {j.workspace ? (
@@ -105,11 +105,11 @@ export default async function AdminJobsPage({ params, searchParams }: Props) {
                       </td>
                       <td className="px-3 py-3">
                         <span className={j.state === "failed" ? "font-medium text-red-700" : ""}>{ts(j.state)}</span>
-                        <span className="block text-[12.5px] text-muted tabular-nums">{t("attempts", { attempt: j.attempt, max: j.max_attempts })}</span>
+                        <span className="block text-[13.5px] text-muted tabular-nums">{t("attempts", { attempt: j.attempt, max: j.max_attempts })}</span>
                       </td>
                       <td className="px-3 py-3 text-muted tabular-nums">
                         <time dateTime={at}>{when(at)}</time>
-                        <span className="block text-[12.5px]">{t(j.finalized_at ? "finished" : j.attempted_at ? "lastTried" : "due")}</span>
+                        <span className="block text-[13.5px]">{t(j.finalized_at ? "finished" : j.attempted_at ? "lastTried" : "due")}</span>
                       </td>
                       <td className="px-5 py-3 text-right">
                         <JobActions id={j.id} kind={j.kind} retry={canRetryJob(j.state) ? retryJob : undefined} cancel={canCancelJob(j.state) ? cancelJob : undefined} />

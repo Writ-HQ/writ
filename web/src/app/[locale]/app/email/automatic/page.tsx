@@ -49,7 +49,7 @@ export default async function AutomaticMessagesPage({ params }: Props) {
   return (
     <div>
       <PageTitle title={t("title")} description={t("intro")} />
-      <p className="mt-2 text-[13.5px]">
+      <p className="mt-2 text-[14.5px]">
         <Link href="/app/email" className="font-medium underline underline-offset-2">
           {t("back")}
         </Link>

@@ -45,7 +45,7 @@ export default async function WebhookPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/settings/webhooks" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/settings/webhooks" className="text-[14px] text-muted hover:text-ink">
         ← {t("backToList")}
       </Link>
       {!hook.ok ? (
@@ -79,22 +79,22 @@ export default async function WebhookPage({ params }: Props) {
             </SettingsCard>
           </section>
           <section aria-labelledby="deliveries-heading" className="mt-8">
-            <h2 id="deliveries-heading" className="text-[15px] font-semibold tracking-[-0.01em]">
+            <h2 id="deliveries-heading" className="text-[16px] font-semibold tracking-[-0.01em]">
               {t("deliveries")}
             </h2>
-            <p className="mt-0.5 text-[13.5px] text-muted">{t("deliveriesBody")}</p>
+            <p className="mt-0.5 text-[14.5px] text-muted">{t("deliveriesBody")}</p>
             {!sent.ok ? (
               <LoadError title={t("loadError")} body={t("loadErrorBody")} />
             ) : sent.data.data.length === 0 ? (
-              <p className="mt-4 text-[13.5px] text-muted">{t("noDeliveries")}</p>
+              <p className="mt-4 text-[14.5px] text-muted">{t("noDeliveries")}</p>
             ) : (
-              <ol className="mt-4 divide-y divide-line rounded-[20px] bg-white text-[13.5px] ring-1 ring-line">
+              <ol className="mt-4 divide-y divide-line rounded-[20px] bg-white text-[14.5px] ring-1 ring-line">
                 {sent.data.data.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3">
                     <time dateTime={d.created_at} className="w-44 shrink-0 text-muted tabular-nums">
                       {when(d.created_at)}
                     </time>
-                    <code className="min-w-0 flex-1 text-[12.5px]">{d.event_type}</code>
+                    <code className="min-w-0 flex-1 text-[13.5px]">{d.event_type}</code>
                     <span className={d.status === "failed" ? "text-bad" : d.status === "pending" ? "text-muted" : ""}>
                       {t(`deliveryStatuses.${d.status}`)}
                       {d.response_status ? ` · ${d.response_status}` : ""}

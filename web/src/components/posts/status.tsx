@@ -16,7 +16,7 @@ const tone: Record<PostState, string> = {
 
 export function PostStateBadge({ state }: { state: PostState }) {
   const t = useTranslations("App.posts.state");
-  return <span className={cn("inline-block rounded-full px-2 py-0.5 text-[12px] font-medium whitespace-nowrap", tone[state])}>{t(state)}</span>;
+  return <span className={cn("inline-block rounded-full px-2 py-0.5 text-[13px] font-medium whitespace-nowrap", tone[state])}>{t(state)}</span>;
 }
 
 /** Facebook's or Instagram's own mark, in its brand colour, beside a Page's name. */

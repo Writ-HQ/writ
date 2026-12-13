@@ -17,7 +17,7 @@ export function CaseNotes({ caseId, notes, canWrite, add }: { caseId: string; no
   const { run, pending } = useAction(add);
   const [text, setText] = useState("");
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
+    <div className="flex flex-col gap-4 text-[14.5px]">
       {canWrite && (
         <form
           className="flex flex-col gap-2"
@@ -28,7 +28,7 @@ export function CaseNotes({ caseId, notes, canWrite, add }: { caseId: string; no
           }}
         >
           <Textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={10_000} rows={3} placeholder={t("notePlaceholder")} aria-label={t("newNote")} />
-          <p className="text-[12px] text-muted">{t("noteHint")}</p>
+          <p className="text-[13px] text-muted">{t("noteHint")}</p>
           <div>
             <Button type="submit" size="sm" variant="primary" pending={pending} disabled={!text.trim()}>
               {t("addNote")}
@@ -44,7 +44,7 @@ export function CaseNotes({ caseId, notes, canWrite, add }: { caseId: string; no
         <ol className="flex flex-col gap-4">
           {notes.map((n) => (
             <li key={n.id}>
-              <p className="text-[12px] text-muted">
+              <p className="text-[13px] text-muted">
                 {n.author?.display_name || t("formerMember")} · {format.dateTime(new Date(n.created_at), { dateStyle: "medium", timeStyle: "short" })}
               </p>
               <p className="mt-1 leading-[1.55] whitespace-pre-wrap">{n.body}</p>

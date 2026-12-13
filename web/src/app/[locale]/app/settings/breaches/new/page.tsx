@@ -35,7 +35,7 @@ export default async function ReportBreachPage({ params }: Props) {
   const manages = can(ws.current.role, "breach.manage");
   return (
     <div>
-      <Link href={manages ? "/app/settings/breaches" : "/app/settings"} className="text-[13px] text-muted hover:text-ink">
+      <Link href={manages ? "/app/settings/breaches" : "/app/settings"} className="text-[14px] text-muted hover:text-ink">
         ← {manages ? t("backToList") : t("back")}
       </Link>
       <div className="mt-3">

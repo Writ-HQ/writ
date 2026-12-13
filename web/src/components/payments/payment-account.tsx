@@ -45,15 +45,15 @@ export function PaymentAccountCard({ account, canManage, back, actions }: { acco
   const status = account.status;
   return (
     <Card title={t("title")} hint={t("hint")}>
-      <div className="flex flex-col gap-4 text-[14px]">
+      <div className="flex flex-col gap-4 text-[15px]">
         <p role="status" className="flex items-center gap-2">
           <span className={`size-2 rounded-full ${status === "active" ? "bg-good" : status === "onboarding" ? "bg-warning" : "bg-ink/25"}`} aria-hidden />
           <span className="font-medium">{t(`status.${status}`)}</span>
         </p>
         <p className="text-muted">{t(`explain.${status}`)}</p>
-        {back === "refresh" && status !== "active" && <p className="text-[13.5px]">{t("expired")}</p>}
+        {back === "refresh" && status !== "active" && <p className="text-[14.5px]">{t("expired")}</p>}
         {account.connected_at && (
-          <p className="text-[12.5px] text-muted">{t("connectedAt", { when: format.dateTime(new Date(account.connected_at), { dateStyle: "medium" }) })}</p>
+          <p className="text-[13.5px] text-muted">{t("connectedAt", { when: format.dateTime(new Date(account.connected_at), { dateStyle: "medium" }) })}</p>
         )}
         {canManage ? (
           <div className="flex flex-wrap gap-2">
@@ -82,9 +82,9 @@ export function PaymentAccountCard({ account, canManage, back, actions }: { acco
             )}
           </div>
         ) : (
-          <p className="text-[13.5px] text-muted">{t("askOwner")}</p>
+          <p className="text-[14.5px] text-muted">{t("askOwner")}</p>
         )}
-        <p className="text-[12.5px] leading-[1.5] text-muted">{t("stripe")}</p>
+        <p className="text-[13.5px] leading-[1.5] text-muted">{t("stripe")}</p>
       </div>
     </Card>
   );

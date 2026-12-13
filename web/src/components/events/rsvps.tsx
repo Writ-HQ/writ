@@ -24,10 +24,10 @@ export function Rsvps({ event, rsvps, now, canWrite, setStatus }: { event: Event
   const t = useTranslations("App.events.rsvps");
   const format = useFormatter();
   const at = new Date(now);
-  if (rsvps.length === 0) return <p className="text-[13.5px] text-muted">{t("none")}</p>;
+  if (rsvps.length === 0) return <p className="text-[14.5px] text-muted">{t("none")}</p>;
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium" });
   return (
-    <ul role="list" className="flex flex-col divide-y divide-line text-[13.5px]">
+    <ul role="list" className="flex flex-col divide-y divide-line text-[14.5px]">
       {sortRsvps(rsvps).map((r) => (
         <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 first:pt-0 last:pb-0">
           <div className="min-w-0 flex-1">
@@ -40,9 +40,9 @@ export function Rsvps({ event, rsvps, now, canWrite, setStatus }: { event: Event
                 </Link>
               )}
               <RsvpPill status={r.status} />
-              {r.promoted_at && r.status === "going" && <span className="text-[12.5px] text-muted">{t("promoted", { date: day(r.promoted_at) })}</span>}
+              {r.promoted_at && r.status === "going" && <span className="text-[13.5px] text-muted">{t("promoted", { date: day(r.promoted_at) })}</span>}
             </p>
-            <p className="text-[12.5px] text-muted">
+            <p className="text-[13.5px] text-muted">
               {r.source === "public"
                 ? t("fromPage", { date: day(r.created_at) })
                 : t("byTeam", {
@@ -116,7 +116,7 @@ export function AddChosen({
   const router = useRouter();
   const run = useAction(add);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 text-[13.5px]">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-[14.5px]">
       <p>{full ? t("chosenFull", { name }) : t("chosen", { name })}</p>
       <div className="flex gap-2">
         <Button onClick={() => router.replace(`/app/events/${eventId}`)}>{t("notThem")}</Button>

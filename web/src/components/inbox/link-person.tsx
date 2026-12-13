@@ -47,7 +47,7 @@ export function LinkPerson({
 
   if (person) {
     return (
-      <div className="flex flex-col gap-3 text-[14px]">
+      <div className="flex flex-col gap-3 text-[15px]">
         <p>
           {person.deleted ? (
             <span className="text-muted line-through">{person.name ?? t("unnamed")}</span>
@@ -57,7 +57,7 @@ export function LinkPerson({
             </Link>
           )}
         </p>
-        {person.deleted && <p className="text-[13px] text-muted">{t("deletedPerson")}</p>}
+        {person.deleted && <p className="text-[14px] text-muted">{t("deletedPerson")}</p>}
         <div className="flex flex-wrap gap-2">
           {canOpenCase && !person.deleted && (
             <Link href={`/app/casework/new?person=${person.id}`} className={buttonStyles({ size: "sm" })}>
@@ -74,10 +74,10 @@ export function LinkPerson({
     );
   }
 
-  if (!canLink || !canSearch) return <p className="text-[14px] text-muted">{t("notLinked")}</p>;
+  if (!canLink || !canSearch) return <p className="text-[15px] text-muted">{t("notLinked")}</p>;
 
   return (
-    <div className="flex flex-col gap-3 text-[14px]">
+    <div className="flex flex-col gap-3 text-[15px]">
       <p className="text-muted">{t("hint")}</p>
       <form
         role="search"
@@ -107,7 +107,7 @@ export function LinkPerson({
               <li key={p.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0">
                   <span className="block font-medium">{fullName(p) ?? t("unnamed")}</span>
-                  <span className="block truncate text-[12.5px] text-muted">{[p.email, p.phone && displayPhone(p.phone), p.city].filter(Boolean).join(" · ")}</span>
+                  <span className="block truncate text-[13.5px] text-muted">{[p.email, p.phone && displayPhone(p.phone), p.city].filter(Boolean).join(" · ")}</span>
                 </span>
                 <Button size="sm" pending={change.pending} onClick={() => void change.run([locale, threadId, { person_id: p.id }], t("linked")).then((r) => r.ok && setRows(null))}>
                   {t("link")}

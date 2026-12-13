@@ -48,7 +48,7 @@ export default async function NewCasePage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <Link href="/app/casework" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/casework" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
@@ -58,9 +58,9 @@ export default async function NewCasePage({ params, searchParams }: Props) {
         {person?.ok ? (
           <>
             <Card title={t("person")}>
-              <p className="flex items-center justify-between gap-3 text-[14px]">
+              <p className="flex items-center justify-between gap-3 text-[15px]">
                 <span className="font-medium">{fullName(person.data) ?? t("unnamed")}</span>
-                <Link href="/app/casework/new" className="text-[13px] text-muted underline-offset-2 hover:text-ink hover:underline">
+                <Link href="/app/casework/new" className="text-[14px] text-muted underline-offset-2 hover:text-ink hover:underline">
                   {t("changePerson")}
                 </Link>
               </p>
@@ -71,7 +71,7 @@ export default async function NewCasePage({ params, searchParams }: Props) {
           </>
         ) : (
           <Card title={t("whoFor")} hint={t("whoForHint")}>
-            {person && <p className="mb-3 text-[13px] text-bad">{t("personGone")}</p>}
+            {person && <p className="mb-3 text-[14px] text-bad">{t("personGone")}</p>}
             <PersonPicker search={searchPeople} hrefPrefix="/app/casework/new?person=" />
           </Card>
         )}

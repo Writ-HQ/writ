@@ -65,12 +65,12 @@ export default async function CasePage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/casework" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/casework" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-[13px] text-muted">
+          <p className="flex items-center gap-2 text-[14px] text-muted">
             <span className="tabular-nums">#{kase.number}</span>
             <StatusBadge status={kase.status} />
             {kase.needs_attention && (
@@ -81,7 +81,7 @@ export default async function CasePage({ params }: Props) {
             )}
           </p>
           <h1 className="mt-1 text-[24px] font-semibold tracking-[-0.02em]">{kase.summary}</h1>
-          <p className="mt-1 text-[13.5px] text-muted">
+          <p className="mt-1 text-[14.5px] text-muted">
             {t.rich("for", {
               person: () =>
                 kase.person.deleted ? (
@@ -126,7 +126,7 @@ export default async function CasePage({ params }: Props) {
           {write ? (
             <CaseForm personId={null} caseId={id} initial={caseToForm(kase)} topics={topics} team={team} update={updateCase} />
           ) : (
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13.5px]">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[14.5px]">
               <dt className="text-muted">{t("topic")}</dt>
               <dd>{kase.topic?.name ?? "—"}</dd>
               <dt className="text-muted">{t("assignee")}</dt>

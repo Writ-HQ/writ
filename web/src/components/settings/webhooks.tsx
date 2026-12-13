@@ -103,14 +103,14 @@ function WebhookForm({
         {(ids) => <Input autoComplete="off" maxLength={MAX_DESCRIPTION} {...ids} {...form.register("description")} />}
       </Field>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-[13px] font-medium text-ink/80">{t("events")}</legend>
+        <legend className="mb-1 text-[14px] font-medium text-ink/80">{t("events")}</legend>
         <Controller
           control={form.control}
           name="events"
           render={({ field }) => (
             <div className="grid gap-1.5 sm:grid-cols-2">
               {eventTypesFor(packs).map((type) => (
-                <label key={type} className="flex cursor-pointer items-start gap-2 text-[13.5px]">
+                <label key={type} className="flex cursor-pointer items-start gap-2 text-[14.5px]">
                   <input
                     type="checkbox"
                     className="mt-0.5 size-4 shrink-0 accent-ink"
@@ -123,13 +123,13 @@ function WebhookForm({
             </div>
           )}
         />
-        {errors.events && <p className="text-[12.5px] text-bad">{t("eventsRequired")}</p>}
+        {errors.events && <p className="text-[13.5px] text-bad">{t("eventsRequired")}</p>}
       </fieldset>
-      <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px]">
+      <label className="flex cursor-pointer items-start gap-2.5 text-[14.5px]">
         <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-ink" {...form.register("includePersonalData")} />
         <span>
           {t("personalData")}
-          <span className={personal ? "block text-[12.5px] text-bad" : "block text-[12.5px] text-muted"}>{t("personalDataHint")}</span>
+          <span className={personal ? "block text-[13.5px] text-bad" : "block text-[13.5px] text-muted"}>{t("personalDataHint")}</span>
         </span>
       </label>
       <div className="mt-2 flex justify-end">
@@ -154,8 +154,8 @@ function Secret({ secret, onDone }: { secret: string; onDone: () => void }) {
   };
   return (
     <div className="flex flex-col gap-4">
-      <Input readOnly value={secret} aria-label={t("secretLabel")} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[12.5px]" />
-      <p className="text-[12.5px] text-muted">{t("secretOnce")}</p>
+      <Input readOnly value={secret} aria-label={t("secretLabel")} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[13.5px]" />
+      <p className="text-[13.5px] text-muted">{t("secretOnce")}</p>
       <div className="flex justify-end gap-2">
         <Button onClick={copy}>{copied ? t("copied") : t("copy")}</Button>
         <Button variant="primary" onClick={onDone}>

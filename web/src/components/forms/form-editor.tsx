@@ -147,14 +147,14 @@ export function FormEditor({
       {language("fr")}
 
       <Card title={t("asks")} hint={t("asksHint")}>
-        <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px]">
+        <label className="flex cursor-pointer items-start gap-2.5 text-[14.5px]">
           <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-ink" {...form.register("ask_phone")} />
           <span>
             {t("askPhone")}
-            <span className="block text-[12.5px] text-muted">{t("askPhoneHint")}</span>
+            <span className="block text-[13.5px] text-muted">{t("askPhoneHint")}</span>
           </span>
         </label>
-        <div className="mt-4 rounded-xl bg-panel px-4 py-3 text-[13px] leading-[1.5]">
+        <div className="mt-4 rounded-xl bg-panel px-4 py-3 text-[14px] leading-[1.5]">
           <p className="font-medium">{t("consentTitle")}</p>
           <p className="mt-1 text-muted">{t("consentHint")}</p>
           <p className="mt-2" lang="en">
@@ -168,7 +168,7 @@ export function FormEditor({
 
       <Card title={t("tags")} hint={t("tagsHint")}>
         {tags.length === 0 ? (
-          <p className="text-[13.5px] text-muted">{t("noTags")}</p>
+          <p className="text-[14.5px] text-muted">{t("noTags")}</p>
         ) : (
           <fieldset>
             <legend className="sr-only">{t("tags")}</legend>
@@ -178,7 +178,7 @@ export function FormEditor({
                 return (
                   <label
                     key={tag.id}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[13px] ring-1 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-accent/40 ${on ? "bg-accent-soft text-accent-deep ring-accent-bright" : "bg-white text-ink/70 ring-line hover:bg-panel"}`}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[14px] ring-1 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-accent/40 ${on ? "bg-accent-soft text-accent-deep ring-accent-bright" : "bg-white text-ink/70 ring-line hover:bg-panel"}`}
                   >
                     <input type="checkbox" value={tag.id} className="sr-only" {...form.register("tag_ids")} />
                     {tag.name}
@@ -188,7 +188,7 @@ export function FormEditor({
             </div>
           </fieldset>
         )}
-        {errors.tag_ids && <p className="mt-2 text-[12.5px] text-bad">{msg(errors.tag_ids.message ?? errors.tag_ids.root?.message)}</p>}
+        {errors.tag_ids && <p className="mt-2 text-[13.5px] text-bad">{msg(errors.tag_ids.message ?? errors.tag_ids.root?.message)}</p>}
       </Card>
 
       <div className="flex justify-end gap-2">

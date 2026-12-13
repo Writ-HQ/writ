@@ -87,7 +87,7 @@ export function TimelinePanel({
   };
 
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
+    <div className="flex flex-col gap-4 text-[14.5px]">
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label={t("filterLabel")} className="flex flex-1 flex-wrap gap-1.5">
           <Chip on={show.length === 0} onClick={() => choose([])}>
@@ -157,7 +157,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        "h-7 rounded-full px-3 text-[12.5px] font-medium ring-1 ring-line",
+        "h-7 rounded-full px-3 text-[13.5px] font-medium ring-1 ring-line",
         on ? "bg-ink text-white ring-ink" : "text-ink/75 hover:bg-panel",
       )}
     >
@@ -169,7 +169,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 function Day({ day }: { day: string }) {
   const format = useFormatter();
   // The day is already on the workspace's clock; noon UTC keeps it there.
-  return <h3 className="text-[12.5px] font-medium text-muted">{format.dateTime(new Date(`${day}T12:00:00Z`), { dateStyle: "full", timeZone: "UTC" })}</h3>;
+  return <h3 className="text-[13.5px] font-medium text-muted">{format.dateTime(new Date(`${day}T12:00:00Z`), { dateStyle: "full", timeZone: "UTC" })}</h3>;
 }
 
 function Row({
@@ -250,7 +250,7 @@ function Row({
 
   return (
     <li className="flex gap-3 py-2.5 first:pt-0 last:pb-0">
-      <span className="w-16 shrink-0 pt-px text-[12.5px] tabular-nums text-muted">{time}</span>
+      <span className="w-16 shrink-0 pt-px text-[13.5px] tabular-nums text-muted">{time}</span>
       <div className="min-w-0 flex-1">
         <p>
           <span className="font-medium">{label}</span>
@@ -264,7 +264,7 @@ function Row({
           )}
         </p>
         {item.activity?.details && <p className="mt-1 line-clamp-4 whitespace-pre-line text-ink/80">{item.activity.details}</p>}
-        {who && <p className="mt-0.5 text-[12.5px] text-muted">{t("by", { name: who })}</p>}
+        {who && <p className="mt-0.5 text-[13.5px] text-muted">{t("by", { name: who })}</p>}
       </div>
       {item.activity?.editable && (
         <div className="flex shrink-0 items-start gap-1">

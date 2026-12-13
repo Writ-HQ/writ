@@ -32,7 +32,7 @@ export default async function CaseEmailPage({ params }: Props) {
   const ctx = { ...ws, locale };
   const t = await getTranslations("App.caseEmail");
   const back = (
-    <Link href="/app/casework" className="text-[13px] text-muted hover:text-ink">
+    <Link href="/app/casework" className="text-[14px] text-muted hover:text-ink">
       ← {t("back")}
     </Link>
   );
@@ -69,7 +69,7 @@ export default async function CaseEmailPage({ params }: Props) {
           {address ? (
             <div className="flex flex-col gap-4">
               <MailboxAddress address={address.address} canRotate={can(ws.current.role, "mail_settings.manage")} rotate={rotateMailbox} />
-              <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-[13.5px] leading-[1.55]">
+              <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-[14.5px] leading-[1.55]">
                 <li>{t("how.forward")}</li>
                 <li>{t("how.subject", { tag: subjectTag(12, locale) })}</li>
                 <li>{t("how.attachments")}</li>
@@ -77,7 +77,7 @@ export default async function CaseEmailPage({ params }: Props) {
               </ol>
             </div>
           ) : (
-            <p className="text-[13.5px] text-muted">{off ? t("off") : t("addressError")}</p>
+            <p className="text-[14.5px] text-muted">{off ? t("off") : t("addressError")}</p>
           )}
         </Card>
       </div>

@@ -45,18 +45,18 @@ export default async function CaseEmailDetailPage({ params }: Props) {
   return (
     <div>
       {email.case ? (
-        <Link href={`/app/casework/${email.case.id}`} className="text-[13px] text-muted hover:text-ink">
+        <Link href={`/app/casework/${email.case.id}`} className="text-[14px] text-muted hover:text-ink">
           ← {t("backToCase", { number: email.case.number })}
         </Link>
       ) : (
-        <Link href="/app/casework/email" className="text-[13px] text-muted hover:text-ink">
+        <Link href="/app/casework/email" className="text-[14px] text-muted hover:text-ink">
           ← {t("title")}
         </Link>
       )}
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-[24px] font-semibold tracking-[-0.02em] break-words">{email.subject || t("noSubject")}</h1>
-          <p className="mt-1 text-[13.5px] text-muted">
+          <p className="mt-1 text-[14.5px] text-muted">
             {t("forwardedBy", { name: email.forwarded_by?.display_name || t("formerMember") })}
             {" · "}
             {format.dateTime(new Date(email.received_at), { dateStyle: "medium", timeStyle: "short", timeZone: ws.current.timeZone })}
@@ -67,18 +67,18 @@ export default async function CaseEmailDetailPage({ params }: Props) {
 
       <div className="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card title={t("text")}>
-          <div className="text-[13.5px] leading-[1.6] break-words whitespace-pre-wrap">{email.text || t("noText")}</div>
+          <div className="text-[14.5px] leading-[1.6] break-words whitespace-pre-wrap">{email.text || t("noText")}</div>
         </Card>
         <div className="flex flex-col gap-5">
           <Card title={email.case ? t("filedOn", { number: email.case.number }) : t("notFiled")}>
             {email.case ? (
-              <Link href={`/app/casework/${email.case.id}`} className="text-[13.5px] font-medium text-ink underline-offset-2 hover:underline">
+              <Link href={`/app/casework/${email.case.id}`} className="text-[14.5px] font-medium text-ink underline-offset-2 hover:underline">
                 {t("openCase", { number: email.case.number })}
               </Link>
             ) : can(role, "case.write") ? (
               <FileEmail emailId={email.id} file={fileEmail} />
             ) : (
-              <p className="text-[13.5px] text-muted">{t("waitingToBeFiled")}</p>
+              <p className="text-[14.5px] text-muted">{t("waitingToBeFiled")}</p>
             )}
           </Card>
           <Card title={t("attachments")}>

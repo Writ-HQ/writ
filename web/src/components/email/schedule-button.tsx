@@ -80,11 +80,11 @@ export function ScheduleButton({
             <Field label={t("time")}>{(ids) => <Input type="time" step={60} value={time} onChange={(e) => setTime(e.target.value)} {...ids} />}</Field>
           </div>
           {problem && (
-            <p role="alert" className="text-[13px] text-bad">
+            <p role="alert" className="text-[14px] text-bad">
               {t(`problems.${problem}`)}
             </p>
           )}
-          <p className="text-[12.5px] leading-[1.5] text-muted">{t("checkedThen")}</p>
+          <p className="text-[13.5px] leading-[1.5] text-muted">{t("checkedThen")}</p>
           <div className="flex justify-end gap-2">
             <Button onClick={() => setOpen(false)}>{t("cancel")}</Button>
             <Button type="submit" variant="primary" pending={action.pending}>

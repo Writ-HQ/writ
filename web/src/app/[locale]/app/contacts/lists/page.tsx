@@ -35,7 +35,7 @@ export default async function ListsPage({ params }: Props) {
   const t = await getTranslations("App.lists");
   const manage = can(role, "list.manage");
   const back = (
-    <Link href="/app/contacts" className="text-[13px] text-muted hover:text-ink">
+    <Link href="/app/contacts" className="text-[14px] text-muted hover:text-ink">
       ← {t("back")}
     </Link>
   );
@@ -86,15 +86,15 @@ export default async function ListsPage({ params }: Props) {
               <li key={l.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1">
                   {manage ? (
-                    <Link href={`/app/contacts/lists/${l.id}`} className="text-[14.5px] font-medium underline-offset-2 hover:underline">
+                    <Link href={`/app/contacts/lists/${l.id}`} className="text-[15.5px] font-medium underline-offset-2 hover:underline">
                       {l.name}
                     </Link>
                   ) : (
-                    <p className="text-[14.5px] font-medium">{l.name}</p>
+                    <p className="text-[15.5px] font-medium">{l.name}</p>
                   )}
                   {/* Without person.read there are no tag or field names to say it with. */}
-                  {manage && <p className="mt-0.5 text-[13px] text-muted">{summarizeFilter(l.filter, { tags, fields, districts: ridingNames(ridings, locale) }, words, locale)}</p>}
-                  {manage && <p className="mt-0.5 text-[12.5px] text-faint">{names.length ? t("givenTo", { names: and.format(names) }) : t("notGiven")}</p>}
+                  {manage && <p className="mt-0.5 text-[14px] text-muted">{summarizeFilter(l.filter, { tags, fields, districts: ridingNames(ridings, locale) }, words, locale)}</p>}
+                  {manage && <p className="mt-0.5 text-[13.5px] text-faint">{names.length ? t("givenTo", { names: and.format(names) }) : t("notGiven")}</p>}
                 </div>
                 <Link href={`/app/contacts?list=${l.id}`} className={buttonStyles({ size: "sm" })}>
                   {t("seePeople")}

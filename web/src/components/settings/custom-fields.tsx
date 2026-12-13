@@ -63,14 +63,14 @@ export function CustomFieldSettings({
       }
     >
       {fields.length === 0 ? (
-        <p className="text-[13.5px] text-muted">{t("empty")}</p>
+        <p className="text-[14.5px] text-muted">{t("empty")}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line rounded-xl ring-1 ring-line">
           {fields.map((f) => (
-            <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-[13.5px]">
+            <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-[14.5px]">
               <span className="min-w-0">
                 <span className="block truncate font-medium">{f.label}</span>
-                <span className="block truncate text-[12.5px] text-muted">
+                <span className="block truncate text-[13.5px] text-muted">
                   {t(`kinds.${f.kind}`)}
                   {f.kind === "choice" && ` · ${f.options.join(", ")}`}
                 </span>
@@ -94,7 +94,7 @@ export function CustomFieldSettings({
           ))}
         </ul>
       )}
-      <p className="mt-3 text-[12.5px] text-muted">{full ? t("full", { max: MAX_FIELDS }) : t("count", { count: fields.length, max: MAX_FIELDS })}</p>
+      <p className="mt-3 text-[13.5px] text-muted">{full ? t("full", { max: MAX_FIELDS }) : t("count", { count: fields.length, max: MAX_FIELDS })}</p>
 
       <Dialog
         open={open !== null}

@@ -11,7 +11,7 @@ export function PageTitle({ title, description, action }: { title: string; descr
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-[14px] leading-[1.55] text-muted">{description}</p>}
+        {description && <p className="mt-1 max-w-2xl text-[15px] leading-[1.55] text-muted">{description}</p>}
       </div>
       {action}
     </div>
@@ -38,8 +38,8 @@ export function Card({
       {title && (
         <header className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[14.5px] font-semibold tracking-[-0.005em]">{title}</h2>
-            {hint && <p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted">{hint}</p>}
+            <h2 className="text-[15.5px] font-semibold tracking-[-0.005em]">{title}</h2>
+            {hint && <p className="mt-0.5 text-[13.5px] leading-[1.5] text-muted">{hint}</p>}
           </div>
           {action}
         </header>
@@ -54,7 +54,7 @@ export function CardLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="group flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[12.5px] font-medium text-accent hover:bg-accent-soft"
+      className="group flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[13.5px] font-medium text-accent hover:bg-accent-soft"
     >
       {children}
       <Glyph className="size-3 transition-transform group-hover:translate-x-0.5" d="M6 3.5L10.5 8 6 12.5" />
@@ -70,7 +70,7 @@ export function Delta({ value, invert = false, percent = true }: { value: number
   const shown = percent ? `${Math.abs(Math.round(value * 100))}%` : Math.abs(Math.round(value * 10) / 10).toString();
   const tone = flat ? "bg-panel text-muted" : good ? "bg-good/10 text-good" : "bg-bad/10 text-bad";
   return (
-    <span className={`inline-flex h-[22px] items-center gap-0.5 rounded-full px-2 text-[12px] font-medium tabular-nums ${tone}`}>
+    <span className={`inline-flex h-[22px] items-center gap-0.5 rounded-full px-2 text-[13px] font-medium tabular-nums ${tone}`}>
       {!flat && (
         <Glyph className="size-3" d={value >= 0 ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4"} />
       )}
@@ -99,7 +99,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={o.key === value}
           onClick={() => onChange(o.key)}
-          className={`h-7 rounded-full px-3 text-[12.5px] transition-colors ${
+          className={`h-7 rounded-full px-3 text-[13.5px] transition-colors ${
             o.key === value ? "bg-white font-medium text-ink shadow-[0_1px_3px_rgb(15_23_42/0.12)]" : "text-muted hover:text-ink"
           }`}
         >
@@ -121,7 +121,7 @@ export function Initials({ name }: { name: string }) {
   return (
     <span
       title={name}
-      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-deep ring-2 ring-white"
+      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[12px] font-semibold text-accent-deep ring-2 ring-white"
     >
       {letters}
     </span>

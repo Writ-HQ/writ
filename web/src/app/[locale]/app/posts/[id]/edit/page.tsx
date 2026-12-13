@@ -49,7 +49,7 @@ export default async function EditPostPage({ params }: Props) {
 
   return (
     <div>
-      <Link href={`/app/posts/${id}`} className="text-[13px] text-muted hover:text-ink">
+      <Link href={`/app/posts/${id}`} className="text-[14px] text-muted hover:text-ink">
         ← {t("backToPost")}
       </Link>
       <div className="mt-3">

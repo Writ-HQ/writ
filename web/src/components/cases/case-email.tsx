@@ -41,7 +41,7 @@ export function MailboxAddress({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        <Input readOnly value={address} aria-label={t("address")} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 font-mono text-[12.5px]" />
+        <Input readOnly value={address} aria-label={t("address")} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 font-mono text-[13.5px]" />
         <Button onClick={copy} aria-live="polite">
           {copied ? t("copied") : t("copy")}
         </Button>
@@ -59,7 +59,7 @@ export function MailboxAddress({
           </ConfirmButton>
         )}
       </div>
-      <p className="text-[12.5px] leading-[1.55] text-muted">{t("private")}</p>
+      <p className="text-[13.5px] leading-[1.55] text-muted">{t("private")}</p>
     </div>
   );
 }
@@ -68,10 +68,10 @@ export function MailboxAddress({
 export function EmailList({ emails, showCase }: { emails: CaseEmail[] | null; showCase: boolean }) {
   const t = useTranslations("App.caseEmail");
   const format = useFormatter();
-  if (emails === null) return <p className="text-[13.5px] text-muted">{t("listError")}</p>;
-  if (emails.length === 0) return <p className="text-[13.5px] text-muted">{showCase ? t("noneWaiting") : t("noneOnCase")}</p>;
+  if (emails === null) return <p className="text-[14.5px] text-muted">{t("listError")}</p>;
+  if (emails.length === 0) return <p className="text-[14.5px] text-muted">{showCase ? t("noneWaiting") : t("noneOnCase")}</p>;
   return (
-    <ul className="flex flex-col divide-y divide-line text-[13.5px]">
+    <ul className="flex flex-col divide-y divide-line text-[14.5px]">
       {emails.map((e) => {
         const kept = keptCount(e);
         return (
@@ -79,7 +79,7 @@ export function EmailList({ emails, showCase }: { emails: CaseEmail[] | null; sh
             <Link href={`/app/casework/email/${e.id}`} className="font-medium break-words text-ink underline-offset-2 hover:underline">
               {e.subject || t("noSubject")}
             </Link>
-            <p className="text-[12px] text-muted">
+            <p className="text-[13px] text-muted">
               {t("forwardedBy", { name: e.forwarded_by?.display_name || t("formerMember") })}
               {" · "}
               {format.dateTime(new Date(e.received_at), { dateStyle: "medium", timeStyle: "short" })}
@@ -97,15 +97,15 @@ export function EmailList({ emails, showCase }: { emails: CaseEmail[] | null; sh
 export function Attachments({ email }: { email: CaseEmailDetail }) {
   const t = useTranslations("App.caseEmail");
   const td = useTranslations("App.case.documents");
-  if (email.attachments.length === 0) return <p className="text-[13.5px] text-muted">{t("noAttachments")}</p>;
+  if (email.attachments.length === 0) return <p className="text-[14.5px] text-muted">{t("noAttachments")}</p>;
   return (
-    <ul className="flex flex-col gap-1.5 text-[13.5px]">
+    <ul className="flex flex-col gap-1.5 text-[14.5px]">
       {email.attachments.map((a, i) => {
         const size = sizeParts(a.byte_size);
         return (
           <li key={i}>
             <span className={a.kept ? "font-medium text-ink" : "text-ink/60"}>{a.name}</span>
-            <span className="text-[12px] text-muted">
+            <span className="text-[13px] text-muted">
               {" · "}
               {td(size.unit, { value: size.value })}
               {" · "}
@@ -137,7 +137,7 @@ export function FileEmail({ emailId, file }: { emailId: string; file: (locale: s
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-1.5" noValidate>
-      <label htmlFor={inputId} className="text-[13px] font-medium text-ink/80">
+      <label htmlFor={inputId} className="text-[14px] font-medium text-ink/80">
         {t("fileLabel")}
       </label>
       <div className="flex gap-2">
@@ -146,7 +146,7 @@ export function FileEmail({ emailId, file }: { emailId: string; file: (locale: s
           {t("file")}
         </Button>
       </div>
-      <p className="text-[12.5px] text-muted" aria-live="polite">
+      <p className="text-[13.5px] text-muted" aria-live="polite">
         {invalid ? <span className="text-bad">{t("fileInvalid")}</span> : t("fileHint")}
       </p>
     </form>

@@ -56,7 +56,7 @@ export function VolunteeringCard({
   const theirSkills = volunteering.skill_ids.map((id) => names.get(id)).filter((n): n is string => !!n);
 
   return (
-    <div className="flex flex-col gap-5 text-[13.5px]">
+    <div className="flex flex-col gap-5 text-[14.5px]">
       <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-4 gap-y-2">
         <dt className="text-muted">{t("total")}</dt>
         <dd className="font-medium tabular-nums">{length(volunteering.minutes)}</dd>
@@ -74,7 +74,7 @@ export function VolunteeringCard({
       )}
 
       <section>
-        <h3 className="text-[13px] font-medium text-ink/80">{t("upcoming")}</h3>
+        <h3 className="text-[14px] font-medium text-ink/80">{t("upcoming")}</h3>
         {volunteering.upcoming.length === 0 ? (
           <p className="mt-1 text-muted">{t("noUpcoming")}</p>
         ) : (
@@ -99,7 +99,7 @@ export function VolunteeringCard({
         actions={actions}
         footer={
           more && (
-            <Link href={`/app/contacts/${personId}/volunteer-hours`} className="mt-2 inline-block text-[13px] text-muted underline-offset-2 hover:text-ink hover:underline">
+            <Link href={`/app/contacts/${personId}/volunteer-hours`} className="mt-2 inline-block text-[14px] text-muted underline-offset-2 hover:text-ink hover:underline">
               {t("allHours")}
             </Link>
           )
@@ -136,9 +136,9 @@ export function HoursList({
   const t = useTranslations("App.shifts.volunteering");
   const [logging, setLogging] = useState<Hours | "new" | null>(null);
   return (
-    <section className="text-[13.5px]">
+    <section className="text-[14.5px]">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[13px] font-medium text-ink/80">{t("hours")}</h3>
+        <h3 className="text-[14px] font-medium text-ink/80">{t("hours")}</h3>
         {canWrite && (
           <Button size="sm" onClick={() => setLogging("new")}>
             {t("log")}
@@ -231,7 +231,7 @@ function ProfileForm({ personId, volunteering, skills, save, onDone }: { personI
   const toggle = <T,>(list: T[], v: T, on: boolean) => (on ? [...list, v] : list.filter((x) => x !== v));
   return (
     <form
-      className="flex flex-col gap-5 text-[13.5px]"
+      className="flex flex-col gap-5 text-[14.5px]"
       onSubmit={async (e) => {
         e.preventDefault();
         const got = await run.run([locale, personId, { skill_ids: chosen, availability: free }], t("saved"));
@@ -239,7 +239,7 @@ function ProfileForm({ personId, volunteering, skills, save, onDone }: { personI
       }}
     >
       <fieldset>
-        <legend className="text-[13px] font-medium text-ink/80">{t("skills")}</legend>
+        <legend className="text-[14px] font-medium text-ink/80">{t("skills")}</legend>
         {offered.length === 0 ? (
           <p className="mt-1 text-muted">{t("noWorkspaceSkills")}</p>
         ) : (
@@ -254,9 +254,9 @@ function ProfileForm({ personId, volunteering, skills, save, onDone }: { personI
         )}
       </fieldset>
       <fieldset>
-        <legend className="text-[13px] font-medium text-ink/80">{t("availability")}</legend>
+        <legend className="text-[14px] font-medium text-ink/80">{t("availability")}</legend>
         <table className="mt-2 w-full border-collapse text-left">
-          <thead className="text-[12.5px] text-muted">
+          <thead className="text-[13.5px] text-muted">
             <tr>
               <td />
               {parts.map((p) => (

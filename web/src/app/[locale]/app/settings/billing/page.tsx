@@ -46,7 +46,7 @@ export default async function BillingSettingsPage({ params, searchParams }: Prop
         ) : (
           <BillingCard account={account} timeZone={ws.current.timeZone} returnedFrom={returnedFrom} actions={{ checkout: startCheckout, portal: openPortal }} />
         )}
-        <Link href="/app/settings#plan" className="text-[13.5px] font-medium underline underline-offset-2">
+        <Link href="/app/settings#plan" className="text-[14.5px] font-medium underline underline-offset-2">
           {t("toSettings")}
         </Link>
       </div>

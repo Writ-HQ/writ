@@ -60,7 +60,7 @@ export function SignInMethods({ methods, change }: { methods: Methods; change: C
   return (
     <div className="flex flex-col gap-4">
       {view.step === "idle" && view.error && (
-        <p role="alert" data-methods-error className="rounded-xl bg-white px-4 py-3 text-[13.5px] ring-1 ring-line">
+        <p role="alert" data-methods-error className="rounded-xl bg-white px-4 py-3 text-[14.5px] ring-1 ring-line">
           {words(view.error)}
         </p>
       )}
@@ -79,7 +79,7 @@ export function SignInMethods({ methods, change }: { methods: Methods; change: C
             }
           >
             {keys[method].length === 0 ? (
-              <p className="text-[13.5px] text-muted">{t(`${text}.none`)}</p>
+              <p className="text-[14.5px] text-muted">{t(`${text}.none`)}</p>
             ) : (
               <ul className="divide-y divide-line">
                 {keys[method].map((key) => (
@@ -126,7 +126,7 @@ function MethodRow({ method, item, pending, onRemove }: { method: SetupMethod | 
   const name = day ? t("addedOn", { date: format.dateTime(day, { dateStyle: "long", timeZone: "UTC" }) }) : item.name;
   return (
     <li className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-      <span className="min-w-0 truncate text-[13.5px] font-medium">{name}</span>
+      <span className="min-w-0 truncate text-[14.5px] font-medium">{name}</span>
       <ConfirmButton
         title={t(`remove.${method}`)}
         description={t("remove.body")}
@@ -198,7 +198,7 @@ export function ConfirmStep({ view, pending, send, error }: { view: MethodsView;
   return (
     <div className="flex flex-col gap-4">
       {problem && (
-        <p role="alert" data-methods-error className="rounded-lg bg-panel px-3 py-2.5 text-[13.5px]">
+        <p role="alert" data-methods-error className="rounded-lg bg-panel px-3 py-2.5 text-[14.5px]">
           {problem}
         </p>
       )}
@@ -218,7 +218,7 @@ export function ConfirmStep({ view, pending, send, error }: { view: MethodsView;
       )}
       {step === "email_code" && (
         <form onSubmit={submit("email_code", "code")} className="flex flex-col items-start gap-4">
-          <p className="text-[13.5px]" data-email-code>
+          <p className="text-[14.5px]" data-email-code>
             {tp("emailCodeSent", { email: view.wanted?.action === "email" ? view.wanted.email : "" })}
           </p>
           <Field label={tp("emailCodeLabel")}>
@@ -235,13 +235,13 @@ export function ConfirmStep({ view, pending, send, error }: { view: MethodsView;
       )}
       {step === "setup" && view.setup?.method === "authenticator_app" && (
         <form onSubmit={submit("setup_finish", "code")} className="flex flex-col items-start gap-4">
-          <p className="text-[13.5px]">{ts("setupAppScan")}</p>
+          <p className="text-[14.5px]">{ts("setupAppScan")}</p>
           {/* A data URL drawn on the server: nothing for next/image to optimise. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={view.setup.qr} alt={ts("setupAppQrAlt")} width={176} height={176} className="mx-auto bg-white" />
           <div>
-            <p className="text-[12.5px] text-muted">{ts("setupAppSecret")}</p>
-            <p className="mt-1 font-mono text-[12.5px] break-all select-all" data-totp-secret>
+            <p className="text-[13.5px] text-muted">{ts("setupAppSecret")}</p>
+            <p className="mt-1 font-mono text-[13.5px] break-all select-all" data-totp-secret>
               {view.setup.secret}
             </p>
           </div>
@@ -251,7 +251,7 @@ export function ConfirmStep({ view, pending, send, error }: { view: MethodsView;
       )}
       {step === "setup" && view.setup?.creation && (
         <div className="flex flex-col items-start gap-4">
-          <p className="text-[13.5px]">{view.setup.method === "passkey" ? t("setup.passkeyPrompt") : t("setup.securityKeyPrompt")}</p>
+          <p className="text-[14.5px]">{view.setup.method === "passkey" ? t("setup.passkeyPrompt") : t("setup.securityKeyPrompt")}</p>
           {button(view.setup.method === "passkey" ? ts("setupPasskeyButton") : ts("setupSecurityKeyButton"), () => void createKey())}
         </div>
       )}

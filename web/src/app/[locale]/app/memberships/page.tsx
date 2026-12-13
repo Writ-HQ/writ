@@ -98,7 +98,7 @@ export default async function MembershipsPage({ params, searchParams }: Props) {
         {page === null || types === null ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : types.length === 0 ? (
-          <p className="text-[13.5px] text-muted">{can(role, "membership.manage") ? t("noTypesManager") : t("noTypes")}</p>
+          <p className="text-[14.5px] text-muted">{can(role, "membership.manage") ? t("noTypesManager") : t("noTypes")}</p>
         ) : (
           <MembershipsTable memberships={page.data} types={types} />
         )}

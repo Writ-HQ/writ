@@ -18,8 +18,8 @@ export const buttonStyles = cva(
         "danger-ghost": "text-bad hover:bg-bad/[0.06]",
       },
       size: {
-        sm: "h-8 px-3 text-[13px]",
-        md: "h-9 px-3.5 text-[13.5px]",
+        sm: "h-8 px-3 text-[14px]",
+        md: "h-9 px-3.5 text-[14.5px]",
       },
     },
     defaultVariants: { variant: "secondary", size: "md" },

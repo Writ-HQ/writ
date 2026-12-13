@@ -27,9 +27,9 @@ export function Signups({ shift, signups, now, canWrite, setStatus }: { shift: S
   const format = useFormatter();
   const length = useLength();
   const at = new Date(now);
-  if (signups.length === 0) return <p className="text-[13.5px] text-muted">{t("none")}</p>;
+  if (signups.length === 0) return <p className="text-[14.5px] text-muted">{t("none")}</p>;
   return (
-    <ul role="list" className="flex flex-col divide-y divide-line text-[13.5px]">
+    <ul role="list" className="flex flex-col divide-y divide-line text-[14.5px]">
       {signups.map((s) => (
         <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 first:pt-0 last:pb-0">
           <div className="min-w-0 flex-1">
@@ -42,14 +42,14 @@ export function Signups({ shift, signups, now, canWrite, setStatus }: { shift: S
                 </Link>
               )}
               <SignupPill status={s.status} />
-              {s.minutes !== null && <span className="text-[12.5px] text-muted">{length(s.minutes)}</span>}
+              {s.minutes !== null && <span className="text-[13.5px] text-muted">{length(s.minutes)}</span>}
               {s.hours_id && canWrite && !s.person.deleted && (
-                <Link href={`/app/contacts/${s.person.id}/volunteer-hours`} className="text-[12.5px] text-muted underline-offset-2 hover:text-ink hover:underline">
+                <Link href={`/app/contacts/${s.person.id}/volunteer-hours`} className="text-[13.5px] text-muted underline-offset-2 hover:text-ink hover:underline">
                   {t("changeHours")}
                 </Link>
               )}
             </p>
-            <p className="text-[12.5px] text-muted">
+            <p className="text-[13.5px] text-muted">
               {s.source === "public"
                 ? t("fromPage", { date: format.dateTime(new Date(s.created_at), { dateStyle: "medium" }) })
                 : t("byTeam", { name: s.signed_up_by?.display_name || t("formerMember"), date: format.dateTime(new Date(s.created_at), { dateStyle: "medium" }) })}
@@ -105,7 +105,7 @@ export function SignUpChosen({ shiftId, personId, name, signUp }: { shiftId: str
   const router = useRouter();
   const run = useAction(signUp);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 text-[13.5px]">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-[14.5px]">
       <p>{t("chosen", { name })}</p>
       <div className="flex gap-2">
         <Button onClick={() => router.replace(`/app/shifts/${shiftId}`)}>{t("notThem")}</Button>

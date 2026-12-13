@@ -43,7 +43,7 @@ export default async function TemplatePage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/email/templates" className="text-[13px] text-muted hover:text-ink">
+      <Link href="/app/email/templates" className="text-[14px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <h1 className="mt-3 text-[24px] font-semibold tracking-[-0.02em]">{template.name}</h1>

@@ -68,7 +68,7 @@ export function PicturesField({
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 text-[13px] font-medium text-ink/80">{instagram ? t("picturesRequired") : t("pictures")}</legend>
+      <legend className="mb-2 text-[14px] font-medium text-ink/80">{instagram ? t("picturesRequired") : t("pictures")}</legend>
       {pictures.length > 0 && (
         <ol className="flex flex-col gap-3" aria-label={t("pictures")}>
           {pictures.map((p, i) => {
@@ -85,7 +85,7 @@ export function PicturesField({
                   className="h-32 w-32 shrink-0 rounded-lg bg-panel object-cover"
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <label htmlFor={altId} className="text-[13px] font-medium text-ink/80">
+                  <label htmlFor={altId} className="text-[14px] font-medium text-ink/80">
                     {t("alt", { n: i + 1 })}
                   </label>
                   <textarea
@@ -95,12 +95,12 @@ export function PicturesField({
                     maxLength={MAX_ALT * 2}
                     onChange={(e) => set(i, e.target.value)}
                     aria-describedby={`${altId}-hint`}
-                    className="w-full rounded-lg bg-white px-3 py-2 text-[14px] ring-1 ring-line focus:ring-2 focus:ring-ink focus:outline-none"
+                    className="w-full rounded-lg bg-white px-3 py-2 text-[15px] ring-1 ring-line focus:ring-2 focus:ring-ink focus:outline-none"
                   />
-                  <p id={`${altId}-hint`} className={cn("text-[12px]", length > MAX_ALT ? "text-bad" : "text-muted")}>
+                  <p id={`${altId}-hint`} className={cn("text-[13px]", length > MAX_ALT ? "text-bad" : "text-muted")}>
                     {t("altHint", { count: length, max: MAX_ALT })}
                   </p>
-                  {instagram && !instagramRatioOk(p) && <p className="text-[12.5px] text-bad">{t("errors.ratio")}</p>}
+                  {instagram && !instagramRatioOk(p) && <p className="text-[13.5px] text-bad">{t("errors.ratio")}</p>}
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" disabled={i === 0} onClick={() => onChange(move(pictures, i, i - 1))} aria-label={t("moveUpLabel", { n: i + 1 })}>
                       {t("moveUp")}
@@ -128,7 +128,7 @@ export function PicturesField({
           <label
             htmlFor={inputId}
             className={cn(
-              "inline-flex cursor-pointer items-center rounded-lg px-3 py-2 text-[13.5px] font-medium ring-1 ring-line hover:bg-panel focus-within:ring-2 focus-within:ring-ink",
+              "inline-flex cursor-pointer items-center rounded-lg px-3 py-2 text-[14.5px] font-medium ring-1 ring-line hover:bg-panel focus-within:ring-2 focus-within:ring-ink",
               uploading && "cursor-wait opacity-60",
             )}
           >
@@ -148,10 +148,10 @@ export function PicturesField({
           </label>
         </div>
       )}
-      <p className="text-[12.5px] text-muted" aria-live="polite">
+      <p className="text-[13.5px] text-muted" aria-live="polite">
         {problem ? <span className="text-bad">{t(`uploadErrors.${problem}`)}</span> : instagram ? t("picturesHintInstagram") : t("picturesHint")}
       </p>
-      {error && <p className="text-[12.5px] text-bad">{error}</p>}
+      {error && <p className="text-[13.5px] text-bad">{error}</p>}
     </fieldset>
   );
 }
