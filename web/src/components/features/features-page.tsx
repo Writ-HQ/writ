@@ -53,7 +53,7 @@ function Actions({ className }: { className: string }) {
       <Pill size="lg" href={start.href}>
         {start.label}
       </Pill>
-      <Pill variant="solid-inverse" size="lg" href="/contact" className="ring-1 ring-ink/10">
+      <Pill variant="solid-inverse" size="lg" href="/demo" className="ring-1 ring-ink/10">
         {nav("demo")}
       </Pill>
     </div>

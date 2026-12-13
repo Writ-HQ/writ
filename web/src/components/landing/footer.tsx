@@ -103,7 +103,7 @@ export function Footer() {
                   { label: f("contact"), href: "/contact" },
                 ]}
               >
-                <Pill variant="outline-inverse" size="sm" href="/contact">
+                <Pill variant="outline-inverse" size="sm" href="/demo">
                   {t("nav.demo")}
                 </Pill>
               </LinkColumn>
