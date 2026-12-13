@@ -19,6 +19,16 @@ describe("booking a demo", () => {
     expect(ui.theme).toBe("light");
   });
 
+  it.each([
+    ["the footer", "../components/landing/footer.tsx", /<Pill[^>]*>\s*\{t\("nav\.demo"\)\}/g],
+    ["the features page", "../components/features/features-page.tsx", /<Pill[^>]*>\s*\{nav\("demo"\)\}/g],
+  ])("sends the See a demo button in %s to the booking page", (_, file, button) => {
+    const source = readFileSync(join(__dirname, file), "utf8");
+    const buttons = source.match(button) ?? [];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const b of buttons) expect(b).toContain('href="/demo"');
+  });
+
   it("sends every See a demo button in the header to the booking page", () => {
     const header = readFileSync(join(__dirname, "../components/landing/header.tsx"), "utf8");
     const demoButtons = header.match(/<Pill[^>]*>\s*\{t\("demo"\)\}/g) ?? [];

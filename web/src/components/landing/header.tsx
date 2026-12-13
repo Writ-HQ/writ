@@ -191,7 +191,7 @@ export function AnnouncementBar() {
     <div className="bg-ink text-white">
       <div className="mx-auto flex min-h-10 max-w-[1440px] flex-wrap items-center justify-center gap-x-2 px-5 py-2 text-center text-sm leading-[21px] font-medium">
         <span>{t("text")}</span>
-        <Link href="/contact" className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
+        <Link href="/demo" className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
           {t("cta")}
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
