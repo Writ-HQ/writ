@@ -298,10 +298,11 @@ terraform apply staging.tfplan
 ```
 
 Always apply a saved plan, so that what is applied is what was read.
-Apply in working hours (weekdays 08:00 to 20:00 Toronto time), or turn
-staging on first (see "Working hours"): RDS refuses changes to a stopped
-instance, and an apply at night sets the services' task counts back up
-while the database is stopped.
+Staging is always on (decision 0082), so any hour will do. If working
+hours are ever turned back on, apply within them, or turn staging on
+first (see "Working hours"): RDS refuses changes to a stopped instance,
+and an apply at night sets the services' task counts back up while the
+database is stopped.
 `make infra-check` (also run by CI) checks formatting, validates and runs
 the plan tests without AWS access; it is not a substitute for reading the
 plan.
@@ -330,11 +331,11 @@ The image is built for the CPU architecture the API's task definition
 names (ARM64 in staging) and tagged `<commit>-arm64` (or `-amd64`). The
 web image the same, from the web app's task definition, which also gives
 the build the API's address (`NEXT_PUBLIC_API_URL`, written into the
-browser's code). The web app needs no database, so a web-only deploy
-works at any hour; its service still runs only in working hours. A
-merge outside working hours fails at the migration, because the database
-is stopped, and deploys nothing; run the workflow again by hand in
-working hours: `gh workflow run deploy-staging.yml --ref main`.
+browser's code). Staging is always on (decision 0082), so a merge
+deploys at any hour. With working hours back on, a merge outside them
+would fail at the migration, because the database is stopped, and
+deploy nothing; the workflow would then be run again by hand:
+`gh workflow run deploy-staging.yml --ref main`.
 
 ## Rolling back a deploy
 
@@ -365,11 +366,10 @@ a last resort and a deliberate decision.
 
 ## The daily purge
 
-`purge retention` runs on weekdays at 08:30 Toronto time as a one-off
-task (decision 0021): inside working hours, because the database is
-stopped at night. (Without `office_hours`, as in production, it runs
-every night at 03:30.) Deadlines it enforces can therefore slip by up to
-a weekend in staging. A run that exits with an error emails the alarms
+`purge retention` runs every night at 03:30 Toronto time as a one-off
+task (decision 0021), as in production. (With `office_hours` it would
+run on weekdays at 08:30 instead, while the database runs, and the
+deadlines it enforces could slip by up to a weekend.) A run that exits with an error emails the alarms
 topic, and so does the scheduler failing to start it. To run it now, use
 the same network settings as the bootstrap command:
 
@@ -395,9 +395,24 @@ aws s3 rm --recursive --region ca-central-1 "s3://$(terraform output -raw files_
 
 ## Working hours
 
-Staging runs on weekdays from 08:00 to 20:00 Toronto time and is off
-otherwise (issue #81; `office_hours` in `infra/environments/staging/main.tf`,
-mechanics in `infra/modules/environment/office_hours.tf`). Each weekday:
+**Off since decision 0082: staging is always on.** The team works on it
+at any hour and from more than one time zone, and a stop at a fixed
+time was getting in the way. The rest of this section describes the
+schedule as it works when turned back on: set `office_hours` in
+`infra/environments/staging/main.tf` (its comment gives the values),
+with `db_backup_window = "17:00-18:00"` and
+`db_maintenance_window = "tue:18:30-tue:19:30"` so backups fall inside
+the hours, and apply. The code is in
+`infra/modules/environment/office_hours.tf`.
+
+Turning it off: apply while the database is running (on a weekday
+between 08:00 and 20:00 Toronto time, or after starting it by hand,
+below). The schedules are deleted and the services are set to their
+task counts; a database stopped at that moment would stay stopped
+until started by hand.
+
+With working hours on, staging runs on weekdays from 08:00 to 20:00
+Toronto time and is off otherwise (issue #81). Each weekday:
 
 | Time (Toronto) | What happens | By |
 |---|---|---|
@@ -481,9 +496,8 @@ aws ecs wait services-stable --region ca-central-1 --cluster writ-staging \
 aws rds stop-db-instance --region ca-central-1 --db-instance-identifier writ-staging
 ```
 
-To keep staging on for days (a demo week), set `office_hours = null` in
-`infra/environments/staging/main.tf` and apply (in working hours); the
-purge returns to 03:30. Put it back afterwards.
+`office_hours = null` (as now) keeps staging on; the purge then runs at
+03:30.
 
 ## The NAT instance
 
@@ -631,8 +645,9 @@ environment module.
 With web on, `writ-staging-web-unhealthy-targets` and
 `writ-staging-web-no-healthy-targets` are added.
 
-All of these but the Redis alarm are muted outside working hours (see
-"Working hours").
+With working hours on, all of these but the Redis alarm are muted
+outside them (see "Working hours"); staging is always on now, so none
+is muted.
 
 ## Rotating the Redis password
 

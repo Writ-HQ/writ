@@ -11,10 +11,10 @@ name: Deploy staging
 # It never changes infrastructure: Terraform is applied by a person
 # (docs/runbooks/staging.md).
 #
-# Staging is off outside working hours (weekdays 08:00 to 20:00, Toronto
-# time): its database is stopped, so a deploy then fails at the migration
-# and changes nothing. Run it again by hand in working hours, or turn
-# staging on first (docs/runbooks/staging.md).
+# Staging is always on (decision 0082). If working hours are turned back
+# on, a deploy outside them fails at the migration (the database is
+# stopped) and changes nothing; run it again by hand in working hours, or
+# turn staging on first (docs/runbooks/staging.md).
 #
 # Authentication is OIDC. There are no AWS keys in GitHub: the job
 # exchanges a short-lived GitHub token for temporary credentials for a role

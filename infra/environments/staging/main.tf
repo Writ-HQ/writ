@@ -105,16 +105,11 @@ module "staging" {
   # within 60 seconds and River retries what it did not finish.
   worker_spot = true
 
-  # Weekdays 08:00 to 20:00, Toronto time. Database at 07:30 and 20:15,
-  # purge at 08:30, alarms muted while off (modules/environment/office_hours.tf).
-  office_hours = {
-    timezone   = "America/Toronto"
-    start_hour = 8
-    stop_hour  = 20
-  }
-  # The database is stopped at night, so backups and maintenance move into
-  # working hours. UTC: 12:00-13:00 (13:00-14:00 in summer) and Tuesday
-  # 13:30-14:30 (14:30-15:30 in summer), Toronto time.
-  db_backup_window      = "17:00-18:00"
-  db_maintenance_window = "tue:18:30-tue:19:30"
+  # Always on (decision 0082): the team uses staging at any hour, from more
+  # than one time zone. Working hours (weekdays 08:00 to 20:00 Toronto,
+  # modules/environment/office_hours.tf) can come back by setting
+  # office_hours = { timezone = "America/Toronto", start_hour = 8,
+  # stop_hour = 20 } with backup and maintenance windows inside them
+  # (runbooks/staging.md, "Working hours").
+  office_hours = null
 }
