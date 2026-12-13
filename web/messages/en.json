@@ -1028,7 +1028,7 @@
     "cards": {
       "demo": {
         "title": "See a demo",
-        "body": "A walkthrough of Writ with our team, using fictional data."
+        "body": "Book a 30-minute walkthrough of Writ with our team, using fictional data."
       },
       "support": {
         "title": "Help with Writ",
@@ -1072,6 +1072,39 @@
     },
     "replies": "A person reads every message and answers by email, in English or French.",
     "privacy": "We use your details only to reply to you. We never share or sell them. See our <link>privacy policy</link>."
+  },
+  "Demo": {
+    "metaTitle": "Book a demo",
+    "metaDescription": "Book a 30-minute walkthrough of Writ with our team, using fictional data.",
+    "nav": "Book a demo",
+    "eyebrow": "Support",
+    "title": "Book a demo",
+    "subtitle": "A 30-minute video call with our team. We show you Writ with fictional data and answer your questions. Pick a time that suits you.",
+    "book": {
+      "notice": "The calendar comes from Cal.com, the booking service we use. It loads only when you ask for it, and the details you enter go to Cal.com to book the call.",
+      "show": "Show available times",
+      "calendar": "Available times for a demo"
+    },
+    "strip": {
+      "text": "No time that works? <strong>Write to us and we will find one.</strong>",
+      "button": "Write to us"
+    },
+    "toc": {
+      "book": "Pick a time",
+      "cover": "What we cover",
+      "before": "Before the call"
+    },
+    "cover": {
+      "intro": "We shape the call around your organisation. Usually:",
+      "i1": "Keeping people, conversations and cases in one place.",
+      "i2": "Email, signup forms, events and the social inbox.",
+      "i3": "How Writ keeps your data in Canada, separate from everyone else’s.",
+      "i4": "Pricing, setting up, and moving your contacts over."
+    },
+    "before": {
+      "preview": "Want a look first? Open the <link>preview</link>, Writ’s overview filled with fictional data.",
+      "privacy": "We use your booking details only to hold the call and follow up with you. We never share or sell them. See our <link>privacy policy</link>."
+    }
   },
   "Docs": {
     "resources": "Resources",
@@ -6627,6 +6660,11 @@
     "metaTitle": "Payment not made",
     "title": "No payment was made",
     "body": "Nothing was charged. You can go back to the link you were sent to pay later."
+  },
+  "UseCases": {
+    "talkToUs": "Talk to us",
+    "demo": "See a demo",
+    "faqTitle": "What people ask us."
   },
   "NotFound": {
     "metaTitle": "Page not found",

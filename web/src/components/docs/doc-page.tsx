@@ -9,7 +9,6 @@ import { DOC_GROUPS, DOC_SLUGS, type DocSlug } from "@/content/docs/nav";
 import type { LegalSlug } from "@/content/legal/types";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { mailTo } from "@/lib/contact";
 
 import { DocText } from "./doc-text";
 import { ResourceTabs, useDocGroups } from "./docs-nav";
@@ -17,7 +16,6 @@ import { ResourceTabs, useDocGroups } from "./docs-nav";
 /** One page of the documentation. */
 export function DocPage({ slug, legal }: { slug: DocSlug; legal: Record<LegalSlug, string> }) {
   const t = useTranslations("Docs");
-  const contact = useTranslations("Contact");
   const locale = useLocale() as Locale;
   const doc = docs[locale][slug];
   const { intro, sections } = parseDoc(doc.body);
@@ -30,7 +28,7 @@ export function DocPage({ slug, legal }: { slug: DocSlug; legal: Record<LegalSlu
   const next = after ? link(after) : null;
 
   return (
-    <HelpLayout bar={<ResourceTabs current="docs" />} groups={useDocGroups(slug)} sections={sections.map(({ id, title }) => ({ id, label: title }))} legal={legal} after={<Closing demoHref={mailTo(contact("cards.demo.title"))} />}>
+    <HelpLayout bar={<ResourceTabs current="docs" />} groups={useDocGroups(slug)} sections={sections.map(({ id, title }) => ({ id, label: title }))} legal={legal} after={<Closing />}>
       <article className="max-w-[760px]">
         <PageHeading
           eyebrow={t(`groups.${group.key}`)}

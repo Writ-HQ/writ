@@ -20,7 +20,6 @@ const CARD = "rounded-[20px] ring-1 ring-ink/[0.08] ring-inset";
 /** How Writ protects what organisations keep in it. */
 export function SecurityPage({ legal }: { legal: Record<LegalSlug, string> }) {
   const t = useTranslations("Security");
-  const contact = useTranslations("Contact");
   const link = (href: string) =>
     function TextLink(chunks: ReactNode) {
       return (
@@ -38,7 +37,7 @@ export function SecurityPage({ legal }: { legal: Record<LegalSlug, string> }) {
       ]}
       sections={SECTIONS.map((id) => ({ id, label: t(`sections.${id}`) }))}
       legal={legal}
-      after={<Closing demoHref={mailTo(contact("cards.demo.title"))} />}
+      after={<Closing />}
     >
       <PageHeading
         eyebrow={t("bar")}

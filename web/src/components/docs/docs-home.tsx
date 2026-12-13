@@ -28,10 +28,9 @@ const GRID =
 /** The documentation's first page. */
 export function DocsHome({ legal }: { legal: Record<LegalSlug, string> }) {
   const t = useTranslations("Docs");
-  const contact = useTranslations("Contact");
   const locale = useLocale() as Locale;
   return (
-    <HelpLayout bar={<ResourceTabs current="docs" />} groups={useDocGroups("introduction")} sections={[]} legal={legal} after={<Closing demoHref={mailTo(contact("cards.demo.title"))} />}>
+    <HelpLayout bar={<ResourceTabs current="docs" />} groups={useDocGroups("introduction")} sections={[]} legal={legal} after={<Closing />}>
       <div className="max-w-[920px]">
         <header className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#d9edfd_0%,#eef5fb_45%,#fdf1e6_100%)] px-6 pt-10 pb-12 text-center md:px-10 md:pt-14">
           <div aria-hidden="true" className={`absolute inset-0 opacity-60 [mask-image:radial-gradient(70%_80%_at_50%_30%,black,transparent)] ${GRID}`} />
