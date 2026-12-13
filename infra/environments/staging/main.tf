@@ -11,9 +11,8 @@ module "staging" {
   domain_name     = var.domain_name
   route53_zone_id = var.route53_zone_id
 
-  # TODO: once the AWS CLI is available, pin the latest 18.x that RDS
-  # offers in ca-central-1 (see the runbook).
-  db_engine_version = "18"
+  # The latest 18.x RDS offered in ca-central-1 on 2026-12-13.
+  db_engine_version = "18.7"
 
   db_roles_script = file("${path.module}/../../../api/db/initdb/01-roles.sh")
 

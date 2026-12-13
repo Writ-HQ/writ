@@ -49,6 +49,9 @@ resource "aws_db_parameter_group" "this" {
   parameter {
     name  = "rds.force_ssl"
     value = "1"
+    # RDS applies it at a reboot (a new instance starts with it); without
+    # this, every plan shows it changing.
+    apply_method = "pending-reboot"
   }
 
   lifecycle {

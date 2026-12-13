@@ -76,9 +76,18 @@ variable "zitadel_cpu" {
 }
 
 variable "zitadel_memory" {
-  description = "Fargate memory in MiB for a Zitadel task, shared by its two containers."
+  description = "Fargate memory in MiB for a Zitadel task, shared by its two containers. Fargate allows 1024-4096 with 512 CPU and 2048-8192 with 1024, in steps of 1024."
   type        = number
-  default     = 1536
+  default     = 2048
+
+  validation {
+    condition = (
+      var.zitadel_memory % 1024 == 0 &&
+      var.zitadel_memory >= (var.zitadel_cpu <= 512 ? 1024 : 2 * var.zitadel_cpu) &&
+      var.zitadel_memory <= 8 * var.zitadel_cpu
+    )
+    error_message = "zitadel_memory must be a size Fargate offers for zitadel_cpu: a multiple of 1024 MiB, from 1024 (2048 at 1024 CPU and up) to 8 times the CPU units."
+  }
 }
 
 variable "zitadel_db_instance_class" {

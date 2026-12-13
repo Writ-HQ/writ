@@ -348,6 +348,19 @@ run "zitadel_needs_a_domain" {
   expect_failures = [var.zitadel_base_domain]
 }
 
+# Fargate offers only some CPU and memory pairs; 512 CPU with 1536 MiB
+# failed at apply (RegisterTaskDefinition), so the plan refuses it.
+run "zitadel_size_fargate_offers" {
+  command = plan
+
+  variables {
+    zitadel_cpu    = 512
+    zitadel_memory = 1536
+  }
+
+  expect_failures = [var.zitadel_memory]
+}
+
 run "one_issuer_only" {
   command = plan
 

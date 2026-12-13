@@ -139,7 +139,7 @@ resource "aws_vpc_security_group_egress_rule" "zitadel_tasks_postgres" {
   count = local.zitadel_on ? 1 : 0
 
   security_group_id            = aws_security_group.zitadel_tasks[0].id
-  description                  = "PostgreSQL to Zitadel's database"
+  description                  = "PostgreSQL to the Zitadel database"
   referenced_security_group_id = module.zitadel_database[0].security_group_id
   ip_protocol                  = "tcp"
   from_port                    = 5432
@@ -150,7 +150,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_zitadel" {
   for_each = local.zitadel_on ? { zitadel = local.zitadel_port, login = local.zitadel_login_port } : {}
 
   security_group_id            = aws_security_group.alb.id
-  description                  = "To Zitadel's ${each.key} container"
+  description                  = "To the Zitadel ${each.key} container"
   referenced_security_group_id = aws_security_group.zitadel_tasks[0].id
   ip_protocol                  = "tcp"
   from_port                    = each.value

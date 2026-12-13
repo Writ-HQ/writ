@@ -102,8 +102,10 @@ resource "aws_instance" "nat" {
 
   lifecycle {
     # A newer image of the pinned release must not replace the instance,
-    # and cut outbound traffic, at an unrelated apply.
-    ignore_changes = [ami]
+    # and cut outbound traffic, at an unrelated apply. Once the Elastic IP
+    # is attached, AWS reports a public address, which would otherwise
+    # replace the instance at every apply.
+    ignore_changes = [ami, associate_public_ip_address]
   }
 
   depends_on = [aws_internet_gateway.this]
