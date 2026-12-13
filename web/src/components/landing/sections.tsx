@@ -356,7 +356,7 @@ export function Faq() {
   );
 }
 
-export function Closing({ demoHref = "/contact" }: { demoHref?: string }) {
+export function Closing({ demoHref = "/demo" }: { demoHref?: string }) {
   const t = useTranslations("Landing.closing");
   const start = useStart();
   return (
