@@ -17,4 +17,7 @@ RUN wget -qO /global-bundle.pem https://truststore.pki.rds.amazonaws.com/global/
     && grep -q "BEGIN CERTIFICATE" /global-bundle.pem
 
 FROM ${ZITADEL_IMAGE}
-COPY --from=rds-ca --chmod=0444 /global-bundle.pem /etc/ssl/rds/global-bundle.pem
+# No --chmod: it would give the new /etc/ssl/rds directory the same mode,
+# and a directory without the execute bit cannot be entered, so Zitadel
+# (not root) could not read the file. The defaults are 0755 and 0644.
+COPY --from=rds-ca /global-bundle.pem /etc/ssl/rds/global-bundle.pem
