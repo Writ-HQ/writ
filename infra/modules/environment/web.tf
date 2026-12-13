@@ -5,11 +5,26 @@
 # it to the web service; every other host stays the API's. With web_url
 # unset or on the API's own host, the older layout stays: the web app is
 # the default and /v1/* goes to the API (alb.tf).
+#
+# web_url's host may have its DNS outside Route 53 (web_dns_external, such
+# as www.<domain> at another DNS provider; decision 0083): its certificate
+# is then validated by records a person adds there (output web.dns), and
+# the apply waits for it. Hosts in web_redirect_hosts (an earlier address)
+# get their own certificate and DNS in Route 53 and are sent to web_url
+# with a 301, path and query kept: sign-in works on one origin only.
 
 locals {
   # web_url's host, without a port.
   web_host     = var.web_enabled && var.web_url != null ? split(":", trimprefix(var.web_url, "https://"))[0] : null
   web_own_host = local.web_host != null && local.web_host != var.domain_name
+
+  # Every host that needs its own certificate, and whether Terraform makes
+  # its DNS records in Route 53.
+  web_tls_hosts = merge(
+    local.web_own_host ? { (local.web_host) = !var.web_dns_external } : {},
+    local.web_host != null ? { for h in var.web_redirect_hosts : h => true } : {},
+  )
+  web_route53_hosts = var.route53_zone_id == null ? {} : { for h, r53 in local.web_tls_hosts : h => r53 if r53 }
 
   # What the web app's server reads (web/.env.example). NEXT_PUBLIC_API_URL
   # is written into the build; the deploy reads it from here, so the
@@ -44,9 +59,9 @@ resource "aws_secretsmanager_secret" "session_secret" {
 }
 
 resource "aws_acm_certificate" "web" {
-  count = local.web_own_host ? 1 : 0
+  for_each = local.web_tls_hosts
 
-  domain_name       = local.web_host
+  domain_name       = each.key
   validation_method = "DNS"
 
   lifecycle {
@@ -55,9 +70,7 @@ resource "aws_acm_certificate" "web" {
 }
 
 resource "aws_route53_record" "web_certificate_validation" {
-  for_each = local.web_own_host && var.route53_zone_id != null ? {
-    (local.web_host) = one(aws_acm_certificate.web[0].domain_validation_options)
-  } : {}
+  for_each = { for h, _ in local.web_route53_hosts : h => one(aws_acm_certificate.web[h].domain_validation_options) }
 
   zone_id         = var.route53_zone_id
   name            = each.value.resource_record_name
@@ -67,25 +80,27 @@ resource "aws_route53_record" "web_certificate_validation" {
   allow_overwrite = true
 }
 
+# For a host whose DNS is elsewhere, this waits (up to 75 minutes) until
+# a person has added the record in output web.dns and ACM has seen it.
 resource "aws_acm_certificate_validation" "web" {
-  count = local.web_own_host ? 1 : 0
+  for_each = local.web_tls_hosts
 
-  certificate_arn         = aws_acm_certificate.web[0].arn
-  validation_record_fqdns = var.route53_zone_id == null ? null : [for r in aws_route53_record.web_certificate_validation : r.fqdn]
+  certificate_arn         = aws_acm_certificate.web[each.key].arn
+  validation_record_fqdns = contains(keys(local.web_route53_hosts), each.key) ? [aws_route53_record.web_certificate_validation[each.key].fqdn] : null
 }
 
 resource "aws_lb_listener_certificate" "web" {
-  count = local.web_own_host ? 1 : 0
+  for_each = local.web_tls_hosts
 
   listener_arn    = aws_lb_listener.https.arn
-  certificate_arn = aws_acm_certificate_validation.web[0].certificate_arn
+  certificate_arn = aws_acm_certificate_validation.web[each.key].certificate_arn
 }
 
 resource "aws_route53_record" "web" {
-  count = local.web_own_host && var.route53_zone_id != null ? 1 : 0
+  for_each = local.web_route53_hosts
 
   zone_id = var.route53_zone_id
-  name    = local.web_host
+  name    = each.key
   type    = "A"
 
   alias {
@@ -114,5 +129,34 @@ resource "aws_lb_listener_rule" "web" {
   }
 
   # The host's certificate must be on the listener first.
+  depends_on = [aws_lb_listener_certificate.web]
+}
+
+# Earlier addresses go to web_url, keeping the path and query.
+resource "aws_lb_listener_rule" "web_redirect" {
+  count = local.web_host != null && length(var.web_redirect_hosts) > 0 ? 1 : 0
+
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 6
+
+  action {
+    type = "redirect"
+
+    redirect {
+      host        = local.web_host
+      port        = "443"
+      protocol    = "HTTPS"
+      path        = "/#{path}"
+      query       = "#{query}"
+      status_code = "HTTP_301"
+    }
+  }
+
+  condition {
+    host_header {
+      values = var.web_redirect_hosts
+    }
+  }
+
   depends_on = [aws_lb_listener_certificate.web]
 }

@@ -122,3 +122,20 @@ run "web_app_at_its_own_host" {
     error_message = "Staging serves the web app at web_url's own host."
   }
 }
+
+# Decision 0083: the web app at the main domain, its first address sent there.
+run "web_app_at_the_main_domain" {
+  command = plan
+
+  variables {
+    web_url            = "https://www.example.ca"
+    web_dns_external   = true
+    web_redirect_hosts = ["app.staging.example.ca"]
+    web_oidc_client_id = "123456789012345678"
+  }
+
+  assert {
+    condition     = output.web.url == "https://www.example.ca" && output.web.redirect_hosts == tolist(["app.staging.example.ca"]) && output.web.dns.traffic.name == "www.example.ca"
+    error_message = "Staging serves the web app at the main domain and says which DNS records to add."
+  }
+}

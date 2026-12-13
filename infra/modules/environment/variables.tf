@@ -162,6 +162,23 @@ variable "web_enabled" {
   default     = false
 }
 
+variable "web_dns_external" {
+  description = "Whether web_url's host has its DNS outside Route 53 (such as www.<domain> at another provider). Terraform then makes no records for it: a person adds the ones in output web.dns, and the first apply waits for the certificate's (decision 0083)."
+  type        = bool
+  default     = false
+}
+
+variable "web_redirect_hosts" {
+  description = "Other hosts, in route53_zone_id, that send visitors to web_url with a 301 (path and query kept), such as the web app's earlier address. Each gets its own certificate and DNS record."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for h in var.web_redirect_hosts : can(regex("^[a-z0-9.-]+$", h))])
+    error_message = "web_redirect_hosts are host names, without a scheme or path."
+  }
+}
+
 variable "web_oidc_client_id" {
   description = "The client ID of the web application in the environment's Zitadel (PKCE, no secret): the web app's OIDC_CLIENT_ID. Not secret. Null leaves the web app's sign-in unconfigured."
   type        = string

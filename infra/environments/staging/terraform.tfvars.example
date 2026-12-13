@@ -26,6 +26,12 @@ oidc_audience = "123456789012345678"
 # to it. Required with mail.
 # web_url = "https://app.staging.example.ca"
 
+# Or at the main domain, whose DNS is elsewhere, with the earlier address
+# sent there (decision 0083):
+# web_url            = "https://www.example.ca"
+# web_dns_external   = true
+# web_redirect_hosts = ["app.staging.example.ca"]
+
 # The web application's client ID in staging's Zitadel (PKCE, no secret).
 # web_oidc_client_id = "123456789012345678"
 

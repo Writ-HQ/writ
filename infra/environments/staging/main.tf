@@ -39,6 +39,11 @@ module "staging" {
   # such as app.staging.<base_domain> (decision 0081).
   web_enabled        = var.web_url != null
   web_oidc_client_id = var.web_oidc_client_id
+  # The web app's address may be outside staging's Route 53 zone (such as
+  # www.<base_domain>, whose DNS is elsewhere), with earlier addresses
+  # sent to it (decision 0083).
+  web_dns_external   = var.web_dns_external
+  web_redirect_hosts = var.web_redirect_hosts
 
   # The worker runs imports, exports, email and posts. Like the API, it
   # waits for the first image: 0 tasks, and no purge, until one exists.
@@ -112,4 +117,23 @@ module "staging" {
   # stop_hour = 20 } with backup and maintenance windows inside them
   # (runbooks/staging.md, "Working hours").
   office_hours = null
+}
+
+# Decision 0083: the web app's resources are keyed by host now. Its first
+# address, app.staging.writhq.ca, keeps its certificate and DNS records.
+moved {
+  from = module.staging.aws_acm_certificate.web[0]
+  to   = module.staging.aws_acm_certificate.web["app.staging.writhq.ca"]
+}
+moved {
+  from = module.staging.aws_acm_certificate_validation.web[0]
+  to   = module.staging.aws_acm_certificate_validation.web["app.staging.writhq.ca"]
+}
+moved {
+  from = module.staging.aws_lb_listener_certificate.web[0]
+  to   = module.staging.aws_lb_listener_certificate.web["app.staging.writhq.ca"]
+}
+moved {
+  from = module.staging.aws_route53_record.web[0]
+  to   = module.staging.aws_route53_record.web["app.staging.writhq.ca"]
 }

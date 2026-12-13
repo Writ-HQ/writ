@@ -289,6 +289,40 @@ the same workflow as the API.
 factor comes back to Today, and signing out returns to the home page.
 The repository's Deployments list `staging-web` with the address.
 
+### Serving the web app at the main domain
+
+To serve the web app at `https://www.<base_domain>` when that domain's
+DNS is outside Route 53 (Cloudflare for writhq.ca; decision 0083):
+
+1. In Zitadel, add to the web application, beside the existing ones:
+   redirect URI `https://www.<base_domain>/api/auth/callback` and
+   post-logout URIs `https://www.<base_domain>/en` and `/fr`.
+2. In `terraform.tfvars`:
+   ```hcl
+   web_url            = "https://www.<base_domain>"
+   web_dns_external   = true
+   web_redirect_hosts = ["app.staging.<base_domain>"]
+   ```
+   Plan and apply. The apply waits at the new certificate's validation.
+3. While it waits, read the validation record:
+   ```sh
+   aws acm list-certificates --region ca-central-1 \
+     --query "CertificateSummaryList[?DomainName=='www.<base_domain>'].CertificateArn" --output text
+   aws acm describe-certificate --region ca-central-1 --certificate-arn <arn> \
+     --query 'Certificate.DomainValidationOptions[0].ResourceRecord'
+   ```
+   and add it at the DNS provider as a CNAME, DNS only (not proxied).
+   The apply goes on within minutes.
+4. After the apply, point `www` at the load balancer: a CNAME to the
+   value in `terraform output web` (`dns.traffic`), DNS only, replacing
+   any record `www` had.
+5. Deploy by hand, so the tasks get their new addresses:
+   `gh workflow run deploy-staging.yml --ref main`.
+
+**Check:** `https://www.<base_domain>/en` opens Writ; signing in comes
+back to www; `https://app.staging.<base_domain>/en/app` answers 301 to
+the same path on www.
+
 ## Applying a change
 
 ```sh

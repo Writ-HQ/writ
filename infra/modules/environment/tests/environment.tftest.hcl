@@ -1271,7 +1271,7 @@ run "web_on_its_own_host" {
     error_message = "The web host goes to the web app; the API keeps every other host, with no path rule."
   }
   assert {
-    condition = (length(aws_acm_certificate.web) == 1 && aws_acm_certificate.web[0].domain_name == "app.staging.example.ca" &&
+    condition = (length(aws_acm_certificate.web) == 1 && aws_acm_certificate.web["app.staging.example.ca"].domain_name == "app.staging.example.ca" &&
     length(aws_lb_listener_certificate.web) == 1 && length(aws_route53_record.web) == 1)
     error_message = "The web host has its own certificate on the listener and a DNS record."
   }
@@ -1296,4 +1296,55 @@ run "web_on_its_own_host" {
     condition     = output.web.url == "https://app.staging.example.ca" && output.web.session_secret_name == "writ/staging/web/session-secret"
     error_message = "The output names the web app's address and the secret to fill."
   }
+}
+
+# Decision 0083: the web app at a host whose DNS is elsewhere, its earlier
+# address sent there.
+run "web_on_an_outside_host_with_a_redirect" {
+  command = plan
+
+  variables {
+    web_enabled        = true
+    web_url            = "https://www.example.ca"
+    web_dns_external   = true
+    web_redirect_hosts = ["app.staging.example.ca"]
+    route53_zone_id    = "Z0123456789ABCDEFGHIJ"
+  }
+
+  assert {
+    condition     = toset(keys(aws_acm_certificate.web)) == toset(["www.example.ca", "app.staging.example.ca"]) && length(aws_lb_listener_certificate.web) == 2
+    error_message = "The web host and the redirected host each have a certificate on the listener."
+  }
+  assert {
+    condition = (toset(keys(aws_route53_record.web)) == toset(["app.staging.example.ca"]) &&
+    toset(keys(aws_route53_record.web_certificate_validation)) == toset(["app.staging.example.ca"]))
+    error_message = "Terraform makes DNS records only for hosts in Route 53, not for the outside one."
+  }
+  assert {
+    condition     = one(one(aws_lb_listener_rule.web[0].condition).host_header).values == toset(["www.example.ca"])
+    error_message = "The outside host goes to the web app."
+  }
+  assert {
+    condition = (one(one(aws_lb_listener_rule.web_redirect[0].action).redirect).host == "www.example.ca" &&
+      one(one(aws_lb_listener_rule.web_redirect[0].action).redirect).status_code == "HTTP_301" &&
+      one(one(aws_lb_listener_rule.web_redirect[0].action).redirect).path == "/#{path}" &&
+    one(one(aws_lb_listener_rule.web_redirect[0].condition).host_header).values == toset(["app.staging.example.ca"]))
+    error_message = "The earlier address is sent to the web host for good, path and query kept."
+  }
+  assert {
+    condition     = local.web_environment.APP_URL == "https://www.example.ca" && output.web.dns.traffic.name == "www.example.ca"
+    error_message = "The web app knows its outside address, and the output says which record to add."
+  }
+}
+
+run "web_redirect_hosts_are_host_names" {
+  command = plan
+
+  variables {
+    web_enabled        = true
+    web_url            = "https://www.example.ca"
+    web_redirect_hosts = ["https://app.staging.example.ca/"]
+  }
+
+  expect_failures = [var.web_redirect_hosts]
 }
