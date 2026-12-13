@@ -1028,7 +1028,7 @@
     "cards": {
       "demo": {
         "title": "Voir une démo",
-        "body": "Une présentation de Writ par notre équipe, avec des données fictives."
+        "body": "Réservez une présentation de Writ de 30 minutes avec notre équipe, avec des données fictives."
       },
       "support": {
         "title": "Aide avec Writ",
@@ -1072,6 +1072,39 @@
     },
     "replies": "Une personne lit chaque message et répond par courriel, en français ou en anglais.",
     "privacy": "Nous utilisons vos renseignements uniquement pour vous répondre. Nous ne les partageons ni ne les vendons jamais. Consultez notre <link>politique de confidentialité</link>."
+  },
+  "Demo": {
+    "metaTitle": "Réserver une démo",
+    "metaDescription": "Réservez une visite guidée de Writ de 30 minutes avec notre équipe, avec des données fictives.",
+    "nav": "Réserver une démo",
+    "eyebrow": "Soutien",
+    "title": "Réserver une démo",
+    "subtitle": "Un appel vidéo de 30 minutes avec notre équipe. Nous vous montrons Writ avec des données fictives et répondons à vos questions. Choisissez le moment qui vous convient.",
+    "book": {
+      "notice": "Le calendrier vient de Cal.com, le service de réservation que nous utilisons. Il ne se charge que si vous le demandez, et les renseignements que vous entrez sont transmis à Cal.com pour réserver l’appel.",
+      "show": "Voir les plages libres",
+      "calendar": "Plages libres pour une démo"
+    },
+    "strip": {
+      "text": "Aucun moment ne vous convient? <strong>Écrivez-nous et nous en trouverons un.</strong>",
+      "button": "Nous écrire"
+    },
+    "toc": {
+      "book": "Choisir un moment",
+      "cover": "Ce que nous abordons",
+      "before": "Avant l’appel"
+    },
+    "cover": {
+      "intro": "Nous adaptons l’appel à votre organisation. En général :",
+      "i1": "Réunir les personnes, les conversations et les dossiers au même endroit.",
+      "i2": "Les courriels, les formulaires d’inscription, les événements et la boîte de réception des réseaux sociaux.",
+      "i3": "Comment Writ garde vos données au Canada, séparées de celles des autres.",
+      "i4": "Les prix, la mise en route et le transfert de vos contacts."
+    },
+    "before": {
+      "preview": "Envie d’un aperçu d’abord? Ouvrez l’<link>aperçu</link>, la vue d’ensemble de Writ remplie de données fictives.",
+      "privacy": "Nous utilisons vos renseignements de réservation uniquement pour tenir l’appel et faire un suivi. Nous ne les partageons ni ne les vendons jamais. Consultez notre <link>politique de confidentialité</link>."
+    }
   },
   "Docs": {
     "resources": "Ressources",

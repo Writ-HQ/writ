@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { hasLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { AbuseContact } from "@/components/abuse-contact";
 import { HelpLayout, PageHeading, PageSectionBlock, prose, textLink } from "@/components/help/help-layout";
@@ -24,7 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
 type Props = { params: Promise<{ locale: string }> };
 
 // Contact, laid out as a help page (help-layout.tsx). Each card
-// opens the visitor's email app with its subject filled in. The landing
+// opens the visitor's email app with its subject filled in, except the
+// demo card, which opens the booking page (/demo). The landing
 // page's closing band ends it.
 export default async function ContactPage({ params }: Props) {
   const { locale } = await params;
@@ -63,7 +64,7 @@ function ContactView({ legal }: { legal: Record<LegalSlug, string> }) {
       ]}
       sections={SECTIONS.map((id) => ({ id, label: t(`toc.${id}`) }))}
       legal={legal}
-      after={<Closing demoHref={mailTo(t("cards.demo.title"))} />}
+      after={<Closing />}
     >
       <ContactBody />
     </HelpLayout>
@@ -79,6 +80,22 @@ const CARDS = [
   { topic: "other", icon: Chat },
 ] as const satisfies readonly { topic: string; icon: IconType }[];
 
+/** A card's link: the demo card opens the booking page, the others an email. */
+function CardLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
+  if (href.startsWith("mailto:")) {
+    return (
+      <a href={href} className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 function ContactBody() {
   const t = useTranslations("Contact");
   return (
@@ -89,8 +106,8 @@ function ContactBody() {
         <ul className="mt-10 grid gap-4 sm:grid-cols-2">
           {CARDS.map(({ topic: key, icon: Icon }) => (
             <li key={key}>
-              <a
-                href={mailTo(t(`cards.${key}.title`))}
+              <CardLink
+                href={key === "demo" ? "/demo" : mailTo(t(`cards.${key}.title`))}
                 className="group flex h-full items-start gap-4 rounded-[20px] bg-white p-5 ring-1 ring-ink/[0.08] transition-shadow hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
@@ -114,7 +131,7 @@ function ContactBody() {
                   </span>
                   <span className="mt-1 block text-sm leading-[21.7px] text-ink/60">{t(`cards.${key}.body`)}</span>
                 </span>
-              </a>
+              </CardLink>
             </li>
           ))}
         </ul>
