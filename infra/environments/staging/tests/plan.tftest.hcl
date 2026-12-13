@@ -69,21 +69,11 @@ run "staging_plans" {
     condition     = [for k, t in output.tasks : k if t.spot] == ["worker"]
     error_message = "Only the worker runs on Fargate Spot."
   }
+  # Decision 0082: always on, never stopped on a schedule.
   assert {
-    condition = (output.tasks.api.schedule.start == "cron(0 8 ? * MON-FRI *)" &&
-      output.tasks.worker.schedule.stop == "cron(0 20 ? * MON-FRI *)" &&
-    output.tasks.api.schedule.timezone == "America/Toronto")
-    error_message = "The API and worker run weekdays 08:00 to 20:00, Toronto time."
-  }
-  assert {
-    condition = (output.office_hours.db_start == "cron(30 7 ? * MON-FRI *)" &&
-      output.office_hours.db_stop == "cron(15 20 ? * MON-FRI *)" &&
-    output.office_hours.timezone == "America/Toronto")
-    error_message = "The database starts at 07:30 and stops at 20:15 on weekdays."
-  }
-  assert {
-    condition     = output.office_hours.purge == "cron(30 8 ? * MON-FRI *)"
-    error_message = "The purge runs at 08:30 on weekdays, while the database runs."
+    condition = (output.office_hours == null && output.tasks.api.schedule == null &&
+    output.tasks.worker.schedule == null && output.tasks.zitadel.schedule == null)
+    error_message = "Staging is always on: no working hours, no service schedules."
   }
 
   # Decision 0033: staging's own Zitadel.
@@ -92,14 +82,8 @@ run "staging_plans" {
     error_message = "Staging's API trusts staging's own Zitadel, at auth.staging.<domain>."
   }
   assert {
-    condition = (output.tasks.zitadel.cpu_architecture == "ARM64" &&
-      output.tasks.zitadel.schedule.start == "cron(45 7 ? * MON-FRI *)" &&
-    output.tasks.zitadel.schedule.stop == "cron(0 20 ? * MON-FRI *)")
-    error_message = "Zitadel runs on Graviton, from 07:45 (before the API) to 20:00 on weekdays."
-  }
-  assert {
-    condition     = contains(output.office_hours.databases, "writ-staging-zitadel") && contains(output.office_hours.services, "writ-staging-zitadel")
-    error_message = "Zitadel and its database are off outside working hours, like the rest of staging."
+    condition     = output.tasks.zitadel.cpu_architecture == "ARM64"
+    error_message = "Zitadel runs on Graviton."
   }
   assert {
     condition     = toset(keys(output.zitadel.run_task_commands)) == toset(["bootstrap_db", "init", "setup"])
@@ -119,8 +103,8 @@ run "first_apply_before_an_image" {
     error_message = "The worker is defined even before the first image."
   }
   assert {
-    condition     = output.tasks.api.schedule.start_tasks == "0" && output.tasks.worker.schedule.start_tasks == "0"
-    error_message = "Before the first image, working hours start no tasks either."
+    condition     = output.tasks.api.schedule == null
+    error_message = "With no working hours, nothing starts tasks by schedule before the first image."
   }
 }
 

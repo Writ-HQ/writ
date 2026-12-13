@@ -206,9 +206,10 @@ on real services, in order with their checks, are
 cost savings whose defaults keep production as it is (issue #81): a
 fck-nat instance instead of the NAT gateway, Graviton (ARM64) tasks (the
 deploy builds the image for the task definition's architecture), the
-worker on Fargate Spot, and office_hours (weekdays 08:00-20:00 Toronto:
-services scaled to zero and the database stopped outside them, the purge
-at 08:30, alarms muted overnight). Self-hosted Zitadel is written but
+worker on Fargate Spot. Its office_hours (weekdays 08:00-20:00 Toronto:
+services scaled to zero and the database stopped outside them) is off:
+staging is always on (decision 0082); the code stays for turning it
+back on. Self-hosted Zitadel is written but
 not applied (decision 0033, issue #86): zitadel*.tf in
 /infra/modules/environment (own RDS, Zitadel and Login V2 in one task at
 auth.<env>.<base_domain>, which becomes the API's OIDC issuer; off unless
