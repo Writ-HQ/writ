@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { Pill } from "@/components/ui/pill";
+import { Link } from "@/i18n/navigation";
 
 import { Container, SectionTitle } from "./container";
 import { useStart } from "./start";
@@ -12,18 +13,13 @@ type Key = "offices" | "campaigns" | "advocacy" | "charities" | "businesses";
 // row fills the content width, its right edge level with the button
 // above, and each card overlaps the one before it; hovering one moves the
 // cards after it right, uncovering it, while the cards before it stay put.
-// Smaller screens scroll the row sideways. Cards rather than customer
-// quotes: there are no customers yet, and no quote is invented.
+// Smaller screens scroll the row sideways. Each card opens its kind's
+// use-case page, which shows the same row without itself. Cards rather
+// than customer quotes: there are no customers yet, and no quote is
+// invented.
 export function BuiltFor() {
   const t = useTranslations("Landing.builtFor");
   const start = useStart();
-  const cards: { key: Key; sky: string }[] = [
-    { key: "offices", sky: "bg-sage" },
-    { key: "campaigns", sky: "bg-sky" },
-    { key: "advocacy", sky: "bg-lavender" },
-    { key: "charities", sky: "bg-dawn" },
-    { key: "businesses", sky: "bg-haze" },
-  ];
 
   return (
     <section id="built-for" className="py-28 sm:py-36">
@@ -39,21 +35,36 @@ export function BuiltFor() {
           </Pill>
         </div>
 
-        <div className="-mx-5 mt-14 flex snap-x snap-mandatory scroll-px-5 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 xl:mx-0 xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden">
-          {cards.map(({ key, sky }, i) => (
-            <article
-              key={key}
-              className={`${sky} peer relative flex h-[400px] w-[80vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-6 motion-reduce:transition-none sm:h-[420px] sm:w-[330px] sm:max-w-none xl:w-auto xl:min-w-0 xl:flex-1 xl:shrink xl:not-first:-ml-10 xl:peer-hover:translate-x-8`}
-              style={{ zIndex: i + 1 }}
-            >
-              <h3 className="px-7 pt-8 xl:pr-14 text-[32px] leading-none tracking-[-0.035em] sm:text-[36px] xl:text-[28px]">
-                {t(`${key}.title`)}
-              </h3>
-              <p className="mt-auto px-7 pb-8 text-[19px] leading-[25px] xl:pr-14 xl:text-[17px] xl:leading-[23px] tracking-[-0.01em] text-ink/80">{t(`${key}.desc`)}</p>
-            </article>
-          ))}
-        </div>
+        <BuiltForCards className="mt-14" />
       </Container>
     </section>
+  );
+}
+
+const CARDS: { key: Key; sky: string }[] = [
+  { key: "offices", sky: "bg-sage" },
+  { key: "campaigns", sky: "bg-sky" },
+  { key: "advocacy", sky: "bg-lavender" },
+  { key: "charities", sky: "bg-dawn" },
+  { key: "businesses", sky: "bg-haze" },
+];
+
+/** The row of sky cards, each linking to its use-case page; `except` leaves one out. */
+export function BuiltForCards({ except, className = "" }: { except?: Key; className?: string }) {
+  const t = useTranslations("Landing.builtFor");
+  return (
+    <div className={`-mx-5 flex snap-x snap-mandatory scroll-px-5 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 xl:mx-0 xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden ${className}`}>
+      {CARDS.filter(({ key }) => key !== except).map(({ key, sky }, i) => (
+        <Link
+          key={key}
+          href={`/use-cases/${key}`}
+          className={`${sky} peer relative flex h-[400px] w-[80vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-6 motion-reduce:transition-none sm:h-[420px] sm:w-[330px] sm:max-w-none xl:w-auto xl:min-w-0 xl:flex-1 xl:shrink xl:not-first:-ml-10 xl:peer-hover:translate-x-8`}
+          style={{ zIndex: i + 1 }}
+        >
+          <h3 className="px-7 pt-8 xl:pr-14 text-[32px] leading-none tracking-[-0.035em] sm:text-[36px] xl:text-[28px]">{t(`${key}.title`)}</h3>
+          <p className="mt-auto px-7 pb-8 text-[19px] leading-[25px] xl:pr-14 xl:text-[17px] xl:leading-[23px] tracking-[-0.01em] text-ink/80">{t(`${key}.desc`)}</p>
+        </Link>
+      ))}
+    </div>
   );
 }

@@ -82,7 +82,7 @@ export function Footer() {
                 title={t("nav.useCases")}
                 links={(["offices", "campaigns", "advocacy", "charities", "businesses"] as const).map((key) => ({
                   label: t(`builtFor.${key}.title`),
-                  href: "/#built-for",
+                  href: `/use-cases/${key}`,
                 }))}
               />
               <LinkColumn

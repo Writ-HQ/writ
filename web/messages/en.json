@@ -6660,5 +6660,10 @@
     "metaTitle": "Payment not made",
     "title": "No payment was made",
     "body": "Nothing was charged. You can go back to the link you were sent to pay later."
+  },
+  "UseCases": {
+    "talkToUs": "Talk to us",
+    "demo": "See a demo",
+    "faqTitle": "What people ask us."
   }
 }

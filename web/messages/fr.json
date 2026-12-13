@@ -6660,5 +6660,10 @@
     "metaTitle": "Paiement non effectué",
     "title": "Aucun paiement n’a été fait",
     "body": "Rien n’a été débité. Vous pouvez revenir au lien reçu pour payer plus tard."
+  },
+  "UseCases": {
+    "talkToUs": "Parlez-nous",
+    "demo": "Voir une démo",
+    "faqTitle": "Ce qu’on nous demande."
   }
 }

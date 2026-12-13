@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import {
   BoltSolid,
@@ -30,6 +30,7 @@ import { CampaignBox } from "./campaign-box";
 import { Container, SectionTitle } from "./container";
 import { CountUp } from "./count-up";
 import { MockReveal } from "./mock-reveal";
+import { SkyCta } from "./sky-cta";
 import { ContactsPanel } from "./live-mocks";
 import { useStart } from "./start";
 
@@ -325,28 +326,57 @@ export function Faq() {
   const t = useTranslations("Landing.faq");
   const questions = ["q1", "q2", "q3", "q4", "q5", "q6", "q7"] as const;
   return (
-    <section id="faq" className="py-24 lg:py-32">
+    <FaqBlock
+      id="faq"
+      title={
+        <>
+          {t("title1")}
+          <br />
+          {t("title2")}
+        </>
+      }
+      subtitle={t("subtitle")}
+      cta={{ href: "/contact", label: t("cta") }}
+      items={questions.map((q) => ({ q: t(`${q}.q`), a: t(`${q}.a`) }))}
+    />
+  );
+}
+
+/** The FAQ's layout, shared with the use-case pages. */
+export function FaqBlock({
+  id,
+  title,
+  subtitle,
+  cta,
+  items,
+}: {
+  id?: string;
+  title: ReactNode;
+  subtitle?: string;
+  cta?: { href: string; label: string };
+  items: { q: string; a: string }[];
+}) {
+  return (
+    <section id={id} className="py-24 lg:py-32">
       <Container>
         <div className="grid gap-10 lg:grid-cols-[416px_1fr] lg:gap-16">
           <div className="flex flex-col items-start gap-8 lg:py-8">
-            <h2 className="text-[32px] leading-[35px] font-medium tracking-[-0.64px]">
-              {t("title1")}
-              <br />
-              {t("title2")}
-            </h2>
-            <p className="text-base leading-[21px]">{t("subtitle")}</p>
-            <Pill variant="outline" size="sm" className="h-9" href="/contact">
-              {t("cta")}
-            </Pill>
+            <h2 className="text-[32px] leading-[35px] font-medium tracking-[-0.64px]">{title}</h2>
+            {subtitle ? <p className="text-base leading-[21px]">{subtitle}</p> : null}
+            {cta ? (
+              <Pill variant="outline" size="sm" className="h-9" href={cta.href}>
+                {cta.label}
+              </Pill>
+            ) : null}
           </div>
           <div className="faq-list">
-            {questions.map((q) => (
+            {items.map(({ q, a }) => (
               <details key={q} name="faq" className="faq-item group border-b border-ink last:border-0">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-6 text-xl leading-[23px] font-medium [&::-webkit-details-marker]:hidden">
-                  {t(`${q}.q`)}
+                  {q}
                   <Plus className="h-3 w-3 shrink-0 transition-transform group-open:rotate-45" strokeWidth={2.5} />
                 </summary>
-                <p className="max-w-[680px] pb-6 text-base leading-[21px] text-ink/80">{t(`${q}.a`)}</p>
+                <p className="max-w-[680px] pb-6 text-base leading-[21px] text-ink/80">{a}</p>
               </details>
             ))}
           </div>
@@ -360,21 +390,19 @@ export function Closing({ demoHref = "/demo" }: { demoHref?: string }) {
   const t = useTranslations("Landing.closing");
   const start = useStart();
   return (
-    <section className="bg-sky-band">
-      <Container className="flex flex-col gap-10 py-24 lg:flex-row lg:items-center lg:justify-between lg:py-28">
-        <SectionTitle className="sm:text-[52px]">
-          {t("title1")}
-          <br />
-          {t("title2")}
-        </SectionTitle>
-        <div className="flex flex-wrap gap-3 lg:mr-[12%]">
-          <Pill variant="slate" size="lg" href={start.href}>
-            {start.label}
-          </Pill>
-          <Pill variant="outline-light" size="lg" href={demoHref} className="bg-white/30">
-            {t("demo")}
-          </Pill>
-        </div>
+    <section className="py-20 max-md:py-14">
+      <Container>
+        <SkyCta
+          title={
+            <>
+              {t("title1")}
+              <br />
+              {t("title2")}
+            </>
+          }
+          primary={start}
+          secondary={{ href: demoHref, label: t("demo") }}
+        />
       </Container>
     </section>
   );
