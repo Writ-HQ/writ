@@ -405,3 +405,42 @@ body {
     radial-gradient(ellipse 35% 40% at 55% 20%, rgb(255 255 255 / 0.7), transparent 70%),
     linear-gradient(rgb(232 236 239), rgb(214 228 238));
 }
+
+/*
+ * The closing panel's faces, floating where clouds would be; still with
+ * reduced motion.
+ */
+.face-float {
+  animation: face-float 7s ease-in-out infinite alternate;
+}
+@keyframes face-float {
+  from {
+    transform: translateY(-9px);
+  }
+  to {
+    transform: translateY(9px);
+  }
+}
+/* The use-case pages' dashboard: rises into place, then drifts. */
+.dash-rise {
+  animation:
+    dash-rise 1.2s cubic-bezier(0.22, 1, 0.36, 1) both,
+    dash-float 9s ease-in-out 1.2s infinite alternate;
+}
+@keyframes dash-rise {
+  from {
+    opacity: 0;
+    transform: translateY(56px);
+  }
+}
+@keyframes dash-float {
+  to {
+    transform: translateY(-12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-rise,
+  .face-float {
+    animation: none;
+  }
+}

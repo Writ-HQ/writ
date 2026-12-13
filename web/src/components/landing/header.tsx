@@ -16,7 +16,7 @@ import {
   ShieldSolid,
   UsersSolid,
 } from "@/components/ui/icons";
-import { Logo } from "@/components/ui/logo";
+import { WritMark } from "@/components/ui/logo";
 import { Pill } from "@/components/ui/pill";
 import { Link } from "@/i18n/navigation";
 
@@ -170,11 +170,11 @@ function PhoneGroup({ label, items }: { label: string; items: MenuItem[] }) {
 function useMenus() {
   const t = useTranslations("Landing");
   const useCases: MenuItem[] = [
-    { label: t("builtFor.offices.title"), href: "/#built-for", icon: BriefcaseSolid },
-    { label: t("builtFor.campaigns.title"), href: "/#built-for", icon: UsersSolid },
-    { label: t("builtFor.advocacy.title"), href: "/#built-for", icon: ChatSolid },
-    { label: t("builtFor.charities.title"), href: "/#built-for", icon: LayersSolid },
-    { label: t("builtFor.businesses.title"), href: "/#built-for", icon: BuildingSolid },
+    { label: t("builtFor.offices.title"), href: "/use-cases/offices", icon: BriefcaseSolid },
+    { label: t("builtFor.campaigns.title"), href: "/use-cases/campaigns", icon: UsersSolid },
+    { label: t("builtFor.advocacy.title"), href: "/use-cases/advocacy", icon: ChatSolid },
+    { label: t("builtFor.charities.title"), href: "/use-cases/charities", icon: LayersSolid },
+    { label: t("builtFor.businesses.title"), href: "/use-cases/businesses", icon: BuildingSolid },
   ];
   const company: MenuItem[] = [
     { label: t("nav.about"), href: "/about", icon: InfoSolid },
@@ -245,7 +245,7 @@ export function Navbar() {
       <ProgressiveBlur />
       <div className="relative z-10 mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 sm:gap-10 sm:px-8 lg:gap-4 xl:gap-10 lg:px-16">
         <Link href="/" aria-label={t("home")} className="flex items-center gap-2">
-          <Logo />
+          <WritMark withDot className="h-[22px] w-auto" />
         </Link>
 
         <nav aria-label={t("menu")} className="hidden items-center gap-0 lg:flex xl:gap-4 [&:has(>div:hover)>a]:text-ink/45 [&:has(>div:hover)>div:not(:hover)>button]:text-ink/45 [&:has(>div:focus-within)>a]:text-ink/45 [&:has(>div:focus-within)>div:not(:focus-within)>button]:text-ink/45">
