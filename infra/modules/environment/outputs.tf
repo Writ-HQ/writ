@@ -222,3 +222,11 @@ output "error_report_key_secret_name" {
   description = "The Secrets Manager name of ERROR_REPORT_KEY when error_reports_enabled, else null."
   value       = try(aws_secretsmanager_secret.error_report_key[0].name, null)
 }
+
+output "cost" {
+  description = "The switches that decide most of the bill: rate limiting's Redis, and the budget's alert thresholds in USD."
+  value = {
+    redis_enabled         = local.redis_on
+    budget_thresholds_usd = var.budget_alert_thresholds_usd
+  }
+}

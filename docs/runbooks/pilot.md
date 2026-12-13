@@ -48,6 +48,11 @@ placeholder until the project exists; set it then and apply again.
 - The token test in docs/runbooks/zitadel-smoke-test.md passes against
   staging's Zitadel. Write down the access token's claims, as it asks.
 
+**Before the office signs in:** staging starts without Redis, to save
+money while only the team uses it, so the API has no rate limits. Set
+`redis_enabled = true` in infra/environments/staging/main.tf, plan and
+apply, then check that the API logs no Redis errors.
+
 **Tick:** "The staging infrastructure has been applied and a deploy has
 run", "`ERASURE_KEY` is provisioned" (staging), "`purge retention` runs
 daily", "Redis runs in staging", "The worker runs in staging", "Zitadel

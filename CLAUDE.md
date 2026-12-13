@@ -188,7 +188,8 @@ ecs-service, github-deploy, environment; instantiated in
 validated and plan-tested but has never been applied. /api/cmd/migrate
 applies migrations and ships in the API image. Staging also runs the
 worker (deployed after the API), Redis (ElastiCache for Valkey, TLS and a
-password; REDIS_URL is a secret), the daily `purge retention` on
+password; REDIS_URL is a secret; off in staging until the pilot, budget
+alerts at 20, 40 and 60 USD), the daily `purge retention` on
 EventBridge Scheduler, and an SNS alarms topic (failed purges, failed
 jobs, no worker); `web_url` gives the API WEB_URL. ERASURE_KEY is an
 empty Secrets Manager secret Terraform passes to the API, worker and

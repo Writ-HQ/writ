@@ -54,6 +54,10 @@ run "staging_plans" {
 
   # Issue #81: the cheaper staging.
   assert {
+    condition     = !output.cost.redis_enabled && jsonencode(output.cost.budget_thresholds_usd) == jsonencode([20, 40, 60])
+    error_message = "Staging runs without Redis until the pilot, and warns at 20, 40 and 60 USD a month."
+  }
+  assert {
     condition     = output.nat.kind == "instance" && length(output.nat.public_ips) == 1
     error_message = "Staging reaches the internet through one NAT instance, not a NAT gateway."
   }

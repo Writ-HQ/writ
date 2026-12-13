@@ -89,3 +89,7 @@ output "signin_secret_names" {
 output "error_report_key_secret_name" {
   value = module.staging.error_report_key_secret_name
 }
+
+output "cost" {
+  value = module.staging.cost
+}

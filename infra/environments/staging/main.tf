@@ -46,8 +46,11 @@ module "staging" {
   # The web app's origin, once it is deployed (decision 0023).
   web_url = var.web_url
 
-  # Rate limiting (decision 0021). The defaults: one cache.t4g.micro node.
-  redis_enabled = true
+  # Rate limiting (decision 0021): off in staging to save about 13 USD a
+  # month while only the team uses it; the API runs without rate limits,
+  # as it does without REDIS_URL. Turn it on (one cache.t4g.micro node)
+  # before the pilot's first office signs in (docs/runbooks/pilot.md).
+  redis_enabled = false
 
   # Error reporting (decision 0040): off until a person has chosen the
   # host (docs/before-launch.md).
@@ -80,8 +83,9 @@ module "staging" {
   # set (decision 0080). The API's and the worker's are kept without it.
   error_reports_enabled = var.error_reports_enabled
 
-  budget_alert_emails         = var.budget_alert_emails
-  budget_alert_thresholds_usd = [50, 100, 150]
+  budget_alert_emails = var.budget_alert_emails
+  # Low enough to hear early of anything left running by mistake.
+  budget_alert_thresholds_usd = [20, 40, 60]
 
   # --- Cost (issue #81; docs/decisions/0003, Update) ---------------------
   # Production keeps the module's defaults: NAT gateways, x86, on-demand

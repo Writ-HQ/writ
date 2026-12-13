@@ -21,7 +21,7 @@ rolling back by hand need an administrator role.
 | Daily purge task family and schedule | `writ-staging-purge`, schedule `writ-staging-purge-retention` in group `writ-staging` (08:30 Toronto time, weekdays) |
 | Working hours | services' scheduled actions `writ-staging-<api, web, worker>-start` and `-stop` (Application Auto Scaling); database schedules `writ-staging-database-start` and `-stop` in group `writ-staging-office-hours`; alarm mute rules `writ-staging-off-hours-weeknights` and `-weekend` (see "Working hours") |
 | NAT | EC2 instance `writ-staging-nat` (fck-nat, t4g.nano), security group `writ-staging-nat`; Terraform output `nat` |
-| Redis | ElastiCache replication group `writ-staging-redis` (Valkey, one node) |
+| Redis | ElastiCache replication group `writ-staging-redis` (Valkey, one node); off until the pilot (`redis_enabled`, see "Cost") |
 | Import and export files | S3 bucket `writ-staging-files-<account id>` (private; exports removed after 2 days, imports after 45; decision 0032) |
 | Alarms | SNS topic `writ-staging-alarms`, emailed to `alarm_emails` (or the budget addresses) |
 | Load balancer access logs | S3 bucket `writ-staging-alb-logs-<account id>`, under `alb/` (private; deleted after 90 days; personal data: client IP addresses) |
@@ -369,8 +369,8 @@ mechanics in `infra/modules/environment/office_hours.tf`). Each weekday:
 | 20:00 | the services go to no tasks | Application Auto Scaling, `writ-staging-<service>-stop` |
 | 20:15 | the database stops | EventBridge Scheduler, `writ-staging-database-stop` |
 
-From Friday 20:00 to Monday 08:00 everything stays off. Redis, the load
-balancer, the firewall and the NAT instance stay on. Every schedule names
+From Friday 20:00 to Monday 08:00 everything stays off. Redis (once
+turned on), the load balancer, the firewall and the NAT instance stay on. Every schedule names
 `America/Toronto`, so daylight saving time is followed. Statutory holidays
 are not skipped.
 
@@ -486,12 +486,21 @@ Calculator before relying on them) and little traffic:
 | Load balancer (with its two public addresses) | about 25 | about 25 |
 | WAF (web ACL, rules, requests) | about 12 | about 12 |
 | RDS db.t4g.micro and 20 GB | about 17 | about 8 (instance about 280 hours a month; storage always billed) |
-| Redis cache.t4g.micro | about 13 | about 13 |
+| Redis cache.t4g.micro | about 13 | none until the pilot (about 13 once on) |
 | API and worker, 0.25 vCPU and 0.5 GB each | about 20 (x86, always on) | about 4 (Graviton, about 260 hours; worker on Spot) |
 | Secrets, logs, alarms, ECR, S3, DNS | about 10 | about 10 |
-| **Total** | **about 140** | **about 80** |
+| **Total** | **about 140** | **about 67** (about 80 with Redis) |
 
-The load balancer, WAF and Redis are now most of the bill. Without the
+Staging's own Zitadel (decision 0033) adds its database and task, about
+19 more at these hours (that decision, "Costs").
+
+Redis is off (`redis_enabled = false`) while only the team uses staging:
+the API then has no rate limits, as without `REDIS_URL`. Turn it on
+before the pilot's first office signs in (docs/runbooks/pilot.md, step
+1). The budget warns at 20, 40 and 60 USD a month, so anything left
+running by mistake shows early.
+
+The load balancer and WAF are now most of the bill. Without the
 WAF (`waf_enabled = false`) it would be about 68; it stays, because
 staging is where its rules are tuned before production. Web, when it is
 turned on, adds about 2 a month at these hours.

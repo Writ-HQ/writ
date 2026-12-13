@@ -295,3 +295,13 @@ ca-central-1, the mute rules' behaviour at the end of a window, the
 first switch of the running worker service to a capacity provider
 strategy (the provider asks for a new deployment, which the module
 forces), and the cost figures, which are estimates.
+
+## Update: no Redis until the pilot, and lower budget alerts
+
+Added 2026-12-13, before the first apply. Staging starts with
+`redis_enabled = false`, saving about 13 USD a month while only the team
+uses it: the API runs without rate limits, as it does without
+`REDIS_URL`. It is turned on before the pilot's first office signs in
+(runbooks/pilot.md, step 1). The budget's alerts move from 50, 100 and
+150 USD to 20, 40 and 60, so that anything left running by mistake is
+noticed early. The firewall stays: staging is where its rules are tuned.
