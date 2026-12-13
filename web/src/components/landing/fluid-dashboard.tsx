@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { Card } from "./mocks";
 
-// The whole dashboard (/[locale]/preview, fictional data) as a picture that
+// The whole dashboard (/[locale]/preview, fictional data), or one of its
+// feature screens (`path`, such as /preview/casework), as a picture that
 // fills the width it is given: a 1280 x 960 window scaled to fit, so every
 // part of it shows at any screen size. Taller than the home page's 828, so
 // the sidebar's every section fits above the account at its foot. Like DashboardPreview, it cannot be
@@ -14,7 +15,7 @@ import { Card } from "./mocks";
 const WIDTH = 1280;
 const HEIGHT = 960;
 
-export function FluidDashboard({ className = "" }: { className?: string }) {
+export function FluidDashboard({ path = "/preview", className = "" }: { path?: `/preview${string}`; className?: string }) {
   const locale = useLocale();
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -34,7 +35,7 @@ export function FluidDashboard({ className = "" }: { className?: string }) {
       <div ref={box} className="relative w-full" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}>
         {scale > 0 ? (
           <iframe
-            src={`/${locale}/preview`}
+            src={`/${locale}${path}`}
             title=""
             tabIndex={-1}
             aria-hidden="true"

@@ -45,6 +45,7 @@ describe("messages", () => {
   // identical in both files is taken to be English left untranslated.
   const sameInBothLanguages = new Set([
     // The same word, or a name, in both languages.
+    "Features.screens.contacts.eyebrow",
     "App.admin.system.checks.redis",
     "App.admin.system.providers.name",
     "App.admin.system.providers.sources.api",

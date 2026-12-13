@@ -586,10 +586,6 @@
         "mailSource": "Never asked"
       }
     },
-    "spotlight": {
-      "email": "Write it once, in English, French or both. Writ works out who should get it, and who shouldn’t.",
-      "social": "Facebook and Instagram messages arrive in one place, beside everything else you know about the person."
-    },
     "compared": {
       "eyebrow": "Compared",
       "title": "Made for people, not sales pipelines.",
@@ -607,6 +603,58 @@
       "r5": "Records consent for each person and channel",
       "r6": "Matches Facebook and Instagram messages to people",
       "r7": "Keeps an office’s data out of a campaign"
+    },
+    "screens": {
+      "eyebrow": "The screens your team works in",
+      "title": "Six parts of Writ, as they really look.",
+      "contacts": {
+        "eyebrow": "Contacts",
+        "title": "Everyone you serve, in one list.",
+        "body": "Each person has their emails, phones, household, tags and consent in one record. Saved lists filter by tag, language, city or consent, and search finds anyone.",
+        "b1": "Up to five emails and phones for each person",
+        "b2": "Households grouped by address",
+        "b3": "Import a CSV, check it first, and undo it if you need to"
+      },
+      "casework": {
+        "eyebrow": "Casework",
+        "title": "Every request, followed through.",
+        "body": "Each case has one person, a topic, someone working on it and a due date, with notes and a history nobody can rewrite.",
+        "b1": "Open, waiting or closed, on your workspace’s clock",
+        "b2": "Flagged when overdue or quiet for 14 days",
+        "b3": "Forward an email and it is filed on the case"
+      },
+      "email": {
+        "eyebrow": "Email",
+        "title": "Mailings to the people who said yes.",
+        "body": "Write once in English, French or both. Writ sends only to people who opted in and have not bounced, and shows what the provider reported.",
+        "b1": "Send to a saved list or to everyone",
+        "b2": "Schedule it, or test two subject lines first",
+        "b3": "One-click unsubscribe in every email"
+      },
+      "inbox": {
+        "eyebrow": "Social inbox",
+        "title": "Facebook and Instagram, in one inbox.",
+        "body": "Messages and comments from your Pages and accounts arrive together. Link a conversation to the person, and reply within Meta’s 24 hours.",
+        "b1": "Unread conversations counted in the sidebar",
+        "b2": "Auto-replies for first messages and after hours",
+        "b3": "Filter by account, kind and status"
+      },
+      "events": {
+        "eyebrow": "Events",
+        "title": "Events people can answer.",
+        "body": "A public page in both languages, places with a waitlist, a reminder the day before, and check-in at the door.",
+        "b1": "Every answer confirmed by email",
+        "b2": "A freed place goes to the waitlist at once",
+        "b3": "Reminders sent once, within 24 hours of the start"
+      },
+      "tasks": {
+        "eyebrow": "Tasks",
+        "title": "One shared list of what needs doing.",
+        "body": "Give a task a title, the person it is about, someone to do it and a due day. Today shows what is overdue and what is due.",
+        "b1": "Yours, unassigned or the whole team’s",
+        "b2": "Due days on your workspace’s clock",
+        "b3": "Tasks show on the person’s page"
+      }
     }
   },
   "Auth": {

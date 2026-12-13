@@ -1,7 +1,8 @@
 import { useTranslations } from "next-intl";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Container } from "@/components/landing/container";
+import { FluidDashboard } from "@/components/landing/fluid-dashboard";
 import { Closing } from "@/components/landing/sections";
 import { useStart } from "@/components/landing/start";
 import { Check } from "@/components/ui/icons";
@@ -9,18 +10,16 @@ import { WritMark } from "@/components/ui/logo";
 import { Pill } from "@/components/ui/pill";
 
 import { CardGrid } from "./card-grid";
-import { InboxPicture, MailingPicture } from "./spotlights";
 
 // The features page: a sky with the page's title, a grid of numbered
-// cards, two features shown larger, a comparison with other CRMs, and
+// cards, six core screens as they really look, a comparison with other CRMs, and
 // the landing page's closing band.
 export function FeaturesPage() {
   return (
     <main>
       <Hero />
       <CardGrid />
-      <Spotlight feature="email" Picture={MailingPicture} sky="bg-dawn" />
-      <Spotlight feature="social" Picture={InboxPicture} sky="bg-lavender" flip />
+      <Screens />
       <Compared />
       <Closing />
     </main>
@@ -62,27 +61,46 @@ function Actions({ className }: { className: string }) {
 
 // A feature shown larger: its picture on one side, what it does on
 // the other.
-function Spotlight({ feature, Picture, sky, flip = false }: { feature: "email" | "social"; Picture: ComponentType; sky: string; flip?: boolean }) {
-  const t = useTranslations(`Landing.features.${feature}`);
-  const more = useTranslations("Features.spotlight");
+const SCREENS = ["contacts", "casework", "email", "inbox", "events", "tasks"] as const;
+const SKIES = ["bg-sky", "bg-sage", "bg-dawn", "bg-lavender", "bg-haze", "bg-sky"];
+
+// Writ's core screens, each as it really looks: the app's own view with
+// fictional data (/[locale]/preview/<screen>), full width on a sky, and
+// what it does underneath.
+function Screens() {
+  const t = useTranslations("Features.screens");
   return (
-    <section id={feature} className="scroll-mt-16 py-12 lg:py-20">
-      <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        <div aria-hidden="true" className={`${sky} relative flex min-h-[380px] items-center justify-center overflow-hidden rounded-[24px] px-6 py-10 sm:h-[500px] sm:px-14 ${flip ? "lg:order-2" : ""}`}>
-          <Picture />
-        </div>
-        <div>
-          <p className="text-sm leading-[21px] font-medium text-accent">{t("eyebrow")}</p>
-          <h2 className="mt-3 max-w-[560px] text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-balance sm:text-[36px]">{t("title")}</h2>
-          <p className="mt-4 max-w-[500px] text-[17px] leading-[27px] text-ink/65">{more(feature)}</p>
-          <ul className="mt-6 max-w-[540px] space-y-3">
-            {(["b1", "b2", "b3"] as const).map((b) => (
-              <li key={b} className="flex gap-3 text-[15.5px] leading-[23px]">
-                <Tick />
-                {t(b)}
-              </li>
-            ))}
-          </ul>
+    <section id="screens" className="scroll-mt-16 py-12 lg:py-20">
+      <Container>
+        <p className="text-sm leading-[21px] font-medium text-accent">{t("eyebrow")}</p>
+        <h2 className="mt-3 max-w-[720px] text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-balance sm:text-[44px] sm:leading-[1.05]">{t("title")}</h2>
+        <div className="mt-14 divide-y divide-black/[0.06]">
+          {SCREENS.map((key, i) => (
+            <article key={key} id={key} className="scroll-mt-20 py-20 first:pt-0 last:pb-0 lg:py-32">
+              <div aria-hidden="true" className={`${SKIES[i]} rounded-[24px] p-3 sm:p-8 lg:p-14`}>
+                <div className="mx-auto max-w-[1180px]">
+                  <FluidDashboard path={`/preview/${key}`} />
+                </div>
+              </div>
+              <div className="mt-10 grid gap-8 lg:grid-cols-2 lg:gap-16">
+                <div>
+                  <p className="text-sm leading-[21px] font-medium text-accent">{t(`${key}.eyebrow`)}</p>
+                  <h3 className="mt-3 max-w-[560px] text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-balance sm:text-[36px]">{t(`${key}.title`)}</h3>
+                </div>
+                <div>
+                  <p className="max-w-[560px] text-[17px] leading-[27px] text-ink/65">{t(`${key}.body`)}</p>
+                  <ul className="mt-6 max-w-[560px] space-y-3">
+                    {(["b1", "b2", "b3"] as const).map((b) => (
+                      <li key={b} className="flex gap-3 text-[15.5px] leading-[23px]">
+                        <Tick />
+                        {t(`${key}.${b}`)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       </Container>
     </section>

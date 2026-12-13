@@ -586,10 +586,6 @@
         "mailSource": "Jamais demandé"
       }
     },
-    "spotlight": {
-      "email": "Écrivez-le une fois, en anglais, en français ou dans les deux langues. Writ détermine qui doit le recevoir, et qui ne le doit pas.",
-      "social": "Les messages de Facebook et d’Instagram arrivent au même endroit, à côté de tout ce que vous savez de la personne."
-    },
     "compared": {
       "eyebrow": "En comparaison",
       "title": "Fait pour les gens, pas pour les ventes.",
@@ -607,6 +603,58 @@
       "r5": "Consigne le consentement par personne et par canal",
       "r6": "Associe les messages Facebook et Instagram aux personnes",
       "r7": "Garde les données d’un bureau hors d’une campagne"
+    },
+    "screens": {
+      "eyebrow": "Les écrans où votre équipe travaille",
+      "title": "Six parties de Writ, telles qu’elles sont.",
+      "contacts": {
+        "eyebrow": "Contacts",
+        "title": "Toutes les personnes que vous servez, dans une seule liste.",
+        "body": "Chaque personne a ses courriels, ses téléphones, son ménage, ses étiquettes et son consentement dans une seule fiche. Les listes enregistrées filtrent par étiquette, langue, ville ou consentement, et la recherche trouve n’importe qui.",
+        "b1": "Jusqu’à cinq courriels et téléphones par personne",
+        "b2": "Les ménages regroupés par adresse",
+        "b3": "Importez un CSV, vérifiez-le d’abord et annulez-le au besoin"
+      },
+      "casework": {
+        "eyebrow": "Dossiers",
+        "title": "Chaque demande, menée à terme.",
+        "body": "Chaque dossier a une personne, un sujet, quelqu’un qui s’en occupe et une échéance, avec des notes et un historique que personne ne peut réécrire.",
+        "b1": "Ouvert, en attente ou fermé, selon l’heure de votre espace",
+        "b2": "Signalé en retard ou sans suivi depuis 14 jours",
+        "b3": "Transférez un courriel et il est classé au dossier"
+      },
+      "email": {
+        "eyebrow": "Courriel",
+        "title": "Des envois aux personnes qui ont dit oui.",
+        "body": "Rédigez une fois en anglais, en français ou dans les deux. Writ n’envoie qu’aux personnes qui ont accepté et dont l’adresse fonctionne, et montre ce que le fournisseur a signalé.",
+        "b1": "Envoyez à une liste enregistrée ou à tout le monde",
+        "b2": "Planifiez l’envoi, ou testez d’abord deux objets",
+        "b3": "Désabonnement en un clic dans chaque courriel"
+      },
+      "inbox": {
+        "eyebrow": "Boîte de réception sociale",
+        "title": "Facebook et Instagram, dans une seule boîte.",
+        "body": "Les messages et commentaires de vos pages et comptes arrivent ensemble. Liez une conversation à la personne et répondez dans les 24 heures fixées par Meta.",
+        "b1": "Les conversations non lues comptées dans la barre latérale",
+        "b2": "Réponses automatiques aux premiers messages et hors des heures d’ouverture",
+        "b3": "Filtrez par compte, type et statut"
+      },
+      "events": {
+        "eyebrow": "Événements",
+        "title": "Des événements auxquels on peut répondre.",
+        "body": "Une page publique dans les deux langues, des places avec liste d’attente, un rappel la veille et l’accueil à l’entrée.",
+        "b1": "Chaque réponse confirmée par courriel",
+        "b2": "Une place libérée va aussitôt à la liste d’attente",
+        "b3": "Rappels envoyés une fois, dans les 24 heures avant le début"
+      },
+      "tasks": {
+        "eyebrow": "Tâches",
+        "title": "Une liste commune de ce qu’il reste à faire.",
+        "body": "Donnez à une tâche un titre, la personne concernée, quelqu’un pour la faire et une échéance. Aujourd’hui montre ce qui est en retard et ce qui est dû.",
+        "b1": "Les vôtres, celles sans responsable ou celles de toute l’équipe",
+        "b2": "Les échéances selon l’heure de votre espace",
+        "b3": "Les tâches figurent sur la page de la personne"
+      }
     }
   },
   "Auth": {

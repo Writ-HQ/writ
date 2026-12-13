@@ -33,7 +33,7 @@ describe("consentBoxHidden", () => {
     }
   });
   it("stays off the app, the framed preview and embeds", () => {
-    for (const p of ["/en/app", "/fr/app/contacts", "/en/preview", "/en/forms/abc/embed", "/fr/petitions/abc/embed"]) {
+    for (const p of ["/en/app", "/fr/app/contacts", "/en/preview", "/fr/preview/casework", "/en/forms/abc/embed", "/fr/petitions/abc/embed"]) {
       expect(consentBoxHidden(p), p).toBe(true);
     }
   });
