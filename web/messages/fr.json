@@ -6665,5 +6665,39 @@
     "talkToUs": "Parlez-nous",
     "demo": "Voir une démo",
     "faqTitle": "Ce qu’on nous demande."
+  },
+  "NotFound": {
+    "metaTitle": "Page introuvable",
+    "eyebrow": "Erreur 404",
+    "title": "Cette page s’est égarée.",
+    "body": "La page que vous cherchez n’est pas ici. Elle a peut-être été déplacée, ou le lien contient une faute de frappe.",
+    "asked": "Vous avez demandé <path></path>",
+    "home": "Retour à l’accueil",
+    "report": "Signaler un lien brisé",
+    "places": {
+      "title": "Vous cherchiez peut-être",
+      "features": {
+        "title": "Fonctionnalités",
+        "body": "Tout ce que fait Writ, des contacts et dossiers aux courriels et événements."
+      },
+      "docs": {
+        "title": "Documentation",
+        "body": "Comment configurer Writ et utiliser chacune de ses parties."
+      },
+      "faq": {
+        "title": "Questions et réponses",
+        "body": "Les prix, la confidentialité, les données au Canada et plus encore."
+      },
+      "contact": {
+        "title": "Nous joindre",
+        "body": "Parlez à une personne d’une démo, d’aide ou de toute autre chose."
+      }
+    },
+    "app": {
+      "title": "Introuvable",
+      "body": "L’élément a peut-être été supprimé, il appartient peut-être à un autre espace de travail, ou l’adresse est erronée.",
+      "overview": "Aller à la vue d’ensemble",
+      "back": "Revenir en arrière"
+    }
   }
 }
