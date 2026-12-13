@@ -59,6 +59,18 @@ variable "web_url" {
   default     = null
 }
 
+variable "web_dns_external" {
+  description = "Whether web_url's host has its DNS outside staging's Route 53 zone (such as www.<base_domain>). A person then adds the records in output web.dns (decision 0083)."
+  type        = bool
+  default     = false
+}
+
+variable "web_redirect_hosts" {
+  description = "Hosts in staging's zone that send visitors to web_url, such as app.staging.<base_domain> once the web app moves to www."
+  type        = list(string)
+  default     = []
+}
+
 variable "web_oidc_client_id" {
   description = "The client ID of the web application in staging's Zitadel (PKCE): the web app's OIDC_CLIENT_ID. Not secret."
   type        = string

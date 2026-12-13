@@ -237,5 +237,13 @@ output "web" {
     url                 = coalesce(var.web_url, local.api_url)
     own_host            = local.web_own_host
     session_secret_name = aws_secretsmanager_secret.session_secret[0].name
+    redirect_hosts      = var.web_redirect_hosts
+    # With web_dns_external: the records a person adds at the host's DNS
+    # provider. The certificate's is known once Terraform has asked for it.
+    dns = var.web_dns_external && local.web_own_host ? {
+      traffic = { name = local.web_host, type = "CNAME", value = aws_lb.this.dns_name }
+      certificate = [for o in aws_acm_certificate.web[local.web_host].domain_validation_options :
+      { name = o.resource_record_name, type = o.resource_record_type, value = o.resource_record_value }]
+    } : null
   } : null
 }

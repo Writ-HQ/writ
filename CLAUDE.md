@@ -187,8 +187,10 @@ ecs-service, github-deploy, environment; instantiated in
 /infra/environments/staging; state bucket in /infra/bootstrap). It is
 validated and plan-tested but has never been applied. /api/cmd/migrate
 applies migrations and ships in the API image. Staging also runs the
-web app on AWS at app.staging.<base_domain> once web_url is set
-(web/Dockerfile, infra/modules/environment/web.tf; decision 0081), the
+web app on AWS once web_url is set (web/Dockerfile,
+infra/modules/environment/web.tf; decision 0081): at www.writhq.ca, whose
+DNS is at Cloudflare (web_dns_external), with app.staging.<base_domain>
+forwarding there (web_redirect_hosts; decision 0083), the
 worker (deployed after the API), Redis (ElastiCache for Valkey, TLS and a
 password; REDIS_URL is a secret; off in staging until the pilot, budget
 alerts at 20, 40 and 60 USD), the daily `purge retention` on
