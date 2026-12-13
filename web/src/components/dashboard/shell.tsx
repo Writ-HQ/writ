@@ -125,6 +125,7 @@ export function DashboardShell({
   workspace,
   switchWorkspace,
   counts,
+  current,
 }: {
   children: ReactNode;
   /** Above every page of the workspace, such as the trial's; not in the admin panel, which belongs to no workspace. */
@@ -142,6 +143,8 @@ export function DashboardShell({
   switchWorkspace?: (locale: string, id: string) => Promise<ActionResult>;
   /** Badges beside sections (the preview's are fictional). */
   counts?: Partial<Record<SectionKey, number>>;
+  /** The section to mark as open, for the preview, whose paths are not the app's. */
+  current?: SectionKey;
 }) {
   const t = useTranslations("Dashboard");
   const ta = useTranslations("App.admin");
@@ -238,7 +241,7 @@ export function DashboardShell({
                 const group = "group" in s ? s.group : null;
                 const prev = shown[i - 1];
                 const starts = group && (!prev || !("group" in prev) || prev.group !== group);
-                const on = s.href === "/app" ? pathname === "/app" : pathname.startsWith(s.href);
+                const on = current ? s.key === current : s.href === "/app" ? pathname === "/app" : pathname.startsWith(s.href);
                 const last = s.key === "settings";
                 const label = t(`nav.${s.key}`);
                 return (

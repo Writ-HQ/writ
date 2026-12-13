@@ -68,9 +68,9 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // The fictional dashboard is framed by the landing page's hero, and
-        // by no other site.
-        source: "/:locale(en|fr)/preview",
+        // The fictional dashboard and its feature screens are framed by
+        // the landing, use-case and features pages, and by no other site.
+        source: "/:locale(en|fr)/preview/:path*",
         headers: [
           { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
