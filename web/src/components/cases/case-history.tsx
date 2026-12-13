@@ -13,8 +13,8 @@ export function CaseHistory({ events, topics, team }: { events: CaseEvent[] | nu
   const ts = useTranslations("App.cases.status");
   const tf = useTranslations("App.caseForm");
   const format = useFormatter();
-  if (events === null) return <p className="text-[14.5px] text-muted">{t("historyError")}</p>;
-  if (events.length === 0) return <p className="text-[14.5px] text-muted">{t("noHistory")}</p>;
+  if (events === null) return <p className="text-[15px] text-muted">{t("historyError")}</p>;
+  if (events.length === 0) return <p className="text-[15px] text-muted">{t("noHistory")}</p>;
 
   const value = (field: string, v: string | null) => {
     if (v === null) return t("empty");
@@ -25,13 +25,13 @@ export function CaseHistory({ events, topics, team }: { events: CaseEvent[] | nu
   };
 
   return (
-    <ol className="flex flex-col gap-3 text-[14px]">
+    <ol className="flex flex-col gap-3 text-[14.5px]">
       {events.map((e) => {
         const lines = changeLines(e, { topics, team });
         const merged = e.action === "changed" && "person_id" in e.changes;
         return (
           <li key={e.id}>
-            <p className="text-[13px] text-muted">
+            <p className="text-[13.5px] text-muted">
               {e.actor?.display_name || t("formerMember")} · {format.dateTime(new Date(e.created_at), { dateStyle: "medium", timeStyle: "short" })}
             </p>
             <p className="mt-0.5">{merged ? t("actions.merged") : t(`actions.${e.action}`)}</p>

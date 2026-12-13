@@ -36,7 +36,7 @@ export function OrganisationsPanel({
   const [adding, setAdding] = useState(false);
   const remove = useAction(unlink);
   return (
-    <div className="flex flex-col gap-3 text-[14.5px]">
+    <div className="flex flex-col gap-3 text-[15px]">
       {links === null ? (
         <p className="text-muted">{t("loadError")}</p>
       ) : links.length === 0 ? (
@@ -110,7 +110,7 @@ function AddLink({ personId, search, link, onDone }: { personId: string; search:
     );
   }
   return (
-    <div className="flex flex-col gap-3 text-[14.5px]">
+    <div className="flex flex-col gap-3 text-[15px]">
       <form
         role="search"
         className="flex gap-2"

@@ -127,7 +127,7 @@ export function CaseForm({
         </Field>
       </div>
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-[14px] font-semibold">{t("agencyTitle")}</legend>
+        <legend className="mb-2 text-[14.5px] font-semibold">{t("agencyTitle")}</legend>
         <Field label={t("agency")} hint={t("agencyHint")} error={msg(errors.agency?.message)}>
           {(ids) => <Input maxLength={100} autoComplete="off" {...ids} {...form.register("agency")} />}
         </Field>
@@ -139,7 +139,7 @@ export function CaseForm({
         </Field>
       </fieldset>
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-[14px] font-semibold">{t("consentTitle")}</legend>
+        <legend className="mb-2 text-[14.5px] font-semibold">{t("consentTitle")}</legend>
         <Field label={t("consent")} hint={t("consentHint")}>
           {(ids) => (
             <Select {...ids} {...form.register("consent_to_act")}>

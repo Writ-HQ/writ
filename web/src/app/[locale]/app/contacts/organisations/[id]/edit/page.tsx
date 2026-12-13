@@ -42,13 +42,13 @@ export default async function EditOrganisationPage({ params }: Props) {
   if (!org) throw new Error("organisation: could not be loaded");
   return (
     <div>
-      <Link href={`/app/contacts/organisations/${id}`} className="text-[14px] text-muted hover:text-ink">
+      <Link href={`/app/contacts/organisations/${id}`} className="text-[14.5px] text-muted hover:text-ink">
         ← {t("backTo", { name: org.name })}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("editTitle")} />
       </div>
-      <Card className="mt-6 max-w-2xl">
+      <Card className="mt-6">
         <OrganisationForm organisationId={id} initial={toFormValues(org)} update={updateOrganisation} cancelHref={`/app/contacts/organisations/${id}`} />
       </Card>
     </div>

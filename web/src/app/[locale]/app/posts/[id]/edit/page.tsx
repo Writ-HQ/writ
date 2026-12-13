@@ -49,13 +49,13 @@ export default async function EditPostPage({ params }: Props) {
 
   return (
     <div>
-      <Link href={`/app/posts/${id}`} className="text-[14px] text-muted hover:text-ink">
+      <Link href={`/app/posts/${id}`} className="text-[14.5px] text-muted hover:text-ink">
         ← {t("backToPost")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("editTitle")} />
       </div>
-      <div className="mt-6 max-w-3xl">
+      <div className="mt-6">
         {accounts === null ? (
           <LoadError title={t("accountsError")} body={t("accountsErrorBody")} />
         ) : (

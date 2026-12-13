@@ -45,7 +45,7 @@ export default async function ImportPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/contacts/import" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/contacts/import" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("allImports")}
       </Link>
       <div className="mt-3">

@@ -41,7 +41,7 @@ export default async function AdminAccountPage({ params }: Props) {
   const when = (iso: string) => format.dateTime(new Date(iso), ADMIN_TIME);
 
   const back = (
-    <Link href="/app/admin/accounts" className="text-[14px] font-medium text-accent hover:underline">
+    <Link href="/app/admin/accounts" className="text-[14.5px] font-medium text-accent hover:underline">
       ← {t("back")}
     </Link>
   );
@@ -70,11 +70,11 @@ export default async function AdminAccountPage({ params }: Props) {
       <div>
         {back}
         <h2 className="mt-3 text-[20px] font-semibold tracking-[-0.01em] break-words">{name}</h2>
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-[14.5px] text-muted">
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-[15px] text-muted">
           <span className="break-words">{a.email || t("noEmail")}</span>
           <StatusBadge status={a.status} />
-          {a.platform_admin && <span className="rounded-full bg-panel px-2 py-0.5 text-[13px]">{t("adminBadge")}</span>}
-          {self && <span className="rounded-full bg-panel px-2 py-0.5 text-[13px]">{t("self")}</span>}
+          {a.platform_admin && <span className="rounded-full bg-panel px-2 py-0.5 text-[13.5px]">{t("adminBadge")}</span>}
+          {self && <span className="rounded-full bg-panel px-2 py-0.5 text-[13.5px]">{t("self")}</span>}
         </p>
       </div>
 
@@ -90,9 +90,9 @@ export default async function AdminAccountPage({ params }: Props) {
 
         <Card title={t("memberships")} hint={t("membershipsNote")}>
           {workspaces.length === 0 ? (
-            <p className="text-[14.5px] text-muted">{t("noMemberships")}</p>
+            <p className="text-[15px] text-muted">{t("noMemberships")}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-line text-[14.5px]">
+            <ul className="flex flex-col divide-y divide-line text-[15px]">
               {workspaces.map((w) => (
                 <li key={w.workspace.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0">
                   <span className="min-w-0 break-words">
@@ -104,7 +104,7 @@ export default async function AdminAccountPage({ params }: Props) {
                   <span className="flex items-center gap-2 text-muted">
                     {t(`roles.${w.role}`)}
                     {w.status !== "active" && <span>· {t(`memberStatus.${w.status}`)}</span>}
-                    {w.sole_owner && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[13px] font-medium text-ink">{t("soleOwner")}</span>}
+                    {w.sole_owner && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[13.5px] font-medium text-ink">{t("soleOwner")}</span>}
                   </span>
                 </li>
               ))}
@@ -114,9 +114,9 @@ export default async function AdminAccountPage({ params }: Props) {
 
         <Card title={t("events")} hint={t("eventsNote")}>
           {events.length === 0 ? (
-            <p className="text-[14.5px] text-muted">{t("noEvents")}</p>
+            <p className="text-[15px] text-muted">{t("noEvents")}</p>
           ) : (
-            <ul className="flex flex-col gap-1.5 text-[14.5px]">
+            <ul className="flex flex-col gap-1.5 text-[15px]">
               {events.map((e) => {
                 const key = eventKey(e.type, has);
                 return (
@@ -132,7 +132,7 @@ export default async function AdminAccountPage({ params }: Props) {
 
         <div className="flex flex-col gap-5">
           <Card title={t("report")}>
-            <p className="max-w-2xl text-[14.5px] leading-[1.55] text-ink/80">{t("reportIntro")}</p>
+            <p className="max-w-2xl text-[15px] leading-[1.55] text-ink/80">{t("reportIntro")}</p>
             <Link href={`/app/admin/accounts/${a.id}/report`} prefetch={false} className={`${buttonStyles({ size: "sm", variant: "secondary" })} mt-4`}>
               {t("openReport")}
             </Link>
@@ -140,23 +140,23 @@ export default async function AdminAccountPage({ params }: Props) {
 
           {a.status !== "closed" && !self && (
             <Card title={t("lockTitle")}>
-              <p className="mb-4 max-w-2xl text-[14.5px] leading-[1.55] text-ink/80">{a.status === "locked" ? t("lockedIntro") : t("lockIntro")}</p>
+              <p className="mb-4 max-w-2xl text-[15px] leading-[1.55] text-ink/80">{a.status === "locked" ? t("lockedIntro") : t("lockIntro")}</p>
               <AccountChange id={a.id} name={name} action={a.status === "locked" ? "unlock" : "lock"} change={changeAccount} />
             </Card>
           )}
 
           <Card title={t("closeTitle")}>
             {a.status === "closed" ? (
-              <p className="text-[14.5px] text-muted">{t("closedIntro")}</p>
+              <p className="text-[15px] text-muted">{t("closedIntro")}</p>
             ) : (
               <>
-                <p className="mb-4 max-w-2xl text-[14.5px] leading-[1.55] text-ink/80">{t("closeIntro")}</p>
+                <p className="mb-4 max-w-2xl text-[15px] leading-[1.55] text-ink/80">{t("closeIntro")}</p>
                 {self ? (
-                  <p className="text-[14.5px] text-muted">{t("closeBlockedSelf")}</p>
+                  <p className="text-[15px] text-muted">{t("closeBlockedSelf")}</p>
                 ) : a.platform_admin ? (
-                  <p className="text-[14.5px] text-muted">{t("closeBlockedAdmin")}</p>
+                  <p className="text-[15px] text-muted">{t("closeBlockedAdmin")}</p>
                 ) : soleOwner ? (
-                  <p className="text-[14.5px] text-muted">{t("closeBlockedOwner")}</p>
+                  <p className="text-[15px] text-muted">{t("closeBlockedOwner")}</p>
                 ) : (
                   <AccountChange id={a.id} name={name} action="close" change={changeAccount} />
                 )}
@@ -170,7 +170,7 @@ export default async function AdminAccountPage({ params }: Props) {
 }
 
 function Facts({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-[14.5px]">{children}</dl>;
+  return <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-[15px]">{children}</dl>;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {

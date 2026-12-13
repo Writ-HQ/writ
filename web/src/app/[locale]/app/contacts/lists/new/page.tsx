@@ -39,13 +39,13 @@ export default async function NewListPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/contacts/lists" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/contacts/lists" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("newTitle")} description={t("newDescription")} />
       </div>
-      <Card className="mt-6 max-w-3xl">
+      <Card className="mt-6">
         <ListForm listId={null} initialName="" initial={emptyFilterForm} savedFilter={null} dropped={false} tags={tags} fields={fields} ridings={ridings} create={createList} />
       </Card>
     </div>

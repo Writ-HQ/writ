@@ -11,5 +11,5 @@ const tone: Record<SignupFormStatus, string> = {
 /** Whether a form takes new signups. */
 export function FormStatusBadge({ status }: { status: SignupFormStatus }) {
   const t = useTranslations("App.forms.status");
-  return <span className={cn("inline-block rounded-full px-2 py-0.5 text-[13px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
+  return <span className={cn("inline-block rounded-full px-2 py-0.5 text-[13.5px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
 }

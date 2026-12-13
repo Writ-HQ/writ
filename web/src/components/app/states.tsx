@@ -8,8 +8,8 @@ import { cn } from "@/lib/cn";
 function Panel({ title, body, action, tone = "plain", className }: { title: string; body?: string; action?: ReactNode; tone?: "plain" | "bad"; className?: string }) {
   return (
     <div className={cn("flex flex-col items-center rounded-[20px] bg-white px-6 py-14 text-center ring-1 ring-line", className)} role={tone === "bad" ? "alert" : undefined}>
-      <p className={cn("text-[16px] font-semibold tracking-[-0.01em]", tone === "bad" && "text-bad")}>{title}</p>
-      {body && <p className="mt-1.5 max-w-sm text-[14.5px] leading-[1.55] text-muted">{body}</p>}
+      <p className={cn("text-[16.5px] font-semibold tracking-[-0.01em]", tone === "bad" && "text-bad")}>{title}</p>
+      {body && <p className="mt-1.5 max-w-sm text-[15px] leading-[1.55] text-muted">{body}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

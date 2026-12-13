@@ -40,13 +40,13 @@ export default async function BillingSettingsPage({ params, searchParams }: Prop
   return (
     <div>
       <PageTitle title={t("title")} description={t("description")} />
-      <div className="mt-6 flex max-w-2xl flex-col gap-4">
+      <div className="mt-6 flex flex-col gap-4">
         {account === null ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : (
           <BillingCard account={account} timeZone={ws.current.timeZone} returnedFrom={returnedFrom} actions={{ checkout: startCheckout, portal: openPortal }} />
         )}
-        <Link href="/app/settings#plan" className="text-[14.5px] font-medium underline underline-offset-2">
+        <Link href="/app/settings#plan" className="text-[15px] font-medium underline underline-offset-2">
           {t("toSettings")}
         </Link>
       </div>

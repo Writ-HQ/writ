@@ -44,7 +44,7 @@ export default async function WebhooksPage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <Link href="/app/settings" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/settings" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
@@ -56,7 +56,7 @@ export default async function WebhooksPage({ params, searchParams }: Props) {
         ) : hooks.data.data.length === 0 ? (
           <EmptyState title={t("none")} body={t("noneBody")} />
         ) : (
-          <ul className="divide-y divide-line rounded-[20px] bg-white text-[14.5px] ring-1 ring-line">
+          <ul className="divide-y divide-line rounded-[20px] bg-white text-[15px] ring-1 ring-line">
             {hooks.data.data.map((h) => (
               <li key={h.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3">
                 <Link href={`/app/settings/webhooks/${h.id}`} className="min-w-0 flex-1 font-medium break-all hover:underline">

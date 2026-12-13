@@ -86,13 +86,13 @@ export default async function EventPage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <Link href="/app/events" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/events" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{eventTitle(event, locale)}</h1>
-          <p className="mt-1 text-[15px] text-muted">{eventTimes(format, event, zone)}</p>
+          <p className="mt-1 text-[15.5px] text-muted">{eventTimes(format, event, zone)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {write && event.cancelled_at === null && hasStarted(event, now) && (
@@ -120,7 +120,7 @@ export default async function EventPage({ params, searchParams }: Props) {
       </div>
 
       {event.cancelled_at && (
-        <p role="status" className="mt-4 rounded-[10px] bg-bad/[0.06] px-3.5 py-2.5 text-[14.5px] text-bad">
+        <p role="status" className="mt-4 rounded-[10px] bg-bad/[0.06] px-3.5 py-2.5 text-[15px] text-bad">
           {t("cancelledOn", {
             date: format.dateTime(new Date(event.cancelled_at), {
               dateStyle: "medium",
@@ -133,7 +133,7 @@ export default async function EventPage({ params, searchParams }: Props) {
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className="flex flex-col gap-5">
           <Card title={t("details")}>
-            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-x-4 gap-y-2 text-[14.5px]">
+            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-x-4 gap-y-2 text-[15px]">
               <dt className="text-muted">{t("place")}</dt>
               <dd>{event.place || t("noPlace")}</dd>
               <dt className="text-muted">{t("online")}</dt>
@@ -152,8 +152,8 @@ export default async function EventPage({ params, searchParams }: Props) {
               <dt className="text-muted">{t("page")}</dt>
               <dd>{event.public ? t("pageOpen") : t("pageClosed")}</dd>
             </dl>
-            {event.online_url && <p className="mt-3 text-[13.5px] text-muted">{t("onlineHint")}</p>}
-            {description && <p className="mt-4 text-[14.5px] leading-[1.55] whitespace-pre-line text-ink/85">{description}</p>}
+            {event.online_url && <p className="mt-3 text-[14px] text-muted">{t("onlineHint")}</p>}
+            {description && <p className="mt-4 text-[15px] leading-[1.55] whitespace-pre-line text-ink/85">{description}</p>}
           </Card>
           {event.public && event.cancelled_at === null && (
             <Card title={t("links.title")} hint={t("links.hint")}>
@@ -174,9 +174,9 @@ export default async function EventPage({ params, searchParams }: Props) {
                 <AddChosen eventId={event.id} personId={chosen.data.id} name={fullName(chosen.data) ?? t("rsvps.unnamed")} full={full} add={addToEvent} />
               ) : (
                 <div className="flex flex-col gap-2">
-                  <p className="text-[14px] font-medium text-ink/80">{t("rsvps.find")}</p>
-                  {full && <p className="text-[13.5px] text-muted">{t("rsvps.fullHint")}</p>}
-                  {chosen && <p className="text-[14px] text-bad">{t("rsvps.personGone")}</p>}
+                  <p className="text-[14.5px] font-medium text-ink/80">{t("rsvps.find")}</p>
+                  {full && <p className="text-[14px] text-muted">{t("rsvps.fullHint")}</p>}
+                  {chosen && <p className="text-[14.5px] text-bad">{t("rsvps.personGone")}</p>}
                   <PersonPicker search={searchPeople} hrefPrefix={`/app/events/${event.id}?add=`} />
                 </div>
               ))}

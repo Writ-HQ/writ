@@ -100,10 +100,10 @@ function Choices<T extends string>({
 }) {
   return (
     <fieldset className="flex flex-col gap-2" disabled={disabled}>
-      <legend className="mb-1 text-[14px] font-medium text-ink/80">{legend}</legend>
+      <legend className="mb-1 text-[14.5px] font-medium text-ink/80">{legend}</legend>
       <div className="grid gap-1.5 sm:grid-cols-2">
         {values.map((v) => (
-          <label key={v} className="flex cursor-pointer items-start gap-2 text-[14.5px]">
+          <label key={v} className="flex cursor-pointer items-start gap-2 text-[15px]">
             <input
               type="checkbox"
               className={checkbox}
@@ -192,7 +192,7 @@ export function ReportForm({ report, today, opensRecord }: { report: Report; tod
     return (
       <div className="rounded-[20px] bg-white p-6 ring-1 ring-line">
         <h2 className="text-[16px] font-semibold">{t("thanksTitle")}</h2>
-        <p className="mt-1 text-[14.5px] text-muted">{t("thanksBody")}</p>
+        <p className="mt-1 text-[15px] text-muted">{t("thanksBody")}</p>
         <div className="mt-4 flex gap-2">
           <Link href="/app/settings" className={buttonStyles({})}>
             ← {t("metaTitle")}
@@ -213,7 +213,7 @@ export function ReportForm({ report, today, opensRecord }: { report: Report; tod
     );
   }
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-4 rounded-[20px] bg-white p-6 ring-1 ring-line">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-[20px] bg-white p-6 ring-1 ring-line">
       <Field label={t("titleLabel")} hint={t("titleHint")} error={errors.title}>
         {(ids) => <Input {...ids} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />}
       </Field>
@@ -329,7 +329,7 @@ export function AffectedForm({ breach, update, locked, exports }: { breach: Brea
           <Field label={t("fields.peopleCount")} error={countError}>
             {(ids) => <Input {...ids} inputMode="numeric" value={v.people_count} onChange={(e) => setV({ ...v, people_count: e.target.value })} />}
           </Field>
-          <label className="flex cursor-pointer items-start gap-2 pb-2 text-[14.5px]">
+          <label className="flex cursor-pointer items-start gap-2 pb-2 text-[15px]">
             <input type="checkbox" className={checkbox} checked={v.people_count_exact} onChange={(e) => setV({ ...v, people_count_exact: e.target.checked })} />
             <span>{t("fields.peopleCountExact")}</span>
           </label>
@@ -417,14 +417,14 @@ export function AssessmentForm({ breach, update, locked }: { breach: Breach; upd
         </div>
         <p
           role="status"
-          className={`rounded-xl px-4 py-3 text-[14.5px] leading-[1.55] ${hint === "likely" ? "bg-bad/[0.06] text-ink" : "bg-panel text-ink/80"}`}
+          className={`rounded-xl px-4 py-3 text-[15px] leading-[1.55] ${hint === "likely" ? "bg-bad/[0.06] text-ink" : "bg-panel text-ink/80"}`}
         >
           {t(`suggestion.${hint}`)}
         </p>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-[14px] font-medium text-ink/80">{t("fields.decision")}</legend>
+          <legend className="mb-1 text-[14.5px] font-medium text-ink/80">{t("fields.decision")}</legend>
           {(["yes", "no", "undecided"] as const).map((d) => (
-            <label key={d} className="flex cursor-pointer items-start gap-2 text-[14.5px]">
+            <label key={d} className="flex cursor-pointer items-start gap-2 text-[15px]">
               <input
                 type="radio"
                 name={`decision-${breach.id}`}
@@ -564,12 +564,12 @@ export function NoticeDraft({
   };
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[14px] text-muted">{t("hint")}</p>
+      <p className="text-[14.5px] text-muted">{t("hint")}</p>
       <div className="grid gap-4 lg:grid-cols-2">
         {(["en", "fr"] as const).map((lang) => (
           <div key={lang} lang={lang} className="flex flex-col gap-3 rounded-xl p-4 ring-1 ring-line">
             <div className="flex items-center justify-between">
-              <h3 className="text-[14.5px] font-semibold">{t(lang === "en" ? "english" : "french")}</h3>
+              <h3 className="text-[15px] font-semibold">{t(lang === "en" ? "english" : "french")}</h3>
               <Button size="sm" onClick={() => void copy(lang)}>
                 {t("copy")}
               </Button>
@@ -591,7 +591,7 @@ export function NoticeDraft({
         ))}
       </div>
       {canDraft && (
-        <div className="flex flex-col gap-2 rounded-xl bg-panel px-4 py-3 text-[14px] text-ink/80">
+        <div className="flex flex-col gap-2 rounded-xl bg-panel px-4 py-3 text-[14.5px] text-ink/80">
           <p>{t("draftWarning")}</p>
           <div className="flex flex-wrap gap-2">
             {made ? (
@@ -627,7 +627,7 @@ export function CloseControls({ breach, missing, close, reopen, closedBy }: { br
   const reopening = useAction(reopen);
   if (breach.status === "closed") {
     return (
-      <div className="flex flex-col gap-3 text-[14.5px]">
+      <div className="flex flex-col gap-3 text-[15px]">
         <p>{closedBy}</p>
         <p className="text-muted">{t("closedNote")}</p>
         <div>
@@ -644,7 +644,7 @@ export function CloseControls({ breach, missing, close, reopen, closedBy }: { br
     );
   }
   return (
-    <div className="flex flex-col gap-3 text-[14.5px]">
+    <div className="flex flex-col gap-3 text-[15px]">
       {missing.length === 0 ? (
         <p>{t("ready")}</p>
       ) : (

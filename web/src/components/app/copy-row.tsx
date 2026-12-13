@@ -35,14 +35,14 @@ export function CopyRow({ label, value, openable = true }: { label: string; valu
   };
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[14px] font-medium text-ink/80">{label}</span>
+      <span className="text-[14.5px] font-medium text-ink/80">{label}</span>
       <div className="flex gap-2">
-        <Input readOnly value={value} aria-label={label} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[13.5px]" />
+        <Input readOnly value={value} aria-label={label} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[14px]" />
         <Button onClick={copy} disabled={!value} aria-live="polite">
           {copied ? t("copied") : t("copy")}
         </Button>
         {value && openable && (
-          <a href={value} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-[14.5px] font-medium text-ink/70 hover:bg-ink/[0.04] hover:text-ink">
+          <a href={value} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-[15px] font-medium text-ink/70 hover:bg-ink/[0.04] hover:text-ink">
             {t("open")}
           </a>
         )}

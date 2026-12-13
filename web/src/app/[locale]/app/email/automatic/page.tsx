@@ -49,12 +49,12 @@ export default async function AutomaticMessagesPage({ params }: Props) {
   return (
     <div>
       <PageTitle title={t("title")} description={t("intro")} />
-      <p className="mt-2 text-[14.5px]">
+      <p className="mt-2 text-[15px]">
         <Link href="/app/email" className="font-medium underline underline-offset-2">
           {t("back")}
         </Link>
       </p>
-      <div className="mt-6 flex max-w-4xl flex-col gap-6">
+      <div className="mt-6 flex flex-col gap-6">
         {list ? (
           automaticKinds.map((kind) => {
             const message = list.data.find((m) => m.kind === kind);

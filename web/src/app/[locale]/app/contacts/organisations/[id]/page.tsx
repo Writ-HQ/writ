@@ -53,7 +53,7 @@ export default async function OrganisationPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/contacts/organisations" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/contacts/organisations" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("backToAll")}
       </Link>
       <div className="mt-3 flex flex-wrap items-center gap-4">
@@ -71,9 +71,9 @@ export default async function OrganisationPage({ params }: Props) {
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
         <Card title={t("details")}>
           {!org.email && !org.phone && !href && !org.notes ? (
-            <p className="text-[14.5px] text-muted">{t("noDetails")}</p>
+            <p className="text-[15px] text-muted">{t("noDetails")}</p>
           ) : (
-            <div className="flex flex-col gap-2 text-[14.5px]">
+            <div className="flex flex-col gap-2 text-[15px]">
               {org.email && (
                 <a href={`mailto:${org.email}`} className="truncate underline-offset-2 hover:underline">
                   {org.email}
@@ -95,17 +95,17 @@ export default async function OrganisationPage({ params }: Props) {
         </Card>
         <Card title={t("people")}>
           {!people.ok ? (
-            <p className="text-[14.5px] text-muted">{t("peopleError")}</p>
+            <p className="text-[15px] text-muted">{t("peopleError")}</p>
           ) : people.data.length === 0 ? (
-            <p className="text-[14.5px] text-muted">{t("noPeople")}</p>
+            <p className="text-[15px] text-muted">{t("noPeople")}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-line text-[14.5px]">
+            <ul className="flex flex-col divide-y divide-line text-[15px]">
               {people.data.map((p) => (
                 <li key={p.link_id} className="flex items-baseline gap-3 py-2 first:pt-0 last:pb-0">
                   <Link href={`/app/contacts/${p.person.id}`} className="min-w-0 flex-1 truncate underline-offset-2 hover:underline">
                     {fullName(p.person) ?? t("unnamed")}
                   </Link>
-                  {p.role && <span className="text-[13.5px] text-muted">{p.role}</span>}
+                  {p.role && <span className="text-[14px] text-muted">{p.role}</span>}
                 </li>
               ))}
             </ul>

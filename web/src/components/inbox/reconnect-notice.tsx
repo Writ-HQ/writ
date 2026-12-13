@@ -24,7 +24,7 @@ export function ReconnectNotice({
   return (
     <div
       role="status"
-      className={`${className} max-w-2xl rounded-xl bg-warning/10 px-4 py-3 text-[14.5px] leading-[1.55] text-warning`}
+      className={`${className} rounded-xl bg-warning/10 px-4 py-3 text-[15px] leading-[1.55] text-warning`}
     >
       <p className="font-medium">
         {t("title", {

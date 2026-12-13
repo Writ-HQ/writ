@@ -18,7 +18,7 @@ export function StatusPill({ status }: { status: MembershipStatus }) {
     pending: "bg-panel text-ink/70",
     cancelled: "bg-panel text-muted",
   };
-  return <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[13px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
+  return <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[13.5px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
 }
 
 /** A calendar day (YYYY-MM-DD) in the reader's words, never moved by a time zone. */
@@ -36,11 +36,11 @@ export function MembershipsTable({ memberships, types, showPerson = true }: { me
   const locale = useLocale();
   const day = useDay();
   const names = new Map(types.map((y) => [y.id, typeName(y, locale)]));
-  if (memberships.length === 0) return <p className="text-[14.5px] text-muted">{t("empty")}</p>;
+  if (memberships.length === 0) return <p className="text-[15px] text-muted">{t("empty")}</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-[14.5px]" aria-label={t("label")}>
-        <thead className="text-[13.5px] text-muted">
+      <table className="w-full border-collapse text-left text-[15px]" aria-label={t("label")}>
+        <thead className="text-[14px] text-muted">
           <tr className="border-b border-line">
             {showPerson && <th scope="col" className="py-2 pr-4 font-medium">{t("person")}</th>}
             <th scope="col" className="py-2 pr-4 font-medium">{t("type")}</th>

@@ -120,11 +120,11 @@ export default async function PostsPage({ params, searchParams }: Props) {
         accounts={needingReconnect(postableAccounts(accounts))}
         canManage={can(role, "social.manage")}
       />
-      <p className="mt-4 max-w-2xl rounded-xl bg-accent-soft px-4 py-3 text-[14.5px] leading-[1.55] text-accent-deep">
+      <p className="mt-4 rounded-xl bg-accent-soft px-4 py-3 text-[15px] leading-[1.55] text-accent-deep">
         {approver ? t("approvalNoteApprover") : t("approvalNoteStaff")}
       </p>
       {!canPost && (
-        <p className="mt-3 max-w-2xl text-[14.5px] text-muted">
+        <p className="mt-3 max-w-2xl text-[15px] text-muted">
           {t.rich("noPageInline", {
             inbox: (chunks) => (
               <Link

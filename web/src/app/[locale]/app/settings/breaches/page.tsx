@@ -45,7 +45,7 @@ export default async function BreachesPage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <Link href="/app/settings" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/settings" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
@@ -64,14 +64,14 @@ export default async function BreachesPage({ params, searchParams }: Props) {
           }
         />
       </div>
-      <p className="mt-3 max-w-2xl text-[13.5px] leading-[1.5] text-muted">{t("disclaimer")}</p>
+      <p className="mt-3 max-w-2xl text-[14px] leading-[1.5] text-muted">{t("disclaimer")}</p>
       <div className="mt-6">
         {!page ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : page.data.length === 0 ? (
           <EmptyState title={t("none")} body={t("noneBody")} />
         ) : (
-          <ul className="divide-y divide-line rounded-[20px] bg-white text-[14.5px] ring-1 ring-line">
+          <ul className="divide-y divide-line rounded-[20px] bg-white text-[15px] ring-1 ring-line">
             {page.data.map((b) => (
               <li key={b.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3">
                 <span className="text-muted tabular-nums">{t("number", { number: b.number })}</span>

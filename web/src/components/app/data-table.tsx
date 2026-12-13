@@ -39,12 +39,12 @@ export function DataTable<T extends RowData & { id: string }>({
   const rows = table.getRowModel().rows;
   return (
     <div className={cn("overflow-x-auto rounded-[20px] bg-white ring-1 ring-line", className)}>
-      <table className="w-full border-collapse text-left text-[14.5px]" aria-label={label}>
+      <table className="w-full border-collapse text-left text-[15px]" aria-label={label}>
         <thead>
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id} className="border-b border-line">
               {group.headers.map((header) => (
-                <th key={header.id} scope="col" className="px-4 py-3 text-[13px] font-medium tracking-[0.01em] whitespace-nowrap text-muted">
+                <th key={header.id} scope="col" className="px-4 py-3 text-[13.5px] font-medium tracking-[0.01em] whitespace-nowrap text-muted">
                   {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                 </th>
               ))}

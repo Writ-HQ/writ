@@ -32,13 +32,13 @@ export default async function NewOrganisationPage({ params }: Props) {
   }
   return (
     <div>
-      <Link href="/app/contacts/organisations" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/contacts/organisations" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("newTitle")} description={t("newDescription")} />
       </div>
-      <Card className="mt-6 max-w-2xl">
+      <Card className="mt-6">
         <OrganisationForm organisationId={null} initial={emptyOrganisation} create={createOrganisation} cancelHref="/app/contacts/organisations" />
       </Card>
     </div>

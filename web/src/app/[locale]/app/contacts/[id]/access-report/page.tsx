@@ -143,14 +143,14 @@ export default async function AccessReportPage({ params }: Props) {
       {/* Printing shows the report alone, without the app around it. */}
       <style>{`@media print { body * { visibility: hidden; } #access-report, #access-report * { visibility: visible; } #access-report { position: absolute; inset: 0 auto auto 0; width: 100%; } }`}</style>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href={`/app/contacts/${id}`} className="text-[14px] text-muted hover:text-ink">
+        <Link href={`/app/contacts/${id}`} className="text-[14.5px] text-muted hover:text-ink">
           ← {t("back")}
         </Link>
         <PrintReport label={t("print")} fileName={reportFileName(now.toISOString().slice(0, 10))} />
       </div>
-      <p className="mt-3 max-w-2xl text-[14.5px] leading-[1.55] text-muted">{t("intro")}</p>
+      <p className="mt-3 max-w-2xl text-[15px] leading-[1.55] text-muted">{t("intro")}</p>
 
-      <article id="access-report" className="mt-6 flex flex-col gap-7 rounded-[20px] bg-white p-8 text-[14.5px] leading-[1.55] ring-1 ring-line print:ring-0">
+      <article id="access-report" className="mt-6 flex flex-col gap-7 rounded-[20px] bg-white p-8 text-[15px] leading-[1.55] ring-1 ring-line print:ring-0">
         <header>
           <h1 className="text-[24px] font-semibold tracking-[-0.02em]">{t("title", { name: fullName(p) ?? t("unnamed") })}</h1>
           <p className="mt-1 text-muted">{t("madeBy", { workspace: ws.current.name, date: when(now.toISOString()) })}</p>
@@ -394,7 +394,7 @@ export default async function AccessReportPage({ params }: Props) {
           </Part>
         )}
 
-        <footer className="border-t border-line pt-4 text-[13.5px] text-muted">{t("footer")}</footer>
+        <footer className="border-t border-line pt-4 text-[14px] text-muted">{t("footer")}</footer>
       </article>
     </div>
   );

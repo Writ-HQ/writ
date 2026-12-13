@@ -46,10 +46,10 @@ export function Comments({
 }) {
   const t = useTranslations("App.inbox.comments");
   const [answering, setAnswering] = useState<string | null>(null);
-  if (comments.length === 0) return <p className="text-[15px] text-muted">{t("none")}</p>;
+  if (comments.length === 0) return <p className="text-[15.5px] text-muted">{t("none")}</p>;
   return (
     <div className="flex flex-col gap-3">
-      {disconnected && canReply && <p className="rounded-xl bg-bad/[0.06] px-3.5 py-2.5 text-[15px] leading-[1.5] text-bad">{t("disconnected")}</p>}
+      {disconnected && canReply && <p className="rounded-xl bg-bad/[0.06] px-3.5 py-2.5 text-[15.5px] leading-[1.5] text-bad">{t("disconnected")}</p>}
       <ol className="flex flex-col gap-3" aria-label={t("label")}>
         {comments.map((c) => (
           <li key={c.id} className={cn("flex flex-col gap-1", c.direction === "out" ? "items-end" : "items-start")}>
@@ -98,13 +98,13 @@ function CommentItem({
   const author = out ? (c.sent_by?.display_name ? t("byTeammate", { name: c.sent_by.display_name }) : t("byPage")) : who;
   return (
     <>
-      <p className="text-[13px] text-muted">
+      <p className="text-[13.5px] text-muted">
         {author} · <time dateTime={c.occurred_at}>{when}</time>
         {c.edited_at && c.removed_at == null && <> · {t("edited")}</>}
       </p>
       <div
         className={cn(
-          "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[15.5px] leading-[1.5] whitespace-pre-wrap",
+          "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[16px] leading-[1.5] whitespace-pre-wrap",
           out ? "bg-ink text-white" : "bg-panel text-ink ring-1 ring-line",
           c.hidden && "opacity-60",
           c.status === "failed" && "bg-bad/[0.06] text-ink ring-1 ring-bad/40",
@@ -116,11 +116,11 @@ function CommentItem({
           (c.text ?? <span className="italic opacity-75">{t("noText")}</span>)
         )}
       </div>
-      {c.hidden && c.removed_at == null && <p className="text-[13px] text-muted">{t("hidden")}</p>}
-      {c.moderation && <p className="text-[13px] text-muted">{t(`pending.${c.moderation}`)}</p>}
-      {c.moderation_failure && <p className="text-[13px] text-bad">{t(`moderationFailed.${c.moderation_failure}`)}</p>}
+      {c.hidden && c.removed_at == null && <p className="text-[13.5px] text-muted">{t("hidden")}</p>}
+      {c.moderation && <p className="text-[13.5px] text-muted">{t(`pending.${c.moderation}`)}</p>}
+      {c.moderation_failure && <p className="text-[13.5px] text-bad">{t(`moderationFailed.${c.moderation_failure}`)}</p>}
       {out && c.status !== "sent" && (
-        <p className={cn("text-[13px]", c.status === "failed" ? "text-bad" : "text-muted")}>
+        <p className={cn("text-[13.5px]", c.status === "failed" ? "text-bad" : "text-muted")}>
           {c.status === "failed" ? t(`failed.${c.failure ?? "unknown"}`) : t(`status.${c.status === "sending" ? "sending" : "queued"}`)}
         </p>
       )}
@@ -168,7 +168,7 @@ function PublicReply({ threadId, commentId, send, onDone }: { threadId: string; 
   const [text, setText] = useState("");
   return (
     <form
-      className="flex w-full max-w-[85%] flex-col gap-2 text-[15px]"
+      className="flex w-full max-w-[85%] flex-col gap-2 text-[15.5px]"
       onSubmit={(e) => {
         e.preventDefault();
         if (!text.trim()) return;
@@ -190,10 +190,10 @@ function PublicReply({ threadId, commentId, send, onDone }: { threadId: string; 
         rows={3}
         placeholder={t("placeholder")}
         aria-label={t("label")}
-        className="text-[15px]"
+        className="text-[15.5px]"
       />
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[13.5px] text-muted tabular-nums">{t("count", { count: text.length, max: MAX_REPLY })}</p>
+        <p className="text-[14px] text-muted tabular-nums">{t("count", { count: text.length, max: MAX_REPLY })}</p>
         <div className="flex items-center gap-2">
           <Button type="button" variant="ghost" onClick={onDone}>
             {t("cancel")}

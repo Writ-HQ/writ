@@ -102,14 +102,14 @@ export function PaymentLink({ url, compact = false }: { url: string; compact?: b
   }
   return (
     <div className="flex flex-col gap-1.5 rounded-xl bg-panel p-4">
-      <span className="text-[14px] font-medium text-ink/80">{t("label")}</span>
+      <span className="text-[14.5px] font-medium text-ink/80">{t("label")}</span>
       <div className="flex gap-2">
-        <Input readOnly value={url} aria-label={t("label")} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[13.5px]" />
+        <Input readOnly value={url} aria-label={t("label")} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[14px]" />
         <Button onClick={copy} aria-live="polite">
           {copied ? t("copied") : t("copy")}
         </Button>
       </div>
-      <p className="text-[13.5px] text-muted">{t("hint")}</p>
+      <p className="text-[14px] text-muted">{t("hint")}</p>
     </div>
   );
 }

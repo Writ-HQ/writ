@@ -38,7 +38,7 @@ export default async function AdminErrorPage({ params }: Props) {
   const when = (iso: string) => format.dateTime(new Date(iso), ADMIN_TIME);
 
   const back = (
-    <Link href="/app/admin/errors" className="text-[14px] font-medium text-accent hover:underline">
+    <Link href="/app/admin/errors" className="text-[14.5px] font-medium text-accent hover:underline">
       ← {t("back")}
     </Link>
   );
@@ -63,10 +63,10 @@ export default async function AdminErrorPage({ params }: Props) {
         <h2 className="mt-3 text-[20px] font-semibold tracking-[-0.01em] break-words">
           <code>{e.type}</code>
         </h2>
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-[14.5px] text-muted">
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-[15px] text-muted">
           {e.summary && <span>{e.summary}</span>}
-          <span className={`rounded-full px-2 py-0.5 text-[13px] ${e.status === "open" ? "bg-red-50 text-red-700" : "bg-panel"}`}>{t(`statuses.${e.status}`)}</span>
-          {e.level === "panic" && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[13px] text-red-700">{t("panic")}</span>}
+          <span className={`rounded-full px-2 py-0.5 text-[13.5px] ${e.status === "open" ? "bg-red-50 text-red-700" : "bg-panel"}`}>{t(`statuses.${e.status}`)}</span>
+          {e.level === "panic" && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[13.5px] text-red-700">{t("panic")}</span>}
         </p>
         <div className="mt-4">
           <ErrorActions id={e.id} changes={errorChanges(e.status)} action={changeError} />
@@ -74,10 +74,10 @@ export default async function AdminErrorPage({ params }: Props) {
       </div>
 
       <Card title={t("facts")}>
-        <dl className="grid gap-x-6 gap-y-3 text-[14.5px] sm:grid-cols-2">
+        <dl className="grid gap-x-6 gap-y-3 text-[15px] sm:grid-cols-2">
           <Fact label={t("columns.service")}>{t(`services.${e.service}`)}</Fact>
           <Fact label={e.job_kind ? t("jobKind") : t("route")}>
-            <code className="text-[13.5px] break-all">{errorWhere(e) || t("nowhere")}</code>
+            <code className="text-[14px] break-all">{errorWhere(e) || t("nowhere")}</code>
           </Fact>
           <Fact label={t("columns.occurrences")}>
             {t("counts", { all: format.number(e.occurrences), day: format.number(e.last_day), week: format.number(e.last_week) })}
@@ -90,13 +90,13 @@ export default async function AdminErrorPage({ params }: Props) {
 
       <Card title={t("stack")}>
         {!latest || latest.frames.length === 0 ? (
-          <p className="text-[14.5px] text-muted">{t("noStack")}</p>
+          <p className="text-[15px] text-muted">{t("noStack")}</p>
         ) : (
           <>
-            <p className="mb-3 text-[14px] text-muted">{t("stackHelp")}</p>
+            <p className="mb-3 text-[14.5px] text-muted">{t("stackHelp")}</p>
             <ol className="divide-y divide-line overflow-x-auto rounded-xl ring-1 ring-line">
               {[...latest.frames].reverse().map((f, i) => (
-                <li key={i} className={`px-4 py-2 font-mono text-[13.5px] ${f.in_app ? "" : "text-muted"}`}>
+                <li key={i} className={`px-4 py-2 font-mono text-[14px] ${f.in_app ? "" : "text-muted"}`}>
                   <span className={f.in_app ? "font-semibold" : ""}>{f.function || t("unknownFunction")}</span>
                   <span className="block break-all">
                     {f.file}
@@ -111,11 +111,11 @@ export default async function AdminErrorPage({ params }: Props) {
 
       <Card title={t("occurrences")}>
         {events.length === 0 ? (
-          <p className="text-[14.5px] text-muted">{t("noOccurrences")}</p>
+          <p className="text-[15px] text-muted">{t("noOccurrences")}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-[14.5px]">
-              <thead className="text-[13px] text-muted">
+            <table className="w-full min-w-[720px] text-left text-[15px]">
+              <thead className="text-[13.5px] text-muted">
                 <tr className="border-b border-line">
                   <th className="py-2 pr-3 font-medium">{t("columns.when")}</th>
                   <th className="px-3 py-2 font-medium">{t("columns.workspace")}</th>
@@ -150,18 +150,18 @@ export default async function AdminErrorPage({ params }: Props) {
                     </td>
                     <td className="px-3 py-2">
                       {ev.status_code != null && <span className="tabular-nums">{ev.status_code} </span>}
-                      {ev.request_id && <code className="text-[13px] text-muted break-all">{ev.request_id}</code>}
+                      {ev.request_id && <code className="text-[13.5px] text-muted break-all">{ev.request_id}</code>}
                       {ev.status_code == null && !ev.request_id && <span className="text-muted">{t("noValue")}</span>}
                     </td>
                     <td className="py-2 pl-3">
-                      <code className="text-[13px] break-all">{ev.release || "—"}</code>
-                      {ev.environment && <span className="block text-[13px] text-muted">{ev.environment}</span>}
+                      <code className="text-[13.5px] break-all">{ev.release || "—"}</code>
+                      {ev.environment && <span className="block text-[13.5px] text-muted">{ev.environment}</span>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="mt-3 text-[13.5px] text-muted">{t("occurrencesHelp")}</p>
+            <p className="mt-3 text-[14px] text-muted">{t("occurrencesHelp")}</p>
           </div>
         )}
       </Card>
@@ -172,7 +172,7 @@ export default async function AdminErrorPage({ params }: Props) {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-[13.5px] text-muted">{label}</dt>
+      <dt className="text-[14px] text-muted">{label}</dt>
       <dd className="mt-0.5">{children}</dd>
     </div>
   );

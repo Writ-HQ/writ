@@ -46,7 +46,7 @@ export function UploadImport({ upload, campaign }: { upload: Upload; campaign: b
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 text-[14.5px]">
+    <form onSubmit={submit} className="flex flex-col gap-4 text-[15px]">
       <ul className="list-disc pl-5 leading-[1.6] text-muted">
         <li>{t("ruleHeader")}</li>
         <li>{t("ruleSize")}</li>
@@ -54,7 +54,7 @@ export function UploadImport({ upload, campaign }: { upload: Upload; campaign: b
         <li>{t("ruleConsent")}</li>
       </ul>
       <label className="flex flex-col gap-1.5">
-        <span className="text-[14px] font-medium text-ink/80">{t("file")}</span>
+        <span className="text-[14.5px] font-medium text-ink/80">{t("file")}</span>
         <input
           type="file"
           name="file"
@@ -63,11 +63,11 @@ export function UploadImport({ upload, campaign }: { upload: Upload; campaign: b
           aria-describedby={problem ? "upload-problem" : undefined}
           aria-invalid={problem ? true : undefined}
           onChange={() => setProblem(null)}
-          className="block w-full text-[14px] file:mr-3 file:h-9 file:cursor-pointer file:rounded-lg file:border-0 file:bg-panel file:px-3.5 file:text-[14px] file:font-medium file:ring-1 file:ring-line"
+          className="block w-full text-[14.5px] file:mr-3 file:h-9 file:cursor-pointer file:rounded-lg file:border-0 file:bg-panel file:px-3.5 file:text-[14.5px] file:font-medium file:ring-1 file:ring-line"
         />
       </label>
       {problem && (
-        <p id="upload-problem" role="alert" className="text-[14px] text-bad">
+        <p id="upload-problem" role="alert" className="text-[14.5px] text-bad">
           {t(`problems.${problem}`)}
         </p>
       )}

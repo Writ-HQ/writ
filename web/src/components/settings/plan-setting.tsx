@@ -39,14 +39,14 @@ export async function PlanSetting({ headingId, billing, timeZone, canPay, now = 
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-white p-5 ring-1 ring-line">
       <div className="max-w-2xl min-w-0">
-        <h2 id={headingId} className="text-[16px] font-semibold tracking-[-0.01em]">
+        <h2 id={headingId} className="text-[16.5px] font-semibold tracking-[-0.01em]">
           {t("planTitle")}
         </h2>
-        <p className="mt-0.5 text-[14.5px] text-muted">{body}</p>
-        {state.kind === "trial" && <p className="mt-1 text-[14.5px] text-muted">{t("readOnlyBody")}</p>}
+        <p className="mt-0.5 text-[15px] text-muted">{body}</p>
+        {state.kind === "trial" && <p className="mt-1 text-[15px] text-muted">{t("readOnlyBody")}</p>}
       </div>
       {canPay && state.kind !== "comped" && (
-        <Link href="/app/settings/billing" className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[14px] font-medium ring-1 ring-line hover:bg-panel">
+        <Link href="/app/settings/billing" className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[14.5px] font-medium ring-1 ring-line hover:bg-panel">
           {t("billingLink")}
         </Link>
       )}

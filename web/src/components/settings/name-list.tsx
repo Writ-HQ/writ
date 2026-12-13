@@ -61,7 +61,7 @@ export function NameList({
   return (
     <div className="flex flex-col gap-4">
       {items.length === 0 ? (
-        <p className="text-[14.5px] text-muted">{words.empty}</p>
+        <p className="text-[15px] text-muted">{words.empty}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line rounded-xl ring-1 ring-line">
           {items.map((it) =>
@@ -94,7 +94,7 @@ export function NameList({
                 </form>
               </li>
             ) : (
-              <li key={it.id} className="flex items-center justify-between gap-3 px-3 py-2 text-[14.5px]">
+              <li key={it.id} className="flex items-center justify-between gap-3 px-3 py-2 text-[15px]">
                 <span className="min-w-0 truncate">{it.name}</span>
                 <span className="flex shrink-0 gap-1">
                   <Button

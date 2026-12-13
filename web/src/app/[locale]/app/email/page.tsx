@@ -75,7 +75,7 @@ export default async function EmailPage({ params, searchParams }: Props) {
       />
 
       {settings && !settings.configured && (
-        <div role="note" className="mt-6 rounded-[20px] bg-warning/10 px-5 py-4 text-[14.5px] leading-[1.55]">
+        <div role="note" className="mt-6 rounded-[20px] bg-warning/10 px-5 py-4 text-[15px] leading-[1.55]">
           <p className="font-semibold">{t("notReady.title")}</p>
           <p className="mt-0.5 text-ink/80">
             {manage ? (
@@ -101,16 +101,16 @@ export default async function EmailPage({ params, searchParams }: Props) {
       </div>
 
       {manage && (
-        <div className="mt-8 max-w-3xl">
+        <div className="mt-8">
           <Card title={t("automatic.title")} hint={t("automatic.intro")}>
-            <Link href="/app/email/automatic" className={buttonStyles({ variant: "secondary" })}>
+            <Link href="/app/email/automatic" className={buttonStyles({ variant: "primary" })}>
               {t("automatic.open")}
             </Link>
           </Card>
         </div>
       )}
 
-      <div id="sender" className="mt-8 max-w-3xl scroll-mt-6">
+      <div id="sender" className="mt-8 scroll-mt-6">
         <Card title={t("settings.title")} hint={t("settings.hint")}>
           <MailSettingsPanel settings={settings} canManage={manage} save={saveMailSettings} />
         </Card>

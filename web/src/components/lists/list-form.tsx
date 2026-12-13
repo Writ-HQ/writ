@@ -125,9 +125,9 @@ export function ListForm({
       {/* A legend is not a flex item: it sits above the fieldset's
           content, so the hint must not be pulled up into it. */}
       <fieldset className="flex flex-col gap-5">
-        <legend className="mb-1 text-[14px] font-semibold">{t("who")}</legend>
-        <p className="text-[13.5px] text-muted">{t("whoHint")}</p>
-        {dropped && <p className="rounded-lg bg-warning/10 px-3 py-2 text-[14px] text-ink/80">{t("dropped")}</p>}
+        <legend className="mb-1 text-[14.5px] font-semibold">{t("who")}</legend>
+        <p className="text-[14px] text-muted">{t("whoHint")}</p>
+        {dropped && <p className="rounded-lg bg-warning/10 px-3 py-2 text-[14.5px] text-ink/80">{t("dropped")}</p>}
 
         <Group title={t("place")}>
           <Field label={t("city")} hint={t("cityHint")} error={fieldError("city")}>
@@ -199,25 +199,25 @@ export function ListForm({
         </Group>
 
         <div className="flex flex-col gap-1.5">
-          <p className="text-[14px] font-medium text-ink/80">{t("tags")}</p>
+          <p className="text-[14.5px] font-medium text-ink/80">{t("tags")}</p>
           {tags.length ? (
             <>
-              <p className="text-[13.5px] text-muted">{t("tagsHint")}</p>
+              <p className="text-[14px] text-muted">{t("tagsHint")}</p>
               <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto">
                 {tags.map((tag) => (
                   <label
                     key={tag.id}
-                    className="flex cursor-pointer items-center gap-2 rounded-full bg-ink/[0.04] px-3 py-1 text-[14px] has-[:checked]:bg-accent-soft has-[:checked]:text-accent-deep"
+                    className="flex cursor-pointer items-center gap-2 rounded-full bg-ink/[0.04] px-3 py-1 text-[14.5px] has-[:checked]:bg-accent-soft has-[:checked]:text-accent-deep"
                   >
                     <input type="checkbox" value={tag.id} className="accent-current" {...form.register("tag_ids")} />
                     {tag.name}
                   </label>
                 ))}
               </div>
-              {fieldError("tag_ids") && <p className="text-[13.5px] text-bad">{fieldError("tag_ids")}</p>}
+              {fieldError("tag_ids") && <p className="text-[14px] text-bad">{fieldError("tag_ids")}</p>}
             </>
           ) : (
-            <p className="text-[13.5px] text-muted">{t("noTags")}</p>
+            <p className="text-[14px] text-muted">{t("noTags")}</p>
           )}
         </div>
 
@@ -245,8 +245,8 @@ export function ListForm({
         {fields.length > 0 && (
           <div className="flex flex-col gap-3">
             <div>
-              <p className="text-[14px] font-medium text-ink/80">{t("fields")}</p>
-              <p className="text-[13.5px] text-muted">{t("fieldsHint")}</p>
+              <p className="text-[14.5px] font-medium text-ink/80">{t("fields")}</p>
+              <p className="text-[14px] text-muted">{t("fieldsHint")}</p>
             </div>
             {conditions.fields.map((row, i) => (
               <FieldCondition
@@ -288,7 +288,7 @@ function Group({ title, children }: { title?: string; children: React.ReactNode 
   return (
     <div role="group" aria-labelledby={title ? id : undefined} className="flex flex-col gap-2">
       {title && (
-        <p id={id} className="text-[13.5px] font-semibold text-ink/70">
+        <p id={id} className="text-[14px] font-semibold text-ink/70">
           {title}
         </p>
       )}
@@ -396,9 +396,9 @@ function Summary({
   }, [values, tags, fields, ridings, words, locale]);
   return (
     <div className="rounded-xl bg-panel px-4 py-3" aria-live="polite">
-      <p className="text-[13px] font-medium text-faint">{t("preview")}</p>
-      {sentence && <p className="mt-1 text-[15px] text-ink">{sentence}</p>}
-      <p className="mt-1 text-[13.5px] text-muted">{editing ? t("previewAfterSave") : t("previewAfter")}</p>
+      <p className="text-[13.5px] font-medium text-faint">{t("preview")}</p>
+      {sentence && <p className="mt-1 text-[15.5px] text-ink">{sentence}</p>}
+      <p className="mt-1 text-[14px] text-muted">{editing ? t("previewAfterSave") : t("previewAfter")}</p>
     </div>
   );
 }

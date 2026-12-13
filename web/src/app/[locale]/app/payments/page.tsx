@@ -59,10 +59,10 @@ export default async function PaymentsPage({ params, searchParams }: Props) {
       <div className="mt-6 flex flex-col gap-6">
         {account && !ready && (
           <Card>
-            <div className="flex flex-col gap-3 text-[15px]">
+            <div className="flex flex-col gap-3 text-[15.5px]">
               <p>{t(`notReady.${account.status}`)}</p>
               <div>
-                <Link href="/app/settings/payments" className="text-[14.5px] font-medium underline underline-offset-2">
+                <Link href="/app/settings/payments" className="text-[15px] font-medium underline underline-offset-2">
                   {can(ws.current.role, "payment.manage") ? t("notReady.toSettings") : t("notReady.see")}
                 </Link>
               </div>
@@ -75,12 +75,12 @@ export default async function PaymentsPage({ params, searchParams }: Props) {
           </Card>
         )}
         <section aria-labelledby="payments-heading" className="flex flex-col gap-3">
-          <h2 id="payments-heading" className="text-[16px] font-semibold">
+          <h2 id="payments-heading" className="text-[16.5px] font-semibold">
             {t("listTitle")}
           </h2>
           {payments === null ? <LoadError title={t("loadError")} body={t("loadErrorBody")} /> : <PaymentsTable payments={payments.data} />}
           {payments && <Pager path={`/${locale}/app/payments`} params={kept} nextCursor={payments.next} />}
-          <p className="text-[13.5px] leading-[1.5] text-muted">{t("inStripe")}</p>
+          <p className="text-[14px] leading-[1.5] text-muted">{t("inStripe")}</p>
         </section>
       </div>
     </div>

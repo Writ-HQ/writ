@@ -8,7 +8,7 @@ export function FilterChip({ on, href, children }: { on: boolean; href: string; 
     <Link
       href={href}
       aria-current={on ? "page" : undefined}
-      className={cn("flex h-7 items-center rounded-full px-3 text-[13.5px] font-medium ring-1 ring-line", on ? "bg-ink text-white ring-ink" : "text-ink/75 hover:bg-panel")}
+      className={cn("flex h-7 items-center rounded-full px-3 text-[14px] font-medium ring-1 ring-line", on ? "bg-ink text-white ring-ink" : "text-ink/75 hover:bg-panel")}
     >
       {children}
     </Link>

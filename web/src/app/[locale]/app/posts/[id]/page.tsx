@@ -113,12 +113,12 @@ export default async function PostPage({ params }: Props) {
   return (
     <div>
       <RefreshWhile active={soon} everyMs={5000} />
-      <Link href="/app/posts" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/posts" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-[14px] text-muted">
+          <p className="flex items-center gap-2 text-[14.5px] text-muted">
             <PlatformMark platform={post.platform} />
             <span>{page}</span>
             {account?.status === "disconnected" && <span className="text-bad">· {tp("disconnected")}</span>}
@@ -141,7 +141,7 @@ export default async function PostPage({ params }: Props) {
       <p
         role="status"
         className={cn(
-          "mt-6 max-w-3xl rounded-xl px-4 py-3 text-[14.5px] leading-[1.55]",
+          "mt-6 rounded-xl px-4 py-3 text-[15px] leading-[1.55]",
           status.tone === "warn" && "bg-warning/10 text-warning",
           status.tone === "good" && "bg-good/10 text-good",
           status.tone === "bad" && "bg-bad/10 text-bad",
@@ -151,17 +151,17 @@ export default async function PostPage({ params }: Props) {
         {status.body}
       </p>
       {approver && canApprove(post) && blocker && (
-        <p className="mt-3 max-w-3xl rounded-xl bg-bad/10 px-4 py-3 text-[14.5px] leading-[1.55] text-bad">
+        <p className="mt-3 rounded-xl bg-bad/10 px-4 py-3 text-[15px] leading-[1.55] text-bad">
           {blocker === "past" ? t("blocked.past") : t("blocked.disconnected")}
         </p>
       )}
-      {!approver && canSubmit(post) && <p className="mt-3 max-w-3xl text-[14px] text-muted">{t("submitHint")}</p>}
+      {!approver && canSubmit(post) && <p className="mt-3 max-w-3xl text-[14.5px] text-muted">{t("submitHint")}</p>}
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card title={t("words")}>
-          <p className="text-[15.5px] leading-[1.6] break-words whitespace-pre-line">{post.text}</p>
+          <p className="text-[16px] leading-[1.6] break-words whitespace-pre-line">{post.text}</p>
           {post.link && (
-            <a href={post.link} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 block truncate text-[14.5px] text-accent underline-offset-2 hover:underline">
+            <a href={post.link} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 block truncate text-[15px] text-accent underline-offset-2 hover:underline">
               {post.link}
             </a>
           )}
@@ -177,14 +177,14 @@ export default async function PostPage({ params }: Props) {
                     height={p.height}
                     className="aspect-square w-full rounded-lg bg-panel object-cover"
                   />
-                  <p className={cn("text-[13px] leading-[1.45]", p.alt_text ? "text-muted" : "text-warning")}>{p.alt_text ?? t("noAlt")}</p>
+                  <p className={cn("text-[13.5px] leading-[1.45]", p.alt_text ? "text-muted" : "text-warning")}>{p.alt_text ?? t("noAlt")}</p>
                 </li>
               ))}
             </ol>
           )}
         </Card>
         <Card title={t("details")}>
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[14.5px]">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[15px]">
             <dt className="text-muted">{t("page")}</dt>
             <dd>{page}</dd>
             <dt className="text-muted">{t("when")}</dt>
@@ -210,7 +210,7 @@ export default async function PostPage({ params }: Props) {
               </>
             )}
           </dl>
-          <p className="mt-4 text-[13.5px] text-muted">{t("zoneNote")}</p>
+          <p className="mt-4 text-[14px] text-muted">{t("zoneNote")}</p>
         </Card>
       </div>
     </div>

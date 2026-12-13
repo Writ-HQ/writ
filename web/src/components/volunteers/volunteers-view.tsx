@@ -49,7 +49,7 @@ export function VolunteersView({
             {t("listTitle", { count: volunteers.length })}
           </h2>
           {canAssign && lists.length === 0 && (
-            <p className="mt-1 text-[14.5px] text-muted">
+            <p className="mt-1 text-[15px] text-muted">
               {t("noListsYet")}{" "}
               <Link href="/app/contacts/lists/new" className="font-medium text-ink underline-offset-2 hover:underline">
                 {t("makeList")}
@@ -72,10 +72,10 @@ function WhatTheySee() {
   const t = useTranslations("App.volunteers");
   return (
     <section aria-labelledby="volunteers-see" className="rounded-[20px] bg-white px-5 py-4 ring-1 ring-line">
-      <h2 id="volunteers-see" className="text-[16px] font-semibold tracking-[-0.01em]">
+      <h2 id="volunteers-see" className="text-[16.5px] font-semibold tracking-[-0.01em]">
         {t("seeTitle")}
       </h2>
-      <dl className="mt-2 grid gap-3 text-[15px] leading-[1.55] sm:grid-cols-2">
+      <dl className="mt-2 grid gap-3 text-[15.5px] leading-[1.55] sm:grid-cols-2">
         <div>
           <dt className="font-medium">{t("canTitle")}</dt>
           <dd className="text-muted">{t("canBody")}</dd>
@@ -104,14 +104,14 @@ function VolunteerCard({ volunteer, lists, canAssign, setListAccess }: { volunte
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[16px] font-semibold tracking-[-0.01em]">{name}</p>
-          {volunteer.display_name && volunteer.email && <p className="text-[14.5px] text-muted">{volunteer.email}</p>}
-          <p className="text-[14px] text-faint">{t("joined", { date: format.dateTime(new Date(volunteer.created_at), { dateStyle: "medium" }) })}</p>
+          {volunteer.display_name && volunteer.email && <p className="text-[15px] text-muted">{volunteer.email}</p>}
+          <p className="text-[14.5px] text-faint">{t("joined", { date: format.dateTime(new Date(volunteer.created_at), { dateStyle: "medium" }) })}</p>
         </div>
         {canAssign && others.length > 0 && <GiveList volunteer={volunteer} name={name} options={others} setListAccess={setListAccess} />}
       </div>
-      <h3 className="mt-4 text-[14px] font-medium text-muted">{t("theirLists")}</h3>
+      <h3 className="mt-4 text-[14.5px] font-medium text-muted">{t("theirLists")}</h3>
       {theirs.length === 0 ? (
-        <p className="mt-1 text-[15px]">{t("noLists", { name })}</p>
+        <p className="mt-1 text-[15.5px]">{t("noLists", { name })}</p>
       ) : (
         <ul className="mt-2 flex flex-wrap gap-2" aria-label={t("listsOf", { name })}>
           {theirs.map((l) => (
@@ -139,7 +139,7 @@ function ListChip({ list, volunteer, name, canAssign, setListAccess }: { list: A
   };
   return (
     <li className="flex items-center rounded-full bg-panel ring-1 ring-line">
-      <Link href={`/app/contacts?list=${list.id}`} className="py-1.5 pr-2 pl-3.5 text-[15px] font-medium underline-offset-2 hover:underline">
+      <Link href={`/app/contacts?list=${list.id}`} className="py-1.5 pr-2 pl-3.5 text-[15.5px] font-medium underline-offset-2 hover:underline">
         {list.name}
       </Link>
       {canAssign && (
@@ -194,7 +194,7 @@ function GiveList({ volunteer, name, options, setListAccess }: { volunteer: Volu
             )}
           </Field>
           {chosen && (
-            <p className="rounded-xl bg-panel px-4 py-3 text-[15px] leading-[1.55]" aria-live="polite">
+            <p className="rounded-xl bg-panel px-4 py-3 text-[15.5px] leading-[1.55]" aria-live="polite">
               {t("givePreview", { name, list: chosen.name })}
             </p>
           )}
@@ -217,19 +217,19 @@ function Invited({ invited }: { invited: VolunteerInvitation[] }) {
   const format = useFormatter();
   return (
     <section aria-labelledby="volunteers-invited">
-      <h2 id="volunteers-invited" className="text-[16px] font-semibold tracking-[-0.01em]">
+      <h2 id="volunteers-invited" className="text-[16.5px] font-semibold tracking-[-0.01em]">
         {t("invitedTitle")}
       </h2>
-      <p className="mt-0.5 text-[14.5px] text-muted">{t("invitedBody")}</p>
+      <p className="mt-0.5 text-[15px] text-muted">{t("invitedBody")}</p>
       <ul className="mt-3 divide-y divide-line rounded-[20px] bg-white ring-1 ring-line">
         {invited.map((i) => (
-          <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-[14.5px]">
+          <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-[15px]">
             <span className="min-w-0 flex-1 truncate font-medium">{i.email}</span>
             <span className="text-muted">{t("expires", { date: format.dateTime(new Date(i.expires_at), { dateStyle: "medium" }) })}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[14px] text-muted">
+      <p className="mt-2 text-[14.5px] text-muted">
         <Link href="/app/settings" className="font-medium text-accent underline-offset-2 hover:underline">
           {t("manageInvitations")}
         </Link>

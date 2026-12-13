@@ -41,11 +41,11 @@ export function RidingSetting({
 
   return (
     <div className="rounded-[20px] bg-white p-5 ring-1 ring-line">
-      <h2 id={headingId} className="text-[16px] font-semibold tracking-[-0.01em]">
+      <h2 id={headingId} className="text-[16.5px] font-semibold tracking-[-0.01em]">
         {t("title")}
       </h2>
-      <p className="mt-0.5 max-w-2xl text-[14.5px] text-muted">{t("body")}</p>
-      <p className="mt-3 text-[14.5px]">
+      <p className="mt-0.5 max-w-2xl text-[15px] text-muted">{t("body")}</p>
+      <p className="mt-3 text-[15px]">
         {riding ? t("current", { riding: districtName(riding, locale), set: locale === "fr" ? riding.set.name_fr : riding.set.name_en }) : t("none")}
       </p>
       {canChange && riding && (
@@ -53,7 +53,7 @@ export function RidingSetting({
           {t("clear")}
         </Button>
       )}
-      {canChange && sets.length === 0 && <p className="mt-3 text-[14px] text-muted">{t("noBoundaries")}</p>}
+      {canChange && sets.length === 0 && <p className="mt-3 text-[14.5px] text-muted">{t("noBoundaries")}</p>}
       {canChange && sets.length > 0 && (
         <form
           className="mt-4 flex flex-wrap items-end gap-2"
@@ -92,11 +92,11 @@ export function RidingSetting({
       {found && (
         <div className="mt-3">
           {found.length === 0 ? (
-            <p className="text-[14px] text-muted">{t("noMatch")}</p>
+            <p className="text-[14.5px] text-muted">{t("noMatch")}</p>
           ) : (
             <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-xl ring-1 ring-line" aria-label={t("matches")}>
               {found.map((d) => (
-                <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-2 text-[14.5px]">
+                <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-2 text-[15px]">
                   <span>{districtName(d, locale)}</span>
                   <Button
                     size="sm"

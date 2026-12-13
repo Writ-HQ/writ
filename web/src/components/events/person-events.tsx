@@ -13,10 +13,10 @@ export function PersonEvents({ events, more, timeZone }: { events: PersonEvent[]
   const t = useTranslations("App.events.person");
   const locale = useLocale();
   const times = useEventTimes(timeZone);
-  if (events.length === 0) return <p className="text-[14.5px] text-muted">{t("none")}</p>;
+  if (events.length === 0) return <p className="text-[15px] text-muted">{t("none")}</p>;
   return (
     <div className="flex flex-col gap-3">
-      <ul role="list" className="flex flex-col divide-y divide-line text-[14.5px]">
+      <ul role="list" className="flex flex-col divide-y divide-line text-[15px]">
         {events.map((e) => (
           <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0">
             <div className="min-w-0">
@@ -27,7 +27,7 @@ export function PersonEvents({ events, more, timeZone }: { events: PersonEvent[]
                   {eventTitle(e, locale)}
                 </Link>
               )}
-              <p className="text-[13.5px] text-muted">
+              <p className="text-[14px] text-muted">
                 {times(e)}
                 {e.event_cancelled && ` · ${t("cancelled")}`}
               </p>
@@ -36,7 +36,7 @@ export function PersonEvents({ events, more, timeZone }: { events: PersonEvent[]
           </li>
         ))}
       </ul>
-      {more && <p className="text-[13.5px] text-muted">{t("more")}</p>}
+      {more && <p className="text-[14px] text-muted">{t("more")}</p>}
     </div>
   );
 }

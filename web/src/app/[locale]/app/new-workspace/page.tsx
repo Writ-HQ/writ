@@ -40,8 +40,8 @@ export default async function NewWorkspacePage({ params }: Props) {
   if (!me.ok) redirectForProblem(me.problem, session, locale);
 
   return (
-    <div className="max-w-2xl">
-      <Link href="/app" className="inline-flex items-center gap-1.5 text-[14px] text-muted hover:text-ink">
+    <div className="mx-auto max-w-2xl">
+      <Link href="/app" className="inline-flex items-center gap-1.5 text-[14.5px] text-muted hover:text-ink">
         <Glyph className="size-3.5" d="M10 3.5L5.5 8 10 12.5" />
         {t("back")}
       </Link>

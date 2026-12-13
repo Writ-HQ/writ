@@ -48,15 +48,15 @@ export function OrganisationsView({ initial, more, search }: { initial: Organisa
         <ul aria-label={t("tableLabel")} className="divide-y divide-line overflow-hidden rounded-[20px] bg-white ring-1 ring-line">
           {shown.map((o) => (
             <li key={o.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3.5">
-              <Link href={`/app/contacts/organisations/${o.id}`} className="text-[15.5px] font-medium underline-offset-2 hover:underline">
+              <Link href={`/app/contacts/organisations/${o.id}`} className="text-[16px] font-medium underline-offset-2 hover:underline">
                 {o.name}
               </Link>
-              <span className="text-[14px] text-muted">{[o.email, o.phone && displayPhone(o.phone)].filter(Boolean).join(" · ")}</span>
+              <span className="text-[14.5px] text-muted">{[o.email, o.phone && displayPhone(o.phone)].filter(Boolean).join(" · ")}</span>
             </li>
           ))}
         </ul>
       )}
-      {!found && more && <p className="text-[14px] text-muted">{t("more")}</p>}
+      {!found && more && <p className="text-[14.5px] text-muted">{t("more")}</p>}
     </div>
   );
 }

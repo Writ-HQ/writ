@@ -71,7 +71,7 @@ export default async function EventsPage({ params, searchParams }: Props) {
         {page === null ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : page.data.length === 0 ? (
-          <p className="text-[14.5px] text-muted">{t(when === "past" ? "nonePast" : "noneUpcoming")}</p>
+          <p className="text-[15px] text-muted">{t(when === "past" ? "nonePast" : "noneUpcoming")}</p>
         ) : (
           <EventsTable events={page.data} timeZone={ws.current.timeZone} />
         )}

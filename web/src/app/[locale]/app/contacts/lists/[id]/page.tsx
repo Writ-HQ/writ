@@ -70,13 +70,13 @@ export default async function ListPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/contacts/lists" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/contacts/lists" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{list.name}</h1>
-          <p className="mt-1 max-w-2xl text-[15px] leading-[1.55] text-muted">{summarizeFilter(list.filter, { tags, fields, districts: ridingNames(ridings, locale) }, words, locale)}</p>
+          <p className="mt-1 max-w-2xl text-[15.5px] leading-[1.55] text-muted">{summarizeFilter(list.filter, { tags, fields, districts: ridingNames(ridings, locale) }, words, locale)}</p>
         </div>
         <Link href={seeAll} className={buttonStyles({ variant: "primary" })}>
           {t("openInContacts")}
@@ -88,17 +88,17 @@ export default async function ListPage({ params }: Props) {
         <div className="flex flex-col gap-5">
           <Card title={t("previewTitle")} hint={t("previewHint")} action={people.ok && people.data.page.next_cursor ? <CardLink href={seeAll}>{t("previewMore")}</CardLink> : undefined}>
             {!people.ok ? (
-              <p className="text-[14.5px] text-bad">{t("previewError")}</p>
+              <p className="text-[15px] text-bad">{t("previewError")}</p>
             ) : people.data.data.length === 0 ? (
-              <p className="text-[14.5px] text-muted">{t("previewEmpty")}</p>
+              <p className="text-[15px] text-muted">{t("previewEmpty")}</p>
             ) : (
               <ul aria-label={t("previewTitle")} className="-my-1.5 divide-y divide-line">
                 {people.data.data.map((p) => (
-                  <li key={p.id} className="flex items-baseline justify-between gap-3 py-1.5 text-[14.5px]">
+                  <li key={p.id} className="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
                     <Link href={`/app/contacts/${p.id}`} className="truncate font-medium underline-offset-2 hover:underline">
                       {fullName(p) ?? t("unnamed")}
                     </Link>
-                    <span className="shrink-0 text-[13.5px] text-muted">
+                    <span className="shrink-0 text-[14px] text-muted">
                       <span className="sr-only">{tp("columns.city")}: </span>
                       {p.household?.address.city ?? ""}
                     </span>
@@ -108,7 +108,7 @@ export default async function ListPage({ params }: Props) {
             )}
           </Card>
           <Card title={t("volunteersTitle")} hint={t("volunteersHint")}>
-            <p className="text-[14.5px]">{names.length ? t("givenTo", { names: and.format(names) }) : t("notGiven")}</p>
+            <p className="text-[15px]">{names.length ? t("givenTo", { names: and.format(names) }) : t("notGiven")}</p>
             {can(role, "member.read") && (
               <Link href="/app/volunteers" className={`${buttonStyles({ size: "sm" })} mt-3 self-start`}>
                 {t("give")}

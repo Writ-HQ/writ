@@ -38,13 +38,13 @@ export default async function NewShiftPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/shifts" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/shifts" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("newTitle")} description={t("newDescription")} />
       </div>
-      <Card className="mt-6 max-w-3xl">
+      <Card className="mt-6">
         {skills === null ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : (

@@ -51,9 +51,9 @@ export default async function AdminAccountReportPage({ params }: Props) {
   };
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6 print:max-w-none">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3 print:hidden">
-        <Link href={`/app/admin/accounts/${a.id}`} className="text-[14px] font-medium text-accent hover:underline">
+        <Link href={`/app/admin/accounts/${a.id}`} className="text-[14.5px] font-medium text-accent hover:underline">
           ← {accountName(a, ta)}
         </Link>
         <PrintReport label={t("print")} fileName={`writ-account-${a.id}`} />
@@ -61,7 +61,7 @@ export default async function AdminAccountReportPage({ params }: Props) {
 
       <header>
         <h2 className="text-[20px] font-semibold tracking-[-0.01em]">{t("title")}</h2>
-        <p className="mt-1 text-[14px] text-muted">{t("generated", { when: when(r.generated_at) })}</p>
+        <p className="mt-1 text-[14.5px] text-muted">{t("generated", { when: when(r.generated_at) })}</p>
       </header>
 
       <Section title={t("account")}>
@@ -144,15 +144,15 @@ export default async function AdminAccountReportPage({ params }: Props) {
         )}
       </Section>
 
-      <p className="text-[13.5px] leading-[1.55] text-muted">{t("note")}</p>
+      <p className="text-[14px] leading-[1.55] text-muted">{t("note")}</p>
     </div>
   );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="break-inside-avoid text-[14.5px]">
-      <h3 className="mb-2 border-b border-line pb-1.5 text-[15px] font-semibold">{title}</h3>
+    <section className="break-inside-avoid text-[15px]">
+      <h3 className="mb-2 border-b border-line pb-1.5 text-[15.5px] font-semibold">{title}</h3>
       {children}
     </section>
   );

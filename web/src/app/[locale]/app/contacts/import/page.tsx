@@ -39,7 +39,7 @@ export default async function ImportsPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/contacts" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/contacts" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
@@ -51,21 +51,21 @@ export default async function ImportsPage({ params }: Props) {
         </Card>
         <Card title={t("pastTitle")}>
           {imports === null ? (
-            <p className="text-[14.5px] text-muted">{t("pastError")}</p>
+            <p className="text-[15px] text-muted">{t("pastError")}</p>
           ) : imports.length === 0 ? (
-            <p className="text-[14.5px] text-muted">{t("pastEmpty")}</p>
+            <p className="text-[15px] text-muted">{t("pastEmpty")}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-line text-[14.5px]">
+            <ul className="flex flex-col divide-y divide-line text-[15px]">
               {imports.map((imp) => (
                 <li key={imp.id} className="py-2.5 first:pt-0 last:pb-0">
                   <Link href={`/app/contacts/import/${imp.id}`} className="flex items-center gap-3 hover:text-accent-deep">
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{format.dateTime(new Date(imp.created_at), { dateStyle: "medium", timeStyle: "short", timeZone: ws.current.timeZone })}</span>
-                      <span className="block text-[13.5px] text-muted">
+                      <span className="block text-[14px] text-muted">
                         {imp.status === "committed" ? t("createdCount", { count: imp.created_count ?? 0 }) : t("rowCount", { count: imp.row_count })}
                       </span>
                     </span>
-                    <span className="text-[13px] text-muted">{t(`status.${imp.status}`)}</span>
+                    <span className="text-[13.5px] text-muted">{t(`status.${imp.status}`)}</span>
                   </Link>
                 </li>
               ))}

@@ -20,10 +20,10 @@ export async function ChecklistSetting({
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-white p-5 ring-1 ring-line">
       <div className="max-w-2xl min-w-0">
-        <h2 id={headingId} className="text-[16px] font-semibold tracking-[-0.01em]">
+        <h2 id={headingId} className="text-[16.5px] font-semibold tracking-[-0.01em]">
           {t("settingsTitle")}
         </h2>
-        <p className="mt-0.5 text-[14.5px] text-muted">{hidden ? t("settingsHidden") : t("settingsShown")}</p>
+        <p className="mt-0.5 text-[15px] text-muted">{hidden ? t("settingsHidden") : t("settingsShown")}</p>
       </div>
       <ChecklistSwitch hidden={hidden} save={save} />
     </div>

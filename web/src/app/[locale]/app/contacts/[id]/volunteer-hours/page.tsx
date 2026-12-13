@@ -55,20 +55,20 @@ export default async function VolunteerHoursPage({ params, searchParams }: Props
 
   return (
     <div>
-      <Link href={`/app/contacts/${id}`} className="text-[14px] text-muted hover:text-ink">
+      <Link href={`/app/contacts/${id}`} className="text-[14.5px] text-muted hover:text-ink">
         ← {name}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("hoursTitle")} description={t("hoursDescription", { name })} />
       </div>
-      <Card className="mt-6 max-w-3xl">
+      <Card className="mt-6">
         {page === null ? (
           <LoadError title={t("hoursError")} body={t("hoursErrorBody")} />
         ) : (
           <HoursList personId={id} hours={page.data} today={todayIn(ws.current.timeZone)} canWrite={can(role, "shift.write")} actions={{ logHours, changeHours, deleteHours }} />
         )}
       </Card>
-      {page && <Pager className="mt-4 max-w-3xl" path={`/${locale}/app/contacts/${id}/volunteer-hours`} params={kept} nextCursor={page.next} />}
+      {page && <Pager className="mt-4" path={`/${locale}/app/contacts/${id}/volunteer-hours`} params={kept} nextCursor={page.next} />}
     </div>
   );
 }

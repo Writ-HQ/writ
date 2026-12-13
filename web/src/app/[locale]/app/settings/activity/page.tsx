@@ -59,14 +59,14 @@ export default async function ActivityPage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <Link href="/app/settings" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/settings" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("title")} description={t("description")} />
       </div>
 
-      <form method="get" className="mt-6 flex flex-wrap items-end gap-3 text-[14.5px]">
+      <form method="get" className="mt-6 flex flex-wrap items-end gap-3 text-[15px]">
         <label className="flex flex-col gap-1">
           <span className="text-muted">{t("who")}</span>
           <select name="who" defaultValue={query.actor_id ?? ""} className="h-9 rounded-lg bg-white px-2 ring-1 ring-line">
@@ -101,7 +101,7 @@ export default async function ActivityPage({ params, searchParams }: Props) {
         ) : events.data.data.length === 0 ? (
           <EmptyState title={t("none")} body={t("noneBody")} />
         ) : (
-          <ol className="divide-y divide-line rounded-[20px] bg-white text-[14.5px] ring-1 ring-line">
+          <ol className="divide-y divide-line rounded-[20px] bg-white text-[15px] ring-1 ring-line">
             {events.data.data.map((e) => {
               const key = actionKey(e.action);
               const href = entityHref(e.entity_type, e.entity_id);
@@ -112,10 +112,10 @@ export default async function ActivityPage({ params, searchParams }: Props) {
                   </time>
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{e.actor ? e.actor.display_name || t("formerMember") : t("writ")}</span>{" "}
-                    {key ? t(`actions.${key}` as Parameters<typeof t>[0]) : <code className="text-[13.5px]">{e.action}</code>}
+                    {key ? t(`actions.${key}` as Parameters<typeof t>[0]) : <code className="text-[14px]">{e.action}</code>}
                   </span>
                   {href && (
-                    <Link href={href} className="text-[14px] underline-offset-2 hover:underline">
+                    <Link href={href} className="text-[14.5px] underline-offset-2 hover:underline">
                       {t("open")}
                     </Link>
                   )}

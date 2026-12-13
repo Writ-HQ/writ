@@ -11,7 +11,7 @@ const tone: Record<CaseStatus, string> = {
 
 export function StatusBadge({ status }: { status: CaseStatus }) {
   const t = useTranslations("App.cases.status");
-  return <span className={cn("inline-block rounded-full px-2 py-0.5 text-[13px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
+  return <span className={cn("inline-block rounded-full px-2 py-0.5 text-[13.5px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
 }
 
 /** The mark of a case that needs attention: overdue, or quiet for 14 days. */

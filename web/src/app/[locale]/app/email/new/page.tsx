@@ -38,18 +38,18 @@ export default async function NewMailingPage({ params }: Props) {
 
   return (
     <div>
-      <Link href="/app/email" className="text-[14px] text-muted hover:text-ink">
+      <Link href="/app/email" className="text-[14.5px] text-muted hover:text-ink">
         ← {t("back")}
       </Link>
       <div className="mt-3">
         <PageTitle title={t("form.newTitle")} description={t("form.newDescription")} />
-        <p className="mt-2 text-[14.5px]">
+        <p className="mt-2 text-[15px]">
           <Link href="/app/email/templates" className="font-medium underline underline-offset-2 hover:text-ink">
             {t("templates.startFrom")}
           </Link>
         </p>
       </div>
-      <div className="mt-6 max-w-3xl">
+      <div className="mt-6">
         <MailingEditor
           mailingId={null}
           initial={emptyMailing}

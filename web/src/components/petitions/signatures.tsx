@@ -31,14 +31,14 @@ export function Signatures({
   const locale = useLocale();
   const format = useFormatter();
   const removing = useAction(remove);
-  if (signatures.length === 0) return <p className="text-[14.5px] text-muted">{t("none")}</p>;
+  if (signatures.length === 0) return <p className="text-[15px] text-muted">{t("none")}</p>;
   return (
     <ul className="flex flex-col divide-y divide-line/70">
       {signatures.map((s) => {
         const name = s.person.deleted ? t("deleted") : (fullName(s.person) ?? t("unnamed"));
         return (
           <li key={s.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-            <div className="min-w-0 text-[14.5px]">
+            <div className="min-w-0 text-[15px]">
               <p>
                 {can.seePeople && !s.person.deleted ? (
                   <Link href={`/app/contacts/${s.person.id}`} className="font-medium underline-offset-2 hover:underline">
@@ -49,10 +49,10 @@ export function Signatures({
                 )}
                 {s.postal_code && <span className="text-muted"> · {s.postal_code}</span>}
               </p>
-              <p className="text-[13.5px] text-muted">
+              <p className="text-[14px] text-muted">
                 {format.dateTime(new Date(s.signed_at), { dateStyle: "medium", timeStyle: "short", timeZone })} · {t(`language.${s.language}`)}
               </p>
-              {s.comment && <p className="mt-1 text-[14px] whitespace-pre-line text-ink/85">{s.comment}</p>}
+              {s.comment && <p className="mt-1 text-[14.5px] whitespace-pre-line text-ink/85">{s.comment}</p>}
             </div>
             {can.remove && (
               <ConfirmButton

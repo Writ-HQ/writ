@@ -61,14 +61,14 @@ export default async function PetitionSheetPage({ params }: Props) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/app/petitions/${id}`} className="text-[14px] text-muted hover:text-ink">
+        <Link href={`/app/petitions/${id}`} className="text-[14.5px] text-muted hover:text-ink">
           ← {t("back")}
         </Link>
         <PrintReport label={t("print")} fileName={sheetFileName(now.toISOString().slice(0, 10))} />
       </div>
-      <p className="mt-3 max-w-2xl text-[14.5px] leading-[1.55] text-muted print:hidden">{t("intro")}</p>
+      <p className="mt-3 max-w-2xl text-[15px] leading-[1.55] text-muted print:hidden">{t("intro")}</p>
 
-      <article className="mt-6 flex flex-col gap-6 rounded-[20px] bg-white p-8 text-[14.5px] leading-[1.55] ring-1 ring-line print:mt-0 print:p-0 print:ring-0">
+      <article className="mt-6 flex flex-col gap-6 rounded-[20px] bg-white p-8 text-[15px] leading-[1.55] ring-1 ring-line print:mt-0 print:p-0 print:ring-0">
         <header>
           <p className="text-muted">{ws.current.name}</p>
           <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.02em]">{petitionTitle(petition, locale)}</h1>
@@ -93,7 +93,7 @@ export default async function PetitionSheetPage({ params }: Props) {
           <h2 className="font-semibold">{t("signedBy", { count: rows.length })}</h2>
           {!signatures.complete && <p className="mt-1 text-bad">{t("incomplete")}</p>}
           <table className="mt-3 w-full border-collapse text-left">
-            <thead className="text-[13.5px] text-muted">
+            <thead className="text-[14px] text-muted">
               <tr className="border-b border-line">
                 <th scope="col" className="w-10 py-1.5 pr-3 font-medium">#</th>
                 <th scope="col" className="py-1.5 pr-3 font-medium">{t("name")}</th>
@@ -115,7 +115,7 @@ export default async function PetitionSheetPage({ params }: Props) {
             </tbody>
           </table>
         </section>
-        <footer className="text-[13px] text-muted">{t("madeBy", { workspace: ws.current.name, date: day(now.toISOString()) })}</footer>
+        <footer className="text-[13.5px] text-muted">{t("madeBy", { workspace: ws.current.name, date: day(now.toISOString()) })}</footer>
       </article>
     </div>
   );

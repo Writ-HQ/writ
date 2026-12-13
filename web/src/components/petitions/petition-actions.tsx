@@ -101,7 +101,7 @@ export function PetitionActions({
         )}
       </div>
       {can.manage && opening && openProblems.length > 0 && (
-        <ul className="text-right text-[13.5px] text-muted">
+        <ul className="text-right text-[14px] text-muted">
           {openProblems.map((p) => (
             <li key={p}>{t(`openIt.problems.${p}`)}</li>
           ))}
@@ -124,8 +124,8 @@ export function PetitionLinks({ petitionKey, titles }: { petitionKey: string; ti
         <CopyRow key={lang} label={t(lang)} value={origin ? petitionLink(origin, lang, petitionKey) : ""} />
       ))}
       <details className="group mt-1">
-        <summary className="cursor-pointer text-[14px] font-medium text-ink/80 hover:text-ink">{t("embed")}</summary>
-        <p className="mt-2 text-[13.5px] leading-[1.5] text-muted">{t("embedHint")}</p>
+        <summary className="cursor-pointer text-[14.5px] font-medium text-ink/80 hover:text-ink">{t("embed")}</summary>
+        <p className="mt-2 text-[14px] leading-[1.5] text-muted">{t("embedHint")}</p>
         <div className="mt-3 flex flex-col gap-3">
           {(["en", "fr"] as const).map((lang) => (
             <CopyRow key={lang} label={t(lang)} value={origin ? petitionEmbedSnippet(origin, lang, petitionKey, titles[lang]) : ""} openable={false} />

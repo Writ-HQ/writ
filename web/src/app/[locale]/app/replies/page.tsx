@@ -43,15 +43,15 @@ export default async function RepliesPage({ params }: Props) {
   return (
     <div>
       <PageTitle title={t("title")} description={t("description")} />
-      <div className="mt-6 flex max-w-3xl flex-col gap-5">
+      <div className="mt-6 flex flex-col gap-5">
         {accounts === null ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : connected.length === 0 ? (
           <Card>
-            <div className="flex flex-col gap-3 text-[15px]">
+            <div className="flex flex-col gap-3 text-[15.5px]">
               <p>{t("none")}</p>
               <div>
-                <Link href="/app/inbox/accounts" className="text-[14.5px] font-medium underline underline-offset-2">
+                <Link href="/app/inbox/accounts" className="text-[15px] font-medium underline underline-offset-2">
                   {t("toAccounts")}
                 </Link>
               </div>
@@ -65,14 +65,14 @@ export default async function RepliesPage({ params }: Props) {
                 {saved ? (
                   <AutoRepliesForm locale={locale} saved={saved} canManage={manage} save={saveAutoReplies} />
                 ) : (
-                  <p className="text-[15px] text-bad">{t("loadError")}</p>
+                  <p className="text-[15.5px] text-bad">{t("loadError")}</p>
                 )}
               </Card>
             );
           })
         )}
-        {connected.length > 0 && <p className="text-[13.5px] leading-[1.5] text-muted">{t("rules")}</p>}
-        {!manage && connected.length > 0 && <p className="text-[14.5px] text-muted">{t("askManager")}</p>}
+        {connected.length > 0 && <p className="text-[14px] leading-[1.5] text-muted">{t("rules")}</p>}
+        {!manage && connected.length > 0 && <p className="text-[15px] text-muted">{t("askManager")}</p>}
       </div>
     </div>
   );

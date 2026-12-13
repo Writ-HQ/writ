@@ -38,14 +38,14 @@ export default async function AdminActivityPage({ params, searchParams }: Props)
 
   return (
     <div>
-      <p className="max-w-2xl text-[15px] leading-[1.55] text-muted">{t("description")}</p>
+      <p className="max-w-2xl text-[15.5px] leading-[1.55] text-muted">{t("description")}</p>
       <div className="mt-5">
         {!got.ok ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : got.data.data.length === 0 ? (
           <EmptyState title={t("none")} body={t("noneBody")} />
         ) : (
-          <ol className="divide-y divide-line rounded-[20px] bg-white text-[14.5px] ring-1 ring-line">
+          <ol className="divide-y divide-line rounded-[20px] bg-white text-[15px] ring-1 ring-line">
             {got.data.data.map((a) => {
               const key = adminActionKey(a.action);
               const target = a.target_user ? `${a.target_user.display_name || a.target_user.email || t("anAccount")}${a.target_user.email ? ` (${a.target_user.email})` : ""}` : t("anAccount");
@@ -59,8 +59,8 @@ export default async function AdminActivityPage({ params, searchParams }: Props)
                   </time>
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{a.actor.display_name || a.actor.email || t("someone")}</span>{" "}
-                    {key ? t(`actions.${key}` as Parameters<typeof t>[0], { target, workspace, job, error }) : <code className="text-[13.5px]">{a.action}</code>}
-                    {a.reason && <span className="mt-0.5 block text-[14px] text-muted">{t("reason", { reason: a.reason })}</span>}
+                    {key ? t(`actions.${key}` as Parameters<typeof t>[0], { target, workspace, job, error }) : <code className="text-[14px]">{a.action}</code>}
+                    {a.reason && <span className="mt-0.5 block text-[14.5px] text-muted">{t("reason", { reason: a.reason })}</span>}
                   </span>
                 </li>
               );

@@ -76,16 +76,16 @@ export function Exports({
 
       <Card title={t("recentTitle")} hint={t("recentHint")}>
         {problem && (
-          <p role="alert" className="mb-3 text-[14px] text-bad">
+          <p role="alert" className="mb-3 text-[14.5px] text-bad">
             {t(`problems.${problem}`)}
           </p>
         )}
         {exports === null ? (
-          <p className="text-[14.5px] text-muted">{t("loadError")}</p>
+          <p className="text-[15px] text-muted">{t("loadError")}</p>
         ) : exports.length === 0 ? (
-          <p className="text-[14.5px] text-muted">{t("empty")}</p>
+          <p className="text-[15px] text-muted">{t("empty")}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-line text-[14.5px]">
+          <ul className="flex flex-col divide-y divide-line text-[15px]">
             {exports.map((e) => {
               const mine = e.created_by === myUserId;
               return (
@@ -94,7 +94,7 @@ export function Exports({
                     <span className="block font-medium">
                       {listName(e.list_id)} · {e.language === "fr" ? t("french") : t("english")}
                     </span>
-                    <span className="block text-[13.5px] text-muted">
+                    <span className="block text-[14px] text-muted">
                       {format.dateTime(new Date(e.created_at), { dateStyle: "medium", timeStyle: "short" })}
                       {e.status === "ready" && e.people_count !== null && ` · ${t("people", { count: e.people_count })}`}
                       {e.status === "ready" && e.expires_at && ` · ${t("until", { time: format.dateTime(new Date(e.expires_at), { dateStyle: "medium", timeStyle: "short" }) })}`}
@@ -104,11 +104,11 @@ export function Exports({
                   </span>
                   {e.status === "ready" && mine ? (
                     // A plain link: the route sends the file as a download.
-                    <a href={`/${locale}/app/contacts/export/${e.id}/file`} className="rounded-lg bg-ink px-3 py-1.5 text-[14px] font-medium text-white hover:bg-ink-soft">
+                    <a href={`/${locale}/app/contacts/export/${e.id}/file`} className="rounded-lg bg-ink px-3 py-1.5 text-[14.5px] font-medium text-white hover:bg-ink-soft">
                       {t("download")}
                     </a>
                   ) : (
-                    <span className={cn("text-[13px]", e.status === "failed" ? "text-bad" : "text-muted")}>{t(`status.${e.status}`)}</span>
+                    <span className={cn("text-[13.5px]", e.status === "failed" ? "text-bad" : "text-muted")}>{t(`status.${e.status}`)}</span>
                   )}
                 </li>
               );

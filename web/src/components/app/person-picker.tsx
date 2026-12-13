@@ -24,7 +24,7 @@ export function PersonPicker({ search, hrefPrefix }: { search: Search; hrefPrefi
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<PersonRow[] | null>(null);
   return (
-    <div className="flex flex-col gap-3 text-[14.5px]">
+    <div className="flex flex-col gap-3 text-[15px]">
       <form
         role="search"
         className="flex gap-2"
@@ -53,7 +53,7 @@ export function PersonPicker({ search, hrefPrefix }: { search: Search; hrefPrefi
               <li key={p.id}>
                 <Link href={`${hrefPrefix}${p.id}`} className="flex flex-wrap items-baseline gap-x-3 py-2 hover:text-accent-deep">
                   <span className="font-medium">{fullName(p) ?? t("unnamed")}</span>
-                  <span className="text-[13.5px] text-muted">{[p.email, p.phone && displayPhone(p.phone), p.city].filter(Boolean).join(" · ")}</span>
+                  <span className="text-[14px] text-muted">{[p.email, p.phone && displayPhone(p.phone), p.city].filter(Boolean).join(" · ")}</span>
                 </Link>
               </li>
             ))}

@@ -73,17 +73,17 @@ export function FormPicture({
             // eslint-disable-next-line @next/next/no-img-element -- served by the API, not this app
             <img src={src} alt="" width={picture.width} height={picture.height} className="h-24 w-auto rounded-lg object-cover ring-1 ring-line" />
           ) : (
-            <span className="flex h-24 w-36 items-center justify-center rounded-lg bg-panel px-3 text-center text-[13.5px] text-muted">{t("closedPreview")}</span>
+            <span className="flex h-24 w-36 items-center justify-center rounded-lg bg-panel px-3 text-center text-[14px] text-muted">{t("closedPreview")}</span>
           )}
-          <p className="text-[14px] text-muted">{t("size", { width: picture.width, height: picture.height })}</p>
+          <p className="text-[14.5px] text-muted">{t("size", { width: picture.width, height: picture.height })}</p>
         </div>
       ) : (
-        <p className="text-[14.5px] text-muted">{t("none")}</p>
+        <p className="text-[15px] text-muted">{t("none")}</p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <label
           htmlFor={inputId}
-          className={`inline-flex h-9 cursor-pointer items-center rounded-lg px-3 text-[14.5px] font-medium ring-1 ring-line hover:bg-panel has-focus-visible:ring-2 has-focus-visible:ring-accent/40 ${pending ? "pointer-events-none opacity-60" : ""}`}
+          className={`inline-flex h-9 cursor-pointer items-center rounded-lg px-3 text-[15px] font-medium ring-1 ring-line hover:bg-panel has-focus-visible:ring-2 has-focus-visible:ring-accent/40 ${pending ? "pointer-events-none opacity-60" : ""}`}
         >
           {pending ? t("working") : picture ? t("replace") : t("add")}
           <input
@@ -104,7 +104,7 @@ export function FormPicture({
           </Button>
         )}
       </div>
-      <p className="mt-2 text-[13.5px]" aria-live="polite">
+      <p className="mt-2 text-[14px]" aria-live="polite">
         {problem ? <span className="text-bad">{t(`errors.${problem}`)}</span> : <span className="text-muted">{t("rules")}</span>}
       </p>
     </Card>

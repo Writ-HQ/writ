@@ -17,7 +17,7 @@ export function SignupPill({ status }: { status: SignupStatus }) {
     no_show: "bg-bad/10 text-bad",
     cancelled: "bg-panel text-muted",
   };
-  return <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[13px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
+  return <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[13.5px] font-medium whitespace-nowrap", tone[status])}>{t(status)}</span>;
 }
 
 /** Shifts: what, when, where and how many places are taken. Each opens its own page. */
@@ -27,8 +27,8 @@ export function ShiftsTable({ shifts, timeZone }: { shifts: Shift[]; timeZone: s
   const times = useShiftTimes(timeZone);
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-[14.5px]" aria-label={t("label")}>
-        <thead className="text-[13.5px] text-muted">
+      <table className="w-full border-collapse text-left text-[15px]" aria-label={t("label")}>
+        <thead className="text-[14px] text-muted">
           <tr className="border-b border-line">
             <th scope="col" className="py-2 pr-4 font-medium">{t("shift")}</th>
             <th scope="col" className="py-2 pr-4 font-medium">{t("when")}</th>
@@ -43,13 +43,13 @@ export function ShiftsTable({ shifts, timeZone }: { shifts: Shift[]; timeZone: s
                 <Link href={`/app/shifts/${s.id}`} className="font-medium underline-offset-2 hover:underline">
                   {shiftTitle(s, locale)}
                 </Link>
-                {s.public && <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[13px] text-muted">{t("public")}</span>}
+                {s.public && <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-[13.5px] text-muted">{t("public")}</span>}
               </td>
               <td className="py-2.5 pr-4 whitespace-nowrap text-ink/80">{times(s)}</td>
               <td className="max-w-[16rem] truncate py-2.5 pr-4 text-ink/80">{s.place || "—"}</td>
               <td className="py-2.5 whitespace-nowrap tabular-nums">
                 {t("taken", { taken: s.taken, spots: s.spots })}
-                {placesLeft(s) === 0 && <span className="ml-2 text-[13px] text-muted">{t("full")}</span>}
+                {placesLeft(s) === 0 && <span className="ml-2 text-[13.5px] text-muted">{t("full")}</span>}
               </td>
             </tr>
           ))}
