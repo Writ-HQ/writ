@@ -26,6 +26,7 @@ import { useStart } from "./start";
 // bottom lines up with that hairline; a 50px band sits 64px below.
 export function Hero() {
   const t = useTranslations("Landing.hero");
+  const nav = useTranslations("Landing.nav");
   const start = useStart();
 
   // Pulled up by the navbar's height (-mt-16), so the sky panel starts at
@@ -49,9 +50,12 @@ export function Hero() {
         <div className="flex flex-col justify-center border-b border-[#f0f0f0] pb-14 lg:h-[594px] lg:max-w-[min(585px,calc(50vw-6rem))] lg:pb-0">
           <HeroTitle />
           <p className="mt-6 max-w-[398px] text-base leading-[21px]">{t("subtitle")}</p>
-          <div className="mt-11">
+          <div className="mt-11 flex flex-wrap gap-3">
             <Pill size="lg" href={start.href}>
               {start.label}
+            </Pill>
+            <Pill variant="outline" size="lg" href="/demo">
+              {nav("demo")}
             </Pill>
           </div>
         </div>
