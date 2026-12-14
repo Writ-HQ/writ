@@ -246,8 +246,12 @@ export function DashboardShell({
       </Link>
     );
   };
-  // The scrolling part of the sidebar: room around the links for their rings.
-  const sideScroll = "-mx-1 flex-1 px-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-color:rgb(255_255_255/0.2)_transparent] lg:[scrollbar-width:thin]";
+  // The sidebar's list: it scrolls by itself, inside a frame that clips it
+  // while it bounces; it can always scroll a pixel, so the wheel there
+  // never reaches the page (overscroll-behavior), even when the list fits.
+  const sideClip = "-mx-1 flex flex-1 flex-col lg:min-h-0 lg:overflow-clip";
+  const sideScroll = "flex-1 px-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-color:rgb(255_255_255/0.2)_transparent] lg:[scrollbar-width:thin]";
+  const sideItems = "flex flex-col gap-0.5 py-0.5 lg:min-h-[calc(100%+1px)]";
 
   return (
     <AccountContext.Provider value={account}>
@@ -296,12 +300,14 @@ export function DashboardShell({
 
           {admin ? (
             <nav aria-label={ta("tabs.label")} className="mt-7 flex flex-1 flex-col lg:min-h-0">
-              <div ref={setSideList} data-lenis-prevent="" className={sideScroll}>
-                <div className="flex flex-col gap-0.5 py-0.5">
-                  <p className={`px-2.5 pb-1 text-[13px] font-medium text-white/40 ${slim ? "lg:sr-only" : ""}`}>{ta("title")}</p>
-                  {ADMIN_TABS.map((tab) => (
-                    <SideLink key={tab.key} href={tab.href} d={tab.d} label={ta(`tabs.${tab.key}`)} on={adminTab === tab.key} slim={slim} />
-                  ))}
+              <div className={sideClip}>
+                <div ref={setSideList} data-lenis-prevent="" className={sideScroll}>
+                  <div className={sideItems}>
+                    <p className={`px-2.5 pb-1 text-[13px] font-medium text-white/40 ${slim ? "lg:sr-only" : ""}`}>{ta("title")}</p>
+                    {ADMIN_TABS.map((tab) => (
+                      <SideLink key={tab.key} href={tab.href} d={tab.d} label={ta(`tabs.${tab.key}`)} on={adminTab === tab.key} slim={slim} />
+                    ))}
+                  </div>
                 </div>
               </div>
               <div className="flex flex-col pt-2">
@@ -310,27 +316,29 @@ export function DashboardShell({
             </nav>
           ) : (
             <nav aria-label={t("shell.sections")} className="mt-7 flex flex-1 flex-col lg:min-h-0">
-              <div ref={setSideList} data-lenis-prevent="" className={sideScroll}>
-                <div className="flex flex-col gap-0.5 py-0.5">
-                  {listed.map((s, i) => {
-                    const group = "group" in s ? s.group : null;
-                    const prev = listed[i - 1];
-                    const starts = group && (!prev || !("group" in prev) || prev.group !== group);
-                    return (
-                      <Fragment key={s.key}>
-                        {starts &&
-                          (slim ? (
-                            <>
-                              <p className="mt-5 px-2.5 pb-1 text-[13px] font-medium text-white/40 lg:hidden">{t(`shell.groups.${group}`)}</p>
-                              <span aria-hidden="true" className="mx-3 my-2.5 hidden h-px bg-white/10 lg:block" />
-                            </>
-                          ) : (
-                            <p className="mt-5 px-2.5 pb-1 text-[13px] font-medium text-white/40">{t(`shell.groups.${group}`)}</p>
-                          ))}
-                        {sectionLink(s)}
-                      </Fragment>
-                    );
-                  })}
+              <div className={sideClip}>
+                <div ref={setSideList} data-lenis-prevent="" className={sideScroll}>
+                  <div className={sideItems}>
+                    {listed.map((s, i) => {
+                      const group = "group" in s ? s.group : null;
+                      const prev = listed[i - 1];
+                      const starts = group && (!prev || !("group" in prev) || prev.group !== group);
+                      return (
+                        <Fragment key={s.key}>
+                          {starts &&
+                            (slim ? (
+                              <>
+                                <p className="mt-5 px-2.5 pb-1 text-[13px] font-medium text-white/40 lg:hidden">{t(`shell.groups.${group}`)}</p>
+                                <span aria-hidden="true" className="mx-3 my-2.5 hidden h-px bg-white/10 lg:block" />
+                              </>
+                            ) : (
+                              <p className="mt-5 px-2.5 pb-1 text-[13px] font-medium text-white/40">{t(`shell.groups.${group}`)}</p>
+                            ))}
+                          {sectionLink(s)}
+                        </Fragment>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
               {settings && <div className="flex flex-col pt-2">{sectionLink(settings)}</div>}

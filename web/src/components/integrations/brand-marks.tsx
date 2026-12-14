@@ -1,6 +1,7 @@
 import { useId } from "react";
 
 import { LOGO_PATHS, type LogoKey } from "@/components/landing/brand-logos";
+import { WritMark } from "@/components/ui/logo";
 import type { Mark } from "@/lib/integrations/catalog";
 
 // The integrations page's logos, in their owners' own colours: the
@@ -9,8 +10,8 @@ import type { Mark } from "@/lib/integrations/catalog";
 // Microsoft's, Instagram's) drawn as their owners show them. Like the
 // shapes, they are used only to say that Writ works with them, within each
 // owner's brand guidelines (checked before launch: docs/before-launch.md).
-// Writ's own marks (the API, webhooks) and the stand-ins for brands with
-// no logo here (a card for Helcim, a pin for Canada Post) stay ink.
+// Writ's API wears Writ's own mark; webhooks and the stand-ins for brands
+// with no logo here (a card for Helcim, a pin for Canada Post) stay ink.
 
 /** Each one-colour brand's colour. */
 const COLOUR: Partial<Record<LogoKey, string>> = {
@@ -24,13 +25,11 @@ const COLOUR: Partial<Record<LogoKey, string>> = {
   zapier: "#FF4F00",
 };
 
-const PLAIN: Record<Exclude<Mark, LogoKey>, string> = {
+const PLAIN: Record<Exclude<Mark, LogoKey | "writ">, string> = {
   // A payment card, for Helcim, which Simple Icons does not carry.
   card: "M2 7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v1H2V7Zm0 4h20v6a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-6Zm3 4.5a1 1 0 0 0 1 1h4a1 1 0 1 0 0-2H6a1 1 0 0 0-1 1Z",
   // Microsoft's four squares; their colours are drawn in BrandMark.
   microsoft: "M1 1h10.5v10.5H1zM12.5 1H23v10.5H12.5zM1 12.5h10.5V23H1zM12.5 12.5H23V23H12.5z",
-  // Angle brackets, for the API.
-  code: "M8.7 5.3a1 1 0 0 1 0 1.4L3.4 12l5.3 5.3a1 1 0 1 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0Zm6.6 0a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 1 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z",
   // Three joined dots, for webhooks.
   webhook: "M12 2a4 4 0 0 1 1.9 7.52l2.66 4.6A4 4 0 1 1 15 21.46a1 1 0 0 1 .17-1.99A2 2 0 1 0 14.72 15l-3.5-6.05a1 1 0 0 1 .5-1.44A2 2 0 1 0 9.5 6.3a1 1 0 1 1-1.86-.73A4 4 0 0 1 12 2ZM6 14a1 1 0 0 1 0 2 2 2 0 1 0 2 2 1 1 0 0 1 1-1h6.2a1 1 0 1 1 0 2H8.9A4 4 0 1 1 6 14Z",
   // A map pin, for Canada Post's address lookup.
@@ -42,6 +41,8 @@ const svg = { "aria-hidden": true, focusable: false } as const;
 export function BrandMark({ mark, className }: { mark: Mark; className: string }) {
   const id = useId();
   switch (mark) {
+    case "writ":
+      return <WritMark className={`text-ink ${className}`} />;
     case "google":
       return (
         <svg viewBox="0 0 48 48" className={className} {...svg}>

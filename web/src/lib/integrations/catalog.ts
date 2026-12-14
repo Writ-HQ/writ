@@ -11,7 +11,7 @@ export type IntegrationCategory = "social" | "payments" | "signin" | "email" | "
 export const CATEGORIES: readonly IntegrationCategory[] = ["social", "email", "payments", "data", "signin", "developer"];
 
 /** A brand's logo, or a plain mark for what has none in Simple Icons. */
-export type Mark = LogoKey | "card" | "microsoft" | "code" | "webhook" | "pin";
+export type Mark = LogoKey | "card" | "microsoft" | "writ" | "webhook" | "pin";
 
 export type IntegrationKey =
   | "facebook"
@@ -64,7 +64,7 @@ export const INTEGRATIONS: readonly Integration[] = [
   { key: "dropbox", name: "Dropbox", mark: "dropbox", category: "data", status: "soon" },
   { key: "google", name: "Google", mark: "google", category: "signin", status: "available", href: "/app/settings/sign-in" },
   { key: "microsoft", name: "Microsoft", mark: "microsoft", category: "signin", status: "available", href: "/app/settings/sign-in" },
-  { key: "api", name: null, mark: "code", category: "developer", status: "available", href: "/app/settings/api-keys", needs: "api_key.manage" },
+  { key: "api", name: null, mark: "writ", category: "developer", status: "available", href: "/app/settings/api-keys", needs: "api_key.manage" },
   { key: "webhooks", name: null, mark: "webhook", category: "developer", status: "available", href: "/app/settings/webhooks", needs: "webhook.manage" },
   { key: "zapier", name: "Zapier", mark: "zapier", category: "developer", status: "soon" },
 ];
