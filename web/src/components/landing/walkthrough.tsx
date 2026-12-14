@@ -77,33 +77,6 @@ export function Walkthrough() {
     return () => io.disconnect();
   }, []);
 
-  // The section is black and the navbar see-through with black text: while
-  // the section is under the navbar, the navbar turns white (data-nav-dark
-  // on <html>, read by the header).
-  useEffect(() => {
-    const el = section.current;
-    if (!el) return;
-    const root = document.documentElement;
-    let frame = 0;
-    const check = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const r = el.getBoundingClientRect();
-        if (r.top < NAV && r.bottom > 0) root.dataset.navDark = "";
-        else delete root.dataset.navDark;
-      });
-    };
-    check();
-    window.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", check);
-      window.removeEventListener("resize", check);
-      delete root.dataset.navDark;
-    };
-  }, []);
-
   // Pinned only on large screens (Tailwind's lg).
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
@@ -171,16 +144,16 @@ export function Walkthrough() {
 
   return (
     <>
-    <section ref={section} id="walkthrough" className="bg-ink py-24 text-white lg:py-32">
+    <section ref={section} id="walkthrough" data-nav-dark-section="" className="bg-ink py-24 text-white lg:py-32">
       <Container>
-        <div className="mx-auto flex max-w-[860px] flex-col items-center text-center">
+        <div className="flex max-w-[860px] flex-col items-start text-left">
           <SectionTitle>
             {t("title1")}
             <br />
             <span className="text-white/45">{t("title2")}</span>
           </SectionTitle>
           <p className="mt-6 max-w-[600px] text-[17px] leading-[26px] text-white/65">{t("subtitle")}</p>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
+          <div className="mt-9 flex flex-wrap gap-3">
             <Pill variant="solid-inverse" size="lg" href={start.href}>
               {start.label}
             </Pill>

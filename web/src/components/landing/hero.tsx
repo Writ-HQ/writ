@@ -18,6 +18,7 @@ import { bandItems, type FeatureKey } from "@/lib/built-with";
 import { BrandLogo } from "./brand-logos";
 import { Container } from "./container";
 import { DashboardPreview } from "./dashboard-preview";
+import { PixelEdge } from "./pixel-edge";
 import { useStart } from "./start";
 
 // Sizes follow the reference layout at 1470px wide: the text column is
@@ -33,17 +34,22 @@ export function Hero() {
   // the very top, behind the transparent navbar.
   return (
     <section className="relative -mt-16 flex flex-col pt-28 pb-24 lg:block lg:pb-32">
-      <div
-        role="img"
-        aria-label={t("visualLabel")}
-        className="bg-sky relative mt-12 h-[440px] overflow-hidden shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_24px_40px_-12px_rgb(0_0_0/0.06),0_12px_24px_-6px_rgb(0_0_0/0.05),0_4px_8px_-2px_rgb(0_0_0/0.04),0_1px_3px_-1px_rgb(0_0_0/0.03)] order-2 sm:h-[520px] lg:absolute lg:top-0 lg:right-0 lg:mt-0 lg:h-[706px] lg:w-1/2"
-      >
-        {/* The dashboard sits 136px below the top of the sky and 40px from
-            its left, ends about 40px above its bottom, and runs off its
-            right edge, as if on a larger screen. */}
-        <div aria-hidden="true" className="absolute top-12 left-6 origin-top-left scale-[0.62] sm:top-20 sm:scale-[0.85] lg:top-[136px] lg:left-10 xl:scale-100">
-          <DashboardPreview />
+      <div className="relative order-2 mt-12 lg:absolute lg:top-0 lg:right-0 lg:mt-0 lg:w-1/2">
+        <div
+          role="img"
+          aria-label={t("visualLabel")}
+          className="bg-sky relative h-[440px] overflow-hidden shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_24px_40px_-12px_rgb(0_0_0/0.06),0_12px_24px_-6px_rgb(0_0_0/0.05),0_4px_8px_-2px_rgb(0_0_0/0.04),0_1px_3px_-1px_rgb(0_0_0/0.03)] sm:h-[520px] lg:h-[706px]"
+        >
+          {/* The dashboard sits 136px below the top of the sky and 40px from
+              its left, ends about 40px above its bottom, and runs off its
+              right edge, as if on a larger screen. */}
+          <div aria-hidden="true" className="absolute top-12 left-6 origin-top-left scale-[0.62] sm:top-20 sm:scale-[0.85] lg:top-[136px] lg:left-10 xl:scale-100">
+            <DashboardPreview />
+          </div>
         </div>
+        {/* The sky dissolving into the page, as under the black sections:
+            in the flow on phones, hung under the panel on large screens. */}
+        <PixelEdge color="157 207 235" className="lg:absolute lg:inset-x-0 lg:top-full" />
       </div>
 
       <Container>
@@ -85,7 +91,7 @@ function HeroTitle() {
     ));
 
   return (
-    <h1 className="text-[34px] leading-[33px] max-[359px]:text-[28px] max-[359px]:leading-[28px] font-normal tracking-[-0.7px] sm:text-[40px] sm:leading-[38px] sm:tracking-[-0.8px]">
+    <h1 className="text-[38px] leading-[1] max-[359px]:text-[30px] font-normal tracking-[-0.025em] sm:text-[46px] min-[1380px]:text-[56px]!">
       <span className="sr-only">{t("title")}</span>
       <span aria-hidden="true" className="block">
         <span className="block whitespace-nowrap">
