@@ -100,14 +100,16 @@ func (q *Queries) ClearRiding(ctx context.Context, clearedBy uuid.NullUUID) (int
 }
 
 const dataChangedAt = `-- name: DataChangedAt :one
-SELECT geo_data_changed_at()::timestamptz
+SELECT greatest(geo_data_changed_at(), 'epoch'::timestamptz)::timestamptz AS changed_at
 `
 
+// Before any reference data the function says -infinity, which Go's
+// time.Time cannot hold; the epoch stands for it, earlier than any data.
 func (q *Queries) DataChangedAt(ctx context.Context) (time.Time, error) {
 	row := q.db.QueryRow(ctx, dataChangedAt)
-	var column_1 time.Time
-	err := row.Scan(&column_1)
-	return column_1, err
+	var changed_at time.Time
+	err := row.Scan(&changed_at)
+	return changed_at, err
 }
 
 const districtAt = `-- name: DistrictAt :one

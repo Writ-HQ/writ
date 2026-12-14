@@ -209,3 +209,27 @@ func TestPlacingHouseholds(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Before an operator loads any reference data the database says -infinity
+// for when it changed, which Go cannot read; the scan must still start.
+// The reference tables are emptied in a transaction that is rolled back,
+// so the other tests' data stays.
+func TestDataChangedAtWithoutReferenceData(t *testing.T) {
+	ctx := t.Context()
+	tx, err := db.Superuser.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, "TRUNCATE geo_data_sets, district_sets CASCADE"); err != nil {
+		t.Fatal(err)
+	}
+	var raw string
+	if err := tx.QueryRow(ctx, "SELECT geo_data_changed_at()::text").Scan(&raw); err != nil || raw != "-infinity" {
+		t.Fatalf("geo_data_changed_at() = %q (%v), want -infinity with no reference data", raw, err)
+	}
+	got, err := geodb.New(tx).DataChangedAt(ctx)
+	if err != nil || !got.Equal(time.Unix(0, 0)) {
+		t.Fatalf("DataChangedAt = %v (%v), want the epoch", got, err)
+	}
+}
