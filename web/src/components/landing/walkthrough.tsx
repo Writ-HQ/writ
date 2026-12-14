@@ -5,7 +5,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
 import { Pill } from "@/components/ui/pill";
 
-import { Container, SectionTitle } from "./container";
+import { Container } from "./container";
 import { FluidDashboard } from "./fluid-dashboard";
 import { PixelEdge } from "./pixel-edge";
 import { useStart } from "./start";
@@ -147,11 +147,11 @@ export function Walkthrough() {
     <section ref={section} id="walkthrough" data-nav-dark-section="" className="bg-ink py-24 text-white lg:py-32">
       <Container>
         <div className="flex max-w-[860px] flex-col items-start text-left">
-          <SectionTitle>
+          <h2 className="text-[38px] leading-[1] font-normal tracking-[-0.025em] text-balance sm:text-[46px] lg:text-[56px]">
             {t("title1")}
             <br />
             <span className="text-white/45">{t("title2")}</span>
-          </SectionTitle>
+          </h2>
           <p className="mt-6 max-w-[600px] text-[17px] leading-[26px] text-white/65">{t("subtitle")}</p>
           <div className="mt-9 flex flex-wrap gap-3">
             <Pill variant="solid-inverse" size="lg" href={start.href}>

@@ -46,9 +46,9 @@ export function Stats() {
               <span className="text-[52px] leading-none tracking-[-0.04em] lg:text-[60px]">
                 <CountUp value={t(`${key}.value`)} />
               </span>{" "}
-              <span className="text-xl tracking-[-0.02em]">{t(`${key}.unit`)}</span>
+              <span className="text-[22px] tracking-[-0.02em]">{t(`${key}.unit`)}</span>
             </dd>
-            <dd className="mt-4 max-w-[280px] text-[13px] leading-snug text-ink/80">{t(`${key}.note`)}</dd>
+            <dd className="mt-4 max-w-[320px] text-base leading-[22px] text-ink/80">{t(`${key}.note`)}</dd>
           </div>
         ))}
       </dl>
