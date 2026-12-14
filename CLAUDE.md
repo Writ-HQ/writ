@@ -213,7 +213,14 @@ services scaled to zero and the database stopped outside them) is off:
 staging is always on (decision 0082); the code stays for turning it
 back on. `make staging-off` / `staging-on` / `staging-status` turn all of
 staging off or on by hand (infra/scripts/staging-power.sh; decision
-0084). Self-hosted Zitadel is written but
+0084). Production is written but not applied (decision 0085):
+/infra/environments/production, in staging's AWS account, at pilot size
+(high_availability grows it), at api., auth. and www.writhq.ca (needs
+writhq.ca's DNS in Route 53 first); released by hand through
+.github/workflows/release-production.yml, which takes a commit staging
+deployed successfully and waits for a reviewer in the GitHub environment
+production, the only subject its deploy role trusts. Steps:
+/docs/runbooks/production.md. Self-hosted Zitadel is written but
 not applied (decision 0033, issue #86): zitadel*.tf in
 /infra/modules/environment (own RDS, Zitadel and Login V2 in one task at
 auth.<env>.<base_domain>, which becomes the API's OIDC issuer; off unless

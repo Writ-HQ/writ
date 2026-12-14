@@ -98,6 +98,7 @@ infra-check:
 		if [ -d $$dir/tests ]; then terraform -chdir=$$dir test; fi; \
 	done
 	bash infra/scripts/staging-power.test.sh
+	bash .github/scripts/release-commit.test.sh
 
 # Turn all of staging off or on with one command, or see what is on
 # (decision 0084). Uses AWS_PROFILE and AWS_REGION; acts on real AWS.
