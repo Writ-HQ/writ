@@ -3,35 +3,25 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import {
   BoltSolid,
-  BriefcaseSolid,
   BrowserSolid,
   CalendarSolid,
-  ChatSolid,
-  Check,
-  ClipboardSolid,
   GlobeSolid,
   KeySolid,
   LayersSolid,
   LedgerSolid,
-  ListSolid,
   LockSolid,
-  MailSolid,
   MapleLeafRed,
   Plus,
   ShieldSolid,
   SignatureSolid,
   StarSolid,
-  UsersSolid,
 } from "@/components/ui/icons";
-import { CasePicture, ConsentPicture, InboxPicture, MailingPicture, RolesPicture } from "@/components/features/spotlights";
 import { Pill } from "@/components/ui/pill";
 
 import { CampaignBox } from "./campaign-box";
 import { Container, SectionTitle } from "./container";
 import { CountUp } from "./count-up";
-import { MockReveal } from "./mock-reveal";
 import { SkyCta } from "./sky-cta";
-import { ContactsPanel } from "./live-mocks";
 import { useStart } from "./start";
 
 type IconType = ComponentType<SVGProps<SVGSVGElement>>;
@@ -73,47 +63,23 @@ export function Stats() {
 // description, 8px apart, inside 16px of padding.
 export function Overview() {
   const t = useTranslations("Landing.overview");
-  type Key =
-    | "contacts"
-    | "lists"
-    | "casework"
-    | "email"
-    | "forms"
-    | "automations"
-    | "social"
-    | "petitions"
-    | "payments"
-    | "memberships"
-    | "shifts"
-    | "tasks"
-    | "volunteers"
-    | "consent"
-    | "connect";
-  // Items with a section further down link to it; the rest have none yet.
-  const rows: { key: Key; icon: IconType; href?: string }[][] = [
+  type Key = "forms" | "automations" | "petitions" | "payments" | "memberships" | "shifts" | "volunteers" | "consent" | "connect";
+  // What the walkthrough below does not show; it shows contacts and lists,
+  // casework, email, the social inbox, events and tasks.
+  const rows: { key: Key; icon: IconType }[][] = [
     [
-      { key: "contacts", icon: UsersSolid, href: "#contacts" },
-      { key: "lists", icon: ListSolid, href: "#contacts" },
-      { key: "casework", icon: BriefcaseSolid, href: "#casework" },
-    ],
-    [
-      { key: "email", icon: MailSolid, href: "#email" },
-      { key: "forms", icon: BrowserSolid, href: "#email" },
+      { key: "forms", icon: BrowserSolid },
       { key: "automations", icon: BoltSolid },
-    ],
-    [
-      { key: "social", icon: ChatSolid, href: "#social" },
       { key: "petitions", icon: SignatureSolid },
-      { key: "payments", icon: LedgerSolid },
     ],
     [
+      { key: "payments", icon: LedgerSolid },
       { key: "memberships", icon: StarSolid },
       { key: "shifts", icon: CalendarSolid },
-      { key: "tasks", icon: ClipboardSolid },
     ],
     [
-      { key: "volunteers", icon: LayersSolid, href: "#volunteers" },
-      { key: "consent", icon: ShieldSolid, href: "#consent" },
+      { key: "volunteers", icon: LayersSolid },
+      { key: "consent", icon: ShieldSolid },
       { key: "connect", icon: GlobeSolid },
     ],
   ];
@@ -135,7 +101,7 @@ export function Overview() {
             <div key={r}>
               {r > 0 && <div aria-hidden="true" className="my-4 hidden h-px bg-black/[0.06] lg:block" />}
               <ul className="-mx-4 grid lg:grid-cols-3">
-                {row.map(({ key, icon: Icon, href }, c) => (
+                {row.map(({ key, icon: Icon }, c) => (
                   <li key={key} className={`border-black/[0.06] max-lg:not-first:border-t lg:px-[15.5px] lg:first:pl-0 lg:last:pr-0 ${c > 0 ? "lg:border-l" : ""}`}>
                     {(() => {
                       // On hover: a soft tile behind, the icon lifts and tilts,
@@ -152,13 +118,7 @@ export function Overview() {
                         </>
                       );
                       const tile = `group flex flex-col gap-2 rounded-2xl p-4 transition-colors duration-300 hover:bg-panel motion-reduce:transition-none`;
-                      return href ? (
-                        <a href={href} className={tile}>
-                          {body}
-                        </a>
-                      ) : (
-                        <div className={tile}>{body}</div>
-                      );
+                      return <div className={tile}>{body}</div>;
                     })()}
                   </li>
                 ))}
@@ -169,92 +129,6 @@ export function Overview() {
         </div>
       </Container>
     </section>
-  );
-}
-
-type FeatureKey = "contacts" | "casework" | "email" | "social" | "volunteers" | "consent";
-
-// Each feature has its own sky behind its picture and on its icon tile.
-// `fill`: the picture fills its panel instead of sitting centred in it.
-const features: { key: FeatureKey; icon: IconType; bullets: string[]; Mock: ComponentType; sky: string; fill?: boolean }[] = [
-  { key: "contacts", icon: UsersSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: ContactsPanel, sky: "bg-sky", fill: true },
-  { key: "casework", icon: BriefcaseSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: CasePicture, sky: "bg-haze" },
-  { key: "email", icon: MailSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: MailingPicture, sky: "bg-dawn" },
-  { key: "social", icon: ChatSolid, bullets: ["b1", "b2", "b3", "b4", "b5"], Mock: InboxPicture, sky: "bg-lavender" },
-  { key: "volunteers", icon: LayersSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: RolesPicture, sky: "bg-sage" },
-  { key: "consent", icon: ShieldSolid, bullets: ["b1", "b2", "b3", "b4"], Mock: ConsentPicture, sky: "bg-dusk" },
-];
-
-// One product area: text on one side, a mock-up on sky on the other,
-// alternating sides down the page. Sized from the reference: a hairline
-// over the text column only, level with the top of a 544px sky panel; a
-// 16px eyebrow 36px below it; a 44px heading on 40px lines; then, 32px
-// below, 17px bullets 8px apart.
-function Feature({
-  featureKey,
-  icon: Icon,
-  bullets,
-  Mock,
-  sky,
-  fill = false,
-  flip,
-}: {
-  featureKey: FeatureKey;
-  icon: IconType;
-  bullets: string[];
-  Mock: ComponentType;
-  sky: string;
-  fill?: boolean;
-  flip: boolean;
-}) {
-  const t = useTranslations(`Landing.features.${featureKey}`);
-  return (
-    <section id={featureKey} className="py-12 lg:py-16">
-      <Container>
-        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-          <div className={`flex flex-col border-t border-line pt-9 ${flip ? "lg:order-2" : ""}`}>
-            <p className="flex items-center gap-3 text-base leading-5">
-              <Icon className="h-5 w-5 shrink-0" />
-              {t("eyebrow")}
-            </p>
-            <h2 className="mt-7 max-w-[600px] text-[34px] leading-[34px] font-normal tracking-[-0.035em] text-balance sm:text-[44px] sm:leading-[40px]">
-              {t("title")}
-            </h2>
-            <div className="mt-8">
-              <ul className="space-y-2">
-                {bullets.map((b) => (
-                  <li key={b} className="flex gap-3 text-[17px] leading-[23px]">
-                    <Check strokeWidth={1.75} className="mt-[3px] h-[17px] w-[17px] shrink-0" />
-                    {t(b as "b1")}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <div aria-hidden="true" className={`${sky} relative flex min-h-[340px] items-center justify-center overflow-hidden sm:h-[440px] lg:h-[544px]`}>
-            {fill ? (
-              <Mock />
-            ) : (
-              <div className="flex w-full justify-center px-6 py-8 sm:px-14 lg:px-6 xl:px-10">
-                <MockReveal className="flex w-full justify-center xl:scale-[1.1]">
-                  <Mock />
-                </MockReveal>
-              </div>
-            )}
-          </div>
-        </div>
-      </Container>
-    </section>
-  );
-}
-
-export function Features() {
-  return (
-    <>
-      {features.map(({ key, icon, bullets, Mock, sky, fill }, i) => (
-        <Feature key={key} featureKey={key} icon={icon} bullets={bullets} Mock={Mock} sky={sky} fill={fill} flip={i % 2 === 1} />
-      ))}
-    </>
   );
 }
 

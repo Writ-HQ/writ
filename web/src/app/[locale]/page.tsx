@@ -1,9 +1,11 @@
 import { BuiltFor } from "@/components/landing/built-for";
+import { Compare } from "@/components/landing/compare";
 import { Footer } from "@/components/landing/footer";
 import { AnnouncementBar, Navbar } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
 import { ScrollToTop } from "@/components/landing/scroll-to-top";
-import { Closing, Faq, Features, Overview, Security, Stats } from "@/components/landing/sections";
+import { Closing, Faq, Overview, Security, Stats } from "@/components/landing/sections";
+import { Walkthrough } from "@/components/landing/walkthrough";
 
 // The public landing page. Every call to action is a button that is not
 // wired to anything yet.
@@ -17,8 +19,9 @@ export default function LandingPage() {
         <Hero />
         <Stats />
         <Overview />
-        <Features />
+        <Walkthrough />
         <BuiltFor />
+        <Compare />
         <Security />
         <Faq />
         <Closing />

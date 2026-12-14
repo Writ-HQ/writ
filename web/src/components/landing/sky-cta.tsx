@@ -5,14 +5,14 @@ import { WritMark } from "@/components/ui/logo";
 import { Link } from "@/i18n/navigation";
 
 // The closing call to action on every page that has one: a panel on the
-// home page hero's sky (bg-sky) with the Writ mark, a heading, a line, and one or two buttons,
+// docs page's gradient (pale blue into pale peach) with the Writ mark, a heading, a line, and one or two buttons,
 // with illustrated faces (fictional people) floating around its edges.
 
 type Action = { href: string; label: string };
 
 export function SkyCta({ title, sub, primary, secondary }: { title: ReactNode; sub?: string; primary: Action; secondary?: Action }) {
   return (
-    <div className={`relative isolate overflow-hidden bg-sky px-10 py-20 text-center max-md:px-6 max-md:py-14`}>
+    <div className={`relative isolate overflow-hidden rounded-3xl bg-[linear-gradient(180deg,#d9edfd_0%,#eef5fb_45%,#fdf1e6_100%)] px-10 py-20 text-center max-md:px-6 max-md:py-14`}>
       <FloatingFaces spots={PANEL_SPOTS} />
       <div className="relative">
         <WritMark withDot className="mx-auto h-11 w-auto" />
