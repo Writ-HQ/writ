@@ -1,5 +1,6 @@
 import type { components } from "../api/schema.gen";
 import { fromWallClock, toWallClock } from "../posts/time";
+import { plainSpaces } from "../plain-spaces";
 
 // Volunteer shifts (decision 0063): skills, shifts with places, the hours
 // volunteers give, and each person's skills and availability. Times are
@@ -235,5 +236,6 @@ export function shiftTimes(
   s: { starts_at: string; ends_at: string },
   zone: string,
 ): string {
-  return format.dateTimeRange(new Date(s.starts_at), new Date(s.ends_at), rangeOptions(zone));
+  // Plain spaces, so the server and the browser give the same text.
+  return plainSpaces(format.dateTimeRange(new Date(s.starts_at), new Date(s.ends_at), rangeOptions(zone)));
 }

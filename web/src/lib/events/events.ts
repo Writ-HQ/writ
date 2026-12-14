@@ -1,5 +1,6 @@
 import type { components } from "../api/schema.gen";
 import { fromWallClock, toWallClock } from "../posts/time";
+import { plainSpaces } from "../plain-spaces";
 
 // Events (decision 0071): town halls, fundraisers, open houses. Who is
 // going, a waitlist when full, and checking people in at the door. Times
@@ -232,5 +233,6 @@ export function eventTimes(
   e: { starts_at: string; ends_at: string },
   zone: string,
 ): string {
-  return format.dateTimeRange(new Date(e.starts_at), new Date(e.ends_at), rangeOptions(zone));
+  // Plain spaces, so the server and the browser give the same text.
+  return plainSpaces(format.dateTimeRange(new Date(e.starts_at), new Date(e.ends_at), rangeOptions(zone)));
 }
