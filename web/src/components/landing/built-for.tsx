@@ -24,7 +24,7 @@ export function BuiltFor() {
   return (
     <section id="built-for" className="py-28 sm:py-36">
       <Container>
-        <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col items-start gap-8 sm:flex-row sm:items-end sm:justify-between">
           <SectionTitle className="max-w-[640px]">
             {t("title1")}
             <br />
@@ -35,38 +35,38 @@ export function BuiltFor() {
           </Pill>
         </div>
 
-        <BuiltForCards className="mt-14" />
+        <BuiltForCards grainy className="mt-14" />
       </Container>
     </section>
   );
 }
 
-const CARDS: { key: Key; sky: string }[] = [
-  { key: "offices", sky: "bg-sage" },
-  { key: "campaigns", sky: "bg-sky" },
-  { key: "advocacy", sky: "bg-lavender" },
-  { key: "charities", sky: "bg-dawn" },
-  { key: "businesses", sky: "bg-haze" },
+const CARDS: { key: Key; sky: string; grain: string }[] = [
+  { key: "offices", sky: "bg-sage", grain: "bg-grain-sage" },
+  { key: "campaigns", sky: "bg-sky", grain: "bg-grain-1" },
+  { key: "advocacy", sky: "bg-lavender", grain: "bg-grain-violet" },
+  { key: "charities", sky: "bg-dawn", grain: "bg-grain-sand" },
+  { key: "businesses", sky: "bg-haze", grain: "bg-grain-slate" },
 ];
 
 /**
  * The row of sky cards, each linking to its use-case page; `except` leaves
- * one out, and `grainy` lays a film grain over each sky (bg-grain-film).
+ * one out, and `grainy` swaps the pastel skies for deeper grainy ones, as
+ * strong as the use-case pages' feature cards, each kind keeping its own hue.
  */
 export function BuiltForCards({ except, grainy = false, className = "" }: { except?: Key; grainy?: boolean; className?: string }) {
   const t = useTranslations("Landing.builtFor");
   return (
     <div className={`-mx-5 flex snap-x snap-mandatory scroll-px-5 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 xl:mx-0 xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden ${className}`}>
-      {CARDS.filter(({ key }) => key !== except).map(({ key, sky }, i) => (
+      {CARDS.filter(({ key }) => key !== except).map(({ key, sky, grain }, i) => (
         <Link
           key={key}
           href={`/use-cases/${key}`}
-          className={`${sky} peer relative flex h-[400px] w-[80vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-6 motion-reduce:transition-none sm:h-[420px] sm:w-[330px] sm:max-w-none xl:w-auto xl:min-w-0 xl:flex-1 xl:shrink xl:not-first:-ml-10 xl:peer-hover:translate-x-8`}
+          className={`${grainy ? grain : sky} peer relative flex h-[400px] w-[80vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] not-first:-ml-6 motion-reduce:transition-none sm:h-[420px] sm:w-[330px] sm:max-w-none xl:w-auto xl:min-w-0 xl:flex-1 xl:shrink xl:not-first:-ml-10 xl:peer-hover:translate-x-8`}
           style={{ zIndex: i + 1 }}
         >
-          {grainy ? <span aria-hidden="true" className="bg-grain-film pointer-events-none absolute inset-0" /> : null}
           <h3 className="relative px-7 pt-8 xl:pr-14 text-[32px] leading-none tracking-[-0.035em] sm:text-[36px] xl:text-[28px]">{t(`${key}.title`)}</h3>
-          <p className="relative mt-auto px-7 pb-8 text-[19px] leading-[25px] xl:pr-14 xl:text-[17px] xl:leading-[23px] tracking-[-0.01em] text-ink/80">{t(`${key}.desc`)}</p>
+          <p className={`relative mt-auto min-h-[calc(3lh+2rem)] ${except ? "" : "xl:min-h-[calc(4lh+2rem)]"} px-7 pb-8 text-[19px] leading-[25px] xl:pr-14 xl:text-[17px] xl:leading-[23px] tracking-[-0.01em] text-ink/80`}>{t(`${key}.desc`)}</p>
         </Link>
       ))}
     </div>

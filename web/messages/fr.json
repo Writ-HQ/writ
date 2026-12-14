@@ -133,15 +133,15 @@
       },
       "campaigns": {
         "title": "Campagnes politiques",
-        "desc": "Réunissez sympathisants, bénévoles et membres, de l'investiture au jour du scrutin et entre les élections."
+        "desc": "Réunissez sympathisants, bénévoles et membres, de l'investiture au jour du scrutin."
       },
       "advocacy": {
         "title": "Groupes de défense d'intérêts",
-        "desc": "Recueillez des signatures, élargissez votre liste partout au pays et répondez à chaque message."
+        "desc": "Recueillez des signatures, élargissez votre liste et répondez à chaque message."
       },
       "charities": {
         "title": "Organismes à but non lucratif",
-        "desc": "Prenez soin de vos membres, donateurs et bénévoles, et comblez chaque quart."
+        "desc": "Prenez soin de vos membres, donateurs et bénévoles, et comblez chaque quart publié."
       },
       "businesses": {
         "title": "Entreprises",
@@ -161,7 +161,7 @@
       "caption": "Writ comparé aux tableurs et au courriel, et aux CRM généralistes",
       "feature": "Fonction",
       "sheets": "Tableurs et courriel",
-      "crms": "CRM généralistes",
+      "crms": "CRM généra­listes",
       "rows": {
         "oneplace": "Dossiers, courriels et messages sociaux au même endroit",
         "consent": "Consentement enregistré pour chaque personne et chaque canal",
@@ -6652,7 +6652,6 @@
     "demo": "Voir une démo",
     "faqTitle": "Ce qu’on nous demande.",
     "features": {
-      "eyebrow": "Fonctionnalités",
       "title": "Les parties de Writ que vous utiliserez le plus."
     },
     "others": {

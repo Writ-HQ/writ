@@ -90,7 +90,7 @@ export function Compare() {
   );
 }
 
-const head = "px-1 pt-5 pb-6 align-bottom text-[13px] leading-4 font-medium sm:pt-7 sm:pb-8 sm:text-[17px] sm:leading-[21px]";
+const head = "px-0.5 pt-5 pb-6 align-bottom text-[12px] leading-[15px] font-medium hyphens-manual sm:pt-7 sm:pb-8 sm:text-[17px] sm:leading-[21px]";
 
 function MarkIcon({ mark, strong }: { mark: Mark; strong: boolean }) {
   const color = strong ? "text-white" : mark === "yes" ? "text-ink/80" : "text-ink/35";

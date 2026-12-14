@@ -133,7 +133,7 @@
       },
       "campaigns": {
         "title": "Political campaigns",
-        "desc": "Keep supporters, volunteers and members together, from nomination to election day and between elections."
+        "desc": "Keep supporters, volunteers and members together, from nomination to election day."
       },
       "advocacy": {
         "title": "Advocacy groups",
@@ -141,11 +141,11 @@
       },
       "charities": {
         "title": "Charities and nonprofits",
-        "desc": "Look after your members, donors and volunteers, and fill every shift."
+        "desc": "Look after your members, donors and volunteers, and fill every volunteer shift you post."
       },
       "businesses": {
         "title": "Businesses",
-        "desc": "Keep your customers, their messages and your team's follow-ups in one place."
+        "desc": "Keep your customers, their messages and your team's follow-ups together in one place."
       }
     },
     "integrations": {
@@ -160,7 +160,7 @@
       "sub": "Most teams get by with spreadsheets, an email tool and a CRM made for somewhere else. Writ keeps the work in one place, in English and French, with Canada's privacy rules built in.",
       "caption": "Writ compared with spreadsheets and email, and with general CRMs",
       "feature": "Feature",
-      "sheets": "Spreadsheets and email",
+      "sheets": "Spread­sheets and email",
       "crms": "General CRMs",
       "rows": {
         "oneplace": "Casework, email and social messages in one place",
@@ -6652,7 +6652,6 @@
     "demo": "See a demo",
     "faqTitle": "What people ask us.",
     "features": {
-      "eyebrow": "Features",
       "title": "The parts of Writ you will use most."
     },
     "others": {
