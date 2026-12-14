@@ -16,7 +16,7 @@ export function SkyCta({ title, sub, primary, secondary }: { title: ReactNode; s
       <FloatingFaces spots={PANEL_SPOTS} />
       <div className="relative">
         <WritMark withDot className="mx-auto h-11 w-auto" />
-        <p className="mx-auto mt-7 max-w-[640px] text-[clamp(30px,3.6vw,48px)] leading-[1.06] font-medium tracking-[-0.04em] text-balance text-ink">{title}</p>
+        <p className="mx-auto mt-7 max-w-[640px] text-[38px] leading-[1] font-normal tracking-[-0.025em] text-balance text-ink sm:text-[46px] lg:text-[56px]">{title}</p>
         {sub ? <p className="mx-auto mt-4 max-w-[480px] text-[17px] leading-[1.55] text-ink/70">{sub}</p> : null}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <PrimaryButton href={primary.href}>{primary.label}</PrimaryButton>

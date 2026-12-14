@@ -88,13 +88,13 @@ export function Overview() {
     <section id="overview" className="py-24 lg:py-32">
       <Container>
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-          {/* A box of a campaign's everyday tools (campaign-box.tsx). */}
-          <CampaignBox className="h-[120px] w-[120px] shrink-0 sm:h-[150px] sm:w-[150px]" />
           <SectionTitle>
             {t("title1")}
             <br />
             {t("title2")}
           </SectionTitle>
+          {/* A box of a campaign's everyday tools (campaign-box.tsx), after the heading. */}
+          <CampaignBox className="h-[120px] w-[120px] shrink-0 sm:h-[150px] sm:w-[150px]" />
         </div>
 
         <div className="mt-8 border-y border-black/[0.06] py-8">
@@ -154,12 +154,12 @@ export function Security() {
     <>
     <section id="security" data-nav-dark-section="" className="bg-ink py-24 text-white lg:py-36">
       <Container>
-        <h2 className="max-w-[900px] text-[44px] leading-[1.02] font-normal tracking-[-0.035em] sm:text-[64px] lg:text-[88px]">
+        <SectionTitle className="max-w-[900px]">
           {t("title1")}
           <br />
           {t("title2")}
-        </h2>
-        <ul className="mt-20 grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:mt-36 lg:grid-cols-4 xl:gap-x-12">
+        </SectionTitle>
+        <ul className="mt-16 grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:mt-24 lg:grid-cols-4 xl:gap-x-12">
           {items.map(({ key, icon: Icon }) => (
             <li key={key}>
               <Icon className="h-14 w-14 lg:h-16 lg:w-16" />
@@ -223,7 +223,7 @@ export function FaqBlock({
       <Container>
         <div className="grid gap-10 lg:grid-cols-[416px_1fr] lg:gap-16">
           <div className="flex flex-col items-start gap-8 lg:py-8">
-            <h2 className="text-[32px] leading-[35px] font-medium tracking-[-0.64px]">{title}</h2>
+            <SectionTitle>{title}</SectionTitle>
             {subtitle ? <p className="text-base leading-[21px]">{subtitle}</p> : null}
             {cta ? (
               <Pill variant="outline" size="sm" className="h-9" href={cta.href}>

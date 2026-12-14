@@ -9,7 +9,7 @@ export function Container({ children, className = "" }: { children: ReactNode; c
 // 38px line with -0.8px tracking, as in the reference.
 export function SectionTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <h2 className={`text-[34px] leading-[0.95] font-normal tracking-[-0.02em] text-balance sm:text-[40px] sm:leading-[38px] sm:tracking-[-0.8px] ${className}`}>
+    <h2 className={`text-[38px] leading-[1] font-normal tracking-[-0.025em] text-balance sm:text-[46px] lg:text-[56px] ${className}`}>
       {children}
     </h2>
   );
