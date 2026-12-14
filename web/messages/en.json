@@ -148,6 +148,13 @@
         "desc": "Keep your customers, their messages and your team's follow-ups in one place."
       }
     },
+    "integrations": {
+      "title1": "Works with the tools",
+      "title2": "you already use.",
+      "sub": "Connect Writ to the tools your team already uses. Bring in your contacts, answer Facebook and Instagram messages, and take payments, all from one place.",
+      "label": "Tools Writ works with",
+      "planned": "planned"
+    },
     "compare": {
       "title": "One place for the work, built for Canada.",
       "sub": "Most teams get by with spreadsheets, an email tool and a CRM made for somewhere else. Writ keeps the work in one place, in English and French, with Canada's privacy rules built in.",
