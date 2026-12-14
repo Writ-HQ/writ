@@ -849,8 +849,7 @@
       "workspaceMenu": "Workspace: {name}. Switch or create a workspace",
       "createWorkspace": "Create a workspace",
       "adminPanel": "Admin panel",
-      "backToWorkspace": "Back to the workspace",
-      "tour": "Take the tour"
+      "backToWorkspace": "Back to the workspace"
     },
     "about": {
       "casework": "Track every request from constituents, from first contact to resolution.",

@@ -849,8 +849,7 @@
       "workspaceMenu": "Espace de travail : {name}. Changer ou créer un espace de travail",
       "createWorkspace": "Créer un espace de travail",
       "adminPanel": "Panneau d’administration",
-      "backToWorkspace": "Retour à l’espace de travail",
-      "tour": "Faire la visite"
+      "backToWorkspace": "Retour à l’espace de travail"
     },
     "about": {
       "casework": "Suivez chaque demande des citoyens, du premier contact jusqu'au règlement.",
