@@ -1,4 +1,4 @@
-# 0085: Sending from your own mailbox (SMTP)
+# 0086: Sending from your own mailbox (SMTP)
 
 Date: 2026-12-14
 
