@@ -8,7 +8,7 @@ import { WorkspaceOverview } from "@/components/overview/workspace-overview";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("overview")} — Writ`, robots: { index: false } };
+  return { title: `${t("overview")} | Writ`, robots: { index: false } };
 }
 
 /** Rebuilt hourly, so the fictional posts are always still to come. */

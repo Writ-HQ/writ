@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.caseEmail");
-  return { title: `${t("title")} — Writ` };
+  return { title: `${t("title")} | Writ` };
 }
 
 // Email forwarded to cases (decision 0037): the forwarding address, how to

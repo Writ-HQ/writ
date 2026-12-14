@@ -22,7 +22,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ prob
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.exports");
-  return { title: `${t("title")} — Writ` };
+  return { title: `${t("title")} | Writ` };
 }
 
 // Exporting people as a spreadsheet: owners and admins only. Each file is

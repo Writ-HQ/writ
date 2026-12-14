@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.inbox.accounts");
-  return { title: `${t("title")} — Writ` };
+  return { title: `${t("title")} | Writ` };
 }
 
 // The Facebook Pages and Instagram accounts whose messages come to this

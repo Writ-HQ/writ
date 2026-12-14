@@ -23,7 +23,7 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.breaches");
-  return { title: `${t("title")} — Writ` };
+  return { title: `${t("title")} | Writ` };
 }
 
 async function StepCard({ n, step, done, children }: { n: number; step: Step; done: boolean; children: ReactNode }) {

@@ -25,7 +25,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("tasks")} — Writ` };
+  return { title: `${t("tasks")} | Writ` };
 }
 
 /** A link to the list with one filter changed, back on its first page. */

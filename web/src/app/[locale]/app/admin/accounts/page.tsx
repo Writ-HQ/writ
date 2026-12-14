@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.admin.tabs");
-  return { title: `${t("accounts")} — Writ` };
+  return { title: `${t("accounts")} | Writ` };
 }
 
 // Every account, newest first (decision 0078): who, whether they can sign

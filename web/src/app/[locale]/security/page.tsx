@@ -11,7 +11,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Security");
-  return { title: `${t("bar")} — Writ`, description: t("subtitle") };
+  return { title: `${t("bar")} | Writ`, description: t("subtitle") };
 }
 
 // How Writ protects what organisations keep in it. Every claim must be

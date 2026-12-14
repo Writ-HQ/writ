@@ -24,7 +24,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("volunteers")} — Writ` };
+  return { title: `${t("volunteers")} | Writ` };
 }
 
 // The workspace's volunteers and the lists each may work on (decision

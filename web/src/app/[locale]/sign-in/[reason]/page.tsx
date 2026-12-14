@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { reason } = await params;
   if (!isSignInProblem(reason)) return {};
   const t = await getTranslations("SignIn");
-  return { title: `${t(`${reason}.title`)} — Writ`, robots: { index: false } };
+  return { title: `${t(`${reason}.title`)} | Writ`, robots: { index: false } };
 }
 
 export default async function SignInProblemPage({ params }: Props) {

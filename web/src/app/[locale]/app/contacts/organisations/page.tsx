@@ -23,7 +23,7 @@ const SHOWN = 100;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.organisations");
-  return { title: `${t("title")} — Writ` };
+  return { title: `${t("title")} | Writ` };
 }
 
 // The workspace's organisations by name (decision 0049): employers,

@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("contacts")} — Writ` };
+  return { title: `${t("contacts")} | Writ` };
 }
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);

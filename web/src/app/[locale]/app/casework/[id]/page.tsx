@@ -30,7 +30,7 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 export async function generateMetadata(): Promise<Metadata> {
   // The summary stays out of the title: titles end up in history and tab lists.
   const t = await getTranslations("App.case");
-  return { title: `${t("metaTitle")} — Writ` };
+  return { title: `${t("metaTitle")} | Writ` };
 }
 
 // One case: its details (edited in place), notes, documents and history.

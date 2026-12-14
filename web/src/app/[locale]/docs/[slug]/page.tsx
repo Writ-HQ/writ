@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isDoc(slug) || !hasLocale(routing.locales, locale)) return {};
   const doc = docs[locale][slug];
-  return { title: `${doc.title} — Writ`, description: doc.description };
+  return { title: `${doc.title} | Writ`, description: doc.description };
 }
 
 export default async function Doc({ params }: Props) {

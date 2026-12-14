@@ -6,7 +6,7 @@ import { ManifestoPage } from "@/components/manifesto/manifesto-page";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Manifesto");
-  return { title: `${t("metaTitle")} — Writ`, description: t("metaDescription") };
+  return { title: `${t("metaTitle")} | Writ`, description: t("metaDescription") };
 }
 
 // The manifesto: the site header, then the page, which ends inside its

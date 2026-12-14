@@ -52,7 +52,7 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 export async function generateMetadata(): Promise<Metadata> {
   // The person's name stays out of the title: titles end up in history and tab lists.
   const t = await getTranslations("App.person");
-  return { title: `${t("metaTitle")} — Writ` };
+  return { title: `${t("metaTitle")} | Writ` };
 }
 
 // One person: how to reach them, where they live, what they agreed to,

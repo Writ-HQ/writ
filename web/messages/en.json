@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "Writ — The CRM built for Canadian organisations",
+    "title": "Writ | The CRM built for Canadian organisations",
     "description": "Contacts, email, casework and your social inbox in one place, for constituency offices, campaigns, advocacy groups, charities and businesses. Hosted in Canada."
   },
   "LocaleSwitcher": {
@@ -273,7 +273,7 @@
     "mock": {
       "campaign": "Example Riding Association",
       "nav": {
-        "overview": "Overview",
+        "overview": "Home",
         "contacts": "Contacts",
         "lists": "Lists",
         "email": "Email",
@@ -813,7 +813,7 @@
   },
   "Dashboard": {
     "nav": {
-      "overview": "Overview",
+      "overview": "Home",
       "casework": "Casework",
       "tasks": "Tasks",
       "contacts": "Contacts",
@@ -2036,7 +2036,7 @@
         "body": "Check it over, then start. Everything here can be changed later.",
         "workspace": "Workspace",
         "sections": "Sections",
-        "sectionsHint": "Overview, Contacts and Settings are always there.",
+        "sectionsHint": "Home, Contacts, Integrations and Settings are always there.",
         "items": "To start with",
         "itemsHint": "Switch off anything you don’t want. Forms start closed, so nothing is public until you open them.",
         "none": "Nothing to add for these choices.",
@@ -4114,9 +4114,9 @@
       "hide": "Hide",
       "show": "Show it again",
       "hiddenToast": "Checklist hidden. You can show it again in Settings.",
-      "shown": "The checklist is back on the overview.",
+      "shown": "The checklist is back on the home page.",
       "settingsTitle": "Getting-started checklist",
-      "settingsShown": "Shown on the overview to owners and admins until every step is done.",
+      "settingsShown": "Shown on the home page to owners and admins until every step is done.",
       "settingsHidden": "Hidden for everyone in this workspace."
     },
     "caseEmail": {
@@ -4187,7 +4187,7 @@
       "sections": {
         "title": "Sections",
         "body": "The sections your team sees in the sidebar. Hiding one only tidies the sidebar: no one loses access, and its data stays.",
-        "always": "Overview, Contacts and Settings are always shown.",
+        "always": "Home, Contacts, Integrations and Settings are always shown.",
         "save": "Save sections",
         "saved": "Sections saved."
       },
@@ -6831,7 +6831,7 @@
     "app": {
       "title": "We couldn’t find that",
       "body": "It may have been deleted, it may belong to another workspace, or the address may be wrong.",
-      "overview": "Go to the overview",
+      "overview": "Go to the home page",
       "back": "Go back"
     }
   }

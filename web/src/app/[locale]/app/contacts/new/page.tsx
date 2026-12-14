@@ -18,7 +18,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.personForm");
-  return { title: `${t("addTitle")} — Writ` };
+  return { title: `${t("addTitle")} | Writ` };
 }
 
 export default async function NewPersonPage({ params }: Props) {

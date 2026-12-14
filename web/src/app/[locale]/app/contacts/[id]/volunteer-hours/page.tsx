@@ -25,7 +25,7 @@ type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Pr
 export async function generateMetadata(): Promise<Metadata> {
   // The person's name stays out of the title: titles end up in history and tab lists.
   const t = await getTranslations("App.shifts.volunteering");
-  return { title: `${t("hoursTitle")} — Writ` };
+  return { title: `${t("hoursTitle")} | Writ` };
 }
 
 // Every hour a person gave as a volunteer (decision 0063), fifty to a

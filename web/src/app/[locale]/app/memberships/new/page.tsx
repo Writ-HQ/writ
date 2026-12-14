@@ -24,7 +24,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ pers
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.memberships");
-  return { title: `${t("newTitle")} — Writ` };
+  return { title: `${t("newTitle")} | Writ` };
 }
 
 // Making someone a member: first the person (from their page, or found by

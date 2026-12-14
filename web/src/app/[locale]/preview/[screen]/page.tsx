@@ -60,7 +60,7 @@ export const revalidate = 3600;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { screen } = await params;
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${isScreen(screen) ? t(SECTION[screen]) : ""} — Writ`, robots: { index: false } };
+  return { title: `${isScreen(screen) ? t(SECTION[screen]) : ""} | Writ`, robots: { index: false } };
 }
 
 // One of the app's screens with fictional data only, for the features page,

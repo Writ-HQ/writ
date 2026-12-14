@@ -120,7 +120,8 @@ export function WelcomeTour({ open, steps, workspaceName, onClose }: { open: boo
           }}
           className={`fixed z-50 w-[calc(100vw-2rem)] max-w-[420px] overflow-hidden rounded-[22px] bg-white shadow-[0_24px_60px_-20px_rgb(15_23_42/0.4)] ring-1 ring-line focus:outline-none motion-safe:animate-[tour-in_180ms_ease-out] motion-safe:transition-[left,top] ${glide}`}
         >
-          <div className="bg-sky flex h-28 items-center justify-center">
+          {/* The sky only behind the welcome; the steps after it are plain. */}
+          <div className={`flex h-28 items-center justify-center ${index === 0 ? "bg-sky" : ""}`}>
             <span key={step.key} className="grid size-14 place-items-center rounded-2xl bg-ink text-white shadow-[0_10px_24px_-10px_rgb(15_23_42/0.6)] motion-safe:animate-[tour-in_180ms_ease-out]">
               {glyph ? <Glyph className="size-6" d={glyph.d} vb={"vb" in glyph ? glyph.vb : 16} /> : <WritMark className="h-5 w-auto" />}
             </span>

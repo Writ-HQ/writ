@@ -16,7 +16,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.admin.tabs");
-  return { title: `${t("errors")} — Writ` };
+  return { title: `${t("errors")} | Writ` };
 }
 
 // Errors (decision 0080): Writ's own record of what went wrong in the API,

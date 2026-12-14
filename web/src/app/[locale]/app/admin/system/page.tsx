@@ -18,7 +18,7 @@ type Counts = components["schemas"]["AdminEmailCounts"];
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.admin.tabs");
-  return { title: `${t("system")} — Writ` };
+  return { title: `${t("system")} | Writ` };
 }
 
 const tone = { ok: "", near: "text-amber-700", over: "font-semibold text-red-700" } as const;

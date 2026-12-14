@@ -22,7 +22,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("overview")} — Writ` };
+  return { title: `${t("overview")} | Writ` };
 }
 
 // The workspace's overview, from Today (decision 0016), the inbox's unread

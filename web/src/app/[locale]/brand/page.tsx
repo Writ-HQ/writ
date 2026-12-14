@@ -11,7 +11,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Brand");
-  return { title: `${t("bar")} — Writ`, description: t("subtitle") };
+  return { title: `${t("bar")} | Writ`, description: t("subtitle") };
 }
 
 // How Writ looks and sounds, and its logo to download (public/brand).

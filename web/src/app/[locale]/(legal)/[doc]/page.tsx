@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, doc } = await params;
   if (!isDoc(doc) || !isLocale(locale)) return {};
   const d = legalDocs[locale][doc];
-  return { title: `${d.title} — Writ`, description: d.description };
+  return { title: `${d.title} | Writ`, description: d.description };
 }
 
 export default async function LegalDocPage({ params }: Props) {
