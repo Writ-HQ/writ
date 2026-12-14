@@ -127,6 +127,7 @@ Merge to main as usual; staging deploys it. When staging looks right:
 ```sh
 gh workflow run release-production.yml --ref main                  # what staging runs now
 gh workflow run release-production.yml --ref main -f commit=<sha>  # a particular commit
+gh workflow run release-production.yml --ref main -f summary="..." # with a line for the notes
 ```
 
 The run waits for approval (Actions, or the repository's Deployments
@@ -134,11 +135,24 @@ page). After approval it builds both images, migrates, and rolls out the
 API, the worker and then the web app. A failed build changes nothing; a
 failed migration releases nothing.
 
+### Releases on GitHub
+
+Each successful release is published on the repository's Releases page,
+tagged `v<year>.<month>.<day>` on Toronto's clock (`.2`, `.3` for later
+ones the same day). Its notes start with the summary given, if any, then
+list the pull requests merged since the previous release, with
+dependency updates apart; `@` names in titles are put in code, so the
+notes notify nobody. Releasing the same commit again (step 8.3) publishes
+nothing. The release can be edited on GitHub afterwards; the tag should
+not be moved. If the repository's rules restrict who may create tags,
+allow GitHub Actions to create `v*` tags.
+
 ## Rolling back
 
 Release the previous commit: run the workflow with its SHA (it reuses
 the images already built for it). Migrations are not rolled back, as in
-staging; the old version must work with the new schema.
+staging; the old version must work with the new schema. Its GitHub
+release says it returns production to an earlier commit.
 
 ## Growing
 

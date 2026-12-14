@@ -12,6 +12,10 @@ name: Release to production
 #      carries production's API address, so staging's cannot be reused),
 #      runs the migrations, and rolls out the API, the worker, the purge's
 #      task definition and the web app, like staging's deploy.
+#   3. Publish: once the release succeeded, a GitHub release records it,
+#      tagged v<year>.<month>.<day> (.github/scripts/release-notes.sh),
+#      with the summary given and the pull requests merged since the
+#      previous one. Releasing the same commit again publishes nothing.
 #
 # Authentication is OIDC: only a job in the environment "production" may
 # assume production's deploy role (Terraform's github_deploy_role_arn,
@@ -26,6 +30,10 @@ on:
     inputs:
       commit:
         description: "Commit to release (full SHA). Empty: the newest one staging runs."
+        required: false
+        type: string
+      summary:
+        description: "For the GitHub release's notes: a sentence on what this release brings. Optional."
         required: false
         type: string
 
@@ -273,3 +281,34 @@ jobs:
           roll_out "$API_SERVICE" "$API_TASK"
           roll_out "$WORKER_SERVICE" "$WORKER_TASK"
           roll_out "$WEB_SERVICE" "$WEB_TASK"
+
+  # Apart from the release, so that only this job may write to the
+  # repository, and it has no AWS role.
+  publish:
+    name: Publish the GitHub release
+    needs: [choose, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to tag the commit and publish the release
+    env:
+      SHA: ${{ needs.choose.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the tags of earlier releases, and what changed since
+
+      - name: Write the notes
+        id: notes
+        env:
+          SUMMARY: ${{ inputs.summary }}
+        run: .github/scripts/release-notes.sh "$SHA" "$RUNNER_TEMP/notes.md"
+
+      - name: Publish
+        if: steps.notes.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.notes.outputs.tag }}
+        run: |
+          gh release create "$TAG" --target "$SHA" --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md" --latest

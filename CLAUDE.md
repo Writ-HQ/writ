@@ -224,7 +224,10 @@ staging off or on by hand (infra/scripts/staging-power.sh; decision
 writhq.ca's DNS in Route 53 first); released by hand through
 .github/workflows/release-production.yml, which takes a commit staging
 deployed successfully and waits for a reviewer in the GitHub environment
-production, the only subject its deploy role trusts. Steps:
+production, the only subject its deploy role trusts. Each successful
+release is then published as a GitHub release tagged v<year>.<month>.<day>
+(.github/scripts/release-notes.sh: an optional summary, then the pull
+requests merged since the last one, mentioning nobody). Steps:
 /docs/runbooks/production.md. Self-hosted Zitadel is written but
 not applied (decision 0033, issue #86): zitadel*.tf in
 /infra/modules/environment (own RDS, Zitadel and Login V2 in one task at
