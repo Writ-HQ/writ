@@ -30,6 +30,8 @@ OIDC_AUDIENCE ?= writ-local
 # passed through when set; see docs/runbooks/zitadel-smoke-test.md.
 ENVIRONMENT ?= local
 export OIDC_REQUIRE_MFA OIDC_MFA_CLAIM OIDC_MFA_METHODS OIDC_JWKS_URL TENANT_SELF_SERVE REDIS_URL TRUSTED_PROXY_HOPS
+# Free trials (decision 0064), as set in ../.env.
+export TENANT_TRIALS
 export MAIL_FROM MAIL_DIR PUBLIC_API_URL WEB_URL
 # Facebook and Instagram (decisions 0024 and 0029): the stand-in
 # (SOCIAL_DIR) or the real Meta app, as set in ../.env.
@@ -38,6 +40,13 @@ export SOCIAL_DIR SOCIAL_TOKEN_KEY META_APP_ID META_APP_SECRET META_VERIFY_TOKEN
 export WEBHOOK_SECRET_KEY
 # Writ's own sign-in pages (decision 0069), as make zitadel-seed prints them.
 export SIGNIN_ZITADEL_TOKEN SIGNIN_STATE_KEY SIGNIN_CLIENT_KEY SIGNIN_PASSKEY_DOMAIN
+# Paying for Writ (decision 0065): Stripe or the stand-in, as set in ../.env.
+export BILLING_STRIPE_KEY BILLING_DIR BILLING_PRICES BILLING_WEBHOOK_SECRET
+# The web app's error reports (decision 0080), as set in ../.env.
+export ERROR_REPORT_KEY
+# The map's basemap (decision 0075): a PMTiles file in development, as set
+# in ../.env (docs/runbooks/geodata.md).
+export MAP_TILES_FILE MAP_TILES_BUCKET MAP_TILES_KEY MAP_TILES_REGION
 # Import and export files (decision 0032): a folder in development, kept
 # out of git (.gitignore). Deployed environments set FILES_BUCKET instead.
 # The API, the worker and the purge tool need the same one.
