@@ -24,7 +24,7 @@ export function BuiltFor() {
   return (
     <section id="built-for" className="py-28 sm:py-36">
       <Container>
-        <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col items-start gap-8 sm:flex-row sm:items-end sm:justify-between">
           <SectionTitle className="max-w-[640px]">
             {t("title1")}
             <br />
