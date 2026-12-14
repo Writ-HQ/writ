@@ -64,7 +64,7 @@ export async function WorkspaceOverview({
   return (
     <div className="flex flex-col gap-6">
       <section className="bg-sky relative overflow-hidden rounded-[28px] p-6 ring-1 ring-ink/[0.06] sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-xl min-w-0">
             <p className="text-[14.5px] font-medium text-ink/55">{workspace.name}</p>
             <h1 className="mt-2 text-[30px] leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[34px]">{name ? t("title", { name }) : t("titleNoName")}</h1>
@@ -88,7 +88,8 @@ export async function WorkspaceOverview({
 
       {checklist && checklist.length > 0 && <Checklist steps={checklist} hide={can(role, "tenant.update") ? hideChecklist : undefined} />}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      {/* Cards in a row stretch to the taller one, so rows end together and the gaps stay even. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {readsCases && (
           <Card title={t("todayTitle")} hint={t("todayHint")} action={<CardLink href="/app/casework">{t("allCases")}</CardLink>}>
             {today === null ? <Quiet>{t("loadError")}</Quiet> : <Tasks tasks={today.tasks} />}
