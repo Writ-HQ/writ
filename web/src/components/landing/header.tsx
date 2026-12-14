@@ -240,7 +240,7 @@ export function Navbar() {
 
   // Transparent and borderless: the hero's sky runs up behind it, and the
   // page blurs progressively as it scrolls underneath. While a black
-  // section is under it (data-nav-dark on <html>, set by the walkthrough),
+  // section is under it (data-nav-dark on <html>, set by nav-watch.tsx),
   // its words, logo and buttons turn white; its menus stay as they are.
   // It slides up out of view once the footer reaches it (nav-watch.tsx).
   return (

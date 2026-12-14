@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-// A black section dissolving into the white page below it: rows of small
+// A black section (or another colour: color) dissolving into the white page below it: rows of small
 // squares under its bottom edge, thick at the top and thinning out, in
 // shades from black to pale grey, a few changing at a time so the edge
 // flickers. Drawn on a canvas, only while on screen; still for people who
@@ -27,7 +27,8 @@ function roll(row: number): number {
   return SHADES[i] ?? 0;
 }
 
-export function PixelEdge({ className = "" }: { className?: string }) {
+/** color: the squares' colour as "r g b" (black by default); their shades are opacities of it. */
+export function PixelEdge({ className = "", color = "0 0 0" }: { className?: string; color?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -47,7 +48,7 @@ export function PixelEdge({ className = "" }: { className?: string }) {
       ctx.clearRect(x, y, CELL, CELL);
       const a = cells[i] ?? 0;
       if (a > 0) {
-        ctx.fillStyle = `rgb(0 0 0 / ${a})`;
+        ctx.fillStyle = `rgb(${color} / ${a})`;
         ctx.fillRect(x, y, CELL, CELL);
       }
     };
@@ -90,7 +91,7 @@ export function PixelEdge({ className = "" }: { className?: string }) {
       ro.disconnect();
       io.disconnect();
     };
-  }, []);
+  }, [color]);
 
   return <canvas ref={canvas} aria-hidden="true" className={`block w-full ${className}`} style={{ height: DENSITY.length * CELL }} />;
 }

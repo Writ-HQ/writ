@@ -21,6 +21,7 @@ import { Pill } from "@/components/ui/pill";
 import { CampaignBox } from "./campaign-box";
 import { Container, SectionTitle } from "./container";
 import { CountUp } from "./count-up";
+import { PixelEdge } from "./pixel-edge";
 import { SkyCta } from "./sky-cta";
 import { useStart } from "./start";
 
@@ -145,48 +146,35 @@ export function Security() {
     { key: "mfa", icon: KeySolid },
     { key: "audit", icon: LedgerSolid },
   ];
-  const row = "border-t border-ink lg:h-[164px]";
+  // On black: a large heading, then four columns, each a large solid icon
+  // over a thin line, a title and a muted sentence. The navbar turns white
+  // over it (data-nav-dark-section, nav-watch.tsx), and its bottom edge
+  // dissolves into the page in flickering squares (pixel-edge.tsx).
   return (
-    <section id="security" className="pb-24 lg:pb-32">
+    <>
+    <section id="security" data-nav-dark-section="" className="bg-ink py-24 text-white lg:py-36">
       <Container>
-        <div className="grid border border-ink lg:grid-cols-2">
-          <div className="border-b border-ink lg:border-r lg:border-b-0">
-            <div aria-hidden="true" className="bg-sky h-36 lg:h-[164px]" />
-            <div className={`grid grid-cols-[48px_1fr_48px] sm:grid-cols-[96px_1fr_96px] xl:grid-cols-[123px_1fr_123px] ${row}`}>
-              <span aria-hidden="true" className="border-r border-ink" />
-              <h2 className="flex min-w-0 items-center overflow-hidden px-6 py-10 text-[40px] leading-[38px] font-normal tracking-[-0.8px] lg:px-6 lg:py-0 lg:text-[44px] lg:leading-[42px] xl:px-[33px] xl:text-[56px] xl:leading-[52px] xl:tracking-[-1.12px]">
-                <span>
-                  {t("title1")}
-                  <br />
-                  {t("title2")}
-                </span>
-              </h2>
-              <span aria-hidden="true" className="border-l border-ink" />
-            </div>
-            <div aria-hidden="true" className={`hidden grid-cols-[192px_1fr] lg:grid xl:grid-cols-[246px_1fr] ${row}`}>
-              <span className="border-r border-ink" />
-              <span />
-            </div>
-            <div aria-hidden="true" className={`hidden grid-cols-[96px_1fr_96px] lg:grid xl:grid-cols-[123px_1fr_123px] ${row}`}>
-              <span className="border-r border-ink" />
-              <span />
-              <span className="border-l border-ink" />
-            </div>
-          </div>
-          <ul>
-            {items.map(({ key, icon: Icon }) => (
-              <li key={key} className="mx-6 flex flex-col justify-center border-b border-ink py-8 last:border-0 sm:mx-10 lg:h-[164px] lg:py-0">
-                <div className="grid grid-cols-[30px_1fr] items-start gap-x-4 gap-y-2 sm:pl-[35px]">
-                  <Icon className="-mt-[3px] h-[30px] w-[30px]" />
-                  <h3 className="text-xl leading-[23px] font-normal">{t(`${key}.title`)}</h3>
-                  <p className="col-start-2 max-w-[360px] text-sm leading-[18px]">{t(`${key}.desc`)}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <h2 className="max-w-[900px] text-[44px] leading-[1.02] font-normal tracking-[-0.035em] sm:text-[64px] lg:text-[88px]">
+          {t("title1")}
+          <br />
+          {t("title2")}
+        </h2>
+        <ul className="mt-20 grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:mt-36 lg:grid-cols-4 xl:gap-x-12">
+          {items.map(({ key, icon: Icon }) => (
+            <li key={key}>
+              <Icon className="h-14 w-14 lg:h-16 lg:w-16" />
+              <div className="mt-8 border-t border-white/20 pt-8">
+                <h3 className="text-[24px] leading-[28px] font-normal tracking-[-0.02em] text-balance">{t(`${key}.title`)}</h3>
+                <p className="mt-4 max-w-[340px] text-base leading-[22px] text-white/55">{t(`${key}.desc`)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </Container>
     </section>
+    {/* The black dissolving into the page below, as under the walkthrough. */}
+    <PixelEdge />
+    </>
   );
 }
 
