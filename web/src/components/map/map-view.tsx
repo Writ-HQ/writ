@@ -297,7 +297,7 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
         </fieldset>
       </div>
 
-      <div ref={container} role="region" aria-label={t("label")} className="h-[68vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-line bg-panel" />
+      <div ref={container} role="region" aria-label={t("label")} data-lenis-prevent="" className="h-[68vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-line bg-panel" />
 
       <div className="flex flex-col gap-1 text-[14.5px]" aria-live="polite">
         {failed ? (

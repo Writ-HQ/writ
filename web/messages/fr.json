@@ -829,7 +829,8 @@
       "payments": "Paiements",
       "memberships": "Adhésions",
       "shifts": "Quarts",
-      "petitions": "Pétitions"
+      "petitions": "Pétitions",
+      "integrations": "Intégrations"
     },
     "shell": {
       "home": "Accueil de Writ",
@@ -6671,6 +6672,106 @@
       "noBasemap": "Le fond de carte n’est pas configuré sur ce serveur; seuls les nombres sont affichés.",
       "error": "La carte n’a pas pu être chargée. Déplacez-la pour réessayer.",
       "postalNote": "Les foyers placés seulement par leur code postal ne sont pas sur la carte."
+    },
+    "integrations": {
+      "title": "Intégrations",
+      "description": "Reliez Writ aux outils que votre équipe utilise déjà.",
+      "heroTitle": "Travaillez avec vos outils habituels",
+      "heroBody": "Reliez-les une fois, et Writ garde personnes, messages et paiements à jour. D'autres arrivent bientôt.",
+      "tabsLabel": "Catégories",
+      "all": "Toutes",
+      "available": "Disponible",
+      "soon": "Bientôt",
+      "setUp": "Configurer",
+      "askAdmin": "Un propriétaire ou un administrateur s'en charge.",
+      "categories": {
+        "social": "Réseaux sociaux",
+        "email": "Courriel et calendrier",
+        "payments": "Paiements et comptabilité",
+        "data": "Données et fichiers",
+        "signin": "Connexion",
+        "developer": "Développeurs"
+      },
+      "items": {
+        "facebook": {
+          "tagline": "Pages, messages et publications",
+          "body": "Répondez aux messages et commentaires Facebook dans la boîte de réception, réglez des réponses automatiques et planifiez des publications avec approbation."
+        },
+        "instagram": {
+          "tagline": "Messages et publications",
+          "body": "Répondez aux messages Instagram dans la même boîte et planifiez des publications avec images."
+        },
+        "x": {
+          "tagline": "Publications",
+          "body": "Planifiez des publications sur X avec celles de Facebook et d'Instagram."
+        },
+        "gmail": {
+          "tagline": "Courriel",
+          "body": "Envoyez depuis votre propre adresse Gmail et consignez les courriels au fil des personnes."
+        },
+        "googleCalendar": {
+          "tagline": "Calendrier",
+          "body": "Voyez les événements, rencontres et tâches à échéance dans les calendriers de l'équipe."
+        },
+        "mailchimp": {
+          "tagline": "Listes de diffusion",
+          "body": "Importez votre auditoire avec ses étiquettes et son consentement au courriel."
+        },
+        "zoom": {
+          "tagline": "Réunions vidéo",
+          "body": "Créez automatiquement un lien de réunion pour chaque événement en ligne."
+        },
+        "calendly": {
+          "tagline": "Prise de rendez-vous",
+          "body": "Laissez les gens réserver un moment avec votre bureau, directement dans Writ."
+        },
+        "helcim": {
+          "tagline": "Paiements",
+          "body": "Recevez dons, cotisations et paiements au Canada, versés directement dans votre compte."
+        },
+        "quickbooks": {
+          "tagline": "Comptabilité",
+          "body": "Envoyez paiements et adhésions dans vos livres sans tout ressaisir."
+        },
+        "sheets": {
+          "tagline": "Tableurs",
+          "body": "Importez des personnes de n'importe quel tableur en CSV, et exportez-les."
+        },
+        "canadaPost": {
+          "tagline": "Recherche d'adresse",
+          "body": "Complétez les adresses à la saisie, au format de Postes Canada."
+        },
+        "googleDrive": {
+          "tagline": "Fichiers",
+          "body": "Joignez aux dossiers des documents de Drive."
+        },
+        "dropbox": {
+          "tagline": "Fichiers",
+          "body": "Joignez aux dossiers des documents de Dropbox."
+        },
+        "google": {
+          "tagline": "Connexion",
+          "body": "Connectez-vous à Writ avec votre compte Google."
+        },
+        "microsoft": {
+          "tagline": "Connexion",
+          "body": "Connectez-vous à Writ avec votre compte professionnel Microsoft."
+        },
+        "api": {
+          "tagline": "Développeurs",
+          "body": "Lisez et modifiez votre espace depuis vos propres logiciels avec des clés d'API.",
+          "name": "API de Writ"
+        },
+        "webhooks": {
+          "tagline": "Développeurs",
+          "body": "Prévenez vos autres systèmes dès qu'une personne, un consentement, une inscription ou un dossier change.",
+          "name": "Webhooks"
+        },
+        "zapier": {
+          "tagline": "Automatisation",
+          "body": "Reliez Writ à des milliers d'applications sans code."
+        }
+      }
     }
   },
   "GlobalError": {
