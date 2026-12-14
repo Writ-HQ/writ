@@ -146,14 +146,14 @@ export function Walkthrough() {
     <>
     <section ref={section} id="walkthrough" data-nav-dark-section="" className="bg-ink py-24 text-white lg:py-32">
       <Container>
-        <div className="mx-auto flex max-w-[860px] flex-col items-center text-center">
+        <div className="flex max-w-[860px] flex-col items-start text-left">
           <SectionTitle>
             {t("title1")}
             <br />
             <span className="text-white/45">{t("title2")}</span>
           </SectionTitle>
           <p className="mt-6 max-w-[600px] text-[17px] leading-[26px] text-white/65">{t("subtitle")}</p>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
+          <div className="mt-9 flex flex-wrap gap-3">
             <Pill variant="solid-inverse" size="lg" href={start.href}>
               {start.label}
             </Pill>
