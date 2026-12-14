@@ -132,4 +132,28 @@ function Envelope() {
   );
 }
 
-export const ART = { laptop: Laptop, cards: Cards, steps: Steps, envelope: Envelope };
+/** A safe with a dial on its door, and a card of details above it. */
+function Vault() {
+  const front = 40;
+  // A circle on the door, which faces the reader.
+  const ring = (x: number, z: number, r: number) =>
+    loop(Array.from({ length: 32 }, (_, i): P3 => [x + r * Math.cos((i * Math.PI) / 16), front, z + r * Math.sin((i * Math.PI) / 16)]));
+  return (
+    <Art>
+      <Line points={[[-66, 50, -58], [66, 50, -58], [66, -50, -58]]} className="fill-none stroke-accent/20" />
+      <Box from={[-56, -40, -44]} to={[56, front, 30]} />
+      <path className={FAINT} d={loop([[-44, front, -34], [44, front, -34], [44, front, 20], [-44, front, 20]])} />
+      <path className="fill-accent/15 stroke-accent" d={ring(0, -7, 15)} />
+      <Line points={[[0, front, -7], [0, front, 4]]} className="fill-none stroke-accent" />
+      <g className={LIFT}>
+        <Box from={[-36, -26, 50]} to={[36, 26, 53]} />
+        <Disc at={[-18, 0, 53]} r={10} className="fill-accent/15 stroke-accent" />
+        <Line points={[[0, -10, 53], [24, -10, 53]]} className="fill-none stroke-accent" />
+        <Line points={[[0, 2, 53], [20, 2, 53]]} />
+        <Line points={[[0, 13, 53], [22, 13, 53]]} />
+      </g>
+    </Art>
+  );
+}
+
+export const ART = { laptop: Laptop, cards: Cards, steps: Steps, envelope: Envelope, vault: Vault };

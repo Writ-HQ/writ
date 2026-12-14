@@ -16,6 +16,82 @@ export type Entry = {
 
 export const entries: Entry[] = [
   {
+    date: "2026-12-14",
+    tags: ["people", "platform", "website"],
+    en: {
+      title: "A welcome tour, Integrations and Home",
+      items: [
+        "A short welcome tour for each new person in a workspace. It points to the parts of the sidebar their role can use, and opens only once.",
+        "Integrations: see what Writ connects to today, such as Facebook and Instagram, spreadsheets, signing in with Google or Microsoft, API keys and webhooks, and what is coming next.",
+        "The Overview is now called Home.",
+        "Contacts shows 20 people a page.",
+        "Smoother scrolling in the app.",
+        "On the website: a blog, a section on integrations, a See a demo button beside Sign up, and a new look for the security section and the pages for each kind of organisation.",
+      ],
+    },
+    fr: {
+      title: "Une visite guidée, les Intégrations et l’Accueil",
+      items: [
+        "Une courte visite guidée pour chaque nouvelle personne dans un espace de travail. Elle présente les parties de la barre latérale que son rôle permet d’utiliser, et ne s’ouvre qu’une fois.",
+        "Intégrations : voyez à quoi Writ se connecte aujourd’hui, comme Facebook et Instagram, les feuilles de calcul, la connexion avec Google ou Microsoft, les clés d’API et les webhooks, et ce qui s’en vient.",
+        "La Vue d’ensemble s’appelle maintenant Accueil.",
+        "Contacts affiche 20 personnes par page.",
+        "Un défilement plus fluide dans l’application.",
+        "Sur le site Web : un blogue, une section sur les intégrations, un bouton Voir une démo à côté de S’inscrire, et un nouveau style pour la section sur la sécurité et les pages de chaque type d’organisation.",
+      ],
+    },
+  },
+  {
+    date: "2026-12-13",
+    tags: ["people", "platform", "website"],
+    en: {
+      title: "Book a demo, and easier reading",
+      items: [
+        "Easier reading in the app: larger text in a centred column.",
+        "The map now shows town names, places and highway numbers, and its counts stay put as you zoom.",
+        "Clearer pages when a link leads nowhere, on the website and in the app.",
+        "On the website: book a demo straight into the team’s calendar, a page for each kind of organisation, and six of Writ’s real screens on the Features page.",
+      ],
+    },
+    fr: {
+      title: "Réservez une démo, et une lecture plus facile",
+      items: [
+        "Une lecture plus facile dans l’application : un texte plus grand dans une colonne centrée.",
+        "La carte affiche maintenant les noms de villes, les lieux et les numéros de routes, et ses chiffres restent en place quand vous zoomez.",
+        "Des pages plus claires quand un lien ne mène nulle part, sur le site Web et dans l’application.",
+        "Sur le site Web : réservez une démo directement dans le calendrier de l’équipe, une page pour chaque type d’organisation, et six vrais écrans de Writ sur la page Fonctionnalités.",
+      ],
+    },
+  },
+  {
+    date: "2026-12-12",
+    tags: ["people", "privacy", "account", "website"],
+    en: {
+      title: "Events, riding maps and breach records",
+      items: [
+        "Events, for every kind of organisation: a page in English and French with a place or an online link, replies confirmed by email, a waitlist when places run out, a reminder before it starts, and check-in at the door.",
+        "Riding maps: Writ finds each household’s riding from open data, without sending addresses anywhere. Choose your riding in Settings, see it on a person’s household card, filter lists by riding, and export it.",
+        "A map of where your people and cases are, counted by area, with your riding drawn on it.",
+        "Breach records: anyone on the team can report a possible privacy breach, and owners work through it step by step, from what happened to who to notify, with a register to keep.",
+        "Your profile: change your name and email address, and choose a face from 118 illustrations.",
+        "Creating an account now asks you to agree to the terms of service, the privacy policy and the acceptable use policy, and keeps a record of it.",
+        "On the website: a cookie box that sends error reports from your browser only if you accept, new Features, Security, Docs and Changelog pages, and sign-up instead of the waiting list.",
+      ],
+    },
+    fr: {
+      title: "Événements, cartes des circonscriptions et registre des atteintes",
+      items: [
+        "Les événements, pour tous les types d’organisations : une page en français et en anglais avec un lieu ou un lien en ligne, des réponses confirmées par courriel, une liste d’attente quand les places sont prises, un rappel avant le début, et l’enregistrement à l’entrée.",
+        "Cartes des circonscriptions : Writ trouve la circonscription de chaque ménage à partir de données ouvertes, sans envoyer d’adresse ailleurs. Choisissez votre circonscription dans les Paramètres, voyez-la sur la fiche du ménage d’une personne, filtrez les listes par circonscription et exportez-la.",
+        "Une carte de l’endroit où se trouvent vos personnes et vos dossiers, comptés par secteur, avec votre circonscription tracée dessus.",
+        "Registre des atteintes : toute l’équipe peut signaler une atteinte possible à la vie privée, et les propriétaires la traitent étape par étape, de ce qui s’est passé à qui aviser, avec un registre à tenir.",
+        "Votre profil : changez votre nom et votre adresse courriel, et choisissez un visage parmi 118 illustrations.",
+        "La création d’un compte demande maintenant d’accepter les conditions d’utilisation, la politique de confidentialité et la politique d’utilisation acceptable, et en garde une trace.",
+        "Sur le site Web : une boîte de témoins qui n’envoie les rapports d’erreurs de votre navigateur que si vous acceptez, de nouvelles pages Fonctionnalités, Sécurité, Guide et Nouveautés, et l’inscription au lieu de la liste d’attente.",
+      ],
+    },
+  },
+  {
     date: "2026-12-11",
     tags: ["petitions", "account", "website"],
     en: {

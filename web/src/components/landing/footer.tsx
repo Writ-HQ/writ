@@ -100,6 +100,7 @@ export function Footer() {
                 title={f("company")}
                 links={[
                   { label: f("manifesto"), href: "/manifesto" },
+                  { label: t("nav.blog"), href: "/blog" },
                   { label: f("contact"), href: "/contact" },
                 ]}
               >
