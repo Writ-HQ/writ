@@ -443,6 +443,48 @@ body {
 }
 
 /*
+ * The same grainy skies in other colours, as strong as the blue, for the
+ * use-case pages' row of other kinds: sage, violet, sand and slate. No
+ * red or orange, so no kind of organisation reads as a party's colour.
+ */
+@utility bg-grain-sage {
+  background-color: rgb(98 160 140);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 60% 16% at 22% 14%, rgb(255 255 255 / 0.6), transparent 70%),
+    radial-gradient(ellipse 55% 18% at 78% 40%, rgb(255 255 255 / 0.5), transparent 70%),
+    radial-gradient(ellipse 70% 14% at 40% 70%, rgb(255 255 255 / 0.45), transparent 70%),
+    linear-gradient(160deg, rgb(140 190 170), rgb(92 156 134) 55%, rgb(112 170 150));
+}
+@utility bg-grain-violet {
+  background-color: rgb(140 120 226);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 60% 16% at 22% 14%, rgb(255 255 255 / 0.6), transparent 70%),
+    radial-gradient(ellipse 55% 18% at 78% 40%, rgb(255 255 255 / 0.5), transparent 70%),
+    radial-gradient(ellipse 70% 14% at 40% 70%, rgb(255 255 255 / 0.45), transparent 70%),
+    linear-gradient(160deg, rgb(176 160 240), rgb(132 110 222) 55%, rgb(150 130 230));
+}
+@utility bg-grain-sand {
+  background-color: rgb(214 172 96);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 60% 16% at 22% 14%, rgb(255 255 255 / 0.6), transparent 70%),
+    radial-gradient(ellipse 55% 18% at 78% 40%, rgb(255 255 255 / 0.5), transparent 70%),
+    radial-gradient(ellipse 70% 14% at 40% 70%, rgb(255 255 255 / 0.45), transparent 70%),
+    linear-gradient(160deg, rgb(232 200 140), rgb(208 164 86) 55%, rgb(220 180 108));
+}
+@utility bg-grain-slate {
+  background-color: rgb(112 134 168);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 60% 16% at 22% 14%, rgb(255 255 255 / 0.6), transparent 70%),
+    radial-gradient(ellipse 55% 18% at 78% 40%, rgb(255 255 255 / 0.5), transparent 70%),
+    radial-gradient(ellipse 70% 14% at 40% 70%, rgb(255 255 255 / 0.45), transparent 70%),
+    linear-gradient(160deg, rgb(150 168 196), rgb(104 126 162) 55%, rgb(122 142 174));
+}
+
+/*
  * A film grain to lay over the pastel skies (white speckles alone barely
  * show on them): grey SVG noise blended over the colour, so it darkens and
  * lightens it in tiny dots whatever the tint. Put it on an element covering
