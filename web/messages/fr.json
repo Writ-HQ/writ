@@ -148,6 +148,13 @@
         "desc": "Gardez vos clients, leurs messages et les suivis de votre équipe au même endroit."
       }
     },
+    "integrations": {
+      "title1": "Fonctionne avec les outils",
+      "title2": "que vous utilisez déjà.",
+      "sub": "Connectez Writ aux outils que votre équipe utilise déjà. Importez vos contacts, répondez aux messages Facebook et Instagram et recevez des paiements, le tout au même endroit.",
+      "label": "Outils avec lesquels Writ fonctionne",
+      "planned": "prévu"
+    },
     "compare": {
       "title": "Tout le travail au même endroit, conçu pour le Canada.",
       "sub": "La plupart des équipes se débrouillent avec des tableurs, un outil de courriel et un CRM conçu ailleurs. Writ réunit le travail au même endroit, en français et en anglais, avec les règles canadiennes sur la vie privée intégrées.",
