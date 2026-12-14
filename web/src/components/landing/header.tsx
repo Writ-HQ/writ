@@ -20,6 +20,7 @@ import { Pill } from "@/components/ui/pill";
 import { Link } from "@/i18n/navigation";
 
 import { Glide } from "./glide";
+import { NavWatch } from "./nav-watch";
 import { PhoneMenu } from "./phone-menu";
 import { useStart } from "./start";
 
@@ -124,7 +125,7 @@ function Dropdown({ label, items, card }: { label: string; items: MenuItem[]; ca
       <button
         type="button"
         aria-haspopup="true"
-        className="flex h-16 items-center gap-1 px-2.5 text-sm leading-[14px] font-semibold whitespace-nowrap max-xl:px-2 text-ink transition-colors"
+        className="flex h-16 items-center gap-1 px-2.5 text-sm leading-[14px] font-semibold whitespace-nowrap max-xl:px-2 text-ink transition-colors in-data-nav-dark:text-white"
       >
         {label}
         <ChevronDown className="h-3 w-3 transition-transform group-focus-within:rotate-180 group-hover:rotate-180" />
@@ -146,7 +147,7 @@ function Dropdown({ label, items, card }: { label: string; items: MenuItem[]; ca
 // A navbar link with no menu of its own.
 function NavLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="flex h-16 items-center px-2.5 text-sm leading-[14px] font-semibold whitespace-nowrap max-xl:px-2 text-ink transition-colors">
+    <Link href={href} className="flex h-16 items-center px-2.5 text-sm leading-[14px] font-semibold whitespace-nowrap max-xl:px-2 text-ink transition-colors in-data-nav-dark:text-white">
       {children}
     </Link>
   );
@@ -187,11 +188,12 @@ function useMenus() {
 
 export function AnnouncementBar() {
   const t = useTranslations("Landing.announcement");
+  // The link is left out on phones, where the bar shows the text alone.
   return (
     <div className="bg-ink text-white">
       <div className="mx-auto flex min-h-10 max-w-[1440px] flex-wrap items-center justify-center gap-x-2 px-5 py-2 text-center text-sm leading-[21px] font-medium">
         <span>{t("text")}</span>
-        <Link href="/demo" className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline">
+        <Link href="/demo" className="hidden items-center gap-1 font-medium sm:inline-flex underline-offset-4 hover:underline">
           {t("cta")}
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
@@ -237,16 +239,20 @@ export function Navbar() {
   const menus = useMenus();
 
   // Transparent and borderless: the hero's sky runs up behind it, and the
-  // page blurs progressively as it scrolls underneath.
+  // page blurs progressively as it scrolls underneath. While a black
+  // section is under it (data-nav-dark on <html>, set by the walkthrough),
+  // its words, logo and buttons turn white; its menus stay as they are.
+  // It slides up out of view once the footer reaches it (nav-watch.tsx).
   return (
-    <header className="sticky top-0 z-50 h-16 bg-white/[0.02]">
+    <header className="sticky top-0 z-50 h-16 bg-white/[0.02] transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none in-data-nav-hidden:pointer-events-none in-data-nav-hidden:-translate-y-full in-data-nav-hidden:opacity-0">
+      <NavWatch />
       <ProgressiveBlur />
       <div className="relative z-10 mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 sm:gap-10 sm:px-8 lg:gap-4 xl:gap-10 lg:px-16">
-        <Link href="/" aria-label={t("home")} className="flex items-center gap-2">
+        <Link href="/" aria-label={t("home")} className="flex items-center gap-2 text-ink transition-colors in-data-nav-dark:text-white">
           <WritMark withDot className="h-[22px] w-auto" />
         </Link>
 
-        <nav aria-label={t("menu")} className="hidden items-center gap-0 lg:flex xl:gap-4 [&:has(>div:hover)>a]:text-ink/45 [&:has(>div:hover)>div:not(:hover)>button]:text-ink/45 [&:has(>div:focus-within)>a]:text-ink/45 [&:has(>div:focus-within)>div:not(:focus-within)>button]:text-ink/45">
+        <nav aria-label={t("menu")} className="hidden items-center gap-0 lg:flex xl:gap-4 [&:has(>div:hover)>a]:text-ink/45 [&:has(>div:hover)>div:not(:hover)>button]:text-ink/45 [&:has(>div:focus-within)>a]:text-ink/45 [&:has(>div:focus-within)>div:not(:focus-within)>button]:text-ink/45 in-data-nav-dark:[&:has(>div:hover)>a]:text-white/45 in-data-nav-dark:[&:has(>div:hover)>div:not(:hover)>button]:text-white/45 in-data-nav-dark:[&:has(>div:focus-within)>a]:text-white/45 in-data-nav-dark:[&:has(>div:focus-within)>div:not(:focus-within)>button]:text-white/45">
           <Dropdown label={t("useCases")} items={menus.useCases} card={{ caption: t("useCasesCard"), sky: "day", href: "/#built-for" }} />
           <NavLink href="/features">{t("features")}</NavLink>
           <Dropdown label={t("company")} items={menus.company} card={{ caption: t("companyCard"), sky: "dawn", href: "/manifesto" }} />
@@ -254,13 +260,13 @@ export function Navbar() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <Link href="/login" className="hidden h-8 items-center rounded-full px-4 text-sm whitespace-nowrap leading-[18px] font-medium hover:bg-ink/5 md:inline-flex lg:max-xl:px-2">
+          <Link href="/login" className="hidden h-8 items-center rounded-full px-4 text-sm whitespace-nowrap leading-[18px] font-medium transition-colors hover:bg-ink/5 md:inline-flex lg:max-xl:px-2 in-data-nav-dark:text-white in-data-nav-dark:hover:bg-white/10">
             {t("login")}
           </Link>
-          <Pill variant="outline" size="sm" href="/demo" className="max-md:hidden">
+          <Pill variant="outline" size="sm" href="/demo" className="max-md:hidden in-data-nav-dark:border-white in-data-nav-dark:text-white in-data-nav-dark:hover:bg-white in-data-nav-dark:hover:text-ink">
             {t("demo")}
           </Pill>
-          <Pill size="sm" href={start.href}>
+          <Pill size="sm" href={start.href} className="in-data-nav-dark:bg-white in-data-nav-dark:text-ink in-data-nav-dark:hover:bg-white/85">
             {start.label}
           </Pill>
 

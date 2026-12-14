@@ -82,22 +82,6 @@
     "overview": {
       "title1": "Know the people you serve.",
       "title2": "Reach them where they are.",
-      "contacts": {
-        "title": "Contacts",
-        "desc": "People and households in one record, with their full history."
-      },
-      "lists": {
-        "title": "Lists and segments",
-        "desc": "Build lists by tag, city, language or interest. They update themselves."
-      },
-      "casework": {
-        "title": "Casework",
-        "desc": "Every request tracked from first contact to resolution, with nothing left waiting."
-      },
-      "email": {
-        "title": "Email",
-        "desc": "Send to a list or everyone, only to people who said yes."
-      },
       "forms": {
         "title": "Signup forms",
         "desc": "A page people can join from, in both languages, to share as a link or add to your website."
@@ -105,10 +89,6 @@
       "automations": {
         "title": "Automatic emails",
         "desc": "Welcomes, birthday notes and reminders that send themselves. Switch each one on or off."
-      },
-      "social": {
-        "title": "Social inbox",
-        "desc": "Facebook and Instagram messages in one inbox, matched to your contacts."
       },
       "petitions": {
         "title": "Petitions",
@@ -126,10 +106,6 @@
         "title": "Volunteer shifts",
         "desc": "Post a shift, let people sign up themselves, and keep count of their hours."
       },
-      "tasks": {
-        "title": "Tasks",
-        "desc": "One shared list of what your team needs to do, who is doing it and by when."
-      },
       "volunteers": {
         "title": "Volunteers and roles",
         "desc": "Everyone sees exactly what their role needs, and nothing more."
@@ -143,59 +119,10 @@
         "desc": "An API and webhooks, so the other software you use stays in step."
       }
     },
-    "features": {
-      "contacts": {
-        "eyebrow": "Contacts and households",
-        "title": "Every person, household and conversation in one record.",
-        "b1": "Import a spreadsheet: check a preview first, and undo it if something looks wrong.",
-        "b2": "Group people into households at the same address.",
-        "b3": "Tags and custom fields that fit the way you work.",
-        "b4": "Saved lists that update themselves as people change.",
-        "b5": "Find and merge duplicates, keeping each record's details and consent history."
-      },
-      "casework": {
-        "eyebrow": "Casework",
-        "title": "Every request followed through, from first message to case closed.",
-        "b1": "Open a case from a person, with a topic, a due date and the agency involved.",
-        "b2": "Assign each case to someone on your team.",
-        "b3": "Cases that are overdue, or quiet for 14 days, are flagged for attention.",
-        "b4": "Today shows what needs doing first, and how this week compares with last.",
-        "b5": "Notes and a full history on every case."
-      },
-      "email": {
-        "eyebrow": "Email and signup forms",
-        "title": "Reach the people who asked to hear from you.",
-        "b1": "Send to a saved list or everyone, and see how many it will reach before you send.",
-        "b2": "Only people who opted in get it. Unsubscribed and bounced addresses are skipped.",
-        "b3": "One-click unsubscribe in every email, recorded on the person straight away.",
-        "b4": "Send yourself a test before anyone else gets it.",
-        "b5": "Signup forms with a confirmation email, that add people to your contacts with the right tags."
-      },
-      "social": {
-        "eyebrow": "Social inbox and posts",
-        "title": "Every Facebook and Instagram message, matched to the right person.",
-        "b1": "Messages and comments from your Facebook Page and Instagram account in one inbox.",
-        "b2": "Link each conversation to the person it came from.",
-        "b3": "Reply from Writ, without switching apps.",
-        "b4": "Schedule posts with pictures to Facebook and Instagram.",
-        "b5": "Nothing goes out until an owner or admin approves it."
-      },
-      "volunteers": {
-        "eyebrow": "Volunteers and roles",
-        "title": "Give every volunteer exactly the access they need.",
-        "b1": "Four roles: owner, admin, staff and volunteer.",
-        "b2": "Volunteers see only the lists they are assigned.",
-        "b3": "Two-step sign-in for every team member.",
-        "b4": "Remove someone's access instantly, from anywhere."
-      },
-      "consent": {
-        "eyebrow": "Consent and privacy",
-        "title": "Consent and privacy, built in rather than bolted on.",
-        "b1": "Consent and opt-out recorded per person, per channel.",
-        "b2": "Erase a person on request, and keep them out of future imports.",
-        "b3": "Every export, import, role change and send is recorded.",
-        "b4": "Your people's data is never sold or shared."
-      }
+    "walkthrough": {
+      "title1": "Your team does the work.",
+      "title2": "Writ keeps it in one place.",
+      "subtitle": "Six parts of Writ, as they really look: the app's own screens, filled with made-up people."
     },
     "builtFor": {
       "title1": "Built for organisations",
@@ -220,6 +147,29 @@
         "title": "Businesses",
         "desc": "Keep your customers, their messages and your team's follow-ups in one place."
       }
+    },
+    "compare": {
+      "eyebrow": "How Writ compares",
+      "title": "One place for the work, built for Canada.",
+      "sub": "Most teams get by with spreadsheets, an email tool and a CRM made for somewhere else. Writ keeps the work in one place, in English and French, with Canada's privacy rules built in.",
+      "caption": "Writ compared with spreadsheets and email, and with general CRMs",
+      "feature": "Feature",
+      "sheets": "Spreadsheets and email",
+      "crms": "General CRMs",
+      "rows": {
+        "oneplace": "Casework, email and social messages in one place",
+        "consent": "Consent recorded for each person and channel",
+        "bilingual": "English and French throughout",
+        "canada": "Data stored in Canada",
+        "access": "A person's whole record, ready for an access request",
+        "apart": "Office and campaign data kept apart"
+      },
+      "marks": {
+        "yes": "Yes",
+        "some": "Sometimes",
+        "no": "No"
+      },
+      "note": "A general comparison: individual products vary."
     },
     "security": {
       "title1": "Your data",
@@ -583,24 +533,6 @@
         "phoneSource": "At the door, Mar 4",
         "mailSource": "Never asked"
       }
-    },
-    "compared": {
-      "eyebrow": "Compared",
-      "title": "Made for people, not sales pipelines.",
-      "intro": "Most CRMs are built to sell. Writ is built for Canadian organisations that serve people.",
-      "what": "What it does",
-      "others": "Other CRMs",
-      "yes": "Yes",
-      "varies": "Varies",
-      "addon": "Add-on",
-      "rarely": "Rarely",
-      "r1": "Keeps contacts, lists and email in one place",
-      "r2": "Tracks requests from people as cases",
-      "r3": "Stores your data in Canada",
-      "r4": "Works in English and French, screens and emails",
-      "r5": "Records consent for each person and channel",
-      "r6": "Matches Facebook and Instagram messages to people",
-      "r7": "Keeps an office’s data out of a campaign"
     },
     "screens": {
       "eyebrow": "The screens your team works in",

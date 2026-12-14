@@ -82,22 +82,6 @@
     "overview": {
       "title1": "Connaissez les personnes que vous servez.",
       "title2": "Joignez-les là où elles se trouvent.",
-      "contacts": {
-        "title": "Contacts",
-        "desc": "Les personnes et les ménages dans une seule fiche, avec tout leur historique."
-      },
-      "lists": {
-        "title": "Listes et segments",
-        "desc": "Créez des listes par étiquette, ville, langue ou intérêt. Elles se mettent à jour d'elles-mêmes."
-      },
-      "casework": {
-        "title": "Gestion des dossiers",
-        "desc": "Chaque demande suivie du premier contact jusqu’à son règlement, sans que rien ne reste en attente."
-      },
-      "email": {
-        "title": "Courriels",
-        "desc": "Envoyez à une liste ou à tous, seulement aux personnes qui ont dit oui."
-      },
       "forms": {
         "title": "Formulaires d'inscription",
         "desc": "Une page d'inscription dans les deux langues, à partager par lien ou à intégrer à votre site Web."
@@ -105,10 +89,6 @@
       "automations": {
         "title": "Courriels automatiques",
         "desc": "Mots de bienvenue, vœux d'anniversaire et rappels qui s'envoient tout seuls. Activez ou désactivez chacun."
-      },
-      "social": {
-        "title": "Messagerie sociale",
-        "desc": "Les messages Facebook et Instagram dans une seule boîte, associés à vos contacts."
       },
       "petitions": {
         "title": "Pétitions",
@@ -126,10 +106,6 @@
         "title": "Quarts de bénévolat",
         "desc": "Publiez un quart, laissez les gens s'y inscrire eux-mêmes et comptez leurs heures."
       },
-      "tasks": {
-        "title": "Tâches",
-        "desc": "Une liste commune de ce que votre équipe doit faire, avec un responsable et une échéance."
-      },
       "volunteers": {
         "title": "Bénévoles et rôles",
         "desc": "Chacun voit exactement ce dont son rôle a besoin, et rien de plus."
@@ -143,59 +119,10 @@
         "desc": "Une API et des webhooks, pour que vos autres logiciels restent à jour."
       }
     },
-    "features": {
-      "contacts": {
-        "eyebrow": "Contacts et ménages",
-        "title": "Chaque personne, ménage et échange dans une seule fiche.",
-        "b1": "Importez un tableur : vérifiez un aperçu d'abord, et annulez si quelque chose cloche.",
-        "b2": "Regroupez les personnes d'une même adresse en ménages.",
-        "b3": "Des étiquettes et des champs personnalisés adaptés à votre travail.",
-        "b4": "Des listes enregistrées qui se mettent à jour d'elles-mêmes.",
-        "b5": "Repérez et fusionnez les doublons, en gardant les détails et l'historique de consentement de chaque fiche."
-      },
-      "casework": {
-        "eyebrow": "Dossiers",
-        "title": "Chaque demande suivie jusqu'au bout, du premier message au dossier fermé.",
-        "b1": "Ouvrez un dossier depuis une fiche, avec un sujet, une échéance et l'organisme concerné.",
-        "b2": "Confiez chaque dossier à un membre de votre équipe.",
-        "b3": "Les dossiers en retard, ou sans suivi depuis 14 jours, sont signalés.",
-        "b4": "Aujourd'hui montre ce qui presse, et compare cette semaine à la précédente.",
-        "b5": "Des notes et un historique complet pour chaque dossier."
-      },
-      "email": {
-        "eyebrow": "Courriels et formulaires d'inscription",
-        "title": "Joignez les personnes qui ont demandé à avoir de vos nouvelles.",
-        "b1": "Envoyez à une liste enregistrée ou à tous, et voyez combien de personnes seront jointes avant l'envoi.",
-        "b2": "Seules les personnes qui ont consenti le reçoivent. Les adresses désabonnées ou en échec sont écartées.",
-        "b3": "Un désabonnement en un clic dans chaque courriel, inscrit aussitôt sur la fiche.",
-        "b4": "Envoyez-vous un essai avant que quiconque ne le reçoive.",
-        "b5": "Des formulaires d'inscription avec courriel de confirmation, qui ajoutent les gens à vos contacts avec les bonnes étiquettes."
-      },
-      "social": {
-        "eyebrow": "Messagerie et publications sociales",
-        "title": "Chaque message Facebook et Instagram, associé à la bonne personne.",
-        "b1": "Les messages et commentaires de votre page Facebook et de votre compte Instagram dans une seule boîte.",
-        "b2": "Liez chaque conversation à la personne dont elle provient.",
-        "b3": "Répondez depuis Writ, sans changer d'application.",
-        "b4": "Planifiez des publications avec photos sur Facebook et Instagram.",
-        "b5": "Rien ne part avant l'approbation d'un propriétaire ou d'un administrateur."
-      },
-      "volunteers": {
-        "eyebrow": "Bénévoles et rôles",
-        "title": "Donnez à chaque bénévole exactement l'accès dont il a besoin.",
-        "b1": "Quatre rôles : propriétaire, administrateur, personnel et bénévole.",
-        "b2": "Les bénévoles ne voient que les listes qui leur sont attribuées.",
-        "b3": "Connexion en deux étapes pour chaque membre de l'équipe.",
-        "b4": "Retirez l'accès de quelqu'un instantanément, où que vous soyez."
-      },
-      "consent": {
-        "eyebrow": "Consentement et confidentialité",
-        "title": "Le consentement et la confidentialité, intégrés dès le départ.",
-        "b1": "Consentement et désabonnement enregistrés par personne et par canal.",
-        "b2": "Effacez une personne sur demande, et tenez-la à l'écart des importations futures.",
-        "b3": "Chaque exportation, importation, changement de rôle et envoi est consigné.",
-        "b4": "Les données de vos contacts ne sont jamais vendues ni partagées."
-      }
+    "walkthrough": {
+      "title1": "Votre équipe fait le travail.",
+      "title2": "Writ le garde au même endroit.",
+      "subtitle": "Six parties de Writ, telles qu'elles sont vraiment : les écrans de l'application, avec des personnes fictives."
     },
     "builtFor": {
       "title1": "Conçu pour les organisations",
@@ -220,6 +147,29 @@
         "title": "Entreprises",
         "desc": "Gardez vos clients, leurs messages et les suivis de votre équipe au même endroit."
       }
+    },
+    "compare": {
+      "eyebrow": "Writ comparé aux autres",
+      "title": "Tout le travail au même endroit, conçu pour le Canada.",
+      "sub": "La plupart des équipes se débrouillent avec des tableurs, un outil de courriel et un CRM conçu ailleurs. Writ réunit le travail au même endroit, en français et en anglais, avec les règles canadiennes sur la vie privée intégrées.",
+      "caption": "Writ comparé aux tableurs et au courriel, et aux CRM généralistes",
+      "feature": "Fonction",
+      "sheets": "Tableurs et courriel",
+      "crms": "CRM généralistes",
+      "rows": {
+        "oneplace": "Dossiers, courriels et messages sociaux au même endroit",
+        "consent": "Consentement enregistré pour chaque personne et chaque canal",
+        "bilingual": "Français et anglais partout",
+        "canada": "Données hébergées au Canada",
+        "access": "Le dossier complet d'une personne, prêt pour une demande d'accès",
+        "apart": "Données de bureau et de campagne séparées"
+      },
+      "marks": {
+        "yes": "Oui",
+        "some": "Parfois",
+        "no": "Non"
+      },
+      "note": "Comparaison générale : chaque produit est différent."
     },
     "security": {
       "title1": "Vos données",
@@ -583,24 +533,6 @@
         "phoneSource": "Au porte-à-porte, 4 mars",
         "mailSource": "Jamais demandé"
       }
-    },
-    "compared": {
-      "eyebrow": "En comparaison",
-      "title": "Fait pour les gens, pas pour les ventes.",
-      "intro": "La plupart des CRM sont faits pour vendre. Writ est fait pour les organisations canadiennes au service des gens.",
-      "what": "Ce qu’il fait",
-      "others": "Autres CRM",
-      "yes": "Oui",
-      "varies": "Variable",
-      "addon": "En option",
-      "rarely": "Rarement",
-      "r1": "Réunit contacts, listes et courriels",
-      "r2": "Suit les demandes des gens comme des dossiers",
-      "r3": "Stocke vos données au Canada",
-      "r4": "Fonctionne en français et en anglais, écrans et courriels",
-      "r5": "Consigne le consentement par personne et par canal",
-      "r6": "Associe les messages Facebook et Instagram aux personnes",
-      "r7": "Garde les données d’un bureau hors d’une campagne"
     },
     "screens": {
       "eyebrow": "Les écrans où votre équipe travaille",

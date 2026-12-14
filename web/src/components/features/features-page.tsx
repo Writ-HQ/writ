@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { Compare } from "@/components/landing/compare";
 import { Container } from "@/components/landing/container";
 import { FluidDashboard } from "@/components/landing/fluid-dashboard";
 import { Closing } from "@/components/landing/sections";
@@ -12,7 +13,7 @@ import { Pill } from "@/components/ui/pill";
 import { CardGrid } from "./card-grid";
 
 // The features page: a sky with the page's title, a grid of numbered
-// cards, six core screens as they really look, a comparison with other CRMs, and
+// cards, six core screens as they really look, the landing page's comparison, and
 // the landing page's closing band.
 export function FeaturesPage() {
   return (
@@ -20,7 +21,9 @@ export function FeaturesPage() {
       <Hero />
       <CardGrid />
       <Screens />
-      <Compared />
+      <div className="pt-12 lg:pt-20">
+        <Compare />
+      </div>
       <Closing />
     </main>
   );
@@ -116,53 +119,3 @@ function Tick({ children }: { children?: ReactNode }) {
   );
 }
 
-// What CRMs in general do, without naming any. "varies": some do, some
-// don't; "addon": usually bought or set up separately; "rarely": few do.
-const COMPARED = [
-  { key: "r1", others: "yes" },
-  { key: "r2", others: "addon" },
-  { key: "r3", others: "varies" },
-  { key: "r4", others: "varies" },
-  { key: "r5", others: "varies" },
-  { key: "r6", others: "addon" },
-  { key: "r7", others: "rarely" },
-] as const;
-
-// What other CRMs do and what Writ does, in a table.
-function Compared() {
-  const t = useTranslations("Features.compared");
-  const yes = <Tick><span className="sr-only">{t("yes")}</span></Tick>;
-  return (
-    <section className="py-12 lg:py-20">
-      <Container>
-        <p className="text-sm leading-[21px] font-medium text-accent">{t("eyebrow")}</p>
-        <h2 className="mt-3 max-w-[720px] text-[36px] leading-[1.06] font-normal tracking-[-0.035em] text-balance sm:text-[48px]">{t("title")}</h2>
-        <p className="mt-4 max-w-[720px] text-[17.5px] leading-[27px] text-ink/65">{t("intro")}</p>
-        <div className="relative mt-10 overflow-hidden rounded-[24px] ring-1 ring-ink/[0.08] ring-inset">
-          <table className="w-full text-left text-[15px] leading-[22px]">
-            <thead className="bg-chrome/60 text-[13px]">
-              <tr>
-                <th scope="col" className="px-4 py-4 font-medium sm:px-6">
-                  <span className="sr-only">{t("what")}</span>
-                </th>
-                <th scope="col" className="w-[88px] py-4 text-center font-medium sm:w-[140px]">{t("others")}</th>
-                <th scope="col" className="w-[64px] py-4 pr-2 text-center font-medium text-accent sm:w-[140px] sm:pr-6">Writ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARED.map(({ key, others }) => (
-                <tr key={key} className="border-t border-ink/[0.07]">
-                  <th scope="row" className="px-4 py-[15px] font-normal text-ink/80 sm:px-6">{t(key)}</th>
-                  <td className="text-center text-[13.5px] text-ink/55">
-                    {others === "yes" ? yes : t(others)}
-                  </td>
-                  <td className="pr-2 text-center sm:pr-6">{yes}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Container>
-    </section>
-  );
-}

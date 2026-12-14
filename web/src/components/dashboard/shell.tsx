@@ -228,7 +228,7 @@ export function DashboardShell({
           </div>
 
           {admin ? (
-            <nav aria-label={ta("tabs.label")} className="mt-7 flex min-h-0 flex-1 flex-col gap-0.5">
+            <nav aria-label={ta("tabs.label")} className="mt-7 -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 px-1 lg:overflow-y-auto lg:[scrollbar-color:rgb(255_255_255/0.2)_transparent] lg:[scrollbar-width:thin]">
               <p className={`px-2.5 pb-1 text-[13px] font-medium text-white/40 ${slim ? "lg:sr-only" : ""}`}>{ta("title")}</p>
               {ADMIN_TABS.map((tab) => (
                 <SideLink key={tab.key} href={tab.href} d={tab.d} label={ta(`tabs.${tab.key}`)} on={adminTab === tab.key} slim={slim} />
@@ -236,7 +236,7 @@ export function DashboardShell({
               <SideLink href="/app" d="M9.5 4L5.5 8l4 4" label={t("shell.backToWorkspace")} on={false} slim={slim} last />
             </nav>
           ) : (
-            <nav aria-label={t("shell.sections")} className="mt-7 flex min-h-0 flex-1 flex-col gap-0.5">
+            <nav aria-label={t("shell.sections")} className="mt-7 -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 px-1 lg:overflow-y-auto lg:[scrollbar-color:rgb(255_255_255/0.2)_transparent] lg:[scrollbar-width:thin]">
               {shown.map((s, i) => {
                 const group = "group" in s ? s.group : null;
                 const prev = shown[i - 1];

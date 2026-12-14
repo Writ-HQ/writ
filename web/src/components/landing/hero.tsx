@@ -55,6 +55,10 @@ export function Hero() {
             </Pill>
           </div>
         </div>
+      </Container>
+      {/* After the dashboard on phones, where the column stacks; under the
+          hairline beside it on large screens. */}
+      <Container className="order-3">
         <Band />
       </Container>
     </section>
@@ -130,7 +134,7 @@ function Band() {
       );
     });
   return (
-    <div className="group mt-16 flex min-h-[64px] items-center overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+    <div className="group mt-12 flex lg:mt-16 min-h-[64px] items-center overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
       <ul aria-label={t("label")} className="animate-marquee flex w-max [animation-duration:70s] group-hover:[animation-play-state:paused]">
         {items(0)}
         {items(1)}
