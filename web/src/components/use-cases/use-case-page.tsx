@@ -7,7 +7,7 @@ import { Card } from "@/components/landing/mocks";
 import { MockReveal } from "@/components/landing/mock-reveal";
 import { BuiltForCards } from "@/components/landing/built-for";
 import { Container, SectionTitle } from "@/components/landing/container";
-import { FluidDashboard } from "@/components/landing/fluid-dashboard";
+import { IntegrationsBand } from "@/components/landing/integrations";
 import { FaqBlock } from "@/components/landing/sections";
 import { Arrow, SkyCta } from "@/components/landing/sky-cta";
 import { useStart } from "@/components/landing/start";
@@ -108,28 +108,10 @@ export function UseCasePage({ slug }: { slug: UseCaseSlug }) {
             ) : null}
           </div>
         </Container>
-        {/* The dashboard, as on the home page, rising into a box tinted like the badge, and drifting. */}
-        <Container className="mt-16 pb-24">
-          <div aria-hidden="true" className="rounded-[24px] bg-white/60 p-3 sm:p-6 lg:p-10">
-            <div className="dash-rise">
-              <FluidDashboard />
-            </div>
-          </div>
+        {/* Every tool Writ works with or plans to, moving, as the home page's band. */}
+        <Container className="pt-16 pb-24 lg:pt-20 lg:pb-28">
+          <IntegrationsBand />
         </Container>
-      </section>
-
-      {/* Facts */}
-      <section className="py-20 max-md:py-14">
-        <div className={wrap}>
-          <div className="grid gap-px overflow-hidden bg-[rgb(29_29_31/0.07)] shadow-[0_0_0_1px_rgb(29_29_31/0.07)] sm:grid-cols-2 lg:grid-cols-4">
-            {text.stats.map(([figure, label]) => (
-              <div key={label} className="bg-white px-7 py-8">
-                <p className="text-[40px] leading-none font-medium tracking-[-0.045em] tabular-nums">{figure}</p>
-                <p className="mt-3 text-[15px] leading-[1.45] text-ink/60">{label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* Features: a heading with a button beside it, then two cards a row,

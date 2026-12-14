@@ -19,8 +19,6 @@ type Text = {
   badge: string;
   title: string;
   sub: string;
-  /** Four true facts: a short figure and what it counts. */
-  stats: [string, string][];
   features: {
     eyebrow: string;
     title: string;
@@ -45,17 +43,6 @@ export type UseCase = {
   icons: Icon[];
 } & Record<Locale, Text>;
 
-const sharedStatsEn: [string, string][] = [
-  ["2", "Languages, English and French, in every screen and email."],
-  ["4", "Roles, so each person sees only what their work needs."],
-  ["0", "Records sold, shared or used for anything but your work."],
-];
-const sharedStatsFr: [string, string][] = [
-  ["2", "Langues, le français et l’anglais, dans chaque écran et courriel."],
-  ["4", "Rôles, pour que chacun ne voie que ce dont son travail a besoin."],
-  ["0", "Dossier vendu, partagé ou utilisé à d’autres fins que votre travail."],
-];
-
 export const useCases: Record<UseCaseSlug, UseCase> = {
   offices: {
     slug: "offices",
@@ -66,7 +53,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       badge: "Constituency offices",
       title: "Every constituent’s case, kept in one place.",
       sub: "Writ turns the calls, emails and letters that reach your office into cases your team can follow through, with consent and history recorded for every person.",
-      stats: [["1", "Place for every case, from first call to closing."], ...sharedStatsEn],
       features: [
         {
           eyebrow: "Casework",
@@ -147,7 +133,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       badge: "Bureaux de circonscription",
       title: "Le dossier de chaque citoyen, au même endroit.",
       sub: "Writ transforme les appels, courriels et lettres qui arrivent à votre bureau en dossiers que votre équipe peut suivre, avec le consentement et l’historique de chaque personne.",
-      stats: [["1", "Seul endroit pour chaque dossier, du premier appel à la fermeture."], ...sharedStatsFr],
       features: [
         {
           eyebrow: "Gestion des dossiers",
@@ -234,7 +219,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       badge: "Campaigns",
       title: "Every supporter, door and signup, in step.",
       sub: "Writ keeps your supporters, volunteers and lists together, so the people knocking on doors and the people sending email work from the same record.",
-      stats: [["1", "Record for each supporter, shared by the whole team."], ...sharedStatsEn],
       features: [
         {
           eyebrow: "Lists and volunteers",
@@ -314,7 +298,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       badge: "Campagnes",
       title: "Chaque sympathisant, porte et inscription, au même pas.",
       sub: "Writ réunit vos sympathisants, vos bénévoles et vos listes, pour que celles et ceux qui font du porte-à-porte et ceux qui envoient les courriels travaillent à partir de la même fiche.",
-      stats: [["1", "Fiche par sympathisant, partagée par toute l’équipe."], ...sharedStatsFr],
       features: [
         {
           eyebrow: "Listes et bénévoles",
@@ -400,7 +383,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       badge: "Advocacy groups",
       title: "Every signature, member and supporter, behind your cause.",
       sub: "Writ brings your petitions, members, volunteers and email together, so the people who back your cause hear from you and can do more.",
-      stats: [["1", "Record for each supporter, signature and membership."], ...sharedStatsEn],
       features: [
         {
           eyebrow: "Petitions",
@@ -482,7 +464,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       badge: "Groupes de défense d’intérêts",
       title: "Chaque signature, membre et sympathisant, derrière votre cause.",
       sub: "Writ réunit vos pétitions, vos membres, vos bénévoles et vos courriels, pour que celles et ceux qui soutiennent votre cause aient de vos nouvelles et puissent en faire plus.",
-      stats: [["1", "Fiche pour chaque sympathisant, signature et adhésion."], ...sharedStatsFr],
       features: [
         {
           eyebrow: "Pétitions",
@@ -570,7 +551,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       badge: "Charities",
       title: "Every volunteer, member and supporter, cared for.",
       sub: "Writ keeps your volunteers’ shifts, your members and your supporters in one place, so a small team can look after a lot of people.",
-      stats: [["1", "Record for each volunteer, member and supporter."], ...sharedStatsEn],
       features: [
         {
           eyebrow: "Volunteers",
@@ -651,7 +631,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       badge: "Organismes de bienfaisance",
       title: "Chaque bénévole, membre et sympathisant, bien entouré.",
       sub: "Writ réunit les quarts de vos bénévoles, vos membres et vos sympathisants au même endroit, pour qu’une petite équipe puisse prendre soin de beaucoup de monde.",
-      stats: [["1", "Fiche pour chaque bénévole, membre et sympathisant."], ...sharedStatsFr],
       features: [
         {
           eyebrow: "Bénévoles",
@@ -738,7 +717,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       badge: "Businesses",
       title: "Every customer and conversation, followed up.",
       sub: "Writ keeps your customers, the companies they work for and every message in one place, so nothing your team promised gets forgotten.",
-      stats: [["1", "Timeline for each customer: calls, emails and messages."], ...sharedStatsEn],
       features: [
         {
           eyebrow: "Customers and companies",
@@ -819,7 +797,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       badge: "Entreprises",
       title: "Chaque client et chaque conversation, suivis.",
       sub: "Writ réunit vos clients, les entreprises pour lesquelles ils travaillent et chaque message au même endroit, pour que rien de ce que votre équipe a promis ne soit oublié.",
-      stats: [["1", "Historique par client : appels, courriels et messages."], ...sharedStatsFr],
       features: [
         {
           eyebrow: "Clients et entreprises",

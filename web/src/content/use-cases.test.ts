@@ -23,7 +23,6 @@ describe("use-case pages", () => {
     for (const href of uc.featureLinks) expect(href).toMatch(/^\/[a-z-]+$/);
     for (const locale of ["en", "fr"] as const) {
       const t = uc[locale];
-      expect(t.stats).toHaveLength(4);
       expect(t.features).toHaveLength(3);
       for (const f of t.features) expect(f.bullets).toHaveLength(3);
       expect(t.marquee.rows).toHaveLength(2);
