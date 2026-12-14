@@ -3259,6 +3259,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/tour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record that the signed-in user saw the welcome tour
+         * @description Records that the user finished or skipped the welcome tour, a few steps the web app shows once per person the first time they open a workspace. The first time is kept; calling again changes nothing. Taking the tour again from the account menu does not call this.
+         */
+        post: operations["markMyTourSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/email": {
         parameters: {
             query?: never;
@@ -5946,6 +5966,11 @@ export interface components {
             id: string;
             /** @description The face the user chose (`PUT /v1/me/avatar`), such as `profiles/flower-bob`; `null` for the one the web app picks from their id (decision 0073). */
             avatar: string | null;
+            /**
+             * Format: date-time
+             * @description When the user finished or skipped the welcome tour (`POST /v1/me/tour`); `null` if they have not, and the web app shows it.
+             */
+            tour_seen_at: string | null;
             /** @description Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service who has a verified email address (`email` is not null) and has created fewer than three in the last 24 hours (decision 0067). */
             can_create_workspace: boolean;
             /** @description The kinds the user may choose when creating a workspace; empty for someone who may not create one. A campaign only for a platform administrator (decision 0067). */
@@ -17270,6 +17295,27 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    markMyTourSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

@@ -89,3 +89,10 @@ UPDATE users SET email = sqlc.arg(email) WHERE id = current_user_id();
 UPDATE users
 SET avatar = sqlc.narg(avatar)
 WHERE id = current_user_id();
+
+-- SetCurrentUserTourSeen records that the caller finished or skipped the
+-- welcome tour. The first time is kept. Runs inside database.WithUser.
+-- name: SetCurrentUserTourSeen :execrows
+UPDATE users
+SET tour_seen_at = COALESCE(tour_seen_at, now())
+WHERE id = current_user_id();

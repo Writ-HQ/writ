@@ -43,6 +43,9 @@ type User struct {
 	// Avatar is the face the user chose (decision 0073), such as
 	// "profiles/flower-bob"; nil for the default.
 	Avatar *string
+	// TourSeenAt is when the user finished or skipped the web app's
+	// welcome tour; nil if they have not.
+	TourSeenAt *time.Time
 }
 
 type userKey struct{}
@@ -177,7 +180,7 @@ func (s *Service) Authenticate(ctx context.Context, token string) (User, error) 
 	}
 	return User{
 		ID: row.ID, Email: row.Email, DisplayName: row.DisplayName, Locale: row.Locale,
-		PlatformAdmin: row.PlatformAdmin, Subject: row.ExternalAuthID, Avatar: row.Avatar,
+		PlatformAdmin: row.PlatformAdmin, Subject: row.ExternalAuthID, Avatar: row.Avatar, TourSeenAt: row.TourSeenAt,
 	}, nil
 }
 

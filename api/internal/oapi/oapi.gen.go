@@ -5394,6 +5394,9 @@ type CurrentUser struct {
 	// PlatformAdmin Whether the user may create tenants when the deployment does not allow self-service. It gives no access to any tenant: that still takes a membership.
 	PlatformAdmin bool `json:"platform_admin"`
 
+	// TourSeenAt When the user finished or skipped the welcome tour (`POST /v1/me/tour`); `null` if they have not, and the web app shows it.
+	TourSeenAt *time.Time `json:"tour_seen_at"`
+
 	// WorkspaceKinds The kinds the user may choose when creating a workspace; empty for someone who may not create one. A campaign only for a platform administrator (decision 0067).
 	WorkspaceKinds []TenantKind `json:"workspace_kinds"`
 }
@@ -10729,6 +10732,9 @@ type ServerInterface interface {
 	// RemoveSignInMethod Remove a sign-in method
 	// (POST /v1/me/sign-in-methods/remove)
 	RemoveSignInMethod(w http.ResponseWriter, r *http.Request)
+	// MarkMyTourSeen Record that the signed-in user saw the welcome tour
+	// (POST /v1/me/tour)
+	MarkMyTourSeen(w http.ResponseWriter, r *http.Request)
 	// GetPublicOpenAPI The public API reference
 	// (GET /v1/openapi.json)
 	GetPublicOpenAPI(w http.ResponseWriter, r *http.Request)
@@ -11860,6 +11866,12 @@ func (_ Unimplemented) ConfirmSignInMethods(w http.ResponseWriter, r *http.Reque
 // RemoveSignInMethod Remove a sign-in method
 // (POST /v1/me/sign-in-methods/remove)
 func (_ Unimplemented) RemoveSignInMethod(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// MarkMyTourSeen Record that the signed-in user saw the welcome tour
+// (POST /v1/me/tour)
+func (_ Unimplemented) MarkMyTourSeen(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -14808,6 +14820,20 @@ func (siw *ServerInterfaceWrapper) RemoveSignInMethod(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveSignInMethod(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MarkMyTourSeen operation middleware
+func (siw *ServerInterfaceWrapper) MarkMyTourSeen(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MarkMyTourSeen(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -26845,6 +26871,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/v1/me/avatar", wrapper.SetMyAvatar)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/tour", wrapper.MarkMyTourSeen)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/me/email", wrapper.StartEmailChange)
 	})
 	r.Group(func(r chi.Router) {
@@ -32151,6 +32180,63 @@ func (response RemoveSignInMethod500JSONResponse) VisitRemoveSignInMethodRespons
 type RemoveSignInMethod503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response RemoveSignInMethod503JSONResponse) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkMyTourSeenRequestObject struct {
+}
+
+type MarkMyTourSeenResponseObject interface {
+	VisitMarkMyTourSeenResponse(w http.ResponseWriter) error
+}
+
+type MarkMyTourSeen204Response struct {
+}
+
+func (response MarkMyTourSeen204Response) VisitMarkMyTourSeenResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type MarkMyTourSeen401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response MarkMyTourSeen401JSONResponse) VisitMarkMyTourSeenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkMyTourSeen500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response MarkMyTourSeen500JSONResponse) VisitMarkMyTourSeenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkMyTourSeen503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response MarkMyTourSeen503JSONResponse) VisitMarkMyTourSeenResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -63304,6 +63390,9 @@ type StrictServerInterface interface {
 	// RemoveSignInMethod Remove a sign-in method
 	// (POST /v1/me/sign-in-methods/remove)
 	RemoveSignInMethod(ctx context.Context, request RemoveSignInMethodRequestObject) (RemoveSignInMethodResponseObject, error)
+	// MarkMyTourSeen Record that the signed-in user saw the welcome tour
+	// (POST /v1/me/tour)
+	MarkMyTourSeen(ctx context.Context, request MarkMyTourSeenRequestObject) (MarkMyTourSeenResponseObject, error)
 	// GetPublicOpenAPI The public API reference
 	// (GET /v1/openapi.json)
 	GetPublicOpenAPI(ctx context.Context, request GetPublicOpenAPIRequestObject) (GetPublicOpenAPIResponseObject, error)
@@ -65561,6 +65650,30 @@ func (sh *strictHandler) RemoveSignInMethod(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveSignInMethodResponseObject); ok {
 		if err := validResponse.VisitRemoveSignInMethodResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MarkMyTourSeen operation middleware
+func (sh *strictHandler) MarkMyTourSeen(w http.ResponseWriter, r *http.Request) {
+	var request MarkMyTourSeenRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.MarkMyTourSeen(ctx, request.(MarkMyTourSeenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MarkMyTourSeen")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MarkMyTourSeenResponseObject); ok {
+		if err := validResponse.VisitMarkMyTourSeenResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

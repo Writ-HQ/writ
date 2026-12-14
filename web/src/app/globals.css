@@ -552,3 +552,11 @@ body {
     animation: none;
   }
 }
+
+/* The welcome tour's window, and each step's icon, as they appear. */
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--tw-translate-x, 0), calc(var(--tw-translate-y, 0) + 6px)) scale(0.98);
+  }
+}

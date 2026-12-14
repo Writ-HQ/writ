@@ -849,7 +849,8 @@
       "workspaceMenu": "Workspace: {name}. Switch or create a workspace",
       "createWorkspace": "Create a workspace",
       "adminPanel": "Admin panel",
-      "backToWorkspace": "Back to the workspace"
+      "backToWorkspace": "Back to the workspace",
+      "tour": "Take the tour"
     },
     "about": {
       "casework": "Track every request from constituents, from first contact to resolution.",
@@ -880,6 +881,47 @@
         "newsletter": "Newsletter subscribers",
         "volunteers": "Event volunteers",
         "housing": "Housing cases follow-up"
+      }
+    },
+    "tour": {
+      "stepOf": "Step {n} of {total}",
+      "skip": "Skip tour",
+      "back": "Back",
+      "next": "Next",
+      "done": "Get started",
+      "steps": {
+        "welcome": {
+          "title": "Welcome to {workspace}",
+          "body": "Here's a quick look at what you can do in Writ. It takes under a minute, and you can skip it any time."
+        },
+        "contacts": {
+          "title": "Everyone in one place",
+          "body": "Contacts holds the people you work with, their households, tags and consent. Lists keep the groups you come back to."
+        },
+        "casework": {
+          "title": "Cases and tasks",
+          "body": "Open a case from a call, a visit or an email, assign it, and Writ flags it when it goes quiet or passes its due date. Tasks keep the follow-ups."
+        },
+        "social": {
+          "title": "Your messages",
+          "body": "Facebook and Instagram messages come into one inbox. Reply as a team, set auto-replies, and schedule posts."
+        },
+        "outreach": {
+          "title": "Reach people",
+          "body": "Send email in English and French, open signup forms, and run events. Every send respects each person's consent."
+        },
+        "volunteering": {
+          "title": "Volunteers",
+          "body": "Schedule shifts, sign people up, and keep track of the hours they give."
+        },
+        "settings": {
+          "title": "Make it yours",
+          "body": "Your profile and sign-in are in the menu at the bottom of the sidebar. You can take this tour again from there."
+        },
+        "settingsTeam": {
+          "title": "Bring in your team",
+          "body": "Invite your team from Settings and choose what each role can see. You can take this tour again from the menu at the bottom of the sidebar."
+        }
       }
     }
   },
