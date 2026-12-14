@@ -35,7 +35,7 @@ export function BuiltFor() {
           </Pill>
         </div>
 
-        <BuiltForCards className="mt-14" />
+        <BuiltForCards grainy className="mt-14" />
       </Container>
     </section>
   );
@@ -66,7 +66,7 @@ export function BuiltForCards({ except, grainy = false, className = "" }: { exce
           style={{ zIndex: i + 1 }}
         >
           <h3 className="relative px-7 pt-8 xl:pr-14 text-[32px] leading-none tracking-[-0.035em] sm:text-[36px] xl:text-[28px]">{t(`${key}.title`)}</h3>
-          <p className="relative mt-auto min-h-[calc(3lh+2rem)] px-7 pb-8 text-[19px] leading-[25px] xl:pr-14 xl:text-[17px] xl:leading-[23px] tracking-[-0.01em] text-ink/80">{t(`${key}.desc`)}</p>
+          <p className={`relative mt-auto min-h-[calc(3lh+2rem)] ${except ? "" : "xl:min-h-[calc(4lh+2rem)]"} px-7 pb-8 text-[19px] leading-[25px] xl:pr-14 xl:text-[17px] xl:leading-[23px] tracking-[-0.01em] text-ink/80`}>{t(`${key}.desc`)}</p>
         </Link>
       ))}
     </div>
