@@ -6654,6 +6654,10 @@
     "features": {
       "eyebrow": "Fonctionnalités",
       "title": "Les parties de Writ que vous utiliserez le plus."
+    },
+    "others": {
+      "eyebrow": "Autres usages",
+      "title": "Voyez comment d’autres équipes utilisent Writ."
     }
   },
   "NotFound": {

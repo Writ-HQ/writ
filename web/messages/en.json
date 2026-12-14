@@ -6654,6 +6654,10 @@
     "features": {
       "eyebrow": "Features",
       "title": "The parts of Writ you will use most."
+    },
+    "others": {
+      "eyebrow": "More use cases",
+      "title": "See how other teams use Writ."
     }
   },
   "NotFound": {

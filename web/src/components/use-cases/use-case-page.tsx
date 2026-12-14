@@ -201,7 +201,7 @@ export function UseCasePage({ slug }: { slug: UseCaseSlug }) {
             <p className={eyebrow}>{text.jobs.eyebrow}</p>
             <h2 className={h2}>{text.jobs.title}</h2>
           </div>
-          <div className="mt-10 border-y border-black/[0.06] py-8">
+          <div className="mt-10">
             {[text.jobs.cards.slice(0, 3), text.jobs.cards.slice(3)].map((row, r) => (
               <div key={r}>
                 {r > 0 && <div aria-hidden="true" className="my-4 hidden h-px bg-black/[0.06] lg:block" />}
@@ -235,10 +235,14 @@ export function UseCasePage({ slug }: { slug: UseCaseSlug }) {
       {/* Questions, as on the home page */}
       <FaqBlock title={t("faqTitle")} cta={secondary ?? primary} items={text.faq} />
 
-      {/* The other kinds, as the home page's row of skies */}
+      {/* The other kinds, as the home page's row of skies, under a heading like the jobs' */}
       <section className="py-20 max-md:py-14">
         <Container>
-          <BuiltForCards except={slug} />
+          <div className="max-w-[720px]">
+            <p className={eyebrow}>{t("others.eyebrow")}</p>
+            <h2 className={h2}>{t("others.title")}</h2>
+          </div>
+          <BuiltForCards except={slug} className="mt-10" />
         </Container>
       </section>
 
