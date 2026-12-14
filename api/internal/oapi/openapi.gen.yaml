@@ -6815,6 +6815,25 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/tour:
+    post:
+      operationId: markMyTourSeen
+      summary: Record that the signed-in user saw the welcome tour
+      description: >-
+        Records that the user finished or skipped the welcome tour, a few
+        steps the web app shows once per person the first time they open a
+        workspace. The first time is kept; calling again changes nothing.
+        Taking the tour again from the account menu does not call this.
+      tags: [account]
+      responses:
+        "204":
+          description: Recorded.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/me/email:
     post:
       operationId: startEmailChange
@@ -12668,7 +12687,7 @@ components:
     CurrentUser:
       type: object
       description: The signed-in user's own account.
-      required: [id, email, display_name, locale, avatar, platform_admin, can_create_workspace, workspace_kinds]
+      required: [id, email, display_name, locale, avatar, tour_seen_at, platform_admin, can_create_workspace, workspace_kinds]
       properties:
         id:
           type: string
@@ -12679,6 +12698,13 @@ components:
             The face the user chose (`PUT /v1/me/avatar`), such as
             `profiles/flower-bob`; `null` for the one the web app picks from
             their id (decision 0073).
+        tour_seen_at:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When the user finished or skipped the welcome tour
+            (`POST /v1/me/tour`); `null` if they have not, and the web app
+            shows it.
         can_create_workspace:
           type: boolean
           description: >-

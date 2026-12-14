@@ -136,7 +136,12 @@ event profile.email_changed; job signin.email_changed tells the old
 address, sealed), lists sign-in methods and workspaces (leave), and
 shows a face from @winkfold/avatars picked by user id, or one the person
 chose from all 118 in a window (women, men, characters; users.avatar,
-PUT /v1/me/avatar; decision 0073); signing out asks first. Forgotten passwords are in
+PUT /v1/me/avatar; decision 0073); signing out asks first. A welcome tour
+(a few steps, per role, sections and packs, highlighting the sidebar;
+/web/src/lib/tour) opens once per person in a workspace that can be
+used; finishing or skipping it records users.tour_seen_at (POST
+/v1/me/tour; everyone before it marked seen), and the account menu
+opens it again. Forgotten passwords are in
 (phase 3; /forgot-password and /reset-password#token; POST
 /v1/sign-in/forgot-password, /reset-password/check and /reset-password):
 the API seals Zitadel's code into the link and the worker emails it

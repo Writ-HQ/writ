@@ -67,10 +67,24 @@ func (h *Handler) GetMe(ctx context.Context, _ oapi.GetMeRequestObject) (oapi.Ge
 		DisplayName:        user.DisplayName,
 		Locale:             oapi.CurrentUserLocale(user.Locale),
 		Avatar:             user.Avatar,
+		TourSeenAt:         user.TourSeenAt,
 		PlatformAdmin:      user.PlatformAdmin,
 		CanCreateWorkspace: creation.Allowed,
 		WorkspaceKinds:     kinds,
 	}, nil
+}
+
+// MarkMyTourSeen records that the user finished or skipped the welcome
+// tour. The first time is kept.
+func (h *Handler) MarkMyTourSeen(ctx context.Context, _ oapi.MarkMyTourSeenRequestObject) (oapi.MarkMyTourSeenResponseObject, error) {
+	user, ok := UserFromContext(ctx)
+	if !ok {
+		return nil, errors.New("auth: MarkMyTourSeen reached without an authenticated user")
+	}
+	if err := h.accounts.MarkTourSeen(ctx, user.ID); err != nil {
+		return nil, err
+	}
+	return oapi.MarkMyTourSeen204Response{}, nil
 }
 
 // SetMyAvatar saves the face the user chose, or clears it (decision 0073).

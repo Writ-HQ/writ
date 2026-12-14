@@ -11,6 +11,7 @@ import { callApi } from "@/lib/api/call";
 import { getMe } from "@/lib/api/server";
 import { redirectForProblem } from "@/lib/auth/server";
 import { unreadBadge } from "@/lib/inbox/inbox";
+import { markTourSeen } from "@/lib/tour/actions";
 import { switchWorkspace } from "@/lib/workspace/actions";
 import { can } from "@/lib/workspace/roles";
 import { workspaceContext } from "@/lib/workspace/server";
@@ -69,6 +70,8 @@ export default async function AppLayout({ children, params }: Props) {
         }}
         switchWorkspace={switchWorkspace}
         counts={unread ? { inbox: unread } : {}}
+        // Not in a read-only or suspended workspace: the tour would point at what cannot be used.
+        tour={current && !current.billing.readOnly && !current.billing.suspended ? { seen: me.data.tour_seen_at !== null, markSeen: markTourSeen } : undefined}
         banner={current && <TrialBanner billing={current.billing} timeZone={current.timeZone} canPay={can(current.role, "billing.manage")} />}
       >
         {children}
