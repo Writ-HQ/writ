@@ -120,32 +120,32 @@ export default async function SettingsPage({ params }: Props) {
         action={
           <div className="flex flex-wrap gap-2">
               {ownSignIn && (
-                <Link href="/app/settings/sign-in" className={buttonStyles({})}>
+                <Link href="/app/settings/sign-in" className={buttonStyles({ variant: "primary" })}>
                   {ts("signInMethods")}
                 </Link>
               )}
               {can(current.role, "webhook.manage") && (
-                <Link href="/app/settings/webhooks" className={buttonStyles({})}>
+                <Link href="/app/settings/webhooks" className={buttonStyles({ variant: "primary" })}>
                   {ts("webhooks")}
                 </Link>
               )}
               {can(current.role, "api_key.manage") && (
-                <Link href="/app/settings/api-keys" className={buttonStyles({})}>
+                <Link href="/app/settings/api-keys" className={buttonStyles({ variant: "primary" })}>
                   {ts("apiKeys")}
                 </Link>
               )}
               {can(current.role, "audit.read") && (
-                <Link href="/app/settings/activity" className={buttonStyles({})}>
+                <Link href="/app/settings/activity" className={buttonStyles({ variant: "primary" })}>
                   {ts("activityLog")}
                 </Link>
               )}
               {can(current.role, "breach.manage") ? (
-                <Link href="/app/settings/breaches" className={buttonStyles({})}>
+                <Link href="/app/settings/breaches" className={buttonStyles({ variant: "primary" })}>
                   {ts("breaches")}
                 </Link>
               ) : (
                 can(current.role, "breach.report") && (
-                  <Link href="/app/settings/breaches/new" className={buttonStyles({})}>
+                  <Link href="/app/settings/breaches/new" className={buttonStyles({ variant: "primary" })}>
                     {ts("reportBreach")}
                   </Link>
                 )
@@ -238,7 +238,7 @@ export default async function SettingsPage({ params }: Props) {
             </h2>
             <p className="mt-1 text-[15px] text-muted">{ts("payments.body")}</p>
             <div className="mt-3">
-              <Link href="/app/settings/payments" className={buttonStyles({})}>
+              <Link href="/app/settings/payments" className={buttonStyles({ variant: "primary" })}>
                 {ts("payments.open")}
               </Link>
             </div>
