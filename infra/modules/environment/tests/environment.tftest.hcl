@@ -1337,6 +1337,51 @@ run "web_on_an_outside_host_with_a_redirect" {
   }
 }
 
+# A redirected host whose DNS is in another zone (the bare domain beside
+# staging's zone): a certificate and the redirect, but no records here.
+run "web_redirect_host_in_another_zone" {
+  command = plan
+
+  variables {
+    web_enabled                 = true
+    web_url                     = "https://www.example.ca"
+    web_dns_external            = true
+    web_redirect_hosts          = ["app.staging.example.ca"]
+    web_redirect_hosts_external = ["example.ca"]
+    route53_zone_id             = "Z0123456789ABCDEFGHIJ"
+  }
+
+  assert {
+    condition     = toset(keys(aws_acm_certificate.web)) == toset(["www.example.ca", "app.staging.example.ca", "example.ca"]) && length(aws_lb_listener_certificate.web) == 3
+    error_message = "The bare domain has its own certificate on the listener."
+  }
+  assert {
+    condition = (toset(keys(aws_route53_record.web)) == toset(["app.staging.example.ca"]) &&
+    toset(keys(aws_route53_record.web_certificate_validation)) == toset(["app.staging.example.ca"]))
+    error_message = "Terraform makes no records for a host in another zone."
+  }
+  assert {
+    condition     = one(one(aws_lb_listener_rule.web_redirect[0].condition).host_header).values == toset(["app.staging.example.ca", "example.ca"])
+    error_message = "Both redirected hosts are sent to the web host."
+  }
+  assert {
+    condition     = output.web.redirect_dns["example.ca"].traffic.name == "example.ca" && output.web.redirect_hosts == tolist(["app.staging.example.ca", "example.ca"])
+    error_message = "The output says which records to add in the other zone."
+  }
+}
+
+run "web_redirect_hosts_external_are_host_names" {
+  command = plan
+
+  variables {
+    web_enabled                 = true
+    web_url                     = "https://www.example.ca"
+    web_redirect_hosts_external = ["https://example.ca"]
+  }
+
+  expect_failures = [var.web_redirect_hosts_external]
+}
+
 run "web_redirect_hosts_are_host_names" {
   command = plan
 
