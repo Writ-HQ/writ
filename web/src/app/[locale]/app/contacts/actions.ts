@@ -6,6 +6,7 @@ import { z } from "zod";
 import { callApi } from "@/lib/api/call";
 import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
+import { CONTACTS_PER_PAGE } from "@/lib/paging";
 import { consentChannels, consentStatuses, languages, phoneKinds, recordableSources, toRow, type PersonRow, type Tag } from "@/lib/people/people";
 import { can, type Permission } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
@@ -67,7 +68,7 @@ export async function searchPeople(locale: string, input: { query: string; tagId
   const got = await callApi(() =>
     ctx.api.POST("/v1/tenants/{tenant_id}/people/search", {
       params: { path: { tenant_id: ctx.current.id } },
-      body: { query, limit: 50, ...(tagId ? { tag_id: tagId } : {}), ...(lang ? { language: lang as "en" } : {}), ...(cursor ? { cursor } : {}) },
+      body: { query, limit: CONTACTS_PER_PAGE, ...(tagId ? { tag_id: tagId } : {}), ...(lang ? { language: lang as "en" } : {}), ...(cursor ? { cursor } : {}) },
     }),
   );
   return settle(got, ctx.session, ctx.locale, (list) => ({ rows: list.data.map(toRow), nextCursor: list.page.next_cursor ?? null }));

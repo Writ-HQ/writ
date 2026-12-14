@@ -8,6 +8,7 @@ import { PeopleView } from "@/components/contacts/people-view";
 import { PageTitle } from "@/components/dashboard/kit";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
+import { CONTACTS_PER_PAGE } from "@/lib/paging";
 import { languages, toRow, type PersonLanguage } from "@/lib/people/people";
 import { loadLists, loadTags, orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
@@ -78,7 +79,7 @@ export default async function ContactsPage({ params, searchParams }: Props) {
   const page = listId
     ? await callApi(() =>
         ws.api.GET("/v1/tenants/{tenant_id}/lists/{list_id}/people", {
-          params: { path: { tenant_id: ws.current.id, list_id: listId }, query: { limit: 50, ...(filters.cursor ? { cursor: filters.cursor } : {}) } },
+          params: { path: { tenant_id: ws.current.id, list_id: listId }, query: { limit: CONTACTS_PER_PAGE, ...(filters.cursor ? { cursor: filters.cursor } : {}) } },
         }),
       )
     : await callApi(() =>
@@ -86,7 +87,7 @@ export default async function ContactsPage({ params, searchParams }: Props) {
           params: {
             path: { tenant_id: ws.current.id },
             query: {
-              limit: 50,
+              limit: CONTACTS_PER_PAGE,
               ...(filters.cursor ? { cursor: filters.cursor } : {}),
               ...(filters.tagId ? { tag_id: filters.tagId } : {}),
               ...(filters.language ? { language: filters.language } : {}),
