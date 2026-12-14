@@ -442,6 +442,18 @@ body {
     linear-gradient(160deg, rgb(120 180 240), rgb(74 150 236) 55%, rgb(96 166 238));
 }
 
+/*
+ * A film grain to lay over the pastel skies (white speckles alone barely
+ * show on them): grey SVG noise blended over the colour, so it darkens and
+ * lightens it in tiny dots whatever the tint. Put it on an element covering
+ * the sky; it adds the blend itself.
+ */
+@utility bg-grain-film {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='3' intercept='-1'/%3E%3CfeFuncG type='linear' slope='3' intercept='-1'/%3E%3CfeFuncB type='linear' slope='3' intercept='-1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.9;
+}
+
 /* The closing band: mostly mist at the top, sky clouds towards the bottom. */
 @utility bg-sky-band {
   background-color: rgb(223 229 234);

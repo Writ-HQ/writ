@@ -242,7 +242,7 @@ export function UseCasePage({ slug }: { slug: UseCaseSlug }) {
             <p className={eyebrow}>{t("others.eyebrow")}</p>
             <h2 className={h2}>{t("others.title")}</h2>
           </div>
-          <BuiltForCards except={slug} className="mt-10" />
+          <BuiltForCards except={slug} grainy className="mt-10" />
         </Container>
       </section>
 
