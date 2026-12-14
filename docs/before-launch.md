@@ -57,6 +57,13 @@ The steps that put staging in front of the pilot office, in order and
 each with its check, are in runbooks/pilot.md (issue #124). Tick items
 here as its checks pass.
 
+- [ ] **Production is set up** (decision 0085,
+      runbooks/production.md): writhq.ca's DNS in Route 53, the
+      `environment` cost allocation tag active, applied, its own
+      Zitadel, secrets and roles, the GitHub environment `production`
+      with required reviewers, and a first release approved and
+      checked at https://www.writhq.ca.
+
 - [ ] **Load map data in staging** (decision 0075,
       runbooks/geodata.md): the federal ridings, the postal areas and
       the Open Database of Addresses for the pilot office's province,

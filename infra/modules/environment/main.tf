@@ -173,6 +173,7 @@ module "github_deploy" {
   github_repository         = var.github_repository
   github_subject_repository = var.github_subject_repository
   branch                    = var.deploy_branch
+  github_environment        = var.deploy_github_environment
   create_oidc_provider      = var.create_github_oidc_provider
 
   ecr_repository_arns   = concat([for r in aws_ecr_repository.this : r.arn], [for r in aws_ecr_repository.zitadel : r.arn])

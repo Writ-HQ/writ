@@ -113,3 +113,46 @@ run "immutable_subject" {
     error_message = "With immutable subjects, only that repository's main branch, by its ids, may assume the role."
   }
 }
+
+# Decision 0085: production deploys only from jobs in the GitHub
+# environment "production", whose required reviewers approve each one.
+run "environment_only" {
+  command = plan
+
+  variables {
+    branch             = null
+    github_environment = "production"
+  }
+
+  assert {
+    condition     = jsondecode(data.aws_iam_policy_document.trust.json).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == "repo:Example-Org/example:environment:production"
+    error_message = "Only jobs in the production environment may assume the role: not the branch, not other environments."
+  }
+}
+
+run "branch_and_environment" {
+  command = plan
+
+  variables {
+    github_environment = "staging"
+  }
+
+  assert {
+    condition = toset(jsondecode(data.aws_iam_policy_document.trust.json).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == toset([
+      "repo:Example-Org/example:ref:refs/heads/main",
+      "repo:Example-Org/example:environment:staging",
+    ])
+    error_message = "The branch's jobs and the environment's jobs may both assume the role."
+  }
+}
+
+run "something_must_deploy" {
+  command = plan
+
+  variables {
+    branch             = null
+    github_environment = null
+  }
+
+  expect_failures = [var.github_environment]
+}

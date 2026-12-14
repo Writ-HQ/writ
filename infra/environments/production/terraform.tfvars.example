@@ -1,0 +1,27 @@
+# Production's settings (decision 0085). Copy to terraform.tfvars, which
+# is not committed.
+
+domain_name = "api.example.ca"
+base_domain = "example.ca"
+
+# The Route 53 zone of the base domain: api., auth. and www. are made in
+# it.
+route53_zone_id = "Z0123456789ABCDEFGHIJ"
+
+budget_alert_emails = ["alerts@example.ca"]
+
+# First apply: no images yet, Zitadel not set up. Raise both afterwards
+# (docs/runbooks/production.md).
+api_desired_count     = 0
+zitadel_desired_count = 0
+
+# Known once production's Zitadel runs: its Writ project and web app.
+# oidc_audience      = "123456789012345678"
+# web_oidc_client_id = "123456789012345678"
+
+# The web app at www, the bare domain sent there.
+# web_url            = "https://www.example.ca"
+# web_redirect_hosts = ["example.ca"]
+
+# Two of everything, two zones: when more than the pilot uses Writ.
+# high_availability = true

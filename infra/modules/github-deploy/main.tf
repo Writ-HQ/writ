@@ -27,6 +27,15 @@ locals {
   region     = data.aws_region.current.region
   oidc_host  = "token.actions.githubusercontent.com"
 
+  subject_repository = coalesce(var.github_subject_repository, var.github_repository)
+  # Who may assume the role: jobs on the branch, jobs in the GitHub
+  # environment (decision 0085), or either. A job with an environment
+  # presents only the environment's subject, not the branch's.
+  subjects = concat(
+    var.branch == null ? [] : ["repo:${local.subject_repository}:ref:refs/heads/${var.branch}"],
+    var.github_environment == null ? [] : ["repo:${local.subject_repository}:environment:${var.github_environment}"],
+  )
+
   oidc_provider_arn = (
     var.create_oidc_provider
     ? aws_iam_openid_connect_provider.github[0].arn
@@ -60,18 +69,19 @@ data "aws_iam_policy_document" "trust" {
     }
 
     # Exact match, no wildcard: pull requests, other branches, tags and
-    # forks cannot assume this role.
+    # forks cannot assume this role. An environment's own rules (required
+    # reviewers, deployment branches) are kept by GitHub.
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = ["repo:${coalesce(var.github_subject_repository, var.github_repository)}:ref:refs/heads/${var.branch}"]
+      values   = local.subjects
     }
   }
 }
 
 resource "aws_iam_role" "deploy" {
   name                 = var.name
-  description          = "Assumed by GitHub Actions in ${var.github_repository} on ${var.branch} to deploy"
+  description          = "Assumed by GitHub Actions in ${var.github_repository} (${join(", ", compact([var.branch == null ? "" : "branch ${var.branch}", var.github_environment == null ? "" : "environment ${var.github_environment}"]))}) to deploy"
   assume_role_policy   = data.aws_iam_policy_document.trust.json
   max_session_duration = 3600
 }

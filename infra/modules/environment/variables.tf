@@ -445,8 +445,15 @@ variable "github_subject_repository" {
 }
 
 variable "deploy_branch" {
-  type    = string
-  default = "main"
+  description = "The branch whose jobs may deploy without a GitHub environment. Null: only deploy_github_environment."
+  type        = string
+  default     = "main"
+}
+
+variable "deploy_github_environment" {
+  description = "The GitHub environment whose jobs may deploy (decision 0085), such as staging, or production with required reviewers."
+  type        = string
+  default     = null
 }
 
 variable "create_github_oidc_provider" {

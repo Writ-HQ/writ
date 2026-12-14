@@ -115,7 +115,7 @@ output "office_hours" {
 }
 
 output "tasks" {
-  description = "Each workload's CPU architecture, whether it runs on Fargate Spot, and its working-hours schedule (null when always on, or for one-off tasks)."
+  description = "Each workload's CPU architecture, whether it runs on Fargate Spot, its working-hours schedule (null when always on, or for one-off tasks) and its task count."
   value = {
     for k, m in merge(
       { api = module.api, migrate = module.migrate, purge = module.purge, bootstrap_roles = module.bootstrap_roles },
@@ -129,6 +129,7 @@ output "tasks" {
       cpu_architecture = m.cpu_architecture
       spot             = m.spot
       schedule         = m.schedule
+      desired_count    = m.desired_count
     }
   }
 }
