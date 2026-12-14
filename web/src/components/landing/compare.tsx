@@ -30,8 +30,7 @@ export function Compare() {
     <section id="compare" className="pb-24 lg:pb-32">
       <Container>
         <div className="mx-auto max-w-[720px] text-center">
-          <p className="text-sm font-medium text-ink/55">{t("eyebrow")}</p>
-          <SectionTitle className="mt-4">{t("title")}</SectionTitle>
+          <SectionTitle>{t("title")}</SectionTitle>
           <p className="mx-auto mt-5 max-w-[560px] text-base leading-[22px] text-ink/70">{t("sub")}</p>
         </div>
 
@@ -70,11 +69,11 @@ export function Compare() {
               <tbody>
                 {ROWS.map(({ key, marks }) => (
                   <tr key={key}>
-                    <th scope="row" className="border-t border-ink/10 py-4 pr-3 pl-2 text-left text-[14px] leading-[18px] font-normal sm:py-5 sm:pl-4 sm:text-[17px] sm:leading-[22px]">
+                    <th scope="row" className="py-4 pr-3 pl-2 text-left text-[14px] leading-[18px] font-normal sm:py-5 sm:pl-4 sm:text-[17px] sm:leading-[22px]">
                       {t(`rows.${key}`)}
                     </th>
                     {marks.map((mark, i) => (
-                      <td key={i} className={`py-4 text-center sm:py-5 ${i < 2 ? "border-t border-ink/10" : ""}`}>
+                      <td key={i} className="py-4 text-center sm:py-5">
                         <MarkIcon mark={mark} strong={i === 2} />
                         <span className="sr-only">{t(`marks.${mark}`)}</span>
                       </td>
