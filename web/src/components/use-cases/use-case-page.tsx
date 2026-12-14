@@ -6,14 +6,13 @@ import { ContactsPanel } from "@/components/landing/live-mocks";
 import { Card } from "@/components/landing/mocks";
 import { MockReveal } from "@/components/landing/mock-reveal";
 import { BuiltForCards } from "@/components/landing/built-for";
-import { Container } from "@/components/landing/container";
+import { Container, SectionTitle } from "@/components/landing/container";
 import { FluidDashboard } from "@/components/landing/fluid-dashboard";
 import { FaqBlock } from "@/components/landing/sections";
 import { Arrow, SkyCta } from "@/components/landing/sky-cta";
 import { useStart } from "@/components/landing/start";
 import {
   BoltSolid,
-  Check,
   BriefcaseSolid,
   BuildingSolid,
   CalendarSolid,
@@ -36,8 +35,9 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 
 // A use-case page, one per kind of organisation, in this order: a hero
-// like the features page's over the dashboard, four facts, three feature rows with a
-// mock-up each, two rows of words scrolling sideways, six everyday jobs,
+// like the features page's over the dashboard, four facts, the features as
+// four cards on grainy blue skies (three with a mock-up each, the fourth two
+// rows of words scrolling sideways), six everyday jobs,
 // questions and answers, the other kinds, and the closing panel (SkyCta).
 // Cards sit on the landing page's pastel skies. The words are in
 // src/content/use-cases.ts; every name in a mock-up is fictional.
@@ -64,8 +64,6 @@ const ICONS: Record<Icon, ComponentType<SVGProps<SVGSVGElement>>> = {
 const wrap = "mx-auto w-full max-w-[1440px] px-6 md:px-10 xl:px-[72px]";
 const eyebrow = "text-[14px] font-medium text-accent";
 const h2 = "mt-3 text-[clamp(30px,3.4vw,48px)] leading-[1.06] font-medium tracking-[-0.04em] text-balance text-ink";
-// The landing page's pastel skies, in turn.
-const SKIES = ["bg-sky", "bg-sage", "bg-lavender", "bg-dawn", "bg-haze"];
 // The homepage's pictures beside the features they show; null draws Mock.
 const PICTURES: Record<UseCaseSlug, (ComponentType | null)[]> = {
   offices: [CasePicture, ConsentPicture, ContactsPanel],
@@ -73,13 +71,6 @@ const PICTURES: Record<UseCaseSlug, (ComponentType | null)[]> = {
   advocacy: [null, null, RolesPicture],
   charities: [RolesPicture, null, ConsentPicture],
   businesses: [ContactsPanel, null, null],
-};
-const FEATURE_ICONS: Record<UseCaseSlug, Icon[]> = {
-  offices: ["briefcase", "shield", "building"],
-  campaigns: ["list", "mail", "signature"],
-  advocacy: ["signature", "star", "users"],
-  charities: ["users", "star", "shield"],
-  businesses: ["building", "clipboard", "globe"],
 };
 
 export function UseCasePage({ slug }: { slug: UseCaseSlug }) {
@@ -141,70 +132,64 @@ export function UseCasePage({ slug }: { slug: UseCaseSlug }) {
         </div>
       </section>
 
-      {/* Features, then the scrolling words, as the home page's feature sections */}
-      {text.features.map((f, i) => {
-        const Picture = PICTURES[slug][i];
-        const Glyph = ICONS[FEATURE_ICONS[slug][i] ?? "star"];
-        return (
-          <section key={f.eyebrow} className="py-12 lg:py-16">
-            <Container>
-              <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-                <div className={`flex flex-col border-t border-line pt-9 ${i % 2 === 1 ? "lg:order-2" : ""}`}>
-                  <p className="flex items-center gap-3 text-base leading-5">
-                    <Glyph className="h-5 w-5 shrink-0" />
-                    {f.eyebrow}
-                  </p>
-                  <h2 className="mt-7 max-w-[600px] text-[34px] leading-[34px] font-normal tracking-[-0.035em] text-balance sm:text-[44px] sm:leading-[40px]">{f.title}</h2>
-                  <p className="mt-6 max-w-[520px] text-[17px] leading-[26px] text-ink/65">{f.body}</p>
-                  <ul className="mt-7 space-y-2">
-                    {f.bullets.map((b) => (
-                      <li key={b} className="flex gap-3 text-[17px] leading-[23px]">
-                        <Check strokeWidth={1.75} className="mt-[3px] h-[17px] w-[17px] shrink-0" />
-                        {b}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href={uc.featureLinks[i] ?? "/features"} className="group mt-8 inline-flex items-center gap-1.5 self-start text-[15px] font-medium">
-                    {f.link}
-                    <Arrow className="transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                </div>
-                <div aria-hidden="true" className={`${SKIES[(i + 1) % SKIES.length]} relative flex min-h-[340px] items-center justify-center overflow-hidden sm:h-[440px] lg:h-[544px]`}>
-                  {Picture === ContactsPanel ? (
-                    <ContactsPanel />
-                  ) : (
-                    <div className="flex w-full justify-center px-6 py-8 sm:px-14 lg:px-6 xl:px-10">
-                      <MockReveal className="flex w-full justify-center xl:scale-[1.1]">{Picture ? <Picture /> : <Mock title={f.mock.title} rows={f.mock.rows} />}</MockReveal>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </Container>
-          </section>
-        );
-      })}
-
-      <section className="py-12 lg:py-16">
+      {/* Features: a heading with a button beside it, then two cards a row,
+          each a grainy blue sky holding a mock-up, with its title and words
+          under it. The scrolling words are the fourth card. */}
+      <section className="py-20 lg:py-28">
         <Container>
-          <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-            <div className="flex flex-col border-t border-line pt-9 lg:order-2">
-              <p className="text-base leading-5">{text.marquee.eyebrow}</p>
-              <h2 className="mt-7 max-w-[600px] text-[34px] leading-[34px] font-normal tracking-[-0.035em] text-balance sm:text-[44px] sm:leading-[40px]">{text.marquee.title}</h2>
-              <p className="mt-6 max-w-[520px] text-[17px] leading-[26px] text-ink/65">{text.marquee.body}</p>
+          <div className="flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="inline-flex h-9 items-center rounded-[10px] bg-white px-3.5 text-[15px] shadow-[0_1px_2px_rgb(0_0_0/0.05)] ring-1 ring-ink/10">{t("features.eyebrow")}</p>
+              <SectionTitle className="mt-7 max-w-[640px]">{t("features.title")}</SectionTitle>
             </div>
-            <div aria-hidden="true" className="bg-dawn relative flex min-h-[340px] flex-col justify-center gap-3 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)] sm:h-[440px] lg:h-[544px]">
-              {text.marquee.rows.map((row, r) => (
-                <div key={r} className="w-full overflow-hidden">
-                  <div className="flex w-max animate-marquee gap-2 motion-reduce:animate-none" style={{ animationDuration: "40s", animationDirection: r === 1 ? "reverse" : "normal" }}>
-                    {[...row, ...row].map((word, w) => (
-                      <span key={w} className="inline-flex h-11 items-center rounded-full bg-white/85 px-5 text-[15px] whitespace-nowrap shadow-[0_1px_2px_rgb(24_39_75/0.06),0_6px_16px_-8px_rgb(24_39_75/0.18)] backdrop-blur">
-                        {word}
-                      </span>
-                    ))}
-                  </div>
+            <Pill size="lg" href={primary.href} className="shrink-0">
+              {primary.label}
+            </Pill>
+          </div>
+
+          <div className="mt-14 grid gap-x-10 gap-y-14 lg:mt-20 lg:grid-cols-2">
+            {text.features.map((f, i) => {
+              const Picture = PICTURES[slug][i];
+              return (
+                <article key={f.eyebrow} className="min-w-0">
+                  <Panel n={i}>
+                    {Picture === ContactsPanel ? (
+                      // It fills the sky itself (absolute, inset 0).
+                      <ContactsPanel />
+                    ) : (
+                      <div className="flex w-full justify-center px-6 py-10 sm:px-12">
+                        <MockReveal className="flex w-full justify-center">{Picture ? <Picture /> : <Mock title={f.mock.title} rows={f.mock.rows} />}</MockReveal>
+                      </div>
+                    )}
+                  </Panel>
+                  <CardText title={f.title} body={f.body}>
+                    <Link href={uc.featureLinks[i] ?? "/features"} className="group mt-5 inline-flex items-center gap-1.5 text-[15px] font-medium">
+                      {f.link}
+                      <Arrow className="transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  </CardText>
+                </article>
+              );
+            })}
+
+            <article className="min-w-0">
+              <Panel n={3}>
+                <div className="flex w-full flex-col gap-3 [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
+                  {text.marquee.rows.map((row, r) => (
+                    <div key={r} className="w-full overflow-hidden">
+                      <div className="flex w-max animate-marquee gap-2 motion-reduce:animate-none" style={{ animationDuration: "40s", animationDirection: r === 1 ? "reverse" : "normal" }}>
+                        {[...row, ...row].map((word, w) => (
+                          <span key={w} className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[15px] whitespace-nowrap shadow-[0_1px_2px_rgb(24_39_75/0.06),0_6px_16px_-8px_rgb(24_39_75/0.25)]">
+                            {word}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </Panel>
+              <CardText title={text.marquee.title} body={text.marquee.body} />
+            </article>
           </div>
         </Container>
       </section>
@@ -263,6 +248,31 @@ export function UseCasePage({ slug }: { slug: UseCaseSlug }) {
           <SkyCta title={text.closing.title} sub={text.closing.sub} primary={primary} secondary={secondary} />
         </div>
       </section>
+    </div>
+  );
+}
+
+const GRAINS = ["bg-grain-1", "bg-grain-2", "bg-grain-3", "bg-grain-4"];
+
+/** A card's sky: grainy blue, rounded, with a short white bar at the top as on a phone's sheet. Decoration: screen readers skip it. */
+function Panel({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <div aria-hidden="true" className={`${GRAINS[n % GRAINS.length]} relative flex min-h-[360px] items-center justify-center overflow-hidden rounded-[28px] sm:aspect-[1.39] sm:min-h-0`}>
+      <span className="absolute top-4 left-1/2 flex h-[3px] w-[52px] -translate-x-1/2 overflow-hidden rounded-full bg-white/35">
+        <span className="w-[60%] rounded-full bg-white" />
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/** A card's title and words under its sky. */
+function CardText({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  return (
+    <div className="mt-7 px-1">
+      <h3 className="text-[28px] leading-[1.1] font-normal tracking-[-0.03em] text-balance sm:text-[32px]">{title}</h3>
+      <p className="mt-3 max-w-[540px] text-[17px] leading-[26px] text-ink/60">{body}</p>
+      {children}
     </div>
   );
 }

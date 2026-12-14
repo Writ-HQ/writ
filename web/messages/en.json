@@ -6650,7 +6650,11 @@
   "UseCases": {
     "talkToUs": "Talk to us",
     "demo": "See a demo",
-    "faqTitle": "What people ask us."
+    "faqTitle": "What people ask us.",
+    "features": {
+      "eyebrow": "Features",
+      "title": "The parts of Writ you will use most."
+    }
   },
   "NotFound": {
     "metaTitle": "Page not found",
