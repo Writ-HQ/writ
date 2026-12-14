@@ -63,21 +63,22 @@ export async function WorkspaceOverview({
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="bg-sky relative overflow-hidden rounded-[28px] p-6 ring-1 ring-ink/[0.06] sm:p-8">
+      {/* Writ's night gradient, as on the landing page's comparison (components/landing/compare.tsx). */}
+      <section className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#3b4650_0%,#1b2229_55%,#0d0d0d_100%)] p-6 text-white sm:p-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-xl min-w-0">
-            <p className="text-[14.5px] font-medium text-ink/55">{workspace.name}</p>
+            <p className="text-[14.5px] font-medium text-white/60">{workspace.name}</p>
             <h1 className="mt-2 text-[30px] leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[34px]">{name ? t("title", { name }) : t("titleNoName")}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             {can(role, "person.write") && (
-              <Link href="/app/contacts/new" className="flex h-9 items-center gap-1.5 rounded-full bg-white/80 px-3.5 text-[14.5px] font-medium ring-1 ring-ink/[0.08] backdrop-blur hover:bg-white">
+              <Link href="/app/contacts/new" className="flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3.5 text-[14.5px] font-medium text-white ring-1 ring-white/15 hover:bg-white/15">
                 <Glyph className="size-3.5" d="M8 3.5v9M3.5 8h9" />
                 {t("addPerson")}
               </Link>
             )}
             {can(role, "case.write") && (
-              <Link href="/app/casework/new" className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[14.5px] font-medium text-white hover:bg-ink/85">
+              <Link href="/app/casework/new" className="flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-[14.5px] font-medium text-ink hover:bg-white/85">
                 <Glyph className="size-3.5" d="M8 3.5v9M3.5 8h9" />
                 {t("openCase")}
               </Link>
