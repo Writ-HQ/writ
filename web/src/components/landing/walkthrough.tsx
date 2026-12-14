@@ -216,11 +216,15 @@ export function Walkthrough() {
             {SCREENS.filter((s) => loaded.has(s)).map((s) => (
               <div
                 key={s}
-                className={`${SKIES[s]} rounded-[24px] p-3 transition-opacity ease-out [grid-area:1/1] motion-reduce:transition-none sm:p-6 lg:p-8 ${
+                className={`${SKIES[s]} relative rounded-[24px] p-3 transition-opacity ease-out [grid-area:1/1] motion-reduce:transition-none sm:p-6 lg:p-8 ${
                   s === open ? "z-10 opacity-100 duration-500" : "z-0 opacity-0 delay-500 duration-0"
                 }`}
               >
-                <FluidDashboard path={`/preview/${s}`} />
+                {/* A film grain over the sky, under the screen. */}
+                <span className="bg-grain-film pointer-events-none absolute inset-0 rounded-[24px]" />
+                <div className="relative">
+                  <FluidDashboard path={`/preview/${s}`} />
+                </div>
               </div>
             ))}
           </div>
