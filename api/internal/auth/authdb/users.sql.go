@@ -13,7 +13,7 @@ import (
 )
 
 const getUser = `-- name: GetUser :one
-SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at FROM users
+SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at, tour_seen_at FROM users
 WHERE id = $1
 `
 
@@ -34,6 +34,7 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.PlatformAdmin,
 		&i.Avatar,
 		&i.ClosedAt,
+		&i.TourSeenAt,
 	)
 	return i, err
 }
@@ -146,7 +147,7 @@ func (q *Queries) LockCurrentUser(ctx context.Context) (uuid.UUID, error) {
 
 const provisionUser = `-- name: ProvisionUser :one
 
-SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at FROM provision_user(
+SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at, tour_seen_at FROM provision_user(
 	$1,
 	$2,
 	$3,
@@ -190,6 +191,7 @@ func (q *Queries) ProvisionUser(ctx context.Context, arg ProvisionUserParams) (U
 		&i.PlatformAdmin,
 		&i.Avatar,
 		&i.ClosedAt,
+		&i.TourSeenAt,
 	)
 	return i, err
 }
@@ -248,6 +250,22 @@ func (q *Queries) SetCurrentUserEmail(ctx context.Context, email *string) error 
 	return err
 }
 
+const setCurrentUserTourSeen = `-- name: SetCurrentUserTourSeen :execrows
+UPDATE users
+SET tour_seen_at = COALESCE(tour_seen_at, now())
+WHERE id = current_user_id()
+`
+
+// SetCurrentUserTourSeen records that the caller finished or skipped the
+// welcome tour. The first time is kept. Runs inside database.WithUser.
+func (q *Queries) SetCurrentUserTourSeen(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, setCurrentUserTourSeen)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const syncCurrentUserProfile = `-- name: SyncCurrentUserProfile :one
 UPDATE users
 SET email             = COALESCE($1, email),
@@ -255,7 +273,7 @@ SET email             = COALESCE($1, email),
     locale            = COALESCE($3, locale),
     profile_synced_at = $4::timestamptz
 WHERE id = current_user_id()
-RETURNING id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at
+RETURNING id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at, tour_seen_at
 `
 
 type SyncCurrentUserProfileParams struct {
@@ -291,6 +309,7 @@ func (q *Queries) SyncCurrentUserProfile(ctx context.Context, arg SyncCurrentUse
 		&i.PlatformAdmin,
 		&i.Avatar,
 		&i.ClosedAt,
+		&i.TourSeenAt,
 	)
 	return i, err
 }

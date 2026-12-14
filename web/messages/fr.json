@@ -848,7 +848,8 @@
       "workspaceMenu": "Espace de travail : {name}. Changer ou créer un espace de travail",
       "createWorkspace": "Créer un espace de travail",
       "adminPanel": "Panneau d’administration",
-      "backToWorkspace": "Retour à l’espace de travail"
+      "backToWorkspace": "Retour à l’espace de travail",
+      "tour": "Faire la visite"
     },
     "about": {
       "casework": "Suivez chaque demande des citoyens, du premier contact jusqu'au règlement.",
@@ -879,6 +880,47 @@
         "newsletter": "Abonnés à l’infolettre",
         "volunteers": "Bénévoles des événements",
         "housing": "Suivi des dossiers de logement"
+      }
+    },
+    "tour": {
+      "stepOf": "Étape {n} sur {total}",
+      "skip": "Passer la visite",
+      "back": "Retour",
+      "next": "Suivant",
+      "done": "Commencer",
+      "steps": {
+        "welcome": {
+          "title": "Bienvenue dans {workspace}",
+          "body": "Voici un bref aperçu de ce que vous pouvez faire dans Writ. Cela prend moins d'une minute, et vous pouvez passer à tout moment."
+        },
+        "contacts": {
+          "title": "Tout le monde au même endroit",
+          "body": "Contacts réunit les personnes avec qui vous travaillez, leurs ménages, leurs étiquettes et leur consentement. Les listes gardent les groupes que vous retrouvez souvent."
+        },
+        "casework": {
+          "title": "Dossiers et tâches",
+          "body": "Ouvrez un dossier à partir d'un appel, d'une visite ou d'un courriel, attribuez-le, et Writ le signale quand il reste sans suite ou dépasse son échéance. Les tâches gardent les suivis."
+        },
+        "social": {
+          "title": "Vos messages",
+          "body": "Les messages Facebook et Instagram arrivent dans une seule boîte. Répondez en équipe, réglez des réponses automatiques et planifiez vos publications."
+        },
+        "outreach": {
+          "title": "Joindre les gens",
+          "body": "Envoyez des courriels en français et en anglais, ouvrez des formulaires d'inscription et organisez des événements. Chaque envoi respecte le consentement de chacun."
+        },
+        "volunteering": {
+          "title": "Bénévoles",
+          "body": "Planifiez des quarts, inscrivez des personnes et suivez les heures qu'elles donnent."
+        },
+        "settings": {
+          "title": "À votre image",
+          "body": "Votre profil et votre connexion sont dans le menu au bas de la barre latérale. Vous pouvez refaire cette visite à partir de là."
+        },
+        "settingsTeam": {
+          "title": "Invitez votre équipe",
+          "body": "Invitez votre équipe dans Paramètres et choisissez ce que chaque rôle peut voir. Vous pouvez refaire cette visite à partir du menu au bas de la barre latérale."
+        }
       }
     }
   },

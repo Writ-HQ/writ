@@ -41,4 +41,5 @@ type User struct {
 	PlatformAdmin   bool
 	Avatar          *string
 	ClosedAt        *time.Time
+	TourSeenAt      *time.Time
 }

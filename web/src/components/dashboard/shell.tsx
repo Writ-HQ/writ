@@ -19,6 +19,9 @@ import { Glyph } from "./kit";
 import { ADMIN_TABS, activeAdminTab, inAdminPanel } from "@/lib/admin/admin";
 
 import { visibleSections, type SectionKey } from "./sections";
+import { tourSteps } from "@/lib/tour/steps";
+import { can } from "@/lib/workspace/roles";
+import { WelcomeTour } from "./welcome-tour";
 import { useStored } from "./use-stored";
 
 
@@ -41,7 +44,7 @@ export function useAccount(): Account {
 }
 
 /** The account row at the foot of the sidebar, with its own small menu. */
-function AccountRow({ slim, account, signOut }: { slim: boolean; account: Account; signOut: boolean }) {
+function AccountRow({ slim, account, signOut, onTour }: { slim: boolean; account: Account; signOut: boolean; onTour?: () => void }) {
   const t = useTranslations("Dashboard.shell");
   const locale = useLocale();
   // The name, or the email address when the provider gave no name.
@@ -89,6 +92,19 @@ function AccountRow({ slim, account, signOut }: { slim: boolean; account: Accoun
           <Link href="/app/profile" role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-[15px] text-ink/75 hover:bg-panel hover:text-ink">
             {t("profile")}
           </Link>
+          {onTour && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onTour();
+              }}
+              className="block w-full px-3 py-2 text-left text-[15px] text-ink/75 hover:bg-panel hover:text-ink"
+            >
+              {t("tour")}
+            </button>
+          )}
           {signOut && (
             <div className="border-t border-line/70">
               <button
@@ -126,6 +142,7 @@ export function DashboardShell({
   switchWorkspace,
   counts,
   current,
+  tour,
 }: {
   children: ReactNode;
   /** Above every page of the workspace, such as the trial's; not in the admin panel, which belongs to no workspace. */
@@ -145,6 +162,12 @@ export function DashboardShell({
   counts?: Partial<Record<SectionKey, number>>;
   /** The section to mark as open, for the preview, whose paths are not the app's. */
   current?: SectionKey;
+  /**
+   * The welcome tour, in a workspace that can be used: shown at once to
+   * someone who has not seen it, and from the account menu to anyone.
+   * markSeen records it (once) when they finish or skip it.
+   */
+  tour?: { seen: boolean; markSeen: (locale: string) => Promise<ActionResult> };
 }) {
   const t = useTranslations("Dashboard");
   const ta = useTranslations("App.admin");
@@ -158,6 +181,22 @@ export function DashboardShell({
   const [sidebar, setSidebar] = useStored("writ-sidebar");
   const slim = sidebar === "slim";
   const toggleSlim = () => setSidebar(slim ? "wide" : "slim");
+
+  // The tour: in a workspace, outside the admin panel. Open at once for
+  // someone who has not seen it; closing it records it, the first time.
+  const locale = useLocale();
+  const touring = Boolean(tour && workspace?.current && !admin);
+  const steps = workspace ? tourSteps(shown.map((s) => s.key), workspace.role !== null && can(workspace.role, "member.manage")) : [];
+  const [seen, setSeen] = useState(tour?.seen ?? true);
+  const [tourOpen, setTourOpen] = useState(touring && !seen);
+  const closeTour = () => {
+    setTourOpen(false);
+    if (!seen && tour) {
+      setSeen(true);
+      void tour.markSeen(locale);
+    }
+  };
+  const workspaceName = workspace?.list.find((w) => w.id === workspace.current)?.name ?? "";
 
   // Close the drawer on navigation, on Escape, and if the window grows
   // past lg; lock the page behind it while it is open.
@@ -259,7 +298,8 @@ export function DashboardShell({
                       href={s.href}
                       aria-current={on ? "page" : undefined}
                       title={slim ? label : undefined}
-                      className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors ${
+                      data-tour-section={s.key}
+                      className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors data-[tour-on]:z-[60] data-[tour-on]:bg-white/[0.16] data-[tour-on]:text-white data-[tour-on]:ring-2 data-[tour-on]:ring-accent-bright ${
                         slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
                       } ${last ? "mt-auto" : ""} ${
                         on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"
@@ -285,7 +325,7 @@ export function DashboardShell({
             </nav>
           )}
 
-          <AccountRow slim={slim} account={account} signOut={signOut} />
+          <AccountRow slim={slim} account={account} signOut={signOut} onTour={touring ? () => setTourOpen(true) : undefined} />
         </div>
       </aside>
 
@@ -330,6 +370,7 @@ export function DashboardShell({
         </main>
       </div>
     </div>
+    {touring && <WelcomeTour open={tourOpen} steps={steps} workspaceName={workspaceName} onClose={closeTour} />}
     </AccountContext.Provider>
   );
 }
