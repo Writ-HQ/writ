@@ -19,6 +19,7 @@ import { Glyph } from "./kit";
 import { ADMIN_TABS, activeAdminTab, inAdminPanel } from "@/lib/admin/admin";
 
 import { visibleSections, type SectionKey } from "./sections";
+import { useRubberBand } from "./rubber-band";
 import { useStored } from "./use-stored";
 
 
@@ -158,6 +159,9 @@ export function DashboardShell({
   const [sidebar, setSidebar] = useStored("writ-sidebar");
   const slim = sidebar === "slim";
   const toggleSlim = () => setSidebar(slim ? "wide" : "slim");
+  // The content bounces at the ends of the page; the sidebar and top bar stay.
+  const content = useRef<HTMLElement>(null);
+  useRubberBand(content);
 
   // Close the drawer on navigation, on Escape, and if the window grows
   // past lg; lock the page behind it while it is open.
@@ -322,7 +326,7 @@ export function DashboardShell({
           />
         </header>
 
-        <main className="min-h-[calc(100dvh-57px)] bg-white px-5 pt-7 pb-20 sm:px-8 lg:px-10 lg:pt-9">
+        <main ref={content} className="min-h-[calc(100dvh-57px)] bg-white px-5 pt-7 pb-20 sm:px-8 lg:px-10 lg:pt-9">
           <div className="mx-auto max-w-5xl">
             {!admin && banner}
             {children}

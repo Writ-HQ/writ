@@ -829,7 +829,8 @@
       "payments": "Payments",
       "memberships": "Memberships",
       "shifts": "Shifts",
-      "petitions": "Petitions"
+      "petitions": "Petitions",
+      "integrations": "Integrations"
     },
     "shell": {
       "home": "Writ home",
@@ -6629,6 +6630,106 @@
       "noBasemap": "The background map isn’t set up on this server, so only the counts are shown.",
       "error": "The map couldn’t be loaded. Move it to try again.",
       "postalNote": "Households placed only by their postal code are not on the map."
+    },
+    "integrations": {
+      "title": "Integrations",
+      "description": "Connect Writ to the tools your team already uses.",
+      "heroTitle": "Work with the tools you already use",
+      "heroBody": "Connect them once, and Writ keeps people, messages and payments in step. More are on the way.",
+      "tabsLabel": "Categories",
+      "all": "All",
+      "available": "Available",
+      "soon": "Coming soon",
+      "setUp": "Set up",
+      "askAdmin": "An owner or admin sets this up.",
+      "categories": {
+        "social": "Social",
+        "email": "Email and calendar",
+        "payments": "Payments and accounting",
+        "data": "Data and files",
+        "signin": "Sign-in",
+        "developer": "Developers"
+      },
+      "items": {
+        "facebook": {
+          "tagline": "Pages, messages and posts",
+          "body": "Answer Facebook messages and comments in the inbox, set auto-replies, and schedule posts with approval."
+        },
+        "instagram": {
+          "tagline": "Messages and posts",
+          "body": "Answer Instagram messages in the same inbox and schedule posts with pictures."
+        },
+        "x": {
+          "tagline": "Posts",
+          "body": "Schedule posts to X alongside Facebook and Instagram."
+        },
+        "gmail": {
+          "tagline": "Email",
+          "body": "Send from your own Gmail address and log email with constituents on their timeline."
+        },
+        "googleCalendar": {
+          "tagline": "Calendar",
+          "body": "See events, case meetings and due tasks in your team's calendars."
+        },
+        "mailchimp": {
+          "tagline": "Email lists",
+          "body": "Bring your audience across with its tags and email consent."
+        },
+        "zoom": {
+          "tagline": "Video meetings",
+          "body": "Make a meeting link for each online event automatically."
+        },
+        "calendly": {
+          "tagline": "Scheduling",
+          "body": "Let people book time with your office, straight into Writ."
+        },
+        "helcim": {
+          "tagline": "Payments",
+          "body": "Take donations, dues and payments in Canada, paid straight to your account."
+        },
+        "quickbooks": {
+          "tagline": "Accounting",
+          "body": "Send payments and memberships to your books without retyping."
+        },
+        "sheets": {
+          "tagline": "Spreadsheets",
+          "body": "Import people from any spreadsheet as CSV, and export them back."
+        },
+        "canadaPost": {
+          "tagline": "Address lookup",
+          "body": "Complete addresses as you type, in Canada Post's format."
+        },
+        "googleDrive": {
+          "tagline": "Files",
+          "body": "Attach documents from Drive to cases."
+        },
+        "dropbox": {
+          "tagline": "Files",
+          "body": "Attach documents from Dropbox to cases."
+        },
+        "google": {
+          "tagline": "Sign-in",
+          "body": "Sign in to Writ with your Google account."
+        },
+        "microsoft": {
+          "tagline": "Sign-in",
+          "body": "Sign in to Writ with your Microsoft work account."
+        },
+        "api": {
+          "tagline": "Developer",
+          "body": "Read and change your workspace from your own software with API keys.",
+          "name": "Writ API"
+        },
+        "webhooks": {
+          "tagline": "Developer",
+          "body": "Tell your other systems the moment people, consent, signups or cases change.",
+          "name": "Webhooks"
+        },
+        "zapier": {
+          "tagline": "Automation",
+          "body": "Connect Writ to thousands of apps without code."
+        }
+      }
     }
   },
   "GlobalError": {

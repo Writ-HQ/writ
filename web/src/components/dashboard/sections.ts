@@ -56,6 +56,12 @@ export const sections = [
   },
   { key: "volunteers", needs: "member.read", group: "outreach", href: "/app/volunteers", d: "M8 13.5S2.5 10.4 2.5 6.6A2.9 2.9 0 0 1 8 5.2a2.9 2.9 0 0 1 5.5 1.4C13.5 10.4 8 13.5 8 13.5z" },
   {
+    key: "integrations",
+    needs: "person.read",
+    href: "/app/integrations",
+    d: "M6.5 9.5l3-3M5 8l-1.5 1.5a2.5 2.5 0 0 0 3.5 3.5L8.5 11.5M11 8l1.5-1.5A2.5 2.5 0 0 0 9 3L7.5 4.5",
+  },
+  {
     key: "settings",
     href: "/app/settings",
     vb: 24,
@@ -73,7 +79,7 @@ export type SectionKey = (typeof sections)[number]["key"];
 export type Section = (typeof sections)[number];
 
 /** The sections every workspace shows, whatever it chose (decision 0066). */
-const alwaysShown: ReadonlySet<string> = new Set(["overview", "contacts", "settings"]);
+const alwaysShown: ReadonlySet<string> = new Set(["overview", "contacts", "integrations", "settings"]);
 
 /**
  * The sections a role sees: those it has the permission for, in a pack the
