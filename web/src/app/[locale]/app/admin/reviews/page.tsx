@@ -19,7 +19,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.reviews");
-  return { title: `${t("title")} — Writ` };
+  return { title: `${t("title")} | Writ` };
 }
 
 // Mailings waiting for review (decision 0067), a tab of the admin panel

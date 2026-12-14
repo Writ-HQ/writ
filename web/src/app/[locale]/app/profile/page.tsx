@@ -26,7 +26,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.profile");
-  return { title: `${t("title")} — Writ` };
+  return { title: `${t("title")} | Writ` };
 }
 
 // The signed-in person's own page (decision 0071): their name and address,

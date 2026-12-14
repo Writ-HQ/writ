@@ -18,7 +18,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.breaches.register");
-  return { title: `${t("metaTitle")} — Writ` };
+  return { title: `${t("metaTitle")} | Writ` };
 }
 
 // Every breach the workspace recorded, on one page to print or save as a

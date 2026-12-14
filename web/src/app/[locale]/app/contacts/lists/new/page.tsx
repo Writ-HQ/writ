@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.listForm");
-  return { title: `${t("newTitle")} — Writ` };
+  return { title: `${t("newTitle")} | Writ` };
 }
 
 // Making a list: a name and who is in it. Once saved, the list's page

@@ -19,7 +19,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.petitions");
-  return { title: `${t("newTitle")} — Writ` };
+  return { title: `${t("newTitle")} | Writ` };
 }
 
 // A new petition, saved as a draft: an owner or admin opens it for

@@ -22,7 +22,7 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.postForm");
-  return { title: `${t("editTitle")} — Writ` };
+  return { title: `${t("editTitle")} | Writ` };
 }
 
 // Changing a post. Any change sends it back to draft, so what is published

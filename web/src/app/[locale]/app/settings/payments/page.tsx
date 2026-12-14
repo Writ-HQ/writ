@@ -18,7 +18,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ stri
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.payments.account");
-  return { title: `${t("title")} — Writ` };
+  return { title: `${t("title")} | Writ` };
 }
 
 // Settings → Payments: the workspace's Stripe account (decision 0057).

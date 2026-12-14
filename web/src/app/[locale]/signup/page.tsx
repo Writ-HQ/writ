@@ -14,7 +14,7 @@ import { validAuthRequest, visitorAddress } from "@/lib/auth/sign-in-steps";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Auth.signup");
-  return { title: `${t("metaTitle")} — Writ` };
+  return { title: `${t("metaTitle")} | Writ` };
 }
 
 const linkStyle = "font-medium text-ink underline underline-offset-4";

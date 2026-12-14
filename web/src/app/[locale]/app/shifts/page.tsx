@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("shifts")} — Writ` };
+  return { title: `${t("shifts")} | Writ` };
 }
 
 // Volunteer shifts (decision 0063): the shifts not yet over, soonest

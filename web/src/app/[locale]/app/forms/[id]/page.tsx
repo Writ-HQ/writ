@@ -27,7 +27,7 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.forms.form");
-  return { title: `${t("metaTitle")} — Writ` };
+  return { title: `${t("metaTitle")} | Writ` };
 }
 
 // One signup form: its links to share, its counts, and (for owners and

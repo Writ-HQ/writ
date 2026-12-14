@@ -19,7 +19,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.shifts");
-  return { title: `${t("newTitle")} — Writ` };
+  return { title: `${t("newTitle")} | Writ` };
 }
 
 // A new shift: what, when and where, how many people, and whether the

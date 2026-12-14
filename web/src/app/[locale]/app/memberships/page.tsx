@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("memberships")} — Writ` };
+  return { title: `${t("memberships")} | Writ` };
 }
 
 // Memberships (decision 0062): who is a member of which type, and where

@@ -23,7 +23,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("email")} — Writ` };
+  return { title: `${t("email")} | Writ` };
 }
 
 // The workspace's mailings, newest first, and who its email is from (the

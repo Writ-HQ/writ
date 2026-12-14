@@ -30,7 +30,7 @@ type Props = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("inbox")} — Writ` };
+  return { title: `${t("inbox")} | Writ` };
 }
 
 // Messages from Facebook Pages and Instagram (decision 0024). Open or done

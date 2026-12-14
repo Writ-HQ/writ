@@ -28,7 +28,7 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 export async function generateMetadata(): Promise<Metadata> {
   // The member's name stays out of the title: titles end up in history and tab lists.
   const t = await getTranslations("App.memberships");
-  return { title: `${t("metaTitle")} — Writ` };
+  return { title: `${t("metaTitle")} | Writ` };
 }
 
 // One membership: whose, of which type, where it stands, and every term

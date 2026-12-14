@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("petitions")} — Writ` };
+  return { title: `${t("petitions")} | Writ` };
 }
 
 // Petitions (decision 0068): every petition, newest first, or those of one

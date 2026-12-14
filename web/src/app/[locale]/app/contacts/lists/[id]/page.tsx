@@ -29,7 +29,7 @@ const PREVIEW = 10;
 export async function generateMetadata(): Promise<Metadata> {
   // The list's name stays out of the title: titles end up in history and tab lists.
   const t = await getTranslations("App.list");
-  return { title: `${t("metaTitle")} — Writ` };
+  return { title: `${t("metaTitle")} | Writ` };
 }
 
 // One list: who is in it now, what it matches (changed in place), who it

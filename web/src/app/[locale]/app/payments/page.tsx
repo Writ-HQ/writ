@@ -21,7 +21,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ afte
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("payments")} — Writ` };
+  return { title: `${t("payments")} | Writ` };
 }
 
 // Payments (decision 0057): links to the workspace's own Stripe page, and

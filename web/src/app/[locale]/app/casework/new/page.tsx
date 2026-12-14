@@ -24,7 +24,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ pers
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.caseForm");
-  return { title: `${t("openTitle")} — Writ` };
+  return { title: `${t("openTitle")} | Writ` };
 }
 
 // Opening a case: first the person it is for (from their page, or found by

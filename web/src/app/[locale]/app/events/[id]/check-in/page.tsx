@@ -22,7 +22,7 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.events.checkIn");
-  return { title: `${t("title")} — Writ` };
+  return { title: `${t("title")} | Writ` };
 }
 
 const rightNow = () => new Date();

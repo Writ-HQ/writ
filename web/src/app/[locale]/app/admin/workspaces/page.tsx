@@ -18,7 +18,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.admin.tabs");
-  return { title: `${t("workspaces")} — Writ` };
+  return { title: `${t("workspaces")} | Writ` };
 }
 
 // Every workspace, newest first (decision 0077): facts about each, never

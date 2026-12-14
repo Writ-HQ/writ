@@ -24,7 +24,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.admin.tabs");
-  return { title: `${t("accounts")} — Writ` };
+  return { title: `${t("accounts")} | Writ` };
 }
 
 // One account as the admin panel sees it (decision 0078): who, the

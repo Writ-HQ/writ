@@ -22,7 +22,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.admin.tabs");
-  return { title: `${t("errors")} — Writ` };
+  return { title: `${t("errors")} | Writ` };
 }
 
 // One error (decision 0080): its type, where it happened, how often, the

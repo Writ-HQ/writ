@@ -21,7 +21,7 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 export async function generateMetadata(): Promise<Metadata> {
   // The template's name stays out of the title, as a mailing's does.
   const t = await getTranslations("App.email.templates");
-  return { title: `${t("metaTitle")} — Writ` };
+  return { title: `${t("metaTitle")} | Writ` };
 }
 
 // One template, edited here, and started from.

@@ -25,7 +25,7 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 export async function generateMetadata(): Promise<Metadata> {
   // The organisation's name stays out of the title, as a person's does.
   const t = await getTranslations("App.organisations");
-  return { title: `${t("metaTitle")} — Writ` };
+  return { title: `${t("metaTitle")} | Writ` };
 }
 
 // One organisation: how to reach it, notes, and the people linked to it

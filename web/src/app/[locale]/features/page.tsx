@@ -7,7 +7,7 @@ import { AnnouncementBar, Navbar } from "@/components/landing/header";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Features");
-  return { title: `${t("metaTitle")} — Writ`, description: t("subtitle") };
+  return { title: `${t("metaTitle")} | Writ`, description: t("subtitle") };
 }
 
 // Everything Writ does, on one page.

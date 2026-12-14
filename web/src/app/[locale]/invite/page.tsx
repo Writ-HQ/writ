@@ -16,7 +16,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.invite");
-  return { title: `${t("title")} — Writ`, robots: { index: false, follow: false }, referrer: "no-referrer" };
+  return { title: `${t("title")} | Writ`, robots: { index: false, follow: false }, referrer: "no-referrer" };
 }
 
 // Per visitor: never prerendered.

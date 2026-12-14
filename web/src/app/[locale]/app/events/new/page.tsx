@@ -18,7 +18,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.events");
-  return { title: `${t("newTitle")} — Writ` };
+  return { title: `${t("newTitle")} | Writ` };
 }
 
 // A new event: what, when and where, how many places, and whether the

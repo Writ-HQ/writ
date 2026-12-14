@@ -23,7 +23,7 @@ type Props = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("events")} — Writ` };
+  return { title: `${t("events")} | Writ` };
 }
 
 // Events (decision 0071): those not yet over, soonest first, or those

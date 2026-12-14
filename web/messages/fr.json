@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "Writ — Le CRM conçu pour les organisations canadiennes",
+    "title": "Writ | Le CRM conçu pour les organisations canadiennes",
     "description": "Contacts, courriels, dossiers et messagerie sociale au même endroit, pour les bureaux de circonscription, les campagnes, les groupes de défense d'intérêts, les organismes de bienfaisance et les entreprises. Hébergé au Canada."
   },
   "LocaleSwitcher": {
@@ -273,7 +273,7 @@
     "mock": {
       "campaign": "Association de circonscription exemple",
       "nav": {
-        "overview": "Aperçu",
+        "overview": "Accueil",
         "contacts": "Contacts",
         "lists": "Listes",
         "email": "Courriels",
@@ -813,7 +813,7 @@
   },
   "Dashboard": {
     "nav": {
-      "overview": "Vue d'ensemble",
+      "overview": "Accueil",
       "casework": "Dossiers",
       "tasks": "Tâches",
       "contacts": "Contacts",
@@ -2036,7 +2036,7 @@
         "body": "Vérifiez le tout, puis commencez. Tout peut être modifié plus tard.",
         "workspace": "Espace de travail",
         "sections": "Sections du menu",
-        "sectionsHint": "Aperçu, Contacts et Paramètres sont toujours présents.",
+        "sectionsHint": "Accueil, Contacts, Intégrations et Paramètres sont toujours présents.",
         "items": "Pour commencer",
         "itemsHint": "Désactivez ce que vous ne voulez pas. Les formulaires commencent fermés : rien n’est public tant que vous ne les ouvrez pas.",
         "none": "Rien à ajouter pour ces choix.",
@@ -4114,9 +4114,9 @@
       "hide": "Masquer",
       "show": "L’afficher de nouveau",
       "hiddenToast": "Liste masquée. Vous pouvez l’afficher de nouveau dans les paramètres.",
-      "shown": "La liste est de retour sur la vue d’ensemble.",
+      "shown": "La liste est de retour sur la page d’accueil.",
       "settingsTitle": "Liste pour bien démarrer",
-      "settingsShown": "Affichée sur la vue d’ensemble aux propriétaires et aux administrateurs jusqu’à ce que toutes les étapes soient terminées.",
+      "settingsShown": "Affichée sur la page d’accueil aux propriétaires et aux administrateurs jusqu’à ce que toutes les étapes soient terminées.",
       "settingsHidden": "Masquée pour tout le monde dans cet espace de travail."
     },
     "caseEmail": {
@@ -4187,7 +4187,7 @@
       "sections": {
         "title": "Sections du menu",
         "body": "Les sections que votre équipe voit dans le menu latéral. Masquer une section ne fait que l’alléger : personne ne perd son accès, et ses données restent.",
-        "always": "Aperçu, Contacts et Paramètres sont toujours affichés.",
+        "always": "Accueil, Contacts, Intégrations et Paramètres sont toujours affichés.",
         "save": "Enregistrer les sections",
         "saved": "Sections enregistrées."
       },
@@ -6831,7 +6831,7 @@
     "app": {
       "title": "Introuvable",
       "body": "L’élément a peut-être été supprimé, il appartient peut-être à un autre espace de travail, ou l’adresse est erronée.",
-      "overview": "Aller à la vue d’ensemble",
+      "overview": "Aller à la page d’accueil",
       "back": "Revenir en arrière"
     }
   }

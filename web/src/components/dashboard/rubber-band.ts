@@ -1,22 +1,25 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect } from "react";
 
-// A rubber-band bounce at the ends of the page, for the app's content:
-// scrolling on past the top or the bottom pulls the content a little way
-// (harder the further it goes, up to MAX), and letting go springs it back.
-// The sidebar and top bar stay put. Off for people who ask for less motion,
-// for sideways and pinch gestures, and while a part of the page that
-// scrolls by itself (a list, a menu, the map) can still scroll that way.
+// A rubber-band bounce for the sidebar's list of links: scrolling on past
+// its top or bottom pulls the links a little way (harder the further it
+// goes, up to MAX), and letting go springs them back. The page itself does
+// not bounce, and a wheel over the sidebar never scrolls the page behind
+// it. Only beside the page (wide screens), where the list scrolls by
+// itself; off for people who ask for less motion and for sideways and
+// pinch gestures.
 
-const MAX = 80; // The furthest the content moves, in pixels.
+const MAX = 80; // The furthest the links move, in pixels.
 const GIVE = 220; // How quickly the pull stiffens: higher gives more.
 const RELEASE_AFTER = 120; // Milliseconds without a wheel event before it springs back.
 
-export function useRubberBand(ref: RefObject<HTMLElement | null>) {
+/** Bounces the first child of box, the scrolling list, at the list's ends. */
+export function useRubberBand(box: HTMLElement | null) {
   useEffect(() => {
-    const el = ref.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = box?.firstElementChild;
+    if (!box || !(el instanceof HTMLElement) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const wide = window.matchMedia("(min-width: 1024px)");
 
     let pull = 0; // Wheel distance past the end: negative above the top, positive below the bottom.
     let frame = 0;
@@ -33,8 +36,7 @@ export function useRubberBand(ref: RefObject<HTMLElement | null>) {
       el.style.transition = "transform 650ms cubic-bezier(0.25, 1.4, 0.4, 1)";
       el.style.transform = "translate3d(0, 0, 0)";
     };
-    // Once back in place, no transform at all: one would change how fixed
-    // things inside the content are placed.
+    // Once back in place, no transform at all.
     const settle = (e: TransitionEvent) => {
       if (e.target !== el || e.propertyName !== "transform" || pull !== 0) return;
       el.style.transition = "";
@@ -42,43 +44,30 @@ export function useRubberBand(ref: RefObject<HTMLElement | null>) {
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.deltaY === 0) return;
-      if (scrollsItself(e.target, e.deltaY)) return;
-      const end = document.documentElement.scrollHeight - window.innerHeight;
-      const pastTop = window.scrollY <= 0 && e.deltaY < 0;
-      const pastBottom = window.scrollY >= end - 1 && e.deltaY > 0;
+      if (!wide.matches || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.deltaY === 0) return;
+      const end = box.scrollHeight - box.clientHeight;
+      const pastTop = box.scrollTop <= 0 && e.deltaY < 0;
+      const pastBottom = box.scrollTop >= end - 1 && e.deltaY > 0;
       if (pull === 0 && !pastTop && !pastBottom) return;
+      // The list is at its end: keep the wheel from scrolling the page.
+      e.preventDefault();
       const next = pull + e.deltaY;
-      // Scrolling back towards the page takes the pull away, never past it.
+      // Scrolling back towards the list takes the pull away, never past it.
       pull = pull !== 0 && Math.sign(next) !== Math.sign(pull) ? 0 : next;
       if (!frame) frame = requestAnimationFrame(paint);
       clearTimeout(timer);
       timer = setTimeout(release, RELEASE_AFTER);
     };
 
-    window.addEventListener("wheel", onWheel, { passive: true });
+    box.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("transitionend", settle);
     return () => {
-      window.removeEventListener("wheel", onWheel);
+      box.removeEventListener("wheel", onWheel);
       el.removeEventListener("transitionend", settle);
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       el.style.transition = "";
       el.style.transform = "";
     };
-  }, [ref]);
-}
-
-/** Whether something between the target and the page scrolls by itself, and can still go this way. */
-function scrollsItself(target: EventTarget | null, dy: number): boolean {
-  for (let node = target instanceof Element ? target : null; node && node !== document.body; node = node.parentElement) {
-    if (node.hasAttribute("data-lenis-prevent")) return true;
-    const { overflowY } = getComputedStyle(node);
-    if (overflowY !== "auto" && overflowY !== "scroll") continue;
-    if (node.scrollHeight <= node.clientHeight) continue;
-    const canUp = node.scrollTop > 0;
-    const canDown = node.scrollTop + node.clientHeight < node.scrollHeight - 1;
-    if ((dy < 0 && canUp) || (dy > 0 && canDown)) return true;
-  }
-  return false;
+  }, [box]);
 }

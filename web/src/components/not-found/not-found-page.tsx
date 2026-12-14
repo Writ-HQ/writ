@@ -29,7 +29,7 @@ export function NotFoundPage() {
   const t = useTranslations("NotFound");
   return (
     <>
-      <title>{`${t("metaTitle")} — Writ`}</title>
+      <title>{`${t("metaTitle")} | Writ`}</title>
       <Navbar />
       <main>
         <Container className="pt-6 pb-20 sm:pt-10">

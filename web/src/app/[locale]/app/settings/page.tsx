@@ -53,7 +53,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("settings")} — Writ` };
+  return { title: `${t("settings")} | Writ` };
 }
 
 // Settings for the current workspace: its plan (comped, a trial and when

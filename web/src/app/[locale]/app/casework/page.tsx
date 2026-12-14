@@ -23,7 +23,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("casework")} — Writ` };
+  return { title: `${t("casework")} | Writ` };
 }
 
 // The workspace's cases. Filters ride in the URL: status, topic, assignee

@@ -30,7 +30,7 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 export async function generateMetadata(): Promise<Metadata> {
   // The post's words stay out of the title: titles end up in history and tab lists.
   const t = await getTranslations("App.post");
-  return { title: `${t("metaTitle")} — Writ` };
+  return { title: `${t("metaTitle")} | Writ` };
 }
 
 /** The moment the page is drawn, for deciding what can still be approved. */

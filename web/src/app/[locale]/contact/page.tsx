@@ -18,7 +18,7 @@ import { mailTo } from "@/lib/contact";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Contact");
-  return { title: `${t("metaTitle")} — Writ`, description: t("metaDescription") };
+  return { title: `${t("metaTitle")} | Writ`, description: t("metaDescription") };
 }
 
 type Props = { params: Promise<{ locale: string }> };

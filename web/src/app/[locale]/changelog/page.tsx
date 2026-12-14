@@ -11,7 +11,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Changelog");
-  return { title: `${t("title")} — Writ`, description: t("subtitle") };
+  return { title: `${t("title")} | Writ`, description: t("subtitle") };
 }
 
 // What has changed in Writ; the entries are in src/content/changelog.

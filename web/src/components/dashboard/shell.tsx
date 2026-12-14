@@ -169,9 +169,12 @@ export function DashboardShell({
   const [sidebar, setSidebar] = useStored("writ-sidebar");
   const slim = sidebar === "slim";
   const toggleSlim = () => setSidebar(slim ? "wide" : "slim");
-  // The content bounces at the ends of the page; the sidebar and top bar stay.
-  const content = useRef<HTMLElement>(null);
-  useRubberBand(content);
+  // The sidebar's list of links scrolls by itself and bounces at its ends;
+  // the page does not.
+  const [sideList, setSideList] = useState<HTMLDivElement | null>(null);
+  useRubberBand(sideList);
+  const listed = shown.filter((s) => s.key !== "settings");
+  const settings = shown.find((s) => s.key === "settings");
 
   // The tour: in a workspace, outside the admin panel. Open at once for
   // someone who has not seen it; closing it records it, the first time.
@@ -211,6 +214,40 @@ export function DashboardShell({
       wide.removeEventListener("change", onWide);
     };
   }, [drawer]);
+
+  const sectionLink = (s: (typeof shown)[number]) => {
+    const on = current ? s.key === current : s.href === "/app" ? pathname === "/app" : pathname.startsWith(s.href);
+    const label = t(`nav.${s.key}`);
+    return (
+      <Link
+        href={s.href}
+        aria-current={on ? "page" : undefined}
+        title={slim ? label : undefined}
+        data-tour-section={s.key}
+        className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors data-[tour-on]:z-[60] data-[tour-on]:bg-white/[0.16] data-[tour-on]:text-white data-[tour-on]:ring-2 data-[tour-on]:ring-accent-bright ${
+          slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
+        } ${
+          on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"
+        }`}
+      >
+        <span className={on ? "text-white" : "text-white/45"}>
+          <Glyph d={s.d} vb={"vb" in s ? s.vb : 16} />
+        </span>
+        <span className={slim ? "lg:sr-only" : ""}>{label}</span>
+        {badges[s.key] !== undefined && (
+          <span
+            className={`ml-auto rounded-full bg-white/[0.12] px-1.5 text-[12.5px] font-medium text-white/80 ${
+              slim ? "lg:absolute lg:top-0.5 lg:right-1 lg:ml-0 lg:bg-accent-bright lg:px-1 lg:text-[11px] lg:leading-[14px] lg:text-ink" : ""
+            }`}
+          >
+            {(badges[s.key] ?? 0) > 99 ? "99+" : badges[s.key]}
+          </span>
+        )}
+      </Link>
+    );
+  };
+  // The scrolling part of the sidebar: room around the links for their rings.
+  const sideScroll = "-mx-1 flex-1 px-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-color:rgb(255_255_255/0.2)_transparent] lg:[scrollbar-width:thin]";
 
   return (
     <AccountContext.Provider value={account}>
@@ -258,61 +295,45 @@ export function DashboardShell({
           </div>
 
           {admin ? (
-            <nav aria-label={ta("tabs.label")} className="mt-7 -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 px-1 lg:overflow-y-auto lg:[scrollbar-color:rgb(255_255_255/0.2)_transparent] lg:[scrollbar-width:thin]">
-              <p className={`px-2.5 pb-1 text-[13px] font-medium text-white/40 ${slim ? "lg:sr-only" : ""}`}>{ta("title")}</p>
-              {ADMIN_TABS.map((tab) => (
-                <SideLink key={tab.key} href={tab.href} d={tab.d} label={ta(`tabs.${tab.key}`)} on={adminTab === tab.key} slim={slim} />
-              ))}
-              <SideLink href="/app" d="M9.5 4L5.5 8l4 4" label={t("shell.backToWorkspace")} on={false} slim={slim} last />
+            <nav aria-label={ta("tabs.label")} className="mt-7 flex flex-1 flex-col lg:min-h-0">
+              <div ref={setSideList} data-lenis-prevent="" className={sideScroll}>
+                <div className="flex flex-col gap-0.5 py-0.5">
+                  <p className={`px-2.5 pb-1 text-[13px] font-medium text-white/40 ${slim ? "lg:sr-only" : ""}`}>{ta("title")}</p>
+                  {ADMIN_TABS.map((tab) => (
+                    <SideLink key={tab.key} href={tab.href} d={tab.d} label={ta(`tabs.${tab.key}`)} on={adminTab === tab.key} slim={slim} />
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col pt-2">
+                <SideLink href="/app" d="M9.5 4L5.5 8l4 4" label={t("shell.backToWorkspace")} on={false} slim={slim} />
+              </div>
             </nav>
           ) : (
-            <nav aria-label={t("shell.sections")} className="mt-7 -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 px-1 lg:overflow-y-auto lg:[scrollbar-color:rgb(255_255_255/0.2)_transparent] lg:[scrollbar-width:thin]">
-              {shown.map((s, i) => {
-                const group = "group" in s ? s.group : null;
-                const prev = shown[i - 1];
-                const starts = group && (!prev || !("group" in prev) || prev.group !== group);
-                const on = current ? s.key === current : s.href === "/app" ? pathname === "/app" : pathname.startsWith(s.href);
-                const last = s.key === "settings";
-                const label = t(`nav.${s.key}`);
-                return (
-                  <Fragment key={s.key}>
-                    {starts &&
-                      (slim ? (
-                        <>
-                          <p className="mt-5 px-2.5 pb-1 text-[13px] font-medium text-white/40 lg:hidden">{t(`shell.groups.${group}`)}</p>
-                          <span aria-hidden="true" className="mx-3 my-2.5 hidden h-px bg-white/10 lg:block" />
-                        </>
-                      ) : (
-                        <p className="mt-5 px-2.5 pb-1 text-[13px] font-medium text-white/40">{t(`shell.groups.${group}`)}</p>
-                      ))}
-                    <Link
-                      href={s.href}
-                      aria-current={on ? "page" : undefined}
-                      title={slim ? label : undefined}
-                      data-tour-section={s.key}
-                      className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors data-[tour-on]:z-[60] data-[tour-on]:bg-white/[0.16] data-[tour-on]:text-white data-[tour-on]:ring-2 data-[tour-on]:ring-accent-bright ${
-                        slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
-                      } ${last ? "mt-auto" : ""} ${
-                        on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"
-                      }`}
-                    >
-                      <span className={on ? "text-white" : "text-white/45"}>
-                        <Glyph d={s.d} vb={"vb" in s ? s.vb : 16} />
-                      </span>
-                      <span className={slim ? "lg:sr-only" : ""}>{label}</span>
-                      {badges[s.key] !== undefined && (
-                        <span
-                          className={`ml-auto rounded-full bg-white/[0.12] px-1.5 text-[12.5px] font-medium text-white/80 ${
-                            slim ? "lg:absolute lg:top-0.5 lg:right-1 lg:ml-0 lg:bg-accent-bright lg:px-1 lg:text-[11px] lg:leading-[14px] lg:text-ink" : ""
-                          }`}
-                        >
-                          {(badges[s.key] ?? 0) > 99 ? "99+" : badges[s.key]}
-                        </span>
-                      )}
-                    </Link>
-                  </Fragment>
-                );
-              })}
+            <nav aria-label={t("shell.sections")} className="mt-7 flex flex-1 flex-col lg:min-h-0">
+              <div ref={setSideList} data-lenis-prevent="" className={sideScroll}>
+                <div className="flex flex-col gap-0.5 py-0.5">
+                  {listed.map((s, i) => {
+                    const group = "group" in s ? s.group : null;
+                    const prev = listed[i - 1];
+                    const starts = group && (!prev || !("group" in prev) || prev.group !== group);
+                    return (
+                      <Fragment key={s.key}>
+                        {starts &&
+                          (slim ? (
+                            <>
+                              <p className="mt-5 px-2.5 pb-1 text-[13px] font-medium text-white/40 lg:hidden">{t(`shell.groups.${group}`)}</p>
+                              <span aria-hidden="true" className="mx-3 my-2.5 hidden h-px bg-white/10 lg:block" />
+                            </>
+                          ) : (
+                            <p className="mt-5 px-2.5 pb-1 text-[13px] font-medium text-white/40">{t(`shell.groups.${group}`)}</p>
+                          ))}
+                        {sectionLink(s)}
+                      </Fragment>
+                    );
+                  })}
+                </div>
+              </div>
+              {settings && <div className="flex flex-col pt-2">{sectionLink(settings)}</div>}
             </nav>
           )}
 
@@ -353,7 +374,7 @@ export function DashboardShell({
           />
         </header>
 
-        <main ref={content} className="min-h-[calc(100dvh-57px)] bg-white px-5 pt-7 pb-20 sm:px-8 lg:px-10 lg:pt-9">
+        <main className="min-h-[calc(100dvh-57px)] bg-white px-5 pt-7 pb-20 sm:px-8 lg:px-10 lg:pt-9">
           <div className="mx-auto max-w-5xl">
             {!admin && banner}
             {children}
@@ -367,7 +388,7 @@ export function DashboardShell({
 }
 
 /** A link in the sidebar, as the workspace sections draw theirs. */
-function SideLink({ href, d, label, on, slim, last = false }: { href: string; d: string; label: string; on: boolean; slim: boolean; last?: boolean }) {
+function SideLink({ href, d, label, on, slim }: { href: string; d: string; label: string; on: boolean; slim: boolean }) {
   return (
     <Link
       href={href}
@@ -375,7 +396,7 @@ function SideLink({ href, d, label, on, slim, last = false }: { href: string; d:
       title={slim ? label : undefined}
       className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors ${
         slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
-      } ${last ? "mt-auto" : ""} ${on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"}`}
+      } ${on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"}`}
     >
       <span className={on ? "text-white" : "text-white/45"}>
         <Glyph d={d} />

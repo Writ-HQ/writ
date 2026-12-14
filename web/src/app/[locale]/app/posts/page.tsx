@@ -25,7 +25,7 @@ type Props = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("posts")} — Writ` };
+  return { title: `${t("posts")} | Writ` };
 }
 
 // The workspace's posts to its Facebook Pages, a tab per state. The tab

@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
-  return { title: `${t("map")} — Writ` };
+  return { title: `${t("map")} | Writ` };
 }
 
 // The map (decision 0075): where the workspace's people, or the people

@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isUseCase(slug) || !hasLocale(routing.locales, locale)) return {};
   const text = useCases[slug][locale];
-  return { title: `${text.badge} — Writ`, description: text.sub };
+  return { title: `${text.badge} | Writ`, description: text.sub };
 }
 
 // A use-case page: the site's header and footer around one kind of
