@@ -141,11 +141,11 @@
       },
       "charities": {
         "title": "Charities and nonprofits",
-        "desc": "Look after your members, donors and volunteers, and fill every shift you post."
+        "desc": "Look after your members, donors and volunteers, and fill every volunteer shift you post."
       },
       "businesses": {
         "title": "Businesses",
-        "desc": "Keep your customers, their messages and your team's follow-ups in one place."
+        "desc": "Keep your customers, their messages and your team's follow-ups together in one place."
       }
     },
     "integrations": {
