@@ -140,8 +140,8 @@ PUT /v1/me/avatar; decision 0073); signing out asks first. A welcome tour
 (a few steps, per role, sections and packs, highlighting the sidebar;
 /web/src/lib/tour) opens once per person in a workspace that can be
 used; finishing or skipping it records users.tour_seen_at (POST
-/v1/me/tour; everyone before it marked seen), and the account menu
-opens it again. Forgotten passwords are in
+/v1/me/tour; everyone before it marked seen); on wide screens its
+window moves beside each step's sidebar link. Forgotten passwords are in
 (phase 3; /forgot-password and /reset-password#token; POST
 /v1/sign-in/forgot-password, /reset-password/check and /reset-password):
 the API seals Zitadel's code into the link and the worker emails it

@@ -45,7 +45,7 @@ export function useAccount(): Account {
 }
 
 /** The account row at the foot of the sidebar, with its own small menu. */
-function AccountRow({ slim, account, signOut, onTour }: { slim: boolean; account: Account; signOut: boolean; onTour?: () => void }) {
+function AccountRow({ slim, account, signOut }: { slim: boolean; account: Account; signOut: boolean }) {
   const t = useTranslations("Dashboard.shell");
   const locale = useLocale();
   // The name, or the email address when the provider gave no name.
@@ -93,19 +93,6 @@ function AccountRow({ slim, account, signOut, onTour }: { slim: boolean; account
           <Link href="/app/profile" role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 text-[15px] text-ink/75 hover:bg-panel hover:text-ink">
             {t("profile")}
           </Link>
-          {onTour && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onTour();
-              }}
-              className="block w-full px-3 py-2 text-left text-[15px] text-ink/75 hover:bg-panel hover:text-ink"
-            >
-              {t("tour")}
-            </button>
-          )}
           {signOut && (
             <div className="border-t border-line/70">
               <button
@@ -329,7 +316,7 @@ export function DashboardShell({
             </nav>
           )}
 
-          <AccountRow slim={slim} account={account} signOut={signOut} onTour={touring ? () => setTourOpen(true) : undefined} />
+          <AccountRow slim={slim} account={account} signOut={signOut} />
         </div>
       </aside>
 
