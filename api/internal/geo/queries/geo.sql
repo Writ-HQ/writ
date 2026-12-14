@@ -14,7 +14,9 @@ SELECT geo_set_household_point(sqlc.arg(household_id)::uuid, sqlc.narg(lon)::flo
 	sqlc.arg(accuracy)::text, sqlc.arg(address_hash)::bytea, sqlc.narg(data_set_id)::uuid);
 
 -- name: DataChangedAt :one
-SELECT geo_data_changed_at()::timestamptz;
+-- Before any reference data the function says -infinity, which Go's
+-- time.Time cannot hold; the epoch stands for it, earlier than any data.
+SELECT greatest(geo_data_changed_at(), 'epoch'::timestamptz)::timestamptz AS changed_at;
 
 -- name: GetPlaceScan :one
 SELECT * FROM place_scans WHERE tenant_id = current_tenant_id();
