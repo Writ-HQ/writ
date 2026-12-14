@@ -10,7 +10,7 @@ GENERATED := api/internal/oapi web/src/lib/api \
 	staging-off staging-on staging-status
 
 # Every Terraform directory: the two that are applied and the modules.
-INFRA_DIRS := infra/bootstrap infra/environments/staging \
+INFRA_DIRS := infra/bootstrap infra/environments/staging infra/environments/production \
 	infra/modules/network infra/modules/database infra/modules/ecs-service \
 	infra/modules/github-deploy infra/modules/environment
 

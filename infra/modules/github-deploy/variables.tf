@@ -15,9 +15,20 @@ variable "github_subject_repository" {
 }
 
 variable "branch" {
-  description = "The only branch allowed to assume the role."
+  description = "The branch whose jobs may assume the role (without a GitHub environment). Null: none."
   type        = string
   default     = "main"
+}
+
+variable "github_environment" {
+  description = "The GitHub environment whose jobs may assume the role, such as production with required reviewers. Null: none."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.github_environment != null || var.branch != null
+    error_message = "Give a branch, a GitHub environment, or both: otherwise nothing can deploy."
+  }
 }
 
 variable "create_oidc_provider" {
