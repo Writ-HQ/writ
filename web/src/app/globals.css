@@ -397,7 +397,7 @@ body {
 }
 
 /*
- * Grainy blue skies for the use-case pages' feature cards: a mid blue with
+ * Grainy blue skies for the use-case pages' feature cards: a light-mid blue with
  * soft white streaks running across it and a fine white grain on top (an
  * SVG noise tile). Four arrangements of the streaks, one per card.
  */
@@ -405,6 +405,7 @@ body {
   background-color: rgb(84 158 236);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22)),
     radial-gradient(ellipse 60% 16% at 22% 14%, rgb(255 255 255 / 0.8), transparent 70%),
     radial-gradient(ellipse 55% 18% at 78% 36%, rgb(255 255 255 / 0.7), transparent 70%),
     radial-gradient(ellipse 70% 14% at 40% 62%, rgb(255 255 255 / 0.65), transparent 70%),
@@ -415,6 +416,7 @@ body {
   background-color: rgb(84 158 236);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22)),
     radial-gradient(ellipse 55% 15% at 75% 12%, rgb(255 255 255 / 0.75), transparent 70%),
     radial-gradient(ellipse 65% 18% at 25% 40%, rgb(255 255 255 / 0.6), transparent 70%),
     radial-gradient(ellipse 60% 15% at 70% 70%, rgb(255 255 255 / 0.7), transparent 70%),
@@ -425,6 +427,7 @@ body {
   background-color: rgb(84 158 236);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22)),
     radial-gradient(ellipse 70% 18% at 50% 20%, rgb(255 255 255 / 0.7), transparent 70%),
     radial-gradient(ellipse 45% 14% at 12% 55%, rgb(255 255 255 / 0.6), transparent 70%),
     radial-gradient(ellipse 55% 16% at 82% 58%, rgb(255 255 255 / 0.65), transparent 70%),
@@ -435,6 +438,7 @@ body {
   background-color: rgb(84 158 236);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22)),
     radial-gradient(ellipse 50% 16% at 15% 22%, rgb(255 255 255 / 0.7), transparent 70%),
     radial-gradient(ellipse 60% 15% at 70% 30%, rgb(255 255 255 / 0.6), transparent 70%),
     radial-gradient(ellipse 60% 18% at 30% 72%, rgb(255 255 255 / 0.7), transparent 70%),
@@ -451,6 +455,7 @@ body {
   background-color: rgb(98 160 140);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22)),
     radial-gradient(ellipse 60% 16% at 22% 14%, rgb(255 255 255 / 0.6), transparent 70%),
     radial-gradient(ellipse 55% 18% at 78% 40%, rgb(255 255 255 / 0.5), transparent 70%),
     radial-gradient(ellipse 70% 14% at 40% 70%, rgb(255 255 255 / 0.45), transparent 70%),
@@ -460,6 +465,7 @@ body {
   background-color: rgb(140 120 226);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22)),
     radial-gradient(ellipse 60% 16% at 22% 14%, rgb(255 255 255 / 0.6), transparent 70%),
     radial-gradient(ellipse 55% 18% at 78% 40%, rgb(255 255 255 / 0.5), transparent 70%),
     radial-gradient(ellipse 70% 14% at 40% 70%, rgb(255 255 255 / 0.45), transparent 70%),
@@ -469,6 +475,7 @@ body {
   background-color: rgb(214 172 96);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22)),
     radial-gradient(ellipse 60% 16% at 22% 14%, rgb(255 255 255 / 0.6), transparent 70%),
     radial-gradient(ellipse 55% 18% at 78% 40%, rgb(255 255 255 / 0.5), transparent 70%),
     radial-gradient(ellipse 70% 14% at 40% 70%, rgb(255 255 255 / 0.45), transparent 70%),
@@ -478,6 +485,7 @@ body {
   background-color: rgb(112 134 168);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3.2 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22)),
     radial-gradient(ellipse 60% 16% at 22% 14%, rgb(255 255 255 / 0.6), transparent 70%),
     radial-gradient(ellipse 55% 18% at 78% 40%, rgb(255 255 255 / 0.5), transparent 70%),
     radial-gradient(ellipse 70% 14% at 40% 70%, rgb(255 255 255 / 0.45), transparent 70%),

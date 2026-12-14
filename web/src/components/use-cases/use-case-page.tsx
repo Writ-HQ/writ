@@ -9,7 +9,7 @@ import { BuiltForCards } from "@/components/landing/built-for";
 import { Container, SectionTitle } from "@/components/landing/container";
 import { IntegrationsBand } from "@/components/landing/integrations";
 import { FaqBlock } from "@/components/landing/sections";
-import { Arrow, SkyCta } from "@/components/landing/sky-cta";
+import { SkyCta } from "@/components/landing/sky-cta";
 import { useStart } from "@/components/landing/start";
 import {
   BoltSolid,
@@ -31,7 +31,6 @@ import {
 } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/pill";
 import { useCases, type Icon, type UseCaseSlug } from "@/content/use-cases";
-import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 
 // A use-case page, one per kind of organisation, in this order: a hero
@@ -121,8 +120,7 @@ export function UseCasePage({ slug }: { slug: UseCaseSlug }) {
         <Container>
           <div className="flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="inline-flex h-9 items-center rounded-[10px] bg-white px-3.5 text-[15px] shadow-[0_1px_2px_rgb(0_0_0/0.05)] ring-1 ring-ink/10">{t("features.eyebrow")}</p>
-              <SectionTitle className="mt-7 max-w-[640px]">{t("features.title")}</SectionTitle>
+              <SectionTitle className="max-w-[640px]">{t("features.title")}</SectionTitle>
             </div>
             <Pill size="lg" href={primary.href} className="shrink-0">
               {primary.label}
@@ -144,12 +142,7 @@ export function UseCasePage({ slug }: { slug: UseCaseSlug }) {
                       </div>
                     )}
                   </Panel>
-                  <CardText title={f.title} body={f.body}>
-                    <Link href={uc.featureLinks[i] ?? "/features"} className="group mt-5 inline-flex items-center gap-1.5 text-[15px] font-medium">
-                      {f.link}
-                      <Arrow className="transition-transform group-hover:translate-x-0.5" />
-                    </Link>
-                  </CardText>
+                  <CardText title={f.title} body={f.body} />
                 </article>
               );
             })}
@@ -244,9 +237,6 @@ const GRAINS = ["bg-grain-1", "bg-grain-2", "bg-grain-3", "bg-grain-4"];
 function Panel({ n, children }: { n: number; children: ReactNode }) {
   return (
     <div aria-hidden="true" className={`${GRAINS[n % GRAINS.length]} relative flex min-h-[360px] items-center justify-center overflow-hidden rounded-[28px] sm:aspect-[1.39] sm:min-h-0`}>
-      <span className="absolute top-4 left-1/2 flex h-[3px] w-[52px] -translate-x-1/2 overflow-hidden rounded-full bg-white/35">
-        <span className="w-[60%] rounded-full bg-white" />
-      </span>
       {children}
     </div>
   );

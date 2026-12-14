@@ -38,7 +38,6 @@ export type UseCase = {
   /** Campaigns are not self-service: their buttons go to the contact page. */
   cta: "start" | "contact";
   /** Where each feature row's link goes. */
-  featureLinks: string[];
   /** One icon for each of the six job cards. */
   icons: Icon[];
 } & Record<Locale, Text>;
@@ -47,7 +46,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
   offices: {
     slug: "offices",
     cta: "start",
-    featureLinks: ["/features", "/security", "/features"],
     icons: ["briefcase", "mail", "home", "calendar", "list", "shield"],
     en: {
       badge: "Constituency offices",
@@ -213,7 +211,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
   campaigns: {
     slug: "campaigns",
     cta: "contact",
-    featureLinks: ["/features", "/features", "/features"],
     icons: ["list", "users", "mail", "signature", "calendar", "globe"],
     en: {
       badge: "Campaigns",
@@ -377,7 +374,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
   advocacy: {
     slug: "advocacy",
     cta: "start",
-    featureLinks: ["/features", "/features", "/features"],
     icons: ["signature", "users", "mail", "calendar", "star", "chat"],
     en: {
       badge: "Advocacy groups",
@@ -545,7 +541,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
   charities: {
     slug: "charities",
     cta: "start",
-    featureLinks: ["/features", "/features", "/security"],
     icons: ["star", "calendar", "users", "mail", "signature", "shield"],
     en: {
       badge: "Charities",
@@ -711,7 +706,6 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
   businesses: {
     slug: "businesses",
     cta: "start",
-    featureLinks: ["/features", "/features", "/features"],
     icons: ["building", "chat", "clipboard", "mail", "calendar", "bolt"],
     en: {
       badge: "Businesses",

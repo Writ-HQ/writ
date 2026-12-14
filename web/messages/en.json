@@ -133,7 +133,7 @@
       },
       "campaigns": {
         "title": "Political campaigns",
-        "desc": "Keep supporters, volunteers and members together, from nomination to election day and between elections."
+        "desc": "Keep supporters, volunteers and members together, from nomination to election day."
       },
       "advocacy": {
         "title": "Advocacy groups",
@@ -141,7 +141,7 @@
       },
       "charities": {
         "title": "Charities and nonprofits",
-        "desc": "Look after your members, donors and volunteers, and fill every shift."
+        "desc": "Look after your members, donors and volunteers, and fill every shift you post."
       },
       "businesses": {
         "title": "Businesses",
@@ -6652,7 +6652,6 @@
     "demo": "See a demo",
     "faqTitle": "What people ask us.",
     "features": {
-      "eyebrow": "Features",
       "title": "The parts of Writ you will use most."
     },
     "others": {
