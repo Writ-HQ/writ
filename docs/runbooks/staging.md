@@ -699,6 +699,25 @@ With working hours on, all of these but the Redis alarm are muted
 outside them (see "Working hours"); staging is always on now, so none
 is muted.
 
+## Email (SES)
+
+Staging sends from `no-reply@mail.staging.writhq.ca` through the
+configuration set `writ-staging`; bounces and complaints reach the worker
+through the topic and queue `writ-staging-ses-events`. What was set up by
+hand, and why, is in decisions/0028 ("Staging as set up").
+
+While the account is in the SES sandbox, the worker cannot email anyone,
+not even verified addresses: its jobs log `SES said
+AccessDeniedException` and retry. That ends when production access is
+granted (`aws sesv2 get-account --region ca-central-1` shows
+`ProductionAccessEnabled`). Until then, test with the mailbox simulator.
+
+| Alarm | Fires when | Look at |
+|---|---|---|
+| `writ-staging-ses-bounce-rate` | the account's bounce rate is above 2% | the configuration set's events; which mailing |
+| `writ-staging-ses-complaint-rate` | the complaint rate is above 0.05% | the mailing's audience and consent |
+| `writ-staging-ses-events-dlq` | an SES event could not be handled | the worker's log group |
+
 ## Rotating the Redis password
 
 Raise `redis_credentials_version` by one, plan and apply: the new

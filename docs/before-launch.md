@@ -305,8 +305,10 @@ here as its checks pass.
       to leave the sandbox; fill `mail` in Terraform and have a person
       apply it; send to the SES mailbox simulator and check the results.
       `MAIL_DIR` (the file stand-in) must never be set in a deployed
-      environment; the worker refuses both at once. See decisions/0022
-      and 0028.
+      environment; the worker refuses both at once. Staging done
+      2026-12-15 except the last check; production access requested
+      2026-12-15 (pending); production's own setup still to do. See
+      decisions/0022 and 0028.
 - [ ] **SES's bounces and complaints reach Writ** before the first real
       send. The intake is written (2026-12-03, tested against stand-ins
       only): the worker reads the SQS queue, checks each SNS signature
@@ -319,7 +321,10 @@ here as its checks pass.
       with the mailbox simulator that a bounce suppresses and a complaint
       opts out. Without it, bounced addresses are mailed again and
       complaints do not opt people out, which harms the domain's
-      reputation and breaks CASL. See decisions/0022 and 0028.
+      reputation and breaks CASL. Staging done 2026-12-15 (simulator
+      events reach the worker; alarms set); still to check: a bounce
+      suppressing and a complaint opting out in Writ, and production's
+      own setup. See decisions/0022 and 0028.
 - [x] **The unsubscribe page exists** at /[locale]/unsubscribe in the web
       app, in English and French: it reads the link with
       `GET /v1/unsubscribe`, unsubscribes only when the person presses a
