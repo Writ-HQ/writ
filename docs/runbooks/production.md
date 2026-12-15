@@ -4,7 +4,9 @@ Production runs beside staging in the same AWS account (decision 0085),
 from infra/environments/production, and changes only when a person
 releases a commit staging already ran. Most steps are staging's
 (docs/runbooks/staging.md) with `production` for `staging`; this page
-gives the order and what differs. Nothing here has run yet.
+gives the order and what differs. Steps 1 and 2 are done (2026-12-15),
+and production's SES sending domain is set up (decisions/0028,
+"Production as set up"); nothing else has run.
 
 | | |
 |---|---|
@@ -43,7 +45,9 @@ Today writhq.ca's nameservers are at Cloudflare.
 In the Billing console, Cost allocation tags, activate the user tag
 `environment`. Production's budget only counts spend with
 `environment = production`; until the tag is active it sees nothing and
-never alerts. Activation takes up to a day.
+never alerts. Activation takes up to a day. Done 2026-12-15. While the
+account has credits, the budget counts spend after them, so it stays
+near zero until they run out.
 
 ### 3. Configure production
 
@@ -56,7 +60,14 @@ terraform init -backend-config=backend.hcl
 
 In `terraform.tfvars`, set `route53_zone_id` to the writhq.ca zone and
 leave `api_desired_count` and `zitadel_desired_count` at 0. Leave
-`web_url` unset for now: the apex and `www` still serve the current site.
+`web_url` unset for now: the apex and `www` still serve staging. Give
+`oidc_audience` the placeholder `"pending"` (the Writ project does not
+exist yet) and `zitadel_mail_from = "no-reply@mail.writhq.ca"`: Zitadel's
+default sender, `no-reply@writhq.ca`, is not on a domain verified in SES.
+
+`mail` and `own_sign_in_enabled` wait for step 6: both need `web_url`
+(every email links to the unsubscribe page, and sign-ins finish at the
+web app's callback), and the plan refuses them without it.
 
 ### 4. First apply
 
@@ -66,7 +77,32 @@ terraform apply production.tfplan
 ```
 
 Read the plan first. Everything it creates should be new: nothing named
-`staging` changes. Then confirm the alarm subscriptions AWS emails.
+`staging` changes. On 2026-12-15 it was 212 to add, 0 to change, 0 to
+destroy, with `api.` and `auth.writhq.ca` and two certificate records as
+its only DNS. Then confirm the alarm subscriptions AWS emails.
+
+Then the SES alarms, by hand like the rest of SES, on the topic the
+apply made. The rates are per configuration set, so staging's and
+production's alarms each watch their own:
+
+```sh
+TOPIC=$(terraform output -raw alarms_topic_arn)  # or arn:aws:sns:ca-central-1:<account>:writ-production-alarms
+for m in BounceRate:0.02 ComplaintRate:0.0005; do
+  aws cloudwatch put-metric-alarm --region ca-central-1 \
+    --alarm-name "writ-production-ses-$(echo ${m%%:*} | sed 's/Rate//' | tr A-Z a-z)-rate" \
+    --namespace AWS/SES --metric-name "Reputation.${m%%:*}" \
+    --dimensions Name=ses:configuration-set,Value=writ-production \
+    --statistic Maximum --period 3600 --evaluation-periods 1 --threshold "${m#*:}" \
+    --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching \
+    --alarm-actions "$TOPIC" --ok-actions "$TOPIC" --tags Key=environment,Value=production
+done
+aws cloudwatch put-metric-alarm --region ca-central-1 --alarm-name writ-production-ses-events-dlq \
+  --namespace AWS/SQS --metric-name ApproximateNumberOfMessagesVisible \
+  --dimensions Name=QueueName,Value=writ-production-ses-events-dlq \
+  --statistic Maximum --period 300 --evaluation-periods 1 --threshold 0 \
+  --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching \
+  --alarm-actions "$TOPIC" --tags Key=environment,Value=production
+```
 
 ### 5. Zitadel, the database roles and the secrets
 
@@ -83,6 +119,16 @@ As for staging:
 - The erasure key (step 5b) and the web app's session secret ("Turning
   on the web app"). Use new values made for production; never reuse
   staging's.
+- Zitadel's own email: docs/runbooks/zitadel.md, section 7, with an IAM
+  user `writ-production-zitadel-smtp` allowed only
+  `no-reply@mail.writhq.ca`. Without it Zitadel cannot send its
+  verification or reset messages (Writ's own sign-in pages send theirs
+  through the worker).
+- Writ's own sign-in pages: the machine user `writ-signin` and its
+  token in `writ/production/app/signin-zitadel-token`, as
+  docs/runbooks/zitadel.md says (the item on decision 0069). The
+  secret exists once `own_sign_in_enabled` is applied at step 6; put
+  the token in before the API starts again.
 
 ### 6. Turn on the web app at www
 
@@ -95,9 +141,17 @@ apply, so staging stops answering for them. Then set:
 ```hcl
 web_url            = "https://www.writhq.ca"
 web_redirect_hosts = ["writhq.ca"]
+
+mail = { ... }  # the writ-production values, from decisions/0028
+own_sign_in_enabled   = true
+signin_passkey_domain = "writhq.ca"
 ```
 
-and apply. The site is down from deleting those records until the apply
+and apply. Put the sign-in token (step 5) in its secret and release
+again, then switch the web application to Writ's pages in Zitadel's
+console (docs/runbooks/zitadel-web-app.md, "Writ's own sign-in pages":
+Login V2 with base URI `https://www.writhq.ca`, and the instance's
+"Login V2 required" off). The site is down from deleting those records until the apply
 finishes (a few minutes).
 
 ### 7. The GitHub environment
@@ -127,6 +181,11 @@ from main.
 3. Release once more, so that the worker and purge carry the image.
 4. Check https://api.writhq.ca/readyz and sign in at
    https://www.writhq.ca.
+5. Make the operators platform admins: as `writ_owner`, acting for each
+   user, as decisions/0005 says (the SQL is in migration 00010); a
+   trigger records it as a security event. They sign in once first, so
+   their user exists. Then load the riding data
+   (docs/before-launch.md, the geodata and basemap items).
 
 ## Releasing
 

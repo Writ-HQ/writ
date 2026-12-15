@@ -43,6 +43,7 @@ module "production" {
   zitadel_db_multi_az              = local.ha
   zitadel_db_backup_retention_days = 30
   oidc_audience                    = var.oidc_audience
+  zitadel_mail_from                = var.zitadel_mail_from
 
   # Only jobs in the GitHub environment "production" may deploy: its
   # required reviewers approve each release (decision 0085). Staging made

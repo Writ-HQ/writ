@@ -10,6 +10,24 @@ route53_zone_id = "Z0123456789ABCDEFGHIJ"
 
 budget_alert_emails = ["alerts@example.ca"]
 
+# Email through SES (decision 0028): the identity, topic, queue and
+# configuration set are made by hand first. Zitadel's own email comes
+# from the same verified domain.
+# mail = {
+#   from              = "no-reply@mail.example.ca"
+#   identity          = "mail.example.ca"
+#   configuration_set = "writ-production"
+#   events_topic_arn  = "arn:aws:sns:ca-central-1:123456789012:writ-production-ses-events"
+#   events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-production-ses-events"
+#   events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-production-ses-events"
+# }
+# zitadel_mail_from = "no-reply@mail.example.ca"
+
+# Writ's own sign-in pages (decision 0069): a person fills the
+# signin-zitadel-token secret before the API starts.
+# own_sign_in_enabled   = true
+# signin_passkey_domain = "example.ca"
+
 # First apply: no images yet, Zitadel not set up. Raise both afterwards
 # (docs/runbooks/production.md).
 api_desired_count     = 0
