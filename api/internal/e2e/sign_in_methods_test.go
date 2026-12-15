@@ -2,10 +2,13 @@ package e2e
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 	"testing"
 
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/signin"
 )
 
 // Changes to how someone signs in are recorded with them, and only when
@@ -36,6 +39,69 @@ func TestSignInMethodChangesAreRecorded(t *testing.T) {
 	}
 	if n := len(accountEvents(t, other.id)); n != otherBefore {
 		t.Fatalf("another person has %d new events", n-otherBefore)
+	}
+}
+
+// Each change queues its email with its event, and only when it happens;
+// a change while signing in (ChangeAs) finds or makes the user first.
+func TestSignInMethodChangesAreTold(t *testing.T) {
+	ctx := t.Context()
+	inserter, err := jobs.NewInserter(db.App, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	methods := auth.NewSignInMethods(db.App).WithNotify(signin.QueueMethodChanged(inserter))
+	subject, email := newSubject(), uniqueEmail("told")
+
+	// Someone who never reached the API, connecting Google while signing in.
+	if err := methods.ChangeAs(ctx, subject, true, "google", func() error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	api := newAPI(t, auth.Options{})
+	p := personFor(t, api, subject, email)
+	told := func() []string {
+		t.Helper()
+		rows, err := db.App.Query(ctx, "SELECT args->>'method' || ' ' || (args->>'added') FROM river.river_job WHERE kind = 'signin.method_changed' AND args->>'user_id' = $1 ORDER BY id", p.id.String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var out []string
+		for rows.Next() {
+			var s string
+			if err := rows.Scan(&s); err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, s)
+		}
+		return out
+	}
+	if got := told(); len(got) != 1 || got[0] != "google true" {
+		t.Fatalf("told = %q", got)
+	}
+	if ev := accountEvents(t, p.id); len(ev) == 0 || ev[len(ev)-1].Type != "sign_in_method.added" || ev[len(ev)-1].Metadata["method"] != "google" {
+		t.Fatalf("events = %+v", ev)
+	}
+
+	// A refused change queues nothing; a removal in Settings is told.
+	before := len(accountEvents(t, p.id))
+	if err := methods.Change(ctx, p.id, true, "passkey", func() error { return errors.New("refused") }); err == nil {
+		t.Fatal("a refused change succeeded")
+	}
+	if err := methods.Change(ctx, p.id, false, "authenticator_app", func() error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if got := told(); len(got) != 2 || got[1] != "authenticator_app false" || len(accountEvents(t, p.id)) != before+1 {
+		t.Fatalf("told = %q", got)
+	}
+
+	// A disabled account changes nothing and hears nothing.
+	if _, err := db.Superuser.Exec(ctx, "UPDATE users SET disabled_at = now() WHERE id = $1", p.id); err != nil {
+		t.Fatal(err)
+	}
+	made := false
+	if err := methods.ChangeAs(ctx, subject, true, "passkey", func() error { made = true; return nil }); !errors.Is(err, auth.ErrAccountDisabled) || made {
+		t.Fatalf("disabled: %v, made %v", err, made)
 	}
 }
 

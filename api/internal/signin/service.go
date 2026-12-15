@@ -23,6 +23,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/ratelimit"
 )
 
@@ -123,6 +124,9 @@ type Options struct {
 	PasskeyDomain string
 	// Resets emails and records password resets; nil refuses them.
 	Resets Resets
+	// Notices records a way to sign in added while signing in, and
+	// emails its person; nil records and emails nothing.
+	Notices Notices
 	// SignUps keeps accounts being created; nil refuses them.
 	SignUps SignUps
 	// Invitations lets invited people create an account while sign-up is
@@ -146,6 +150,7 @@ type Service struct {
 	z           Zitadel
 	sealer      *sealer
 	resets      Resets
+	notices     Notices
 	signUps     SignUps
 	invitations Invitations
 	profiles    Profiles
@@ -172,7 +177,7 @@ func NewService(o Options) (*Service, error) {
 	}
 	origin := strings.TrimRight(o.WebOrigin, "/")
 	return &Service{
-		z: o.Zitadel, sealer: s, resets: o.Resets, signUps: o.SignUps, invitations: o.Invitations, profiles: o.Profiles, terms: o.Terms, origin: origin, callback: origin + "/api/auth/callback?",
+		z: o.Zitadel, sealer: s, resets: o.Resets, notices: o.Notices, signUps: o.SignUps, invitations: o.Invitations, profiles: o.Profiles, terms: o.Terms, origin: origin, callback: origin + "/api/auth/callback?",
 		decoyKey: decoyKey(o.StateKey), domain: o.PasskeyDomain, limiter: o.Limiter, limiterKO: ko, now: time.Now, sleep: sleepCtx,
 	}, nil
 }
@@ -561,7 +566,7 @@ func (s *Service) FinishSetup(ctx context.Context, address, sealed, code string,
 		if code == "" {
 			return Step{}, ErrInvalid
 		}
-		if err := s.z.VerifyTOTP(ctx, st.UserID, code); err != nil {
+		if err := s.added(ctx, st, string(method), func() error { return s.z.VerifyTOTP(ctx, st.UserID, code) }); err != nil {
 			return Step{}, s.zitadelError(err, ErrCode)
 		}
 		if session, err = s.z.Check(ctx, session, Factor{TOTP: code}, nil); err != nil {
@@ -574,7 +579,9 @@ func (s *Service) FinishSetup(ctx context.Context, address, sealed, code string,
 		return Step{}, ErrInvalid
 	}
 	passkey := method == MethodPasskey
-	if err := s.z.FinishWebAuthn(ctx, st.UserID, st.SetupID, passkey, credential, s.keyName(passkey)); err != nil {
+	if err := s.added(ctx, st, string(method), func() error {
+		return s.z.FinishWebAuthn(ctx, st.UserID, st.SetupID, passkey, credential, s.keyName(passkey))
+	}); err != nil {
 		return Step{}, s.zitadelError(err, ErrFailed)
 	}
 	if session, err = s.z.Check(ctx, session, Factor{}, &Challenge{Domain: s.domain, Verify: passkey}); err != nil {
@@ -586,6 +593,26 @@ func (s *Service) FinishSetup(ctx context.Context, address, sealed, code string,
 		next = NextPasskey
 	}
 	return s.answer(st, Step{Next: next, WebAuthn: session.WebAuthn})
+}
+
+// Notices records changes to sign-in methods made while signing in.
+// *auth.SignInMethods implements it.
+type Notices interface {
+	ChangeAs(ctx context.Context, subject string, added bool, method string, change func() error) error
+}
+
+// added makes change, which adds method to the state's account, through
+// s.notices: recorded with the person and emailed to them. An account
+// being created is not told of its own first second step.
+func (s *Service) added(ctx context.Context, st state, method string, change func() error) error {
+	if s.notices == nil || st.SignUp != "" {
+		return change()
+	}
+	err := s.notices.ChangeAs(ctx, st.UserID, true, method, change)
+	if errors.Is(err, auth.ErrAccountDisabled) {
+		return ErrExpired
+	}
+	return err
 }
 
 // keyName names a new passkey or security key by its day; the web app

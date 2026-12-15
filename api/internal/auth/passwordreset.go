@@ -33,7 +33,7 @@ func (p *PasswordResets) AsUser(ctx context.Context, subject, email, locale stri
 	if address == nil {
 		return fmt.Errorf("auth: the identity provider's address for the user is not usable")
 	}
-	row, err := p.provision(ctx, subject, address, locale)
+	row, err := provisionSubject(ctx, p.db, subject, address, locale)
 	if err != nil {
 		return err
 	}
@@ -57,7 +57,7 @@ func (p *PasswordResets) AsUser(ctx context.Context, subject, email, locale stri
 // records it, as SignInMethods.Change does: the event is written first
 // and committed only once change succeeds.
 func (p *PasswordResets) Reset(ctx context.Context, subject string, change func(tx pgx.Tx, userID uuid.UUID) error) error {
-	row, err := p.provision(ctx, subject, nil, "en")
+	row, err := provisionSubject(ctx, p.db, subject, nil, "en")
 	if err != nil {
 		return err
 	}
@@ -76,24 +76,30 @@ func (p *PasswordResets) Reset(ctx context.Context, subject string, change func(
 // Address is the user's verified address, or "" when there is none or
 // the account is disabled.
 func (p *PasswordResets) Address(ctx context.Context, userID uuid.UUID) (string, error) {
-	var address string
-	err := database.WithUser(ctx, p.db, userID, func(tx pgx.Tx) error {
+	address, _, err := p.Contact(ctx, userID)
+	return address, err
+}
+
+// Contact is the user's verified address, or "" as Address says, and
+// their locale.
+func (p *PasswordResets) Contact(ctx context.Context, userID uuid.UUID) (address, locale string, err error) {
+	err = database.WithUser(ctx, p.db, userID, func(tx pgx.Tx) error {
 		row, err := authdb.New(tx).GetUser(ctx, userID)
 		if err == nil && row.Email != nil && row.DisabledAt == nil {
-			address = *row.Email
+			address, locale = *row.Email, row.Locale
 		}
 		return err
 	})
 	if err != nil {
-		return "", fmt.Errorf("auth: reading the user's address: %w", err)
+		return "", "", fmt.Errorf("auth: reading the user's address: %w", err)
 	}
-	return address, nil
+	return address, locale, nil
 }
 
-// provision finds or makes the user; a new one gets the address.
-func (p *PasswordResets) provision(ctx context.Context, subject string, email *string, locale string) (authdb.User, error) {
+// provisionSubject finds or makes the user; a new one gets the address.
+func provisionSubject(ctx context.Context, db database.Beginner, subject string, email *string, locale string) (authdb.User, error) {
 	var row authdb.User
-	err := pgx.BeginFunc(ctx, p.db, func(tx pgx.Tx) error {
+	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		var err error
 		row, err = authdb.New(tx).ProvisionUser(ctx, authdb.ProvisionUserParams{ExternalAuthID: subject, Email: email, Locale: locale})
 		return err
