@@ -382,3 +382,24 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
 - Checked in a browser against the local Zitadel: no invitation, a wrong
   token, another address, a used invitation in French, and one from the
   link to the workspace.
+
+## Telling people their sign-in changed (2026-12-16)
+
+A password alone can add the first second step to an account that has
+none (phase 2a), so whoever knows the password could add their own.
+Every added or removed way to sign in is now emailed to its person, in
+their language, so they notice one they did not make:
+
+- **Where:** in Settings (phase 2b), adding a second step while signing
+  in (phase 2a), and connecting a Google, Microsoft or Facebook account
+  (phase 5). Changes while signing in are now recorded as
+  `sign_in_method.added` security events too (`method` is `google`,
+  `microsoft` or `facebook` for a connection), through
+  `auth.SignInMethods.ChangeAs`, which finds or makes the user as a
+  reset does. A disabled account changes nothing.
+- **Not told:** an account being created, of its own first second step.
+- **How:** the job `signin.method_changed` (user id, added, method; no
+  address) is queued in the event's transaction, only with `MAIL_FROM`,
+  and the worker sends it to the verified address with a link to
+  Settings, Your sign-in. The French sentences name a *façon*, so they
+  agree whatever the method.
