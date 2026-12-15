@@ -74,6 +74,19 @@ run "pilot_size" {
   }
 }
 
+run "zitadel_mail_from_the_sending_domain" {
+  command = plan
+
+  variables {
+    zitadel_mail_from = "no-reply@mail.example.ca"
+  }
+
+  assert {
+    condition     = output.zitadel.smtp.from == "no-reply@mail.example.ca"
+    error_message = "Zitadel sends from the address it is given, on the domain verified in SES."
+  }
+}
+
 run "high_availability" {
   command = plan
 

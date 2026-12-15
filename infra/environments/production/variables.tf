@@ -121,6 +121,12 @@ variable "signin_passkey_domain" {
   default     = null
 }
 
+variable "zitadel_mail_from" {
+  description = "Sender of Zitadel's own email, on a domain verified in SES, such as no-reply@mail.example.ca. Null means no-reply@<base_domain>, which SES refuses unless the bare domain is verified."
+  type        = string
+  default     = null
+}
+
 variable "high_availability" {
   description = "Pilot size (false): one task of each service, one NAT gateway, single-zone databases. True: two tasks of the API, web and Zitadel, a NAT gateway per zone and multi-zone databases (decision 0085)."
   type        = bool
