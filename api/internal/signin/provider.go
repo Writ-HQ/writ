@@ -234,7 +234,7 @@ func (s *Service) connect(ctx context.Context, st state) error {
 	default:
 		return ErrExpired // connected to another account meanwhile
 	}
-	if err := s.z.AddLink(ctx, st.UserID, who.link()); err != nil {
+	if err := s.added(ctx, st, string(st.Kind), func() error { return s.z.AddLink(ctx, st.UserID, who.link()) }); err != nil {
 		return s.zitadelError(err, ErrExpired)
 	}
 	return nil

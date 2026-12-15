@@ -39,12 +39,13 @@ and verified, with the date.
 - [ ] **End open sessions when a password is reset** (decision 0069,
       phase 3). Zitadel keeps refresh tokens working after a reset, so
       whoever was already signed in stays in.
-- [ ] **Email a person when a way to sign in is added or removed**, while
+- [x] **Email a person when a way to sign in is added or removed**, while
       signing in or in Settings (decision 0069, phases 2a and 2b), or a
       Google, Microsoft or Facebook account is connected (phase 5). A
       password alone adds the first second step to an account that has none, as Zitadel's own login allows;
       an email saying so (in their language) lets the owner notice one
-      they did not add.
+      they did not add. Done 2026-12-16 (job `signin.method_changed`;
+      decision 0069, "Telling people their sign-in changed").
 - [ ] **Writ's own sign-in checked in CI against a real Zitadel**
       (decision 0069). `infra/zitadel/local/signin-api-check.py` and
       `sign-in-pages-check.py` and `providers-check.py` run by hand today; run them in CI (the

@@ -251,6 +251,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// Memberships (decision 0062) ask the payments module for payment
 	// links; the worker adds a term when one is paid.
 	memberService := memberships.NewService(pool, paymentService, webhookService)
+	// Changes to how people sign in are recorded as security events and,
+	// with email, told to their person (decision 0069).
+	signInMethods := auth.NewSignInMethods(pool)
+	if cfg.MailFrom != "" {
+		signInMethods.WithNotify(signin.QueueMethodChanged(inserter))
+	}
 	// Writ's own sign-in pages (decision 0069), with SIGNIN_ZITADEL_TOKEN.
 	var signInService *signin.Service
 	if cfg.SignInZitadelToken != "" {
@@ -275,7 +281,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		signInService, err = signin.NewService(signin.Options{
 			Zitadel:  signin.NewREST(cfg.OIDCIssuer, cfg.SignInZitadelToken, nil),
 			StateKey: cfg.SignInStateKey, WebOrigin: cfg.WebOrigin, PasskeyDomain: cfg.SignInPasskeyDomain,
-			Resets: resets, SignUps: signUps, Invitations: tenantService, Profiles: profiles, Terms: auth.NewTermsRecords(pool), Limiter: limiter, OnLimiterError: warn,
+			Resets: resets, Notices: signInMethods, SignUps: signUps, Invitations: tenantService, Profiles: profiles, Terms: auth.NewTermsRecords(pool), Limiter: limiter, OnLimiterError: warn,
 		})
 		if err != nil {
 			return err
@@ -344,7 +350,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		// Breaches (decision 0070): with email, owners hear of each report.
 		Breaches: breaches.NewHandler(breaches.NewService(pool, inserter, cfg.MailFrom != "")),
 		Starter:  starter.NewHandler(tenantService.MayCreateKind),
-		SignIn:   signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(auth.NewSignInMethods(pool)),
+		SignIn:   signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(signInMethods),
 		// The admin panel (decision 0076).
 		Platform: platform.NewHandler(pool, confirmer, notices).WithAccounts(tenantService, closer).WithSystem(system),
 		Errors:   errtrack.NewHandler(pool, cfg.ErrorReportKey, cfg.Environment),
