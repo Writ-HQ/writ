@@ -179,6 +179,17 @@ variable "web_redirect_hosts" {
   }
 }
 
+variable "web_redirect_hosts_external" {
+  description = "Other hosts that send visitors to web_url like web_redirect_hosts, but whose DNS is outside route53_zone_id (such as the bare <base_domain> beside staging's zone). Each gets its own certificate; a person adds the records in output web.redirect_dns, and the apply waits for the certificate's."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for h in var.web_redirect_hosts_external : can(regex("^[a-z0-9.-]+$", h))])
+    error_message = "web_redirect_hosts_external are host names, without a scheme or path."
+  }
+}
+
 variable "web_oidc_client_id" {
   description = "The client ID of the web application in the environment's Zitadel (PKCE, no secret): the web app's OIDC_CLIENT_ID. Not secret. Null leaves the web app's sign-in unconfigured."
   type        = string

@@ -44,6 +44,8 @@ module "staging" {
   # sent to it (decision 0083).
   web_dns_external   = var.web_dns_external
   web_redirect_hosts = var.web_redirect_hosts
+  # Outside staging's zone, such as the bare <base_domain>.
+  web_redirect_hosts_external = var.web_redirect_hosts_external
 
   # The worker runs imports, exports, email and posts. Like the API, it
   # waits for the first image: 0 tasks, and no purge, until one exists.

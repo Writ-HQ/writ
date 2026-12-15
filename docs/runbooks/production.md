@@ -28,6 +28,12 @@ Today writhq.ca's nameservers are at Cloudflare.
    `www` records (the current site), and the `NS` records that delegate
    `staging.writhq.ca` to its own zone (otherwise staging stops
    resolving). Compare with `dig writhq.ca any` and the provider's list.
+   While staging serves www, the bare writhq.ca is sent there by
+   staging's load balancer, not Cloudflare's redirect rule: set
+   `web_redirect_hosts_external = ["writhq.ca"]` in staging's tfvars,
+   add the certificate record from output `web.redirect_dns` in both
+   Cloudflare and the new zone, apply, then make the apex an alias (A)
+   to staging's load balancer in the new zone.
 3. At the registrar, set the domain's nameservers to the four the new
    zone lists. Wait until `dig NS writhq.ca` returns them, and check
    email and staging still work.
@@ -82,7 +88,9 @@ As for staging:
 
 This is when writhq.ca moves from the current site to Writ. In Route 53,
 delete the apex and `www` records copied in step 1; Terraform makes its
-own and cannot replace them. Then set:
+own and cannot replace them. In staging, take `writhq.ca` out of
+`web_redirect_hosts_external` and `www.writhq.ca` out of `web_url`, and
+apply, so staging stops answering for them. Then set:
 
 ```hcl
 web_url            = "https://www.writhq.ca"

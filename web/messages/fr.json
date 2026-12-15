@@ -1,7 +1,7 @@
 {
   "Metadata": {
     "title": "Writ | Le CRM conçu pour les organisations canadiennes",
-    "description": "Contacts, courriels, dossiers et messagerie sociale au même endroit, pour les bureaux de circonscription, les campagnes, les groupes de défense d'intérêts, les organismes de bienfaisance et les entreprises. Hébergé au Canada."
+    "description": "Servez, mobilisez et grandissez à partir d’un seul endroit : contacts, dossiers, courriels et messagerie sociale pour les bureaux, campagnes, groupes de défense d’intérêts, organismes de bienfaisance et entreprises du Canada. Hébergé au Canada."
   },
   "LocaleSwitcher": {
     "label": "Langue",
@@ -31,16 +31,16 @@
       "companyCard": "Lire notre manifeste"
     },
     "hero": {
-      "title": "Vos contacts, vos dossiers, vos infolettres et vos messages sociaux dans un seul CRM conçu pour les organisations canadiennes.",
+      "title": "Aidez vos citoyens, mobilisez vos appuis, recrutez des membres et servez vos clients avec un seul CRM conçu pour les organisations canadiennes.",
       "words": {
-        "w1": "Vos contacts",
-        "w2": "Vos dossiers",
-        "w3": "Vos infolettres",
-        "w4": "Vos messages sociaux"
+        "w1": "Aidez vos citoyens",
+        "w2": "Mobilisez vos appuis",
+        "w3": "Recrutez des membres",
+        "w4": "Servez vos clients"
       },
-      "line2": "dans un seul CRM conçu pour",
+      "line2": "avec un seul CRM conçu pour",
       "line3": "les organisations canadiennes.",
-      "subtitle": "Pour les bureaux d'élus, les campagnes, les organismes de bienfaisance, les groupes de défense d'intérêts et les entreprises, avec vos données conservées au Canada.",
+      "subtitle": "Réunissez vos contacts, vos dossiers, vos courriels et vos messages sociaux, et donnez suite à chacun. Pour les bureaux d’élus, les campagnes, les groupes de défense d’intérêts, les organismes de bienfaisance et les entreprises, avec vos données conservées au Canada.",
       "visualLabel": "Un aperçu du tableau de bord de Writ, avec des données fictives"
     },
     "band": {
@@ -66,7 +66,7 @@
       "languages": {
         "value": "2",
         "unit": "langues officielles",
-        "note": "Chaque écran, courriel et formulaire en français et en anglais."
+        "note": "Parlez à chacun dans sa langue : chaque écran, courriel et formulaire en français et en anglais."
       },
       "canada": {
         "value": "100 %",
@@ -76,23 +76,23 @@
       "place": {
         "value": "1",
         "unit": "seul endroit",
-        "note": "Contacts, courriels, réseaux sociaux et travail d'équipe, sans tableurs."
+        "note": "Fini les tableurs : contacts, courriels, réseaux sociaux et travail d’équipe, enfin réunis."
       }
     },
     "overview": {
-      "title1": "Connaissez les personnes que vous servez.",
-      "title2": "Joignez-les là où elles se trouvent.",
+      "title1": "Connaissez chaque personne que vous servez.",
+      "title2": "Joignez-les où qu’elles soient.",
       "forms": {
         "title": "Formulaires d'inscription",
-        "desc": "Une page d'inscription dans les deux langues, à partager par lien ou à intégrer à votre site Web."
+        "desc": "Faites grandir votre liste avec une page dans les deux langues. Partagez le lien ou intégrez-la à votre site Web."
       },
       "automations": {
         "title": "Courriels automatiques",
-        "desc": "Mots de bienvenue, vœux d'anniversaire et rappels qui s'envoient tout seuls. Activez ou désactivez chacun."
+        "desc": "Accueillez les nouveaux venus, soulignez les anniversaires et relancez les dossiers en suspens sans lever le petit doigt. Activez ou désactivez chacun."
       },
       "petitions": {
         "title": "Pétitions",
-        "desc": "Une page publique à signer, où chaque signature est confirmée par courriel."
+        "desc": "Faites pression avec une page publique à signer. Chaque signature est confirmée par courriel."
       },
       "payments": {
         "title": "Paiements",
@@ -100,52 +100,52 @@
       },
       "memberships": {
         "title": "Adhésions",
-        "desc": "Qui est membre, quelle adhésion arrive à échéance, et un rappel avant qu'elle n'expire."
+        "desc": "Voyez qui est membre et quelle adhésion arrive à échéance. Writ peut envoyer un rappel avant qu’elle n’expire."
       },
       "shifts": {
         "title": "Quarts de bénévolat",
-        "desc": "Publiez un quart, laissez les gens s'y inscrire eux-mêmes et comptez leurs heures."
+        "desc": "Publiez un quart, laissez les bénévoles s’y inscrire eux-mêmes et comptez chaque heure donnée."
       },
       "volunteers": {
         "title": "Bénévoles et rôles",
-        "desc": "Chacun voit exactement ce dont son rôle a besoin, et rien de plus."
+        "desc": "Donnez à chacun exactement ce dont son rôle a besoin, et rien de plus."
       },
       "consent": {
         "title": "Consentement et confidentialité",
-        "desc": "Consentements et désabonnements suivis pour chaque personne, sur chaque canal."
+        "desc": "Respectez chaque choix. Consentements et désabonnements suivis pour chaque personne, sur chaque canal."
       },
       "connect": {
         "title": "Outils connectés",
-        "desc": "Une API et des webhooks, pour que vos autres logiciels restent à jour."
+        "desc": "Gardez vos autres logiciels à jour grâce à une API et des webhooks."
       }
     },
     "walkthrough": {
       "title1": "Votre équipe fait le travail.",
-      "title2": "Writ le garde au même endroit.",
-      "subtitle": "Six parties de Writ, telles qu'elles sont vraiment : les écrans de l'application, avec des personnes fictives."
+      "title2": "Writ le porte plus loin.",
+      "subtitle": "Voyez six parties de Writ telles qu’elles sont vraiment : les écrans de l’application, avec des personnes fictives."
     },
     "builtFor": {
       "title1": "Conçu pour les organisations",
       "title2": "au service des gens.",
       "offices": {
         "title": "Bureaux de circonscription",
-        "desc": "Répondez à chaque citoyen qui vous écrit et menez chaque dossier à terme, toute l'année."
+        "desc": "Répondez à chaque citoyen qui vous joint et menez chaque dossier à terme, toute l’année."
       },
       "campaigns": {
         "title": "Campagnes politiques",
-        "desc": "Réunissez sympathisants, bénévoles et membres, de l'investiture au jour du scrutin."
+        "desc": "Ralliez vos sympathisants, organisez vos bénévoles et tenez vos membres au courant, de l’investiture au jour du scrutin."
       },
       "advocacy": {
         "title": "Groupes de défense d'intérêts",
-        "desc": "Recueillez des signatures, élargissez votre liste et répondez à chaque message."
+        "desc": "Faites pression avec des pétitions, élargissez votre liste partout au pays et répondez à chaque message."
       },
       "charities": {
         "title": "Organismes à but non lucratif",
-        "desc": "Prenez soin de vos membres, donateurs et bénévoles, et comblez chaque quart publié."
+        "desc": "Fidélisez vos membres, restez proches de vos donateurs et comblez chaque quart de bénévolat publié."
       },
       "businesses": {
         "title": "Entreprises",
-        "desc": "Gardez vos clients, leurs messages et les suivis de votre équipe au même endroit."
+        "desc": "Connaissez chaque client, répondez à chaque message et gardez les suivis de votre équipe sur la bonne voie."
       }
     },
     "integrations": {
@@ -156,8 +156,8 @@
       "planned": "prévu"
     },
     "compare": {
-      "title": "Tout le travail au même endroit, conçu pour le Canada.",
-      "sub": "La plupart des équipes se débrouillent avec des tableurs, un outil de courriel et un CRM conçu ailleurs. Writ réunit le travail au même endroit, en français et en anglais, avec les règles canadiennes sur la vie privée intégrées.",
+      "title": "Remplacez le bricolage par un seul endroit, conçu pour le Canada.",
+      "sub": "Trop d’équipes se débrouillent avec des tableurs, un outil de courriel et un CRM conçu ailleurs. Writ réunit le travail, en français et en anglais, avec les règles canadiennes sur la vie privée intégrées.",
       "caption": "Writ comparé aux tableurs et au courriel, et aux CRM généralistes",
       "feature": "Fonction",
       "sheets": "Tableurs et courriel",
@@ -200,11 +200,11 @@
     "faq": {
       "title1": "Questions",
       "title2": "fréquentes",
-      "subtitle": "Comment Writ fonctionne, à qui il s'adresse et comment vos données sont protégées.",
+      "subtitle": "Ce qu’il faut savoir avant de commencer : comment Writ fonctionne, à qui il s’adresse et comment vos données sont protégées.",
       "cta": "Voir une démo",
       "q1": {
         "q": "Qu'est-ce que Writ?",
-        "a": "Writ est un CRM pour les organisations au Canada. Il réunit vos contacts, dossiers, courriels et messages des réseaux sociaux au même endroit, en français et en anglais."
+        "a": "Writ est le CRM conçu pour les organisations au Canada. Il réunit vos contacts, dossiers, courriels et messages des réseaux sociaux, pour que votre équipe y donne suite à partir d’un seul endroit, en français et en anglais."
       },
       "q2": {
         "q": "À qui s'adresse Writ?",
@@ -232,8 +232,8 @@
       }
     },
     "closing": {
-      "title1": "Toute votre organisation.",
-      "title2": "Un seul endroit.",
+      "title1": "Prêts à rassembler",
+      "title2": "tout votre monde?",
       "demo": "Voir une démo"
     },
     "footer": {
@@ -377,32 +377,32 @@
   "Features": {
     "metaTitle": "Fonctionnalités",
     "badge": "Fonctionnalités",
-    "title": "Tout ce que fait Writ, au même endroit.",
-    "subtitle": "Contacts, dossiers, courriels, pétitions et plus encore. Le tout dans les deux langues.",
+    "title": "Organisez vos contacts, joignez-les et menez tout à terme.",
+    "subtitle": "Réunissez vos contacts, dossiers, courriels, pétitions et bénévoles, et travaillez en français et en anglais dès le premier jour.",
     "cards": {
       "contacts": {
-        "title": "Tout le monde au même endroit.",
-        "desc": "Les personnes et les ménages, avec tout leur historique."
+        "title": "Connaissez chaque personne que vous servez.",
+        "desc": "Chaque personne et chaque ménage, avec tout leur historique sur une seule fiche."
       },
       "casework": {
-        "title": "Rien ne reste en attente.",
-        "desc": "Suivez chaque demande, du premier appel à la réponse. Les dossiers inactifs sont signalés."
+        "title": "Menez chaque dossier à terme.",
+        "desc": "Suivez chaque demande, du premier appel à la réponse. Writ signale ceux qui n’avancent plus."
       },
       "automatic": {
         "title": "Des courriels qui partent seuls.",
-        "desc": "Accueil, anniversaires et rappels. Vous activez chacun."
+        "desc": "Accueillez les nouveaux inscrits, souhaitez les anniversaires et rappelez à votre équipe les dossiers inactifs. Vous activez chacun."
       },
       "lists": {
         "title": "Des listes toujours à jour.",
-        "desc": "Choisissez par étiquette, ville ou langue. Elles se mettent à jour seules."
+        "desc": "Ciblez par étiquette, ville ou langue. Chaque liste se tient à jour d’elle-même."
       },
       "consent": {
-        "title": "Le consentement, noté.",
-        "desc": "Qui a dit oui, à quoi et quand. Les refus sont respectés."
+        "title": "Le consentement, consigné.",
+        "desc": "Qui a dit oui, à quoi et quand. Chaque refus est respecté."
       },
       "forms": {
-        "title": "Des formulaires bilingues.",
-        "desc": "Une page pour s’inscrire. Partagez le lien ou ajoutez-la à votre site."
+        "title": "Faites grandir votre liste dans les deux langues.",
+        "desc": "Offrez une page pour s’inscrire. Partagez le lien ou intégrez-la à votre site."
       },
       "payments": {
         "title": "Soyez payé par un lien.",
@@ -414,15 +414,15 @@
       },
       "volunteers": {
         "title": "Des quarts bien remplis.",
-        "desc": "Les gens s’inscrivent eux-mêmes. Writ compte leurs heures."
+        "desc": "Les bénévoles s’inscrivent eux-mêmes. Writ inscrit leurs heures."
       },
       "petitions": {
-        "title": "Des pétitions fiables.",
-        "desc": "Chaque signature est confirmée par courriel."
+        "title": "Des pétitions qui font pression.",
+        "desc": "Chaque signature confirmée par courriel, pour un compte qui tient la route."
       },
       "memberships": {
-        "title": "Des membres qui restent.",
-        "desc": "Voyez qui est actif et qui arrive à échéance. Writ peut le leur rappeler avant."
+        "title": "Des membres qui renouvellent.",
+        "desc": "Voyez qui est actif et qui arrive à échéance, et laissez Writ le leur rappeler avant."
       }
     },
     "pictures": {
@@ -542,51 +542,51 @@
     },
     "screens": {
       "eyebrow": "Les écrans où votre équipe travaille",
-      "title": "Six parties de Writ, telles qu’elles sont.",
+      "title": "Six écrans, tels que votre équipe les utilisera.",
       "contacts": {
         "eyebrow": "Contacts",
-        "title": "Toutes les personnes que vous servez, dans une seule liste.",
-        "body": "Chaque personne a ses courriels, ses téléphones, son ménage, ses étiquettes et son consentement dans une seule fiche. Les listes enregistrées filtrent par étiquette, langue, ville ou consentement, et la recherche trouve n’importe qui.",
+        "title": "Toutes les personnes que vous servez, faciles à retrouver.",
+        "body": "Gardez les courriels, téléphones, ménage, étiquettes et consentement de chaque personne sur une seule fiche. Enregistrez des listes par étiquette, langue, ville ou consentement, et retrouvez n’importe qui d’une recherche.",
         "b1": "Jusqu’à cinq courriels et téléphones par personne",
         "b2": "Les ménages regroupés par adresse",
-        "b3": "Importez un CSV, vérifiez-le d’abord et annulez-le au besoin"
+        "b3": "Importez vos contacts d’un CSV, vérifiez-les d’abord et annulez au besoin"
       },
       "casework": {
         "eyebrow": "Dossiers",
-        "title": "Chaque demande, menée à terme.",
-        "body": "Chaque dossier a une personne, un sujet, quelqu’un qui s’en occupe et une échéance, avec des notes et un historique que personne ne peut réécrire.",
+        "title": "Menez chaque demande jusqu’à la réponse.",
+        "body": "Donnez à chaque dossier une personne, un sujet, quelqu’un qui s’en charge et une échéance, avec des notes et un historique que personne ne peut réécrire.",
         "b1": "Ouvert, en attente ou fermé, selon l’heure de votre espace",
         "b2": "Signalé en retard ou sans suivi depuis 14 jours",
         "b3": "Transférez un courriel et il est classé au dossier"
       },
       "email": {
         "eyebrow": "Courriel",
-        "title": "Des envois aux personnes qui ont dit oui.",
-        "body": "Rédigez une fois en anglais, en français ou dans les deux. Writ n’envoie qu’aux personnes qui ont accepté et dont l’adresse fonctionne, et montre ce que le fournisseur a signalé.",
+        "title": "Joignez les personnes qui ont dit oui.",
+        "body": "Rédigez une seule fois en anglais, en français ou dans les deux. Writ n’envoie qu’aux personnes qui ont accepté et dont l’adresse fonctionne, puis vous montre ce que le fournisseur a signalé.",
         "b1": "Envoyez à une liste enregistrée ou à tout le monde",
-        "b2": "Planifiez l’envoi, ou testez d’abord deux objets",
+        "b2": "Planifiez l’envoi, ou testez deux objets et envoyez le gagnant",
         "b3": "Désabonnement en un clic dans chaque courriel"
       },
       "inbox": {
         "eyebrow": "Boîte de réception sociale",
-        "title": "Facebook et Instagram, dans une seule boîte.",
-        "body": "Les messages et commentaires de vos pages et comptes arrivent ensemble. Liez une conversation à la personne et répondez dans les 24 heures fixées par Meta.",
+        "title": "Répondez à Facebook et à Instagram depuis une seule boîte.",
+        "body": "Les messages et commentaires de vos pages et comptes arrivent au même endroit. Liez chaque conversation à la personne et répondez dans les 24 heures fixées par Meta.",
         "b1": "Les conversations non lues comptées dans la barre latérale",
         "b2": "Réponses automatiques aux premiers messages et hors des heures d’ouverture",
         "b3": "Filtrez par compte, type et statut"
       },
       "events": {
         "eyebrow": "Événements",
-        "title": "Des événements auxquels on peut répondre.",
-        "body": "Une page publique dans les deux langues, des places avec liste d’attente, un rappel la veille et l’accueil à l’entrée.",
+        "title": "Rassemblez du monde à chaque événement.",
+        "body": "Donnez à chaque événement une page publique dans les deux langues, des places avec liste d’attente, un rappel la veille et l’accueil à l’entrée.",
         "b1": "Chaque réponse confirmée par courriel",
         "b2": "Une place libérée va aussitôt à la liste d’attente",
         "b3": "Rappels envoyés une fois, dans les 24 heures avant le début"
       },
       "tasks": {
         "eyebrow": "Tâches",
-        "title": "Une liste commune de ce qu’il reste à faire.",
-        "body": "Donnez à une tâche un titre, la personne concernée, quelqu’un pour la faire et une échéance. Aujourd’hui montre ce qui est en retard et ce qui est dû.",
+        "title": "Faites avancer toute l’équipe.",
+        "body": "Donnez à chaque tâche un titre, la personne concernée, quelqu’un pour la faire et une échéance. Aujourd’hui montre ce qui est en retard et ce qui est dû aujourd’hui.",
         "b1": "Les vôtres, celles sans responsable ou celles de toute l’équipe",
         "b2": "Les échéances selon l’heure de votre espace",
         "b3": "Les tâches figurent sur la page de la personne"
@@ -1043,8 +1043,8 @@
     "metaTitle": "Nous joindre",
     "metaDescription": "Écrivez à l’équipe de Writ au sujet d’une démonstration, des tarifs, de la confidentialité ou pour les médias.",
     "eyebrow": "Soutien",
-    "title": "Nous joindre",
-    "subtitle": "Parlez à une personne. Choisissez le sujet le plus proche du vôtre : votre logiciel de courriel s’ouvrira, prêt à écrire.",
+    "title": "Parlez à l’équipe Writ.",
+    "subtitle": "Choisissez le sujet le plus proche du vôtre : votre logiciel de courriel s’ouvre, prêt à écrire. Une personne vous répond.",
     "nav": {
       "support": "Soutien",
       "contact": "Nous joindre",
@@ -1056,15 +1056,15 @@
     "cards": {
       "demo": {
         "title": "Voir une démo",
-        "body": "Réservez une présentation de Writ de 30 minutes avec notre équipe, avec des données fictives."
+        "body": "Obtenez une présentation de Writ de 30 minutes avec notre équipe, avec des données fictives."
       },
       "support": {
         "title": "Aide avec Writ",
-        "body": "Un problème, ou une question sur le fonctionnement de Writ."
+        "body": "Un problème à régler, ou une question sur le fonctionnement de Writ."
       },
       "sales": {
         "title": "Tarifs et forfaits",
-        "body": "Le prix de Writ et le forfait qui convient à votre organisation."
+        "body": "Trouvez le forfait qui convient à votre organisation, et son prix."
       },
       "privacy": {
         "title": "Confidentialité et sécurité",
@@ -1076,7 +1076,7 @@
       },
       "other": {
         "title": "Commentaires et idées",
-        "body": "Dites-nous quoi créer ensuite, ou posez toute autre question."
+        "body": "Influencez ce que nous créerons ensuite, ou posez toute autre question."
       }
     },
     "strip": {
@@ -1106,8 +1106,8 @@
     "metaDescription": "Réservez une visite guidée de Writ de 30 minutes avec notre équipe, avec des données fictives.",
     "nav": "Réserver une démo",
     "eyebrow": "Soutien",
-    "title": "Réserver une démo",
-    "subtitle": "Un appel vidéo de 30 minutes avec notre équipe. Nous vous montrons Writ avec des données fictives et répondons à vos questions. Choisissez le moment qui vous convient.",
+    "title": "Voyez Writ à l’œuvre.",
+    "subtitle": "Rejoignez notre équipe pour un appel vidéo de 30 minutes. Nous vous présentons Writ avec des données fictives et répondons à toutes vos questions. Choisissez le moment qui vous convient.",
     "book": {
       "notice": "Le calendrier vient de Cal.com, le service de réservation que nous utilisons. Il ne se charge que si vous le demandez, et les renseignements que vous entrez sont transmis à Cal.com pour réserver l’appel.",
       "show": "Voir les plages libres",
@@ -1123,9 +1123,9 @@
       "before": "Avant l’appel"
     },
     "cover": {
-      "intro": "Nous adaptons l’appel à votre organisation. En général :",
-      "i1": "Réunir les personnes, les conversations et les dossiers au même endroit.",
-      "i2": "Les courriels, les formulaires d’inscription, les événements et la boîte de réception des réseaux sociaux.",
+      "intro": "Nous adaptons l’appel à votre organisation et à ses objectifs. En général :",
+      "i1": "Réunir vos contacts, vos conversations et vos dossiers au même endroit.",
+      "i2": "Joindre les gens par courriel, formulaires d’inscription, événements et boîte de réception sociale.",
       "i3": "Comment Writ garde vos données au Canada, séparées de celles des autres.",
       "i4": "Les prix, la mise en route et le transfert de vos contacts."
     },
@@ -1409,8 +1409,8 @@
   "Security": {
     "bar": "Sécurité",
     "policies": "Politiques",
-    "title": "La sécurité chez Writ",
-    "subtitle": "Les gens vous confient leur nom et leur histoire. Voici comment Writ les protège.",
+    "title": "Conçu pour protéger celles et ceux qui vous font confiance.",
+    "subtitle": "Les gens vous confient leur nom et leur histoire. Voyez comment Writ les garde à part, au Canada et derrière une deuxième étape de connexion.",
     "sections": {
       "apart": "Séparées de toutes les autres",
       "canada": "Au Canada, et chiffrées",
@@ -1424,7 +1424,7 @@
     },
     "hero": {
       "title": "Vos données restent à vous.",
-      "body": "Writ sert des gens qui se font concurrence. Garder chaque organisation à part passe donc avant tout le reste.",
+      "body": "Writ sert des organisations qui se font concurrence. C’est pourquoi garder chacune à part passe en premier.",
       "apart": {
         "title": "À part",
         "body": "Aucune autre organisation ne peut atteindre vos données."
@@ -1453,7 +1453,7 @@
       "p3": "<b>Bureaux et campagnes ne se mélangent jamais.</b> Writ refuse d’importer dans une campagne une liste exportée d’un bureau de circonscription."
     },
     "canada": {
-      "intro": "Writ est conçu pour conserver vos données dans la région Canada (Centre) d’Amazon Web Services.",
+      "intro": "Vos données restent au Canada : Writ est conçu pour les conserver dans la région Canada (Centre) d’Amazon Web Services.",
       "p1": "<b>Chiffrées en transit et au repos.</b> Cela comprend la connexion à votre navigateur, la base de données et vos fichiers.",
       "p2": "<b>Jamais vendues, partagées ni utilisées pour entraîner l’IA.</b> Elles ne servent qu’à vous offrir Writ. Cela comprend les données sur les électeurs.",
       "p3": "<b>Aucun suivi sur ce site.</b> Ni outils d’analyse, ni publicité, ni pixels de réseaux sociaux.",
@@ -1481,7 +1481,7 @@
       "more": "Notre guide sur <link>la connexion</link> explique comment configurer chaque moyen."
     },
     "roles": {
-      "intro": "Chaque personne ne voit que ce dont son rôle a besoin. Vous choisissez le rôle en l’invitant et pouvez le changer en tout temps.",
+      "intro": "Donnez à chaque personne seulement l’accès dont son rôle a besoin. Vous choisissez le rôle en l’invitant et pouvez le changer en tout temps.",
       "can": "Ce qu’ils peuvent faire",
       "yes": "Oui",
       "no": "Non",
@@ -1502,7 +1502,7 @@
       }
     },
     "log": {
-      "intro": "Les exportations, importations, changements de rôle, suppressions et envois sont consignés sur-le-champ : qui, et quand. Les propriétaires peuvent lire le journal dans les paramètres. Personne ne peut le modifier, pas même un propriétaire.",
+      "intro": "Sachez qui a fait quoi, et quand. Les exportations, importations, changements de rôle, suppressions et envois sont consignés sur-le-champ. Les propriétaires peuvent lire le journal dans les paramètres, et personne ne peut le modifier, pas même un propriétaire.",
       "e1": {
         "what": "Jordan Lee a exporté tout le monde",
         "when": "Aujourd’hui, 9 h 14"
@@ -1518,7 +1518,7 @@
       "caption": "Un exemple, avec des noms fictifs."
     },
     "files": {
-      "intro": "Ce que les gens vous envoient demande aussi du soin.",
+      "intro": "Writ prend aussi soin de ce que les gens vous envoient.",
       "p1": "<b>Les documents sont d’abord analysés.</b> Un fichier ajouté à un dossier est vérifié avant que quiconque puisse l’ouvrir. S’il contient un logiciel malveillant, il est supprimé.",
       "p2": "<b>Les photos perdent leur position.</b> Writ retire les détails cachés, comme le lieu de prise de vue, des images que vous publiez ou envoyez.",
       "p3": "<b>Writ ne voit jamais les numéros de carte.</b> Les paiements se font sur les pages de Stripe et vont directement dans votre propre compte Stripe.",
