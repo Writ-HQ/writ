@@ -306,8 +306,9 @@ here as its checks pass.
       apply it; send to the SES mailbox simulator and check the results.
       `MAIL_DIR` (the file stand-in) must never be set in a deployed
       environment; the worker refuses both at once. Staging done
-      2026-12-15 except the last check; production access requested
-      2026-12-15 (pending); production's own setup still to do. See
+      2026-12-15 except the last check; production access granted
+      2026-12-15 (out of the sandbox); production's own setup still to
+      do. See
       decisions/0022 and 0028.
 - [ ] **SES's bounces and complaints reach Writ** before the first real
       send. The intake is written (2026-12-03, tested against stand-ins
