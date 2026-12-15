@@ -65,11 +65,13 @@ function Actions({ className }: { className: string }) {
 // A feature shown larger: its picture on one side, what it does on
 // the other.
 const SCREENS = ["contacts", "casework", "email", "inbox", "events", "tasks"] as const;
-const SKIES = ["bg-sky", "bg-sage", "bg-dawn", "bg-lavender", "bg-haze", "bg-sky"];
+// The grainy skies of globals.css, a different colour for each screen:
+// the blue, then the sage, violet, sand and slate of the use-case pages.
+const SKIES = ["bg-grain-1", "bg-grain-sage", "bg-grain-violet", "bg-grain-sand", "bg-grain-slate", "bg-grain-3"];
 
 // Writ's core screens, each as it really looks: the app's own view with
-// fictional data (/[locale]/preview/<screen>), full width on a sky, and
-// what it does underneath.
+// fictional data (/[locale]/preview/<screen>), full width on a grainy sky,
+// and what it does underneath.
 function Screens() {
   const t = useTranslations("Features.screens");
   return (

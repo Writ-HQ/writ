@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Container } from "@/components/landing/container";
 import { Footer } from "@/components/landing/footer";
 import { Navbar } from "@/components/landing/header";
+import { posts } from "@/content/blog/posts";
 import { docs } from "@/content/docs";
 import { DOC_SLUGS } from "@/content/docs/nav";
 import { Link } from "@/i18n/navigation";
@@ -118,6 +119,8 @@ function useSearchItems(legal: Record<LegalSlug, string>): SearchItem[] {
     page("brand", "/brand"),
     page("security", "/security"),
     { label: t("nav.features"), href: "/features" },
+    { label: t("nav.blog"), href: "/blog" },
+    ...posts.map((p) => ({ label: p[locale].title, href: `/blog/${p.slug}`, note: t("nav.blog") })),
     ...LEGAL_DOCS.map((slug) => ({ label: legal[slug], href: `/${slug}` })),
     ...(["q1", "q2", "q3", "q4", "q5", "q6", "q7"] as const).map((q) => ({ label: t(`faq.${q}.q`), href: "/#faq", note: t("footer.help") })),
   ];

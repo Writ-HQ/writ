@@ -6834,5 +6834,16 @@
       "overview": "Aller à la page d’accueil",
       "back": "Revenir en arrière"
     }
+  },
+  "Blog": {
+    "title": "Blogue",
+    "heading": "Des nouvelles de l’équipe Writ",
+    "subtitle": "Comment Writ fonctionne, pourquoi il est conçu ainsi, et ce que nous apprenons en chemin.",
+    "latest": "Le plus récent",
+    "readTime": "{minutes} min de lecture",
+    "byline": "Par l’équipe Writ",
+    "allPosts": "Tous les articles",
+    "more": "Autres articles du blogue",
+    "readPost": "Lire l’article"
   }
 }

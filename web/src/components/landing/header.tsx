@@ -9,6 +9,7 @@ import {
   ChevronDown,
   LayersSolid,
   LedgerSolid,
+  ListSolid,
   LockSolid,
   MailSolid,
   NewspaperSolid,
@@ -178,7 +179,8 @@ function useMenus() {
   ];
   const company: MenuItem[] = [
     { label: t("nav.manifesto"), href: "/manifesto", icon: LedgerSolid },
-    { label: t("nav.blog"), icon: NewspaperSolid },
+    { label: t("nav.blog"), href: "/blog", icon: NewspaperSolid },
+    { label: t("footer.changelog"), href: "/changelog", icon: ListSolid },
     { label: t("nav.contact"), href: "/contact", icon: MailSolid },
     { label: t("nav.security"), href: "/security", icon: ShieldSolid },
     { label: t("nav.privacy"), href: "/privacy", icon: LockSolid },
