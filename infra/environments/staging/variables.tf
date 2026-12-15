@@ -71,6 +71,12 @@ variable "web_redirect_hosts" {
   default     = []
 }
 
+variable "web_redirect_hosts_external" {
+  description = "Hosts outside staging's zone that send visitors to web_url, such as the bare <base_domain> while production is not yet at www. A person adds the records in output web.redirect_dns."
+  type        = list(string)
+  default     = []
+}
+
 variable "web_oidc_client_id" {
   description = "The client ID of the web application in staging's Zitadel (PKCE): the web app's OIDC_CLIENT_ID. Not secret."
   type        = string

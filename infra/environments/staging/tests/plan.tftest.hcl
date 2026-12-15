@@ -132,10 +132,16 @@ run "web_app_at_the_main_domain" {
     web_dns_external   = true
     web_redirect_hosts = ["app.staging.example.ca"]
     web_oidc_client_id = "123456789012345678"
+
+    web_redirect_hosts_external = ["example.ca"]
   }
 
   assert {
-    condition     = output.web.url == "https://www.example.ca" && output.web.redirect_hosts == tolist(["app.staging.example.ca"]) && output.web.dns.traffic.name == "www.example.ca"
+    condition     = output.web.url == "https://www.example.ca" && output.web.redirect_hosts == tolist(["app.staging.example.ca", "example.ca"]) && output.web.dns.traffic.name == "www.example.ca"
     error_message = "Staging serves the web app at the main domain and says which DNS records to add."
+  }
+  assert {
+    condition     = output.web.redirect_dns["example.ca"].traffic.name == "example.ca"
+    error_message = "Staging sends the bare domain to the web app and says which records to add in its zone."
   }
 }

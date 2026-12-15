@@ -156,10 +156,33 @@ wrong.
 
 ## Local development
 
-For the map, cut a small extract (one city) the same way with a
-smaller `--bbox` and `--maxzoom=14`, and set
-`MAP_TILES_FILE=/path/to/extract.pmtiles` in `.env`. Without it the map
-page works on grey.
+The whole of Canada is too big for a laptop (about 21 GB), so build a
+smaller file in three parts and merge them:
+
+1. Canada as far as zoom 7.
+2. A region a few degrees around your city, at zooms 8 to 11.
+3. The city itself, at zooms 12 to 15.
+
+For example, for Ottawa:
+
+```sh
+B=https://build.protomaps.com/<build>.pmtiles
+pmtiles extract $B canada.pmtiles --bbox=-141.1,41.6,-52.5,83.2 --maxzoom=7
+pmtiles extract $B region.pmtiles --bbox=-79,43.5,-73,47 --minzoom=8 --maxzoom=11
+pmtiles extract $B city.pmtiles --bbox=-76.1,45.25,-75.5,45.55 --minzoom=12 --maxzoom=15
+pmtiles merge canada.pmtiles region.pmtiles city.pmtiles basemap.pmtiles
+```
+
+This comes to about 115 MB (build of 2026-12-14). Add `--dry-run` to
+an extract to see its size first. Once it is built, set
+`MAP_TILES_FILE=/path/to/basemap.pmtiles` in `.env` and restart the API.
+Without the file the map page works on grey.
+
+The city part must go to zoom 15. The web app asks for tiles down to
+zoom 15 and enlarges them beyond it, so a file that stops sooner loses
+its streets when zoomed in. Zoomed in further than a part goes, the
+map is grey: past zoom 7 outside the region, past zoom 11 outside the
+city. Only the full file has streets everywhere.
 
 
 The local database is PostgreSQL 18 with PostGIS, built from
