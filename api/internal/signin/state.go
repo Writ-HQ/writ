@@ -80,6 +80,8 @@ type state struct {
 	Login       string `json:"l"`
 	Unknown     bool   `json:"x,omitempty"`
 	Locked      bool   `json:"k,omitempty"`
+	// Decoy: the account has no passkey; its challenge was a decoy.
+	Decoy       bool   `json:"q,omitempty"`
 	Step        step   `json:"p"`
 	SetupMethod string `json:"m,omitempty"`
 	SetupID     string `json:"i,omitempty"`

@@ -288,6 +288,13 @@ export function OwnSignInForm({ authRequest, initial, initialEmail, providers, b
           <button type="submit" disabled={pending} className={`${primaryButton} mt-5`}>
             {pending ? t("working") : t("logIn")}
           </button>
+          {/* Offered to every address, on a click (decision 0069): the
+              first step does not say who has a passkey. */}
+          {view.step === "password" && view.webauthn && (
+            <button type="button" disabled={pending} onClick={() => void askForKey(view.webauthn)} className={`${secondaryButton} mt-3`}>
+              {t("usePasskey")}
+            </button>
+          )}
           <p className="mt-4">
             <Link href={FORGOT_PASSWORD_PAGE} className={linkButton}>
               {t("forgot")}

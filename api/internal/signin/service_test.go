@@ -3,6 +3,9 @@ package signin
 import (
 	"context"
 	"errors"
+	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -105,22 +108,57 @@ func TestWrongPassword(t *testing.T) {
 	wantErr(t, err, ErrFailed)
 }
 
-// An address with no account is answered as one with a password only:
-// the same next step, then the same refusal, after a delay.
-func TestUnknownAddressLooksLikeAPasswordAccount(t *testing.T) {
+// shape is what a first step shows of itself: its next step and the
+// form of its passkey challenge, without the values.
+func shape(t *testing.T, s Step) string {
+	t.Helper()
+	pk, _ := s.WebAuthn["publicKey"].(map[string]any)
+	allow, _ := pk["allowCredentials"].([]any)
+	keys := slices.Sorted(maps.Keys(pk))
+	var allowKeys []string
+	if len(allow) > 0 {
+		allowKeys = slices.Sorted(maps.Keys(allow[0].(map[string]any)))
+	}
+	return fmt.Sprintf("%s %v allow=%d %v timeout=%v pw=%v", s.Next, keys, len(allow), allowKeys, pk["timeout"], s.PasswordAllowed)
+}
+
+// Every address gets the same first step, whether it has an account, a
+// passkey or neither (decision 0069): a password, or a passkey on a click.
+// An address with no account or no passkey is then refused as a wrong
+// password or passkey would be, after a delay.
+func TestFirstStepIsTheSameForEveryAddress(t *testing.T) {
 	h := newHarness(t)
-	known := h.start(pwOnly)
+	withKey := h.start(withPass)
+	pwOnlyStep := h.start(pwOnly)
 	unknown := h.start("nobody@example.org")
-	if unknown.Next != known.Next || unknown.PasswordAllowed != known.PasswordAllowed || unknown.WebAuthn != nil || unknown.State == "" {
-		t.Fatalf("unknown = %+v, known = %+v", unknown, known)
+	if withKey.Next != NextPassword || shape(t, withKey) != shape(t, pwOnlyStep) || shape(t, withKey) != shape(t, unknown) || unknown.State == "" {
+		t.Fatalf("passkey %s / password only %s / unknown %s", shape(t, withKey), shape(t, pwOnlyStep), shape(t, unknown))
 	}
 	if h.slept == 0 {
 		t.Fatal("no delay for an unknown address")
 	}
+	// A decoy's credential id is the same for the same address, and
+	// differs between addresses.
+	id := func(s Step) string {
+		return s.WebAuthn["publicKey"].(map[string]any)["allowCredentials"].([]any)[0].(map[string]any)["id"].(string)
+	}
+	again := h.start("Nobody@example.org")
+	if id(unknown) != id(again) || id(unknown) == id(pwOnlyStep) || unknown.WebAuthn["publicKey"].(map[string]any)["challenge"] == again.WebAuthn["publicKey"].(map[string]any)["challenge"] {
+		t.Fatal("decoy ids are not stable per address, or challenges repeat")
+	}
+	for _, s := range []Step{unknown, pwOnlyStep} {
+		slept := h.slept
+		_, err := h.s.Passkey(context.Background(), addr, s.State, map[string]any{"id": "cred-1"})
+		wantErr(t, err, ErrFailed)
+		if h.slept == slept {
+			t.Fatal("no delay for a decoy passkey")
+		}
+	}
 	_, err := h.password(unknown.State, pw)
 	wantErr(t, err, ErrFailed)
-	_, err = h.s.Passkey(context.Background(), addr, unknown.State, map[string]any{"id": "cred-1"})
-	wantErr(t, err, ErrInvalid)
+	// The password-only account still signs in with its password.
+	step, err := h.password(pwOnlyStep.State, pw)
+	wantNext(t, step, err, NextSetupRequired)
 }
 
 func TestPasswordAloneOnlyWithoutForceMFA(t *testing.T) {
@@ -146,9 +184,9 @@ func TestPasswordAloneOnlyWithoutForceMFA(t *testing.T) {
 func TestPasskeySignsInAlone(t *testing.T) {
 	h := newHarness(t)
 	step := h.start(withPass)
-	wantNext(t, step, nil, NextPasskey)
-	if !step.PasswordAllowed || step.WebAuthn == nil {
-		t.Fatalf("passkey step = %+v", step)
+	wantNext(t, step, nil, NextPassword)
+	if step.WebAuthn == nil {
+		t.Fatalf("first step = %+v", step)
 	}
 	if c := h.z.challenges[0]; !c.Verify || c.Domain != "app.example.org" {
 		t.Fatalf("challenge = %+v", c)

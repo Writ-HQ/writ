@@ -619,6 +619,7 @@
       "passkeyPrompt": "Use your passkey to log in.",
       "passkeyButton": "Use my passkey",
       "usePassword": "Use my password instead",
+      "usePasskey": "Use a passkey instead",
       "securityKeyPrompt": "Use your security key to finish logging in.",
       "securityKeyButton": "Use my security key",
       "codeLabel": "Code from your authenticator app",
