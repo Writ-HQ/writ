@@ -25,7 +25,7 @@ export async function runOwnMethodsStep(locale: Locale, here: string, prev: Meth
   const cookie = (kind: StateKind) => methodsCookie(config.config.secure, kind);
   // A session that has ended goes to sign in; anything else is the page's.
   const checked = <T>(result: ApiResult<T>): ApiResult<T> => {
-    if (!result.ok && (result.problem === "unauthenticated" || result.problem === "mfa_required" || result.problem === "account_disabled")) {
+    if (!result.ok && (result.problem === "unauthenticated" || result.problem === "mfa_required" || result.problem === "session_ended" || result.problem === "account_disabled")) {
       redirectForProblem(result.problem, session, locale, here);
     }
     return result;

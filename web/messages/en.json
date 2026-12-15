@@ -1870,6 +1870,7 @@
       "unauthenticated": "Your session has ended. Sign in again to continue.",
       "account_disabled": "Your account is disabled.",
       "mfa_required": "Sign in with two-step verification to continue.",
+      "session_ended": "Your password was changed, which ended this session. Sign in again to continue.",
       "permission_denied": "Your role in this workspace doesn’t allow that.",
       "not_found": "That no longer exists, or you no longer have access to it.",
       "conflict": "Someone changed this at the same time. Reload the page and try again.",

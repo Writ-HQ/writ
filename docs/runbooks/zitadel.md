@@ -184,8 +184,10 @@ settings) and note what you see:
 - [ ] **Lockout**: set a maximum of password attempts (for example 5),
       with an operator to unlock. Zitadel's own defence is otherwise a
       delay; the firewall's `AuthRateLimit` rule is the other.
-- [ ] `OIDC_REQUIRE_MFA` stays off in the API until a token carries an
-      authentication-method claim (decision 0004; smoke test step 3).
+- [ ] `OIDC_REQUIRE_MFA`: Terraform turns it on (with `mfa`) only with
+      `own_sign_in_enabled`, whose introspection application (section 6)
+      tells the API how each sign-in was made. Access tokens themselves
+      carry no authentication-method claim (decision 0004).
 
 ## 6. Writ's settings
 
@@ -207,7 +209,16 @@ settings) and note what you see:
       access token for it, which goes in the secret
       `writ/<env>/app/signin-zitadel-token`. `signin-state-key` and
       `signin-client-key` each get `openssl rand -base64 32`; the client
-      key also goes to the web app as `SIGNIN_CLIENT_KEY`. The token can
+      key also goes to the web app as `SIGNIN_CLIENT_KEY`. In the Writ
+      project, an **API application** `Writ API` with authentication
+      **Basic**: its client ID goes in
+      `writ/<env>/app/signin-introspection-client-id` and its secret,
+      shown once, in `signin-introspection-client-secret` (pipe it in;
+      never paste it anywhere else). Make it before the first sign-in:
+      Zitadel lists a project's applications in each token's audience
+      when the token is made, and answers introspection only for tokens
+      that name it. With it the API asks Zitadel about each token and
+      refuses logins a password reset ended (decision 0069). The token can
       finish anyone's sign-in: keep it nowhere else, and make a new one
       if it may have leaked. Set `signin_passkey_domain` once the
       domain is chosen, before anyone makes a passkey. Then switch

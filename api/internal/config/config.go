@@ -46,6 +46,20 @@ type Config struct {
 	// no default on purpose: the values a provider issues must be read
 	// from one of its real tokens, not assumed.
 	OIDCMFAMethods []string
+	// OIDCIntrospectionClientID and OIDCIntrospectionClientSecret are a
+	// Zitadel API application's in the Writ project
+	// (OIDC_INTROSPECTION_CLIENT_ID and OIDC_INTROSPECTION_CLIENT_SECRET,
+	// both or neither). With them the API asks Zitadel about each access
+	// token (decision 0069, "Signing out everywhere"): whether it is still
+	// valid, when its sign-in started, which a password reset compares
+	// with, and how, which OIDC_REQUIRE_MFA then reads. Without them a
+	// password reset cannot end other logins.
+	OIDCIntrospectionClientID     string
+	OIDCIntrospectionClientSecret string
+	// OIDCIntrospectionURL is the introspection endpoint
+	// (OIDC_INTROSPECTION_URL, default <issuer>/oauth/v2/introspect,
+	// Zitadel's path).
+	OIDCIntrospectionURL string
 	// TenantSelfServe lets any signed-in user create a tenant. When false,
 	// only platform administrators may (TENANT_SELF_SERVE, default false).
 	TenantSelfServe bool
@@ -236,6 +250,17 @@ func Load(getenv func(string) string) (Config, error) {
 		if method = strings.TrimSpace(method); method != "" {
 			cfg.OIDCMFAMethods = append(cfg.OIDCMFAMethods, method)
 		}
+	}
+	cfg.OIDCIntrospectionClientID = strings.TrimSpace(getenv("OIDC_INTROSPECTION_CLIENT_ID"))
+	cfg.OIDCIntrospectionClientSecret = strings.TrimSpace(getenv("OIDC_INTROSPECTION_CLIENT_SECRET"))
+	if (cfg.OIDCIntrospectionClientID == "") != (cfg.OIDCIntrospectionClientSecret == "") {
+		errs = append(errs, errors.New("OIDC_INTROSPECTION_CLIENT_ID and OIDC_INTROSPECTION_CLIENT_SECRET: set both or neither"))
+	}
+	cfg.OIDCIntrospectionURL = strings.TrimSpace(getenv("OIDC_INTROSPECTION_URL"))
+	if cfg.OIDCIntrospectionURL == "" {
+		cfg.OIDCIntrospectionURL = strings.TrimRight(cfg.OIDCIssuer, "/") + "/oauth/v2/introspect"
+	} else if err := auth.CheckProviderURL(cfg.OIDCIntrospectionURL); err != nil {
+		errs = append(errs, fmt.Errorf("OIDC_INTROSPECTION_URL: %w", err))
 	}
 	if cfg.OIDCRequireMFA && len(cfg.OIDCMFAMethods) == 0 {
 		errs = append(errs, errors.New("OIDC_MFA_METHODS: is required when OIDC_REQUIRE_MFA is true"))

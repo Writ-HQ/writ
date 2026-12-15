@@ -169,6 +169,28 @@ func TestLoadMFA(t *testing.T) {
 	})
 }
 
+func TestLoadIntrospection(t *testing.T) {
+	cfg, err := Load(required(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.OIDCIntrospectionClientID != "" || !strings.HasSuffix(cfg.OIDCIntrospectionURL, "/oauth/v2/introspect") {
+		t.Errorf("defaults: %+v", cfg)
+	}
+	for _, half := range []string{"OIDC_INTROSPECTION_CLIENT_ID", "OIDC_INTROSPECTION_CLIENT_SECRET"} {
+		if _, err := Load(required(map[string]string{half: "x"})); err == nil || !strings.Contains(err.Error(), "both or neither") {
+			t.Errorf("only %s: error = %v", half, err)
+		}
+	}
+	cfg, err = Load(required(map[string]string{
+		"OIDC_INTROSPECTION_CLIENT_ID": "id", "OIDC_INTROSPECTION_CLIENT_SECRET": "secret",
+		"OIDC_INTROSPECTION_URL": "https://auth.example.test/introspect",
+	}))
+	if err != nil || cfg.OIDCIntrospectionClientID != "id" || cfg.OIDCIntrospectionURL != "https://auth.example.test/introspect" {
+		t.Fatalf("set: %+v, %v", cfg, err)
+	}
+}
+
 func TestLoadTenantSelfServe(t *testing.T) {
 	for value, want := range map[string]bool{"": false, "false": false, "true": true, "1": true} {
 		cfg, err := Load(required(map[string]string{"TENANT_SELF_SERVE": value}))

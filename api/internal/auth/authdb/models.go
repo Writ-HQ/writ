@@ -42,4 +42,5 @@ type User struct {
 	Avatar          *string
 	ClosedAt        *time.Time
 	TourSeenAt      *time.Time
+	SessionsEndedAt *time.Time
 }

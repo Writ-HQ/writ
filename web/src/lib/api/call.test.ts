@@ -30,6 +30,7 @@ describe("callApi", () => {
   it.each([
     ["unauthenticated", "unauthenticated"],
     ["mfa_required", "mfa_required"],
+    ["session_ended", "session_ended"],
     ["account_disabled", "account_disabled"],
     [undefined, "unauthenticated"],
   ])("reads a 401 with code %s as %s", async (code, problem) => {
@@ -111,6 +112,8 @@ describe("nextStep", () => {
 
   it("asks for credentials again when a second factor is required", () => {
     expect(nextStep("mfa_required", longAgo, now)).toEqual({ kind: "sign-in", prompt: "login" });
+    // A password reset ended the login: a fresh sign-in, not a silent one.
+    expect(nextStep("session_ended", longAgo, now)).toEqual({ kind: "sign-in", prompt: "login" });
   });
 
   it("does not send a user back to sign in straight after signing in, which would loop", () => {

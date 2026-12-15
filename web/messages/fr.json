@@ -1870,6 +1870,7 @@
       "unauthenticated": "Votre session a pris fin. Reconnectez-vous pour continuer.",
       "account_disabled": "Votre compte est désactivé.",
       "mfa_required": "Connectez-vous avec la vérification en deux étapes pour continuer.",
+      "session_ended": "Votre mot de passe a été changé, ce qui a mis fin à cette session. Reconnectez-vous pour continuer.",
       "permission_denied": "Votre rôle dans cet espace de travail ne le permet pas.",
       "not_found": "Cet élément n’existe plus, ou vous n’y avez plus accès.",
       "conflict": "Quelqu’un a modifié ceci en même temps. Rechargez la page et réessayez.",

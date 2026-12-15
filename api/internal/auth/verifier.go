@@ -23,6 +23,10 @@ var (
 	// ErrAccountDisabled means the token is valid but the account it
 	// belongs to has been disabled in Writ (users.disabled_at).
 	ErrAccountDisabled = errors.New("auth: the account is disabled")
+	// ErrSessionEnded means the token is valid but the sign-in behind it
+	// started before the user's logins were ended (users.sessions_ended_at,
+	// set by a password reset). Signing in again helps.
+	ErrSessionEnded = errors.New("auth: the sign-in has been ended")
 	// ErrUnavailable means the token could be neither accepted nor
 	// rejected because the identity provider's keys could not be fetched.
 	ErrUnavailable = errors.New("auth: identity provider keys are unavailable")
@@ -54,6 +58,9 @@ type Claims struct {
 	// the user proved who they are. Empty when the token has no such
 	// claim.
 	AuthMethods []string
+	// AuthTime is when the sign-in behind the token started. Zero unless
+	// an Introspector asked the identity provider.
+	AuthTime time.Time
 }
 
 // DefaultAuthMethodsClaim is the standard claim for authentication methods
