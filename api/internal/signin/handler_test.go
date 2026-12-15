@@ -87,7 +87,7 @@ func TestHandlerSteps(t *testing.T) {
 
 	hs.z.requests[authReq] = true // the first sign-in used it up
 	passkey := start(h, clientKey, withPass, nil).(oapi.StartSignIn200JSONResponse)
-	if passkey.Next != oapi.SignInNextPasskey || passkey.PasswordAllowed == nil || !*passkey.PasswordAllowed || passkey.WebauthnOptions == nil {
+	if passkey.Next != oapi.SignInNextPassword || passkey.WebauthnOptions == nil {
 		t.Fatalf("passkey = %+v", passkey)
 	}
 }

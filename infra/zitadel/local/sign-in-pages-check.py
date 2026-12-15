@@ -10,8 +10,8 @@ starts at the web app's Log in button and checks:
      the password is not right, as a wrong password is.
   3. With Force MFA, a password then a wrong code is refused on the page,
      and the right authenticator app code reaches the app.
-  4. With Force MFA, a passkey alone reaches the app: the browser is asked
-     for it as soon as the email is in.
+  4. With Force MFA, a passkey alone reaches the app: offered on the
+     password step, as it is to every address, and asked for on a click.
   5. In French, the pages speak French.
   6. With Force MFA, an account with only a password is offered a passkey,
      an authenticator app and a security key; adding an app (QR code and
@@ -136,6 +136,8 @@ def check_passkey(admin, browser):
     page.goto(f"{WEB}/en")
     register_passkey(admin, page, uid)
     begin(page, email=PASSKEY_USER)
+    # Offered on the password step to every address (decision 0069).
+    page.click("button:has-text('Use a passkey instead')")
     return {"reached_app": reached_app(page)}
 
 

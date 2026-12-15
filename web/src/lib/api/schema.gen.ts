@@ -7331,7 +7331,7 @@ export interface components {
             state?: components["schemas"]["SignInState"];
             /** @description With `passkey`, whether the visitor may use a password instead. */
             password_allowed?: boolean;
-            /** @description With `passkey` and `security_key`: the options for `navigator.credentials.get`, binary fields in base64url, as Zitadel gave them. */
+            /** @description With `passkey` and `security_key`: the options for `navigator.credentials.get`, binary fields in base64url, as Zitadel gave them. At the first step (`password`), for every address: the options to sign in with a passkey instead, on a click. An address with no account or no passkey gets a decoy of the same shape, refused as a wrong passkey would be. */
             webauthn_options?: {
                 [key: string]: unknown;
             };

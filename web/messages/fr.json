@@ -619,6 +619,7 @@
       "passkeyPrompt": "Utilisez votre clé d'accès pour vous connecter.",
       "passkeyButton": "Utiliser ma clé d'accès",
       "usePassword": "Utiliser plutôt mon mot de passe",
+      "usePasskey": "Utiliser plutôt une clé d’accès",
       "securityKeyPrompt": "Utilisez votre clé de sécurité pour terminer la connexion.",
       "securityKeyButton": "Utiliser ma clé de sécurité",
       "codeLabel": "Code de votre application d'authentification",

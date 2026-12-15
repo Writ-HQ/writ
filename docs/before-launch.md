@@ -29,11 +29,10 @@ and verified, with the date.
       API also needs a check (for example Writ recording each completed
       sign-in for the `preaccesstoken` action to read).
 - [ ] **Writ's own sign-in: what an attacker can learn about addresses**
-      (decision 0069, phase 1a). An unknown address is answered as a
-      password-only account, but an account with a passkey is offered it
-      at the first step, and only a real account can be locked. Decide
-      with the penetration testers whether the per-login limit is enough
-      or the first step should offer the passkey to every address.
+      (decision 0069, phase 1a). Every address now gets the same first
+      step, a passkey offered to all (done 2026-12-16), but only a real
+      account can be locked. Decide with the penetration testers whether
+      the per-login limit is enough.
 - [ ] **Rate limiting (REDIS_URL) is on before sign-up opens** (decision
       0069, phase 4). Creating an account emails a code to any address
       typed; without Redis nothing limits how many.

@@ -166,7 +166,7 @@ func TestConnectAProvider(t *testing.T) {
 	// And a state from before connects it to nobody else.
 	h.z.requests[authReq] = true
 	step, err = h.s.StartConnect(ctx, addr, unlinked, authReq, withPass)
-	step = wantNext(t, step, err, NextPasskey)
+	step = wantNext(t, step, err, NextPassword)
 	_, err = h.s.Passkey(ctx, addr, step.State, cred)
 	wantErr(t, err, ErrExpired)
 	if len(h.z.users[withPass].links) != 0 {
