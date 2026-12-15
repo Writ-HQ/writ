@@ -10,6 +10,10 @@ package signin
 
 import (
 	"context"
+	"crypto/hmac"
+	cryptorand "crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"log/slog"
 	"math/rand/v2"
@@ -146,6 +150,7 @@ type Service struct {
 	invitations Invitations
 	profiles    Profiles
 	terms       Terms
+	decoyKey    []byte
 	origin      string
 	callback    string
 	domain      string
@@ -168,8 +173,15 @@ func NewService(o Options) (*Service, error) {
 	origin := strings.TrimRight(o.WebOrigin, "/")
 	return &Service{
 		z: o.Zitadel, sealer: s, resets: o.Resets, signUps: o.SignUps, invitations: o.Invitations, profiles: o.Profiles, terms: o.Terms, origin: origin, callback: origin + "/api/auth/callback?",
-		domain: o.PasskeyDomain, limiter: o.Limiter, limiterKO: ko, now: time.Now, sleep: sleepCtx,
+		decoyKey: decoyKey(o.StateKey), domain: o.PasskeyDomain, limiter: o.Limiter, limiterKO: ko, now: time.Now, sleep: sleepCtx,
 	}, nil
+}
+
+// decoyKey derives the key of decoy credential ids from the state key.
+func decoyKey(stateKey []byte) []byte {
+	mac := hmac.New(sha256.New, stateKey)
+	mac.Write([]byte("writ sign-in decoy passkey"))
+	return mac.Sum(nil)
 }
 
 func sleepCtx(ctx context.Context, d time.Duration) {
@@ -241,19 +253,22 @@ func (s *Service) start(ctx context.Context, address, loginName string, st state
 		return Step{}, s.zitadelError(err, ErrExpired)
 	}
 	began := time.Now()
+	// Every address gets the same first step: a password, or a passkey
+	// on a click. An account without a passkey (or no account) gets a
+	// decoy challenge shaped like Zitadel's, so the answer does not say
+	// which addresses have an account or a passkey.
+	decoy := Step{Next: NextPassword, WebAuthn: s.decoy(loginName)}
 	session, err := s.z.CreateSession(ctx, loginName, nil)
 	if errors.Is(err, ErrUnknownUser) {
-		// The same answer as for an account with a password only, after
-		// about as long as the calls that account would have needed.
+		// About as long as the calls an account would have needed.
 		s.sleep(ctx, s.jitter(time.Since(began)))
 		st.Unknown = true
-		return s.answer(st, Step{Next: NextPassword})
+		return s.answer(st, decoy)
 	}
 	if errors.Is(err, ErrLocked) {
-		// Said at the password, as Zitadel's own pages do, so that the
-		// first step answers alike for every address.
+		// Said at the password or passkey, as Zitadel's own pages do.
 		st.Locked = true
-		return s.answer(st, Step{Next: NextPassword})
+		return s.answer(st, decoy)
 	}
 	if err != nil {
 		return Step{}, s.zitadelError(err, ErrExpired)
@@ -269,14 +284,38 @@ func (s *Service) start(ctx context.Context, address, loginName string, st state
 		return Step{}, s.zitadelError(err, ErrExpired)
 	}
 	if !has(methods, methodPasskey) {
-		return s.answer(st, Step{Next: NextPassword})
+		// As long as asking Zitadel for the challenge would have taken.
+		s.sleep(ctx, s.jitter(time.Since(began)/4))
+		st.Decoy = true
+		return s.answer(st, decoy)
 	}
 	session, err = s.z.Check(ctx, session, Factor{}, &Challenge{Domain: s.domain, Verify: true})
 	if err != nil {
 		return Step{}, s.zitadelError(err, ErrExpired)
 	}
 	st.Token = session.Token
-	return s.answer(st, Step{Next: NextPasskey, WebAuthn: session.WebAuthn, PasswordAllowed: has(methods, methodPassword)})
+	return s.answer(st, Step{Next: NextPassword, WebAuthn: session.WebAuthn})
+}
+
+// decoyTimeout and decoyCredential match what Zitadel gives (local
+// Zitadel v4.21.0, 2026-12-16): five minutes, and a 32-byte id.
+const decoyTimeout = 300000
+
+// decoy is a passkey challenge for an address with no passkey: a fresh
+// challenge, and one credential id that is the same each time for the
+// address, so asking twice does not tell it from a real one.
+func (s *Service) decoy(loginName string) map[string]any {
+	challenge := make([]byte, 32)
+	_, _ = cryptorand.Read(challenge)
+	mac := hmac.New(sha256.New, s.decoyKey)
+	mac.Write([]byte(strings.ToLower(loginName)))
+	return map[string]any{"publicKey": map[string]any{
+		"challenge":        base64.RawURLEncoding.EncodeToString(challenge),
+		"rpId":             s.domain,
+		"timeout":          decoyTimeout,
+		"userVerification": "required",
+		"allowCredentials": []any{map[string]any{"id": base64.RawURLEncoding.EncodeToString(mac.Sum(nil)), "type": "public-key"}},
+	}}
 }
 
 // jitter is a delay like d times two or three: what an account's
@@ -337,11 +376,19 @@ func (s *Service) Passkey(ctx context.Context, address, sealed string, credentia
 	if err != nil {
 		return Step{}, err
 	}
-	if len(credential) == 0 || st.Unknown || st.Locked {
+	if len(credential) == 0 {
 		return Step{}, ErrInvalid
 	}
 	if err := s.limit(ctx, address, st.Login); err != nil {
 		return Step{}, err
+	}
+	// At the first step, the answers a password would get, as long after.
+	if st.Step == stepFirst && (st.Unknown || st.Decoy) {
+		s.sleep(ctx, s.jitter(150*time.Millisecond))
+		return Step{}, ErrFailed
+	}
+	if st.Locked {
+		return Step{}, ErrLockedOut
 	}
 	session, err := s.z.Check(ctx, Session{ID: st.SessionID, Token: st.Token}, Factor{WebAuthn: credential}, nil)
 	if err != nil {

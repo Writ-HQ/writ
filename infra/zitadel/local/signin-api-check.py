@@ -107,12 +107,14 @@ def check_passkey(admin, client_id):
         page.goto(WEB + "/en/login")
         register_passkey(admin, page, uid)
         _, first = api("start", {"auth_request_id": auth.auth_request(), "login_name": PASSKEY_USER})
-        if first.get("next") != "passkey":
+        # Every address is first asked for a password, with a passkey
+        # challenge to use instead on a click (decision 0069).
+        if first.get("next") != "password" or "webauthn_options" not in first:
             browser.close()
             return {"first": first}
         assertion = page.evaluate(GET, first["webauthn_options"])
         browser.close()
-    return {"first": "passkey", **finished(auth, *api("passkey", {"state": first["state"], "credential": assertion}))}
+    return {"first": "password, or a passkey", **finished(auth, *api("passkey", {"state": first["state"], "credential": assertion}))}
 
 
 def check_unknown(admin, client_id):

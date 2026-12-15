@@ -96,9 +96,10 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
   (`password`, after a delay like the further calls an account needs),
   then `sign_in_failed`, as a wrong password does. A locked account is
   told so (`sign_in_locked`) only at the password, as Zitadel's own pages
-  do. Known gaps: an account with a passkey is offered it at the first
-  step, and only a real account can be locked, so the difference can be
-  learned by trying; the per-login limit slows that.
+  do. Every address is offered a passkey at the first step (see "The
+  same first step for every address", 2026-12-16). Known gap: only a
+  real account can be locked, so the difference can be learned by
+  trying; the per-login limit slows that.
 - **When a session finishes** is decided in `complete` (policy.go):
   a passkey that verified the user within the multi-factor lifetime; a
   password with an authenticator app or a security key within their
@@ -382,3 +383,30 @@ Package `signin` serves `POST /v1/sign-in/start`, `/password`,
 - Checked in a browser against the local Zitadel: no invitation, a wrong
   token, another address, a used invitation in French, and one from the
   link to the workspace.
+
+## The same first step for every address (2026-12-16)
+
+Until now an account with a passkey was asked for it at once, so the
+first step told anyone which addresses had a passkey. Now every address
+gets the same answer: `password`, with `webauthn_options` to use a
+passkey instead on a click ("Use a passkey instead").
+
+- An account with a passkey gets Zitadel's real challenge; it no longer
+  says whether a password is also allowed (`password_allowed` is left
+  for the passkey step in Settings).
+- Any other address (no account, no passkey, locked) gets a decoy of the
+  same shape: a fresh random challenge, the passkey domain, five minutes,
+  user verification required, and one credential id that is an HMAC of
+  the login name under a key derived from `SIGNIN_STATE_KEY`, so it is
+  the same each time for an address, as a real one is. Its passkey is
+  refused as a wrong one would be (`sign_in_failed`, after a delay); a
+  locked account's as `sign_in_locked`.
+- The shape was read from the local Zitadel (v4.21.0): `challenge`,
+  `rpId`, `timeout` 300000, `userVerification` "required" and
+  `allowCredentials` with one 32-byte id per passkey. The browser no
+  longer opens the passkey prompt by itself.
+- Known gap: an account with two passkeys has two credential ids, a
+  decoy one. Most accounts have one.
+- Checked against the local Zitadel with `signin-api-check.py`; the
+  first step of an unknown address and of a password account now have
+  the same fields.

@@ -7793,7 +7793,7 @@ type SignInStep struct {
 	// State Sealed by the API: where the sign-in has got to. The web app keeps it in an httpOnly cookie for 10 minutes (30 while creating an account) and sends it back unchanged; it cannot read it.
 	State *SignInState `json:"state,omitempty"`
 
-	// WebauthnOptions With `passkey` and `security_key`: the options for `navigator.credentials.get`, binary fields in base64url, as Zitadel gave them.
+	// WebauthnOptions With `passkey` and `security_key`: the options for `navigator.credentials.get`, binary fields in base64url, as Zitadel gave them. At the first step (`password`), for every address: the options to sign in with a passkey instead, on a click. An address with no account or no passkey gets a decoy of the same shape, refused as a wrong passkey would be.
 	WebauthnOptions *map[string]interface{} `json:"webauthn_options,omitempty"`
 }
 

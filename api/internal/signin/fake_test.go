@@ -108,7 +108,9 @@ func (f *fakeZitadel) challenge(c *Challenge) map[string]any {
 		return nil
 	}
 	f.challenges = append(f.challenges, *c)
-	return map[string]any{"publicKey": map[string]any{"challenge": "Y2hhbGxlbmdl", "rpId": c.Domain}}
+	// As the local Zitadel gave it (v4.21.0, 2026-12-16).
+	return map[string]any{"publicKey": map[string]any{"challenge": "Y2hhbGxlbmdl", "rpId": c.Domain, "timeout": float64(300000),
+		"userVerification": "required", "allowCredentials": []any{map[string]any{"id": "Y3JlZC0x", "type": "public-key"}}}}
 }
 
 func (f *fakeZitadel) CreateSession(_ context.Context, login string, c *Challenge) (Session, error) {
