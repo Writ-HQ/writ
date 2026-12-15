@@ -706,11 +706,14 @@ configuration set `writ-staging`; bounces and complaints reach the worker
 through the topic and queue `writ-staging-ses-events`. What was set up by
 hand, and why, is in decisions/0028 ("Staging as set up").
 
-While the account is in the SES sandbox, the worker cannot email anyone,
-not even verified addresses: its jobs log `SES said
-AccessDeniedException` and retry. That ends when production access is
-granted (`aws sesv2 get-account --region ca-central-1` shows
-`ProductionAccessEnabled`). Until then, test with the mailbox simulator.
+The account left the SES sandbox on 2026-12-15, so staging emails real
+people: test with the mailbox simulator's addresses or your own, never
+made-up addresses at real domains (they bounce and count against the
+account). If the worker's jobs log `SES said AccessDeniedException`,
+check that the account is still out of the sandbox
+(`aws sesv2 get-account --region ca-central-1` shows
+`ProductionAccessEnabled`): in it, even verified addresses are refused
+(decisions/0028, step 8).
 
 | Alarm | Fires when | Look at |
 |---|---|---|
