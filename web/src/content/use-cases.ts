@@ -49,14 +49,14 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
     icons: ["briefcase", "mail", "home", "calendar", "list", "shield"],
     en: {
       badge: "Constituency offices",
-      title: "Every constituent’s case, kept in one place.",
-      sub: "Writ turns the calls, emails and letters that reach your office into cases your team can follow through, with consent and history recorded for every person.",
+      title: "Serve every constituent, and follow every case through.",
+      sub: "Writ turns the calls, emails and letters that reach your office into cases your team can resolve, with consent and history recorded for every person you serve.",
       features: [
         {
           eyebrow: "Casework",
-          title: "Cases that do not slip through.",
-          body: "Open a case from a call, a visit or forwarded email. Writ numbers it, assigns it and flags it when it goes quiet or passes its due date.",
-          bullets: ["Topics, assignees, due dates and agencies", "Forward an email to the case and its attachments follow", "Cases needing attention show up on Today"],
+          title: "Follow every case through to the end.",
+          body: "Open a case from a call, a visit or a forwarded email. Writ numbers it, assigns it and flags it as soon as it goes quiet or passes its due date.",
+          bullets: ["Track topics, assignees, due dates and agencies", "Forward an email to the case, and its attachments follow", "See the cases that need you on Today"],
           link: "See casework",
           mock: {
             title: "Needs attention",
@@ -69,9 +69,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Privacy",
-          title: "Ready for an access request.",
-          body: "Every change to consent is kept, every sensitive action is in the activity log, and an access report gathers what Writ holds about a person in one printable page.",
-          bullets: ["Consent per person and per channel", "An activity log owners can read", "Erasure on request, kept from coming back"],
+          title: "Answer any access request with confidence.",
+          body: "Every change to consent is kept, every sensitive action is in the activity log, and an access report gathers what Writ holds about a person into one printable page.",
+          bullets: ["Consent recorded per person and per channel", "An activity log your owners can read", "Erasure on request, kept from coming back"],
           link: "How Writ protects data",
           mock: {
             title: "Access report · Jordan Lee",
@@ -84,9 +84,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Apart from campaigns",
-          title: "Office data stays in the office.",
-          body: "Writ will not move an office’s people into a campaign. Exports from an office are marked, and a campaign workspace refuses to import them.",
-          bullets: ["Each workspace is sealed from every other", "Office exports refuse to load into campaigns", "Only owners and admins can export"],
+          title: "Keep office work apart from any campaign.",
+          body: "Writ never moves an office’s people into a campaign. Office exports are marked, and campaign workspaces refuse to import them.",
+          bullets: ["Every workspace sealed from every other", "Office exports refused by campaign workspaces", "Only owners and admins can export"],
           link: "See the features",
           mock: {
             title: "Import into a campaign",
@@ -99,23 +99,23 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       ],
       marquee: {
         eyebrow: "Both languages",
-        title: "English and French, side by side.",
-        body: "Write each mailing and form in one language or both. Every person keeps the language they prefer, and Writ’s own screens and emails work in either.",
+        title: "Serve constituents in English and French.",
+        body: "Write every mailing and form in one language or both. Every person keeps the language they prefer, and Writ’s own screens and emails work in either.",
         rows: [
           ["Your case is open", "We called you back", "Your file is closed", "Thank you for writing", "Office hours this week", "Your meeting is booked"],
           ["Votre dossier est ouvert", "Nous vous avons rappelé", "Votre dossier est fermé", "Merci de nous avoir écrit", "Heures de bureau cette semaine", "Votre rendez-vous est fixé"],
         ],
       },
       jobs: {
-        eyebrow: "Made for an office",
-        title: "The work of a constituency office, in one tool.",
+        eyebrow: "Built for constituency offices",
+        title: "Everything your office does for constituents, in one place.",
         cards: [
-          { title: "Casework", desc: "Follow every request from first contact to closing." },
-          { title: "Correspondence", desc: "Bilingual mailings to the people who asked to hear from you." },
-          { title: "Households", desc: "People grouped by address, moved together when they move." },
-          { title: "Events", desc: "Town halls and open houses, with places and reminders." },
-          { title: "Lists", desc: "Saved filters by riding, language, tag or consent." },
-          { title: "Your team", desc: "Owners, admins, staff and volunteers, each with their own view." },
+          { title: "Casework", desc: "Follow every request from first contact to a closed file." },
+          { title: "Correspondence", desc: "Bilingual mailings that reach the people who asked to hear from you." },
+          { title: "Households", desc: "Group people by address, and move a whole household in one step." },
+          { title: "Events", desc: "Host town halls and open houses, with places and reminders." },
+          { title: "Lists", desc: "Reach the right constituents by riding, language, tag or consent." },
+          { title: "Your team", desc: "Give owners, admins, staff and volunteers each the view they need." },
         ],
       },
       faq: [
@@ -125,18 +125,18 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         { q: "Can we bring in our existing spreadsheet?", a: "Yes. Import a CSV, check the mapping and preview it, then commit. You can undo an import if it was wrong." },
         { q: "What happens when a staff member leaves?", a: "Remove them from the team. Their access ends at once, and they are taken off every list and open task." },
       ],
-      closing: { title: "Give your office one place for every case.", sub: "Start with your team and your existing contacts, and be working in an afternoon." },
+      closing: { title: "Ready to serve every constituent from one place?", sub: "Start with your team and your existing contacts, and be working in an afternoon." },
     },
     fr: {
       badge: "Bureaux de circonscription",
-      title: "Le dossier de chaque citoyen, au même endroit.",
-      sub: "Writ transforme les appels, courriels et lettres qui arrivent à votre bureau en dossiers que votre équipe peut suivre, avec le consentement et l’historique de chaque personne.",
+      title: "Servez chaque citoyen, et menez chaque dossier à terme.",
+      sub: "Writ transforme les appels, courriels et lettres qui arrivent à votre bureau en dossiers que votre équipe peut régler, avec le consentement et l’historique de chaque personne que vous servez.",
       features: [
         {
           eyebrow: "Gestion des dossiers",
-          title: "Des dossiers qui ne se perdent pas.",
-          body: "Ouvrez un dossier à partir d’un appel, d’une visite ou d’un courriel transféré. Writ le numérote, le confie et le signale lorsqu’il stagne ou dépasse son échéance.",
-          bullets: ["Sujets, responsables, échéances et organismes", "Transférez un courriel au dossier, ses pièces jointes suivent", "Les dossiers à surveiller apparaissent dans Aujourd’hui"],
+          title: "Menez chaque dossier jusqu’au bout.",
+          body: "Ouvrez un dossier à partir d’un appel, d’une visite ou d’un courriel transféré. Writ le numérote, le confie et le signale dès qu’il stagne ou dépasse son échéance.",
+          bullets: ["Suivez sujets, responsables, échéances et organismes", "Transférez un courriel au dossier, ses pièces jointes suivent", "Voyez dans Aujourd’hui les dossiers qui ont besoin de vous"],
           link: "Voir la gestion des dossiers",
           mock: {
             title: "À surveiller",
@@ -149,9 +149,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Vie privée",
-          title: "Prêt pour une demande d’accès.",
-          body: "Chaque changement de consentement est conservé, chaque action sensible figure au journal d’activité, et un rapport d’accès rassemble ce que Writ détient sur une personne en une page à imprimer.",
-          bullets: ["Consentement par personne et par canal", "Un journal d’activité que les propriétaires peuvent lire", "Effacement sur demande, sans retour possible"],
+          title: "Répondez à toute demande d’accès en toute confiance.",
+          body: "Chaque changement de consentement est conservé, chaque action sensible figure au journal d’activité, et un rapport d’accès rassemble ce que Writ détient sur une personne en une seule page à imprimer.",
+          bullets: ["Consentement enregistré par personne et par canal", "Un journal d’activité que vos propriétaires peuvent lire", "Effacement sur demande, sans retour possible"],
           link: "Comment Writ protège les données",
           mock: {
             title: "Rapport d’accès · Jordan Lee",
@@ -164,9 +164,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "À l’écart des campagnes",
-          title: "Les données du bureau restent au bureau.",
-          body: "Writ ne déplace jamais les personnes d’un bureau vers une campagne. Les exportations d’un bureau sont marquées, et un espace de campagne refuse de les importer.",
-          bullets: ["Chaque espace de travail est isolé des autres", "Les exportations d’un bureau sont refusées par les campagnes", "Seuls les propriétaires et administrateurs peuvent exporter"],
+          title: "Gardez le travail du bureau à l’écart de toute campagne.",
+          body: "Writ ne déplace jamais les personnes d’un bureau vers une campagne. Les exportations d’un bureau sont marquées, et les espaces de campagne refusent de les importer.",
+          bullets: ["Chaque espace de travail isolé de tous les autres", "Exportations d’un bureau refusées par les espaces de campagne", "Seuls les propriétaires et administrateurs peuvent exporter"],
           link: "Voir les fonctionnalités",
           mock: {
             title: "Importation dans une campagne",
@@ -179,23 +179,23 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       ],
       marquee: {
         eyebrow: "Deux langues",
-        title: "Le français et l’anglais, côte à côte.",
-        body: "Rédigez chaque envoi et formulaire dans une langue ou les deux. Chaque personne garde sa langue préférée, et les écrans et courriels de Writ fonctionnent dans l’une comme dans l’autre.",
+        title: "Servez les citoyens en français et en anglais.",
+        body: "Rédigez chacun de vos envois et formulaires dans une langue ou les deux. Chaque personne garde sa langue préférée, et les écrans et courriels de Writ fonctionnent dans l’une comme dans l’autre.",
         rows: [
           ["Votre dossier est ouvert", "Nous vous avons rappelé", "Votre dossier est fermé", "Merci de nous avoir écrit", "Heures de bureau cette semaine", "Votre rendez-vous est fixé"],
           ["Your case is open", "We called you back", "Your file is closed", "Thank you for writing", "Office hours this week", "Your meeting is booked"],
         ],
       },
       jobs: {
-        eyebrow: "Conçu pour un bureau",
-        title: "Le travail d’un bureau de circonscription, dans un seul outil.",
+        eyebrow: "Conçu pour les bureaux de circonscription",
+        title: "Tout ce que votre bureau fait pour les citoyens, au même endroit.",
         cards: [
-          { title: "Dossiers", desc: "Suivez chaque demande du premier contact à la fermeture." },
-          { title: "Correspondance", desc: "Des envois bilingues aux personnes qui ont demandé à vous lire." },
-          { title: "Ménages", desc: "Les personnes regroupées par adresse, déménagées ensemble." },
-          { title: "Événements", desc: "Assemblées publiques et portes ouvertes, avec places et rappels." },
-          { title: "Listes", desc: "Des filtres enregistrés par circonscription, langue, étiquette ou consentement." },
-          { title: "Votre équipe", desc: "Propriétaires, administrateurs, personnel et bénévoles, chacun avec sa vue." },
+          { title: "Dossiers", desc: "Suivez chaque demande du premier contact jusqu’au dossier fermé." },
+          { title: "Correspondance", desc: "Des envois bilingues qui joignent les personnes qui ont demandé à vous lire." },
+          { title: "Ménages", desc: "Regroupez les gens par adresse, et déménagez tout un ménage en une étape." },
+          { title: "Événements", desc: "Tenez assemblées publiques et portes ouvertes, avec places et rappels." },
+          { title: "Listes", desc: "Joignez les bons citoyens par circonscription, langue, étiquette ou consentement." },
+          { title: "Votre équipe", desc: "Donnez à chaque propriétaire, administrateur, employé et bénévole la vue dont il a besoin." },
         ],
       },
       faq: [
@@ -205,7 +205,7 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         { q: "Pouvons-nous importer notre tableur actuel?", a: "Oui. Importez un fichier CSV, vérifiez la correspondance et l’aperçu, puis confirmez. Vous pouvez annuler une importation erronée." },
         { q: "Que se passe-t-il quand un membre du personnel part?", a: "Retirez-le de l’équipe. Son accès prend fin aussitôt, et il est retiré de chaque liste et de chaque tâche ouverte." },
       ],
-      closing: { title: "Donnez à votre bureau un seul endroit pour chaque dossier.", sub: "Commencez avec votre équipe et vos contacts actuels, et soyez à l’œuvre en un après-midi." },
+      closing: { title: "Prêts à servir chaque citoyen à partir d’un seul endroit?", sub: "Commencez avec votre équipe et vos contacts actuels, et soyez à l’œuvre en un après-midi." },
     },
   },
   campaigns: {
@@ -214,14 +214,14 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
     icons: ["list", "users", "mail", "signature", "calendar", "globe"],
     en: {
       badge: "Campaigns",
-      title: "Every supporter, door and signup, in step.",
-      sub: "Writ keeps your supporters, volunteers and lists together, so the people knocking on doors and the people sending email work from the same record.",
+      title: "Mobilise your supporters. Keep every door and signup in step.",
+      sub: "Writ brings your supporters, volunteers and lists together, so the team at the doors and the team sending email always work from the same record.",
       features: [
         {
           eyebrow: "Lists and volunteers",
-          title: "Give each volunteer just their list.",
-          body: "Save a list by tag, language, postal code or consent, and assign it. A volunteer sees the people on their lists and nothing else.",
-          bullets: ["Lists stay current as people change", "Volunteers see only what is assigned to them", "Riding maps show where your supporters live"],
+          title: "Put the right list in every volunteer’s hands.",
+          body: "Save a list by tag, language, postal code or consent, and assign it. Each volunteer sees the people on their lists and nothing else.",
+          bullets: ["Lists that stay current as people change", "Volunteers see only what is assigned to them", "Riding maps that show where your supporters live"],
           link: "See lists",
           mock: {
             title: "Ward 4 canvass",
@@ -234,8 +234,8 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Email",
-          title: "Mailings that respect every opt-out.",
-          body: "Write in English, French or both, test two subjects on a large audience, and schedule the send. Writ leaves out anyone who opted out, bounced or complained.",
+          title: "Mailings that win attention and respect every opt-out.",
+          body: "Write in English, French or both, test two subjects on a large audience to find the stronger one, and schedule the send. Writ leaves out anyone who opted out, bounced or complained.",
           bullets: ["A/B test of subjects on 1,000 people or more", "Scheduled sends, checked again at send time", "One-click unsubscribe in every mailing"],
           link: "See email",
           mock: {
@@ -248,9 +248,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Petitions and events",
-          title: "Turn interest into a name and an answer.",
-          body: "Open a petition or an event with its own page in both languages. Signatures and answers are confirmed by email, and only those who agree are kept informed.",
-          bullets: ["Petitions with a goal and a live count", "Events with places, a waitlist and reminders", "Both can sit on your own website"],
+          title: "Turn interest into names, signatures and turnout.",
+          body: "Launch a petition or an event with its own page in both languages. Signatures and answers are confirmed by email, and only those who agree are kept informed.",
+          bullets: ["Petitions with a goal and a live count", "Events with places, a waitlist and reminders", "Both ready to place on your own website"],
           link: "See petitions",
           mock: {
             title: "Petition · Safer crossings",
@@ -263,23 +263,23 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       ],
       marquee: {
         eyebrow: "Tags that fit",
-        title: "Sort supporters your way.",
-        body: "Tag people as you meet them, then build lists from any mix of tags, language, consent and place. Rename and merge tags as your campaign grows.",
+        title: "Organise supporters your way.",
+        body: "Tag people the moment you meet them, then build lists from any mix of tags, language, consent and place. Rename and merge tags as your campaign grows.",
         rows: [
           ["Lawn sign", "Volunteer", "Donor", "Phone bank", "Door knocked", "Event RSVP"],
           ["Pancarte", "Bénévole", "Donateur", "Appels", "Porte frappée", "Présence confirmée"],
         ],
       },
       jobs: {
-        eyebrow: "Made for a campaign",
-        title: "From the first door to the last day.",
+        eyebrow: "Built for campaigns",
+        title: "Mobilise from the first door to the last day.",
         cards: [
-          { title: "Lists", desc: "Saved filters, assigned to the volunteers who work them." },
-          { title: "Volunteers", desc: "Each one sees only the people they are asked to reach." },
+          { title: "Lists", desc: "Saved filters, put in the hands of the volunteers who work them." },
+          { title: "Volunteers", desc: "Every volunteer sees only the people they are asked to reach." },
           { title: "Email", desc: "Bilingual mailings with subject tests and scheduled sends." },
-          { title: "Petitions", desc: "A page to sign, confirmed by email, with a live count." },
-          { title: "Events", desc: "Rallies and meetings with places, waitlists and reminders." },
-          { title: "Social", desc: "Facebook and Instagram messages in one shared inbox." },
+          { title: "Petitions", desc: "Pages to sign and share, confirmed by email, with a live count." },
+          { title: "Events", desc: "Rallies and meetings, with places, waitlists and reminders." },
+          { title: "Social", desc: "Facebook and Instagram messages answered from one shared inbox." },
         ],
       },
       faq: [
@@ -289,18 +289,18 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         { q: "Do opted-out people get our mailings?", a: "Never. Sending leaves out anyone who opted out, bounced or complained, and every mailing has a one-click unsubscribe." },
         { q: "Is Writ partisan?", a: "No. Writ serves every party and people of no party at all, and each workspace is sealed from every other." },
       ],
-      closing: { title: "Run your campaign from one record.", sub: "Tell us about your campaign and we will set up your workspace with you." },
+      closing: { title: "Ready to mobilise your campaign?", sub: "Tell us about your campaign and we will set up your workspace with you." },
     },
     fr: {
       badge: "Campagnes",
-      title: "Chaque sympathisant, porte et inscription, au même pas.",
-      sub: "Writ réunit vos sympathisants, vos bénévoles et vos listes, pour que celles et ceux qui font du porte-à-porte et ceux qui envoient les courriels travaillent à partir de la même fiche.",
+      title: "Mobilisez vos sympathisants. Gardez chaque porte et chaque inscription au même pas.",
+      sub: "Writ réunit vos sympathisants, vos bénévoles et vos listes, pour que l’équipe sur le terrain et celle qui envoie les courriels travaillent toujours à partir de la même fiche.",
       features: [
         {
           eyebrow: "Listes et bénévoles",
-          title: "À chaque bénévole, sa liste.",
-          body: "Enregistrez une liste par étiquette, langue, code postal ou consentement, puis confiez-la. Un bénévole voit les personnes de ses listes, et rien d’autre.",
-          bullets: ["Les listes restent à jour quand les gens changent", "Les bénévoles ne voient que ce qui leur est confié", "Les cartes des circonscriptions montrent où vivent vos sympathisants"],
+          title: "La bonne liste entre les mains de chaque bénévole.",
+          body: "Enregistrez une liste par étiquette, langue, code postal ou consentement, puis confiez-la. Chaque bénévole voit les personnes de ses listes, et rien d’autre.",
+          bullets: ["Des listes qui restent à jour quand les gens changent", "Les bénévoles ne voient que ce qui leur est confié", "Des cartes des circonscriptions qui montrent où vivent vos sympathisants"],
           link: "Voir les listes",
           mock: {
             title: "Porte-à-porte, quartier 4",
@@ -313,8 +313,8 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Courriel",
-          title: "Des envois qui respectent chaque désabonnement.",
-          body: "Écrivez en français, en anglais ou les deux, testez deux objets sur un large public et planifiez l’envoi. Writ exclut toute personne désabonnée, en échec de livraison ou qui s’est plainte.",
+          title: "Des envois qui captent l’attention et respectent chaque désabonnement.",
+          body: "Écrivez en français, en anglais ou les deux, testez deux objets sur un large public pour trouver le meilleur, et planifiez l’envoi. Writ exclut toute personne désabonnée, en échec de livraison ou qui s’est plainte.",
           bullets: ["Test A/B des objets sur 1 000 personnes ou plus", "Envois planifiés, vérifiés de nouveau à l’heure prévue", "Désabonnement en un clic dans chaque envoi"],
           link: "Voir le courriel",
           mock: {
@@ -327,9 +327,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Pétitions et événements",
-          title: "Transformez l’intérêt en nom et en réponse.",
-          body: "Ouvrez une pétition ou un événement avec sa propre page dans les deux langues. Les signatures et les réponses sont confirmées par courriel, et seules les personnes qui l’acceptent restent informées.",
-          bullets: ["Pétitions avec un objectif et un compteur en direct", "Événements avec places, liste d’attente et rappels", "Les deux s’intègrent à votre site"],
+          title: "Transformez l’intérêt en noms, en signatures et en participation.",
+          body: "Lancez une pétition ou un événement avec sa propre page dans les deux langues. Les signatures et les réponses sont confirmées par courriel, et seules les personnes qui l’acceptent restent informées.",
+          bullets: ["Pétitions avec un objectif et un compteur en direct", "Événements avec places, liste d’attente et rappels", "Les deux prêts à intégrer à votre site"],
           link: "Voir les pétitions",
           mock: {
             title: "Pétition · Traverses plus sûres",
@@ -342,23 +342,23 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       ],
       marquee: {
         eyebrow: "Des étiquettes sur mesure",
-        title: "Classez vos sympathisants à votre façon.",
-        body: "Étiquetez les gens au fil des rencontres, puis créez des listes à partir de n’importe quel mélange d’étiquettes, de langue, de consentement et de lieu. Renommez et fusionnez les étiquettes à mesure que votre campagne grandit.",
+        title: "Organisez vos sympathisants à votre façon.",
+        body: "Étiquetez les gens dès que vous les rencontrez, puis créez des listes à partir de n’importe quel mélange d’étiquettes, de langue, de consentement et de lieu. Renommez et fusionnez les étiquettes à mesure que votre campagne grandit.",
         rows: [
           ["Pancarte", "Bénévole", "Donateur", "Appels", "Porte frappée", "Présence confirmée"],
           ["Lawn sign", "Volunteer", "Donor", "Phone bank", "Door knocked", "Event RSVP"],
         ],
       },
       jobs: {
-        eyebrow: "Conçu pour une campagne",
-        title: "De la première porte au dernier jour.",
+        eyebrow: "Conçu pour les campagnes",
+        title: "Mobilisez de la première porte au dernier jour.",
         cards: [
-          { title: "Listes", desc: "Des filtres enregistrés, confiés aux bénévoles qui les travaillent." },
-          { title: "Bénévoles", desc: "Chacun ne voit que les personnes qu’on lui demande de joindre." },
+          { title: "Listes", desc: "Des filtres enregistrés, remis entre les mains des bénévoles qui les travaillent." },
+          { title: "Bénévoles", desc: "Chaque bénévole ne voit que les personnes qu’on lui demande de joindre." },
           { title: "Courriel", desc: "Des envois bilingues avec tests d’objet et envois planifiés." },
-          { title: "Pétitions", desc: "Une page à signer, confirmée par courriel, avec un compteur en direct." },
-          { title: "Événements", desc: "Rassemblements et réunions avec places, listes d’attente et rappels." },
-          { title: "Réseaux sociaux", desc: "Les messages Facebook et Instagram dans une boîte partagée." },
+          { title: "Pétitions", desc: "Des pages à signer et à partager, confirmées par courriel, avec un compteur en direct." },
+          { title: "Événements", desc: "Rassemblements et réunions, avec places, listes d’attente et rappels." },
+          { title: "Réseaux sociaux", desc: "Les messages Facebook et Instagram traités dans une boîte partagée." },
         ],
       },
       faq: [
@@ -368,7 +368,7 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         { q: "Les personnes désabonnées reçoivent-elles nos envois?", a: "Jamais. L’envoi exclut toute personne désabonnée, en échec de livraison ou qui s’est plainte, et chaque envoi permet de se désabonner en un clic." },
         { q: "Writ est-il partisan?", a: "Non. Writ sert tous les partis et les personnes sans parti, et chaque espace de travail est isolé des autres." },
       ],
-      closing: { title: "Menez votre campagne à partir d’une seule fiche.", sub: "Parlez-nous de votre campagne et nous créerons votre espace de travail avec vous." },
+      closing: { title: "Prêts à mobiliser votre campagne?", sub: "Parlez-nous de votre campagne et nous créerons votre espace de travail avec vous." },
     },
   },
   advocacy: {
@@ -377,14 +377,14 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
     icons: ["signature", "users", "mail", "calendar", "star", "chat"],
     en: {
       badge: "Advocacy groups",
-      title: "Every signature, member and supporter, behind your cause.",
-      sub: "Writ brings your petitions, members, volunteers and email together, so the people who back your cause hear from you and can do more.",
+      title: "Rally your supporters. Make your cause impossible to ignore.",
+      sub: "Writ puts your petitions, members, volunteers, events and email in one place, so every signature becomes a supporter you can mobilise again, in English and French.",
       features: [
         {
           eyebrow: "Petitions",
-          title: "A petition people can trust.",
-          body: "Give each petition its own page in both languages, or put it on your website. A signature counts once confirmed by email, and you print the sheet when it goes on paper.",
-          bullets: ["A goal and a count you can show or hide", "Signatures confirmed by email", "Printable signature sheets"],
+          title: "Petitions that build real pressure.",
+          body: "Launch a petition with its own page in both languages, or place it on your website. Every signature is confirmed by email, so your count holds up on the day you deliver it, on screen or on paper.",
+          bullets: ["Set a goal and show your progress, or keep the count private", "Every signature confirmed by email", "Printable signature sheets for delivery day"],
           link: "See petitions",
           mock: {
             title: "Clean water now",
@@ -397,9 +397,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Members",
-          title: "Members who know where they stand.",
-          body: "Define membership types and terms, record renewals, and let Writ remind members before their membership ends. Today shows who is ending and who has lapsed.",
-          bullets: ["Terms of 1 to 24 months, or for life", "Reminders 30 days before and on the last day", "Status worked out on your clock, never by hand"],
+          title: "A membership that keeps renewing.",
+          body: "Set up membership types and terms, record every renewal, and let Writ remind members before they lapse. Today shows who is ending and who to win back.",
+          bullets: ["Terms of 1 to 24 months, or for life", "Reminders 30 days before and on the last day", "Every member’s status kept up to date for you"],
           link: "See memberships",
           mock: {
             title: "Memberships",
@@ -412,8 +412,8 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Volunteers",
-          title: "Shifts that fill themselves.",
-          body: "Post a shift with its place, time and skills wanted. People sign up from its page, confirm by email, and the hours are logged when they attend.",
+          title: "Volunteers where they make a difference.",
+          body: "Post a shift with its place, time and the skills you need. Volunteers sign up from its page and confirm by email, and their hours are logged when they show up.",
           bullets: ["Public shift pages in both languages", "Skills and availability for every volunteer", "Hours logged when someone attends"],
           link: "See volunteering",
           mock: {
@@ -427,24 +427,24 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
       ],
       marquee: {
-        eyebrow: "Every way to help",
-        title: "One supporter, many ways to act.",
-        body: "Someone who signs today can volunteer next month and renew as a member next year. Writ keeps it all on one person, with their consent for each channel.",
+        eyebrow: "Every way to act",
+        title: "Turn one signature into lasting support.",
+        body: "Someone who signs today can volunteer next month and join as a member next year. Writ keeps every step on one person, with their consent for each channel, so you know who to call on next.",
         rows: [
           ["Signed", "Volunteered", "Member", "Came to an event", "Shared the petition", "Asked to hear more"],
           ["A signé", "Bénévole", "Membre", "Présent à un événement", "A partagé la pétition", "Veut en savoir plus"],
         ],
       },
       jobs: {
-        eyebrow: "Made for a cause",
-        title: "Everything a movement does between the big days.",
+        eyebrow: "Built for advocacy",
+        title: "The tools to mobilise, every day of the year.",
         cards: [
-          { title: "Petitions", desc: "Pages to sign, confirmed by email, ready to print." },
-          { title: "Members", desc: "Types, terms, renewals and reminders." },
-          { title: "Email", desc: "Bilingual mailings to the people who opted in." },
-          { title: "Events", desc: "Meetings and actions with places and reminders." },
-          { title: "Volunteers", desc: "Shifts, skills, availability and hours." },
-          { title: "Social", desc: "Facebook and Instagram messages in one inbox." },
+          { title: "Petitions", desc: "Pages to sign and share, confirmed by email, ready to deliver." },
+          { title: "Members", desc: "Types, terms, renewals and reminders that keep members coming back." },
+          { title: "Email", desc: "Bilingual mailings that reach the people who said yes." },
+          { title: "Events", desc: "Rallies, meetings and actions, with RSVPs and reminders." },
+          { title: "Volunteers", desc: "Shifts, skills and hours, so every volunteer counts." },
+          { title: "Social", desc: "Facebook and Instagram messages answered from one inbox." },
         ],
       },
       faq: [
@@ -454,18 +454,18 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         { q: "Can volunteers sign up without an account?", a: "Yes. A public shift page takes their name and email, holds a place for 24 hours and confirms it by email." },
         { q: "Where is our data kept?", a: "In Canada, on Amazon Web Services in Montréal (ca-central-1). We never sell it or share it." },
       ],
-      closing: { title: "Give your cause one place for every supporter.", sub: "Start with your petition, your members or your volunteers, and add the rest as you go." },
+      closing: { title: "Ready to mobilise your supporters?", sub: "Start with a petition, your members or your volunteers, and grow from there." },
     },
     fr: {
       badge: "Groupes de défense d’intérêts",
-      title: "Chaque signature, membre et sympathisant, derrière votre cause.",
-      sub: "Writ réunit vos pétitions, vos membres, vos bénévoles et vos courriels, pour que celles et ceux qui soutiennent votre cause aient de vos nouvelles et puissent en faire plus.",
+      title: "Ralliez vos sympathisants. Rendez votre cause impossible à ignorer.",
+      sub: "Writ réunit vos pétitions, vos membres, vos bénévoles, vos événements et vos courriels au même endroit, pour que chaque signature devienne un appui à mobiliser de nouveau, en français et en anglais.",
       features: [
         {
           eyebrow: "Pétitions",
-          title: "Une pétition digne de confiance.",
-          body: "Donnez à chaque pétition sa propre page dans les deux langues, ou intégrez-la à votre site. Une signature compte une fois confirmée par courriel, et vous imprimez la feuille quand il la faut sur papier.",
-          bullets: ["Un objectif et un compteur à afficher ou non", "Signatures confirmées par courriel", "Feuilles de signatures à imprimer"],
+          title: "Des pétitions qui font vraiment pression.",
+          body: "Lancez une pétition avec sa propre page dans les deux langues, ou intégrez-la à votre site. Chaque signature est confirmée par courriel, pour que votre compte tienne le jour du dépôt, à l’écran comme sur papier.",
+          bullets: ["Fixez un objectif et affichez vos progrès, ou gardez le compte privé", "Chaque signature confirmée par courriel", "Feuilles de signatures à imprimer pour le jour du dépôt"],
           link: "Voir les pétitions",
           mock: {
             title: "De l’eau propre maintenant",
@@ -478,9 +478,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Membres",
-          title: "Des membres qui savent où ils en sont.",
-          body: "Définissez les types et durées d’adhésion, enregistrez les renouvellements, et laissez Writ rappeler aux membres la fin de leur adhésion. Aujourd’hui montre qui arrive à échéance et qui est expiré.",
-          bullets: ["Durées de 1 à 24 mois, ou à vie", "Rappels 30 jours avant et le dernier jour", "Statut calculé selon votre fuseau, jamais à la main"],
+          title: "Des adhésions qui se renouvellent.",
+          body: "Définissez les types et durées d’adhésion, enregistrez chaque renouvellement, et laissez Writ rappeler aux membres la fin de leur adhésion. Aujourd’hui montre qui arrive à échéance et qui relancer.",
+          bullets: ["Durées de 1 à 24 mois, ou à vie", "Rappels 30 jours avant et le dernier jour", "Le statut de chaque membre tenu à jour pour vous"],
           link: "Voir les adhésions",
           mock: {
             title: "Adhésions",
@@ -493,8 +493,8 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Bénévoles",
-          title: "Des quarts qui se remplissent tout seuls.",
-          body: "Publiez un quart avec son lieu, son horaire et les compétences recherchées. Les gens s’inscrivent depuis sa page, confirment par courriel, et les heures sont inscrites quand ils sont présents.",
+          title: "Des bénévoles là où ils font la différence.",
+          body: "Publiez un quart avec son lieu, son horaire et les compétences dont vous avez besoin. Les bénévoles s’inscrivent depuis sa page et confirment par courriel, et leurs heures sont inscrites quand ils se présentent.",
           bullets: ["Pages publiques de quarts dans les deux langues", "Compétences et disponibilités de chaque bénévole", "Heures inscrites à la présence"],
           link: "Voir le bénévolat",
           mock: {
@@ -508,24 +508,24 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
       ],
       marquee: {
-        eyebrow: "Toutes les façons d’aider",
-        title: "Un sympathisant, mille façons d’agir.",
-        body: "Une personne qui signe aujourd’hui peut faire du bénévolat le mois prochain et renouveler son adhésion l’an prochain. Writ conserve tout sur une seule fiche, avec son consentement pour chaque canal.",
+        eyebrow: "Toutes les façons d’agir",
+        title: "D’une signature à un appui durable.",
+        body: "Une personne qui signe aujourd’hui peut faire du bénévolat le mois prochain et devenir membre l’an prochain. Writ conserve chaque étape sur une seule fiche, avec son consentement pour chaque canal, pour que vous sachiez sur qui compter.",
         rows: [
           ["A signé", "Bénévole", "Membre", "Présent à un événement", "A partagé la pétition", "Veut en savoir plus"],
           ["Signed", "Volunteered", "Member", "Came to an event", "Shared the petition", "Asked to hear more"],
         ],
       },
       jobs: {
-        eyebrow: "Conçu pour une cause",
-        title: "Tout ce que fait un mouvement entre les grandes journées.",
+        eyebrow: "Conçu pour la défense d’intérêts",
+        title: "De quoi mobiliser, toute l’année.",
         cards: [
-          { title: "Pétitions", desc: "Des pages à signer, confirmées par courriel, prêtes à imprimer." },
-          { title: "Membres", desc: "Types, durées, renouvellements et rappels." },
-          { title: "Courriel", desc: "Des envois bilingues aux personnes qui y ont consenti." },
-          { title: "Événements", desc: "Réunions et actions avec places et rappels." },
-          { title: "Bénévoles", desc: "Quarts, compétences, disponibilités et heures." },
-          { title: "Réseaux sociaux", desc: "Les messages Facebook et Instagram dans une seule boîte." },
+          { title: "Pétitions", desc: "Des pages à signer et à partager, confirmées par courriel, prêtes à déposer." },
+          { title: "Membres", desc: "Types, durées, renouvellements et rappels qui fidélisent vos membres." },
+          { title: "Courriel", desc: "Des envois bilingues aux personnes qui ont dit oui." },
+          { title: "Événements", desc: "Rassemblements, réunions et actions, avec réponses et rappels." },
+          { title: "Bénévoles", desc: "Quarts, compétences et heures, pour que chaque bénévole compte." },
+          { title: "Réseaux sociaux", desc: "Les messages Facebook et Instagram traités dans une seule boîte." },
         ],
       },
       faq: [
@@ -535,7 +535,7 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         { q: "Les bénévoles peuvent-ils s’inscrire sans compte?", a: "Oui. Une page publique de quart prend leur nom et leur courriel, réserve une place pendant 24 heures et la confirme par courriel." },
         { q: "Où nos données sont-elles conservées?", a: "Au Canada, chez Amazon Web Services à Montréal (ca-central-1). Nous ne les vendons ni ne les partageons jamais." },
       ],
-      closing: { title: "Donnez à votre cause un seul endroit pour chaque sympathisant.", sub: "Commencez par votre pétition, vos membres ou vos bénévoles, et ajoutez le reste au fil du temps." },
+      closing: { title: "Prêts à mobiliser vos sympathisants?", sub: "Commencez par une pétition, vos membres ou vos bénévoles, puis ajoutez le reste." },
     },
   },
   charities: {
@@ -544,14 +544,14 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
     icons: ["star", "calendar", "users", "mail", "signature", "shield"],
     en: {
       badge: "Charities",
-      title: "Every volunteer, member and supporter, cared for.",
-      sub: "Writ keeps your volunteers’ shifts, your members and your supporters in one place, so a small team can look after a lot of people.",
+      title: "Do more good with every volunteer, member and supporter.",
+      sub: "Writ brings your volunteers’ shifts, your members and your supporters together, so a small team can look after a lot of people and spend more time on its mission.",
       features: [
         {
           eyebrow: "Volunteers",
-          title: "Rosters without the spreadsheet.",
-          body: "Post shifts with their place, time, spots and skills wanted. Volunteers sign up from a public page, and attending logs their hours.",
-          bullets: ["Places held for 24 hours until confirmed", "Mark attended or no-show in a tap", "Each volunteer’s skills and availability"],
+          title: "Fill your shifts without the spreadsheet.",
+          body: "Post shifts with their place, time, spots and skills wanted. Volunteers sign up from a public page, and their hours are logged when they attend.",
+          bullets: ["Places held for 24 hours until confirmed", "Mark attended or no-show in a tap", "Each volunteer’s skills and availability at hand"],
           link: "See volunteering",
           mock: {
             title: "This week’s shifts",
@@ -564,9 +564,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Members",
-          title: "Renewals that do not depend on memory.",
-          body: "Set up membership types with their terms and prices, and Writ reminds members before they end. See who is ending and who has lapsed on Today.",
-          bullets: ["Types with a term of 1 to 24 months or for life", "Reminders before the end and on the last day", "Every cancellation kept on the person’s timeline"],
+          title: "Keep members renewing, without relying on memory.",
+          body: "Set up membership types with their terms and prices, and let Writ remind members before they end. Today shows who is ending and who has lapsed.",
+          bullets: ["Types with a term of 1 to 24 months, or for life", "Reminders before the end and on the last day", "Every cancellation kept on the person’s timeline"],
           link: "See memberships",
           mock: {
             title: "Memberships",
@@ -578,7 +578,7 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Privacy",
-          title: "Care for people’s information too.",
+          title: "Protect people’s information as carefully as you serve them.",
           body: "Consent is recorded per person and per channel, sensitive actions are logged, and a possible breach can be reported and worked through step by step.",
           bullets: ["Access reports in one printable page", "A breach record to work through with your owners", "Data kept in Canada, never sold"],
           link: "How Writ protects data",
@@ -594,7 +594,7 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       ],
       marquee: {
         eyebrow: "Skills on hand",
-        title: "Know who can help with what.",
+        title: "Find the right helper for every job.",
         body: "Record each volunteer’s skills and availability, ask for skills on a shift, and find the right people when you need them.",
         rows: [
           ["First aid", "Driving", "Food handling", "Translation", "Tutoring", "Front desk"],
@@ -602,15 +602,15 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         ],
       },
       jobs: {
-        eyebrow: "Made for a charity",
-        title: "The everyday work behind the good work.",
+        eyebrow: "Built for charities",
+        title: "The everyday work behind the good you do.",
         cards: [
-          { title: "Volunteers", desc: "Shifts, sign-ups, attendance and hours." },
-          { title: "Events", desc: "Fundraisers and open days with places and reminders." },
-          { title: "Members", desc: "Types, terms, renewals and reminders." },
-          { title: "Email", desc: "Bilingual newsletters to the people who opted in." },
-          { title: "Petitions", desc: "Pages to sign when you speak up for your cause." },
-          { title: "Privacy", desc: "Consent, access reports and breach records." },
+          { title: "Volunteers", desc: "Shifts, sign-ups, attendance and hours, all in one place." },
+          { title: "Events", desc: "Open days and gatherings, with places, a waitlist and reminders." },
+          { title: "Members", desc: "Types, terms, renewals and reminders that keep members with you." },
+          { title: "Email", desc: "Bilingual newsletters that reach the people who said yes." },
+          { title: "Petitions", desc: "Pages to sign when your cause needs a voice." },
+          { title: "Privacy", desc: "Consent, access reports and breach records, ready when you need them." },
         ],
       },
       faq: [
@@ -620,18 +620,18 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         { q: "Will people we email have agreed to it?", a: "Mailings go only to people who opted in, and every one has a one-click unsubscribe." },
         { q: "Where is our data kept?", a: "In Canada, on Amazon Web Services in Montréal (ca-central-1). We never sell it or share it." },
       ],
-      closing: { title: "Give your charity one place for every person you serve.", sub: "Start with your volunteers or your members, and bring in the rest when you are ready." },
+      closing: { title: "Ready to do more with the team you have?", sub: "Start with your volunteers or your members, and bring in the rest when you are ready." },
     },
     fr: {
       badge: "Organismes de bienfaisance",
-      title: "Chaque bénévole, membre et sympathisant, bien entouré.",
-      sub: "Writ réunit les quarts de vos bénévoles, vos membres et vos sympathisants au même endroit, pour qu’une petite équipe puisse prendre soin de beaucoup de monde.",
+      title: "Faites plus de bien avec chaque bénévole, membre et sympathisant.",
+      sub: "Writ réunit les quarts de vos bénévoles, vos membres et vos sympathisants, pour qu’une petite équipe puisse prendre soin de beaucoup de monde et consacrer plus de temps à sa mission.",
       features: [
         {
           eyebrow: "Bénévoles",
-          title: "Des horaires sans tableur.",
-          body: "Publiez des quarts avec leur lieu, leur horaire, leurs places et les compétences recherchées. Les bénévoles s’inscrivent depuis une page publique, et leur présence inscrit leurs heures.",
-          bullets: ["Places réservées 24 heures jusqu’à confirmation", "Présent ou absent en un geste", "Compétences et disponibilités de chaque bénévole"],
+          title: "Remplissez vos quarts, sans tableur.",
+          body: "Publiez des quarts avec leur lieu, leur horaire, leurs places et les compétences recherchées. Les bénévoles s’inscrivent depuis une page publique, et leurs heures sont inscrites quand ils sont présents.",
+          bullets: ["Places réservées 24 heures jusqu’à confirmation", "Présent ou absent en un geste", "Compétences et disponibilités de chaque bénévole sous la main"],
           link: "Voir le bénévolat",
           mock: {
             title: "Quarts de la semaine",
@@ -644,9 +644,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Membres",
-          title: "Des renouvellements qui ne reposent pas sur la mémoire.",
-          body: "Créez des types d’adhésion avec leur durée et leur prix, et Writ rappelle aux membres la fin de leur adhésion. Voyez qui arrive à échéance et qui est expiré dans Aujourd’hui.",
-          bullets: ["Types d’une durée de 1 à 24 mois ou à vie", "Rappels avant la fin et le dernier jour", "Chaque annulation conservée dans l’historique de la personne"],
+          title: "Des membres qui renouvellent, sans compter sur la mémoire.",
+          body: "Créez des types d’adhésion avec leur durée et leur prix, et laissez Writ rappeler aux membres la fin de leur adhésion. Aujourd’hui montre qui arrive à échéance et qui est expiré.",
+          bullets: ["Types d’une durée de 1 à 24 mois, ou à vie", "Rappels avant la fin et le dernier jour", "Chaque annulation conservée dans l’historique de la personne"],
           link: "Voir les adhésions",
           mock: {
             title: "Adhésions",
@@ -658,7 +658,7 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Vie privée",
-          title: "Prenez soin des renseignements aussi.",
+          title: "Protégez les renseignements avec le même soin que vous servez les gens.",
           body: "Le consentement est enregistré par personne et par canal, les actions sensibles sont journalisées, et une atteinte possible peut être signalée et traitée étape par étape.",
           bullets: ["Rapports d’accès en une page à imprimer", "Un registre d’atteintes à traiter avec vos propriétaires", "Données conservées au Canada, jamais vendues"],
           link: "Comment Writ protège les données",
@@ -674,7 +674,7 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       ],
       marquee: {
         eyebrow: "Les compétences à portée de main",
-        title: "Sachez qui peut aider à quoi.",
+        title: "La bonne personne pour chaque tâche.",
         body: "Inscrivez les compétences et disponibilités de chaque bénévole, demandez des compétences pour un quart, et trouvez les bonnes personnes au bon moment.",
         rows: [
           ["Premiers soins", "Conduite", "Manipulation des aliments", "Traduction", "Tutorat", "Accueil"],
@@ -682,15 +682,15 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         ],
       },
       jobs: {
-        eyebrow: "Conçu pour un organisme",
+        eyebrow: "Conçu pour les organismes de bienfaisance",
         title: "Le travail de tous les jours derrière le bien que vous faites.",
         cards: [
-          { title: "Bénévoles", desc: "Quarts, inscriptions, présences et heures." },
-          { title: "Événements", desc: "Collectes de fonds et portes ouvertes avec places et rappels." },
-          { title: "Membres", desc: "Types, durées, renouvellements et rappels." },
-          { title: "Courriel", desc: "Des infolettres bilingues aux personnes qui y ont consenti." },
-          { title: "Pétitions", desc: "Des pages à signer quand vous défendez votre cause." },
-          { title: "Vie privée", desc: "Consentement, rapports d’accès et registre d’atteintes." },
+          { title: "Bénévoles", desc: "Quarts, inscriptions, présences et heures, au même endroit." },
+          { title: "Événements", desc: "Portes ouvertes et rencontres, avec places, liste d’attente et rappels." },
+          { title: "Membres", desc: "Types, durées, renouvellements et rappels qui fidélisent vos membres." },
+          { title: "Courriel", desc: "Des infolettres bilingues aux personnes qui ont dit oui." },
+          { title: "Pétitions", desc: "Des pages à signer quand votre cause a besoin d’une voix." },
+          { title: "Vie privée", desc: "Consentement, rapports d’accès et registre d’atteintes, prêts quand il le faut." },
         ],
       },
       faq: [
@@ -700,7 +700,7 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         { q: "Les personnes à qui nous écrivons y auront-elles consenti?", a: "Les envois ne vont qu’aux personnes qui y ont consenti, et chacun permet de se désabonner en un clic." },
         { q: "Où nos données sont-elles conservées?", a: "Au Canada, chez Amazon Web Services à Montréal (ca-central-1). Nous ne les vendons ni ne les partageons jamais." },
       ],
-      closing: { title: "Donnez à votre organisme un seul endroit pour chaque personne que vous servez.", sub: "Commencez par vos bénévoles ou vos membres, et ajoutez le reste quand vous serez prêts." },
+      closing: { title: "Prêts à en faire plus avec l’équipe que vous avez?", sub: "Commencez par vos bénévoles ou vos membres, et ajoutez le reste quand vous serez prêts." },
     },
   },
   businesses: {
@@ -709,14 +709,14 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
     icons: ["building", "chat", "clipboard", "mail", "calendar", "bolt"],
     en: {
       badge: "Businesses",
-      title: "Every customer and conversation, followed up.",
-      sub: "Writ keeps your customers, the companies they work for and every message in one place, so nothing your team promised gets forgotten.",
+      title: "Follow up on every customer, and keep them coming back.",
+      sub: "Writ brings your customers, the companies they work for and every conversation into one place, so no promise your team makes is forgotten.",
       features: [
         {
           eyebrow: "Customers and companies",
-          title: "Know who works where.",
-          body: "Keep people and the organisations they belong to, with each person’s role, and the relationships between people. Duplicates are suggested and merged in one step.",
-          bullets: ["Organisations with people and their roles", "Relationships between people, read from either side", "Duplicates found by email, phone and name"],
+          title: "Know who works where, and who knows whom.",
+          body: "Keep people and the organisations they belong to, with each person’s role, and the relationships between them. Writ suggests duplicates, and you merge them in one step.",
+          bullets: ["Organisations with their people and roles", "Relationships between people, read from either side", "Duplicates found by email, phone and name"],
           link: "See contacts",
           mock: {
             title: "Maple Street Studio",
@@ -729,9 +729,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Follow-ups",
-          title: "Every promise becomes a task.",
+          title: "Turn every promise into a task.",
           body: "Log calls, meetings and emails on a customer’s timeline, and turn what you promised into a task with an owner and a due day. Today shows what is overdue.",
-          bullets: ["Calls, meetings, visits and notes on one timeline", "Tasks with an assignee and a due day", "Overdue and due-today on your Today page"],
+          bullets: ["Calls, meetings, visits and notes on one timeline", "Tasks with an assignee and a due day", "Overdue and due-today tasks on your Today page"],
           link: "See tasks",
           mock: {
             title: "Due today",
@@ -743,8 +743,8 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Connect your tools",
-          title: "Writ talks to the rest of your stack.",
-          body: "Make API keys for your own scripts and send signed webhooks when people, consent, signups or cases change. Each key acts for its maker, in your workspace only.",
+          title: "Plug Writ into the rest of your stack.",
+          body: "Make API keys for your own scripts, and send signed webhooks when people, consent, signups or cases change. Each key acts for its maker, in your workspace only.",
           bullets: ["API keys with the role you choose", "Signed webhooks to up to 10 endpoints", "A public API reference"],
           link: "See the features",
           mock: {
@@ -759,7 +759,7 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
       ],
       marquee: {
         eyebrow: "Every channel",
-        title: "Wherever customers reach you.",
+        title: "Meet customers wherever they reach you.",
         body: "Signup forms on your website, email, and the Facebook and Instagram inbox all land on the same customer record, with consent for each channel.",
         rows: [
           ["Website form", "Instagram", "Facebook", "Email", "Phone call", "Walk-in"],
@@ -767,14 +767,14 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         ],
       },
       jobs: {
-        eyebrow: "Made for a business",
-        title: "The customer work that keeps a business going.",
+        eyebrow: "Built for businesses",
+        title: "The customer work that keeps your business growing.",
         cards: [
-          { title: "Organisations", desc: "Companies, the people in them and their roles." },
-          { title: "Social inbox", desc: "Facebook and Instagram messages, shared by the team." },
-          { title: "Tasks", desc: "Follow-ups with an owner and a due day." },
-          { title: "Email", desc: "Newsletters and automatic welcome messages." },
-          { title: "Events", desc: "Launches and open houses with places and reminders." },
+          { title: "Organisations", desc: "Companies, the people in them and their roles, at a glance." },
+          { title: "Social inbox", desc: "Facebook and Instagram messages, answered together by your team." },
+          { title: "Tasks", desc: "Follow-ups with an owner and a due day, so nothing slips." },
+          { title: "Email", desc: "Newsletters and automatic welcome messages that keep customers close." },
+          { title: "Events", desc: "Launches and open houses, with places and reminders." },
           { title: "API and webhooks", desc: "Keys for your scripts, signed events for your tools." },
         ],
       },
@@ -785,17 +785,17 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         { q: "Can we import our customers?", a: "Yes. Import a CSV file of up to 10,000 rows, check it and preview it, then commit or undo." },
         { q: "Where is our data kept?", a: "In Canada, on Amazon Web Services in Montréal (ca-central-1). We never sell it or share it." },
       ],
-      closing: { title: "Give your customers a team that remembers.", sub: "Bring in your customers, connect your inbox, and start following up today." },
+      closing: { title: "Ready to give your customers a team that remembers?", sub: "Bring in your customers, connect your inbox, and start following up today." },
     },
     fr: {
       badge: "Entreprises",
-      title: "Chaque client et chaque conversation, suivis.",
-      sub: "Writ réunit vos clients, les entreprises pour lesquelles ils travaillent et chaque message au même endroit, pour que rien de ce que votre équipe a promis ne soit oublié.",
+      title: "Assurez le suivi de chaque client, et faites-le revenir.",
+      sub: "Writ réunit vos clients, les entreprises pour lesquelles ils travaillent et chaque conversation au même endroit, pour qu’aucune promesse de votre équipe ne soit oubliée.",
       features: [
         {
           eyebrow: "Clients et entreprises",
-          title: "Sachez qui travaille où.",
-          body: "Conservez les personnes et les organisations dont elles font partie, avec le rôle de chacune, et les liens entre les personnes. Les doublons sont suggérés et fusionnés en une étape.",
+          title: "Sachez qui travaille où, et qui connaît qui.",
+          body: "Conservez les personnes et les organisations dont elles font partie, avec le rôle de chacune, et les liens entre elles. Writ suggère les doublons, et vous les fusionnez en une étape.",
           bullets: ["Organisations avec leurs personnes et leurs rôles", "Liens entre personnes, lisibles des deux côtés", "Doublons repérés par courriel, téléphone et nom"],
           link: "Voir les contacts",
           mock: {
@@ -809,9 +809,9 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Suivis",
-          title: "Chaque promesse devient une tâche.",
+          title: "Transformez chaque promesse en tâche.",
           body: "Inscrivez appels, rencontres et courriels dans l’historique d’un client, et transformez ce que vous avez promis en tâche avec un responsable et une échéance. Aujourd’hui montre ce qui est en retard.",
-          bullets: ["Appels, rencontres, visites et notes dans un seul historique", "Tâches avec un responsable et une échéance", "En retard et à faire aujourd’hui sur votre page Aujourd’hui"],
+          bullets: ["Appels, rencontres, visites et notes dans un seul historique", "Tâches avec un responsable et une échéance", "Tâches en retard et à faire aujourd’hui sur votre page Aujourd’hui"],
           link: "Voir les tâches",
           mock: {
             title: "À faire aujourd’hui",
@@ -823,8 +823,8 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         },
         {
           eyebrow: "Reliez vos outils",
-          title: "Writ parle au reste de vos outils.",
-          body: "Créez des clés d’API pour vos propres scripts et envoyez des webhooks signés quand des personnes, des consentements, des inscriptions ou des dossiers changent. Chaque clé agit au nom de son créateur, dans votre espace seulement.",
+          title: "Branchez Writ sur le reste de vos outils.",
+          body: "Créez des clés d’API pour vos propres scripts, et envoyez des webhooks signés quand des personnes, des consentements, des inscriptions ou des dossiers changent. Chaque clé agit au nom de son créateur, dans votre espace seulement.",
           bullets: ["Clés d’API avec le rôle de votre choix", "Webhooks signés vers jusqu’à 10 adresses", "Une référence d’API publique"],
           link: "Voir les fonctionnalités",
           mock: {
@@ -847,14 +847,14 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         ],
       },
       jobs: {
-        eyebrow: "Conçu pour une entreprise",
-        title: "Le travail auprès des clients qui fait vivre une entreprise.",
+        eyebrow: "Conçu pour les entreprises",
+        title: "Le travail auprès des clients qui fait grandir votre entreprise.",
         cards: [
-          { title: "Organisations", desc: "Les entreprises, leurs personnes et leurs rôles." },
-          { title: "Boîte sociale", desc: "Les messages Facebook et Instagram, partagés par l’équipe." },
-          { title: "Tâches", desc: "Des suivis avec un responsable et une échéance." },
-          { title: "Courriel", desc: "Infolettres et messages de bienvenue automatiques." },
-          { title: "Événements", desc: "Lancements et portes ouvertes avec places et rappels." },
+          { title: "Organisations", desc: "Les entreprises, leurs personnes et leurs rôles, d’un coup d’œil." },
+          { title: "Boîte sociale", desc: "Les messages Facebook et Instagram, traités ensemble par votre équipe." },
+          { title: "Tâches", desc: "Des suivis avec un responsable et une échéance, pour que rien ne glisse." },
+          { title: "Courriel", desc: "Infolettres et messages de bienvenue automatiques qui gardent vos clients proches." },
+          { title: "Événements", desc: "Lancements et portes ouvertes, avec places et rappels." },
           { title: "API et webhooks", desc: "Des clés pour vos scripts, des événements signés pour vos outils." },
         ],
       },
@@ -865,7 +865,7 @@ export const useCases: Record<UseCaseSlug, UseCase> = {
         { q: "Pouvons-nous importer nos clients?", a: "Oui. Importez un fichier CSV d’au plus 10 000 lignes, vérifiez-le et prévisualisez-le, puis confirmez ou annulez." },
         { q: "Où nos données sont-elles conservées?", a: "Au Canada, chez Amazon Web Services à Montréal (ca-central-1). Nous ne les vendons ni ne les partageons jamais." },
       ],
-      closing: { title: "Donnez à vos clients une équipe qui se souvient.", sub: "Importez vos clients, reliez votre boîte de réception et commencez vos suivis dès aujourd’hui." },
+      closing: { title: "Prêts à donner à vos clients une équipe qui se souvient?", sub: "Importez vos clients, reliez votre boîte de réception et commencez vos suivis dès aujourd’hui." },
     },
   },
 };

@@ -1,7 +1,7 @@
 {
   "Metadata": {
     "title": "Writ | The CRM built for Canadian organisations",
-    "description": "Contacts, email, casework and your social inbox in one place, for constituency offices, campaigns, advocacy groups, charities and businesses. Hosted in Canada."
+    "description": "Serve, rally and grow from one place: contacts, casework, email and your social inbox for Canadian offices, campaigns, advocacy groups, charities and businesses. Hosted in Canada."
   },
   "LocaleSwitcher": {
     "label": "Language",
@@ -31,16 +31,16 @@
       "companyCard": "Read our manifesto"
     },
     "hero": {
-      "title": "Contacts, casework, newsletters and your social inbox in one CRM built for Canadian organisations.",
+      "title": "Help constituents, rally supporters, grow membership and serve customers with one CRM built for Canadian organisations.",
       "words": {
-        "w1": "Contacts",
-        "w2": "Casework",
-        "w3": "Newsletters",
-        "w4": "Your social inbox"
+        "w1": "Help constituents",
+        "w2": "Rally supporters",
+        "w3": "Grow membership",
+        "w4": "Serve customers"
       },
-      "line2": "in one CRM built for",
+      "line2": "with one CRM built for",
       "line3": "Canadian organisations.",
-      "subtitle": "For public offices, campaigns, charities, advocacy groups and businesses, with your data kept in Canada.",
+      "subtitle": "Bring your contacts, casework, email and social messages together, and act on every one. For public offices, campaigns, advocacy groups, charities and businesses, with your data kept in Canada.",
       "visualLabel": "A preview of the Writ dashboard, with fictional data"
     },
     "band": {
@@ -66,7 +66,7 @@
       "languages": {
         "value": "2",
         "unit": "official languages",
-        "note": "Every screen, email and form in English and French."
+        "note": "Speak to everyone in their language: every screen, email and form in English and French."
       },
       "canada": {
         "value": "100%",
@@ -76,23 +76,23 @@
       "place": {
         "value": "1",
         "unit": "place for everything",
-        "note": "Contacts, email, social and your team's work, with no more spreadsheets."
+        "note": "Retire the spreadsheets: contacts, email, social and your team’s work, together at last."
       }
     },
     "overview": {
-      "title1": "Know the people you serve.",
-      "title2": "Reach them where they are.",
+      "title1": "Know everyone you serve.",
+      "title2": "Reach them wherever they are.",
       "forms": {
         "title": "Signup forms",
-        "desc": "A page people can join from, in both languages, to share as a link or add to your website."
+        "desc": "Grow your list with a page in both languages. Share the link or place it on your website."
       },
       "automations": {
         "title": "Automatic emails",
-        "desc": "Welcomes, birthday notes and reminders that send themselves. Switch each one on or off."
+        "desc": "Welcome new people, mark birthdays and chase quiet cases without lifting a finger. Turn each one on or off."
       },
       "petitions": {
         "title": "Petitions",
-        "desc": "A public page to sign, with every signature confirmed by email."
+        "desc": "Build pressure with a public page to sign. Every signature is confirmed by email."
       },
       "payments": {
         "title": "Payments",
@@ -100,52 +100,52 @@
       },
       "memberships": {
         "title": "Memberships",
-        "desc": "Who is a member, who is about to lapse, and a reminder before they do."
+        "desc": "See who is a member and who is about to lapse. Writ can remind them before they do."
       },
       "shifts": {
         "title": "Volunteer shifts",
-        "desc": "Post a shift, let people sign up themselves, and keep count of their hours."
+        "desc": "Post a shift, let volunteers sign up themselves, and count every hour they give."
       },
       "volunteers": {
         "title": "Volunteers and roles",
-        "desc": "Everyone sees exactly what their role needs, and nothing more."
+        "desc": "Give each person exactly what their role needs, and nothing more."
       },
       "consent": {
         "title": "Consent and privacy",
-        "desc": "Consent and opt-outs tracked for every person, on every channel."
+        "desc": "Respect every choice. Consent and opt-outs are tracked for every person, on every channel."
       },
       "connect": {
         "title": "Connected tools",
-        "desc": "An API and webhooks, so the other software you use stays in step."
+        "desc": "Keep your other software in step with an API and webhooks."
       }
     },
     "walkthrough": {
       "title1": "Your team does the work.",
-      "title2": "Writ keeps it in one place.",
-      "subtitle": "Six parts of Writ, as they really look: the app's own screens, filled with made-up people."
+      "title2": "Writ makes it go further.",
+      "subtitle": "See six parts of Writ as they really look: the app’s own screens, filled with made-up people."
     },
     "builtFor": {
       "title1": "Built for organisations",
       "title2": "that answer to people.",
       "offices": {
         "title": "Constituency offices",
-        "desc": "Answer every constituent who writes and follow each case through, all year round."
+        "desc": "Answer every constituent who reaches out and see each case through, all year round."
       },
       "campaigns": {
         "title": "Political campaigns",
-        "desc": "Keep supporters, volunteers and members together, from nomination to election day."
+        "desc": "Rally supporters, organise volunteers and keep members in the loop, from nomination to election day."
       },
       "advocacy": {
         "title": "Advocacy groups",
-        "desc": "Gather signatures, grow your list across the country and answer every message."
+        "desc": "Build pressure with petitions, grow your list across the country and answer every message."
       },
       "charities": {
         "title": "Charities and nonprofits",
-        "desc": "Look after your members, donors and volunteers, and fill every volunteer shift you post."
+        "desc": "Keep members renewing, stay close to donors and fill every volunteer shift you post."
       },
       "businesses": {
         "title": "Businesses",
-        "desc": "Keep your customers, their messages and your team's follow-ups together in one place."
+        "desc": "Know every customer, answer every message and keep your team’s follow-ups on track."
       }
     },
     "integrations": {
@@ -156,8 +156,8 @@
       "planned": "planned"
     },
     "compare": {
-      "title": "One place for the work, built for Canada.",
-      "sub": "Most teams get by with spreadsheets, an email tool and a CRM made for somewhere else. Writ keeps the work in one place, in English and French, with Canada's privacy rules built in.",
+      "title": "Trade the patchwork for one place, built for Canada.",
+      "sub": "Too many teams get by with spreadsheets, an email tool and a CRM made for somewhere else. Writ brings the work together, in English and French, with Canada’s privacy rules built in.",
       "caption": "Writ compared with spreadsheets and email, and with general CRMs",
       "feature": "Feature",
       "sheets": "Spread­sheets and email",
@@ -200,11 +200,11 @@
     "faq": {
       "title1": "Frequently",
       "title2": "asked questions",
-      "subtitle": "How Writ works, who it is for, and how your data is protected.",
+      "subtitle": "What you want to know before you start: how Writ works, who it is for, and how your data is protected.",
       "cta": "See a demo",
       "q1": {
         "q": "What is Writ?",
-        "a": "Writ is a CRM for organisations in Canada. It brings your contacts, casework, email and social media messages into one place, in English and French."
+        "a": "Writ is the CRM built for organisations in Canada. It brings your contacts, casework, email and social media messages together, so your team can act on them from one place, in English and French."
       },
       "q2": {
         "q": "Who is Writ for?",
@@ -232,8 +232,8 @@
       }
     },
     "closing": {
-      "title1": "Your whole organisation.",
-      "title2": "One place.",
+      "title1": "Ready to bring",
+      "title2": "everyone together?",
       "demo": "See a demo"
     },
     "footer": {
@@ -377,32 +377,32 @@
   "Features": {
     "metaTitle": "Features",
     "badge": "Features",
-    "title": "Everything Writ does, in one place.",
-    "subtitle": "People, cases, email, petitions and more. All in both languages.",
+    "title": "Organise your people, reach them and follow through.",
+    "subtitle": "Bring your contacts, cases, email, petitions and volunteers together, and work in English and French from day one.",
     "cards": {
       "contacts": {
-        "title": "Everyone in one place.",
-        "desc": "People and households, with their whole history."
+        "title": "Know everyone you serve.",
+        "desc": "Every person and household, with their whole history in one record."
       },
       "casework": {
-        "title": "Nothing left waiting.",
-        "desc": "Follow each request from the first call to the answer. Quiet cases get flagged."
+        "title": "Close every case.",
+        "desc": "Follow each request from the first call to the answer. Writ flags the ones that go quiet."
       },
       "automatic": {
         "title": "Emails that send themselves.",
-        "desc": "Welcomes, birthday notes and reminders. You switch each one on."
+        "desc": "Welcome new sign-ups, send birthday notes and remind your team of quiet cases. You switch each one on."
       },
       "lists": {
         "title": "Lists that keep up.",
-        "desc": "Choose by tag, city or language. They update themselves."
+        "desc": "Target by tag, city or language. Every list stays current on its own."
       },
       "consent": {
-        "title": "Consent, remembered.",
-        "desc": "Who said yes, to what, and when. Opt-outs are respected."
+        "title": "Consent on record.",
+        "desc": "Who said yes, to what, and when. Every opt-out is respected."
       },
       "forms": {
-        "title": "Forms in both languages.",
-        "desc": "A page where people can join. Share the link or put it on your website."
+        "title": "Grow your list in both languages.",
+        "desc": "Give people a page to join. Share the link or place it on your website."
       },
       "payments": {
         "title": "Get paid with a link.",
@@ -414,15 +414,15 @@
       },
       "volunteers": {
         "title": "Fill every shift.",
-        "desc": "People sign up themselves. Writ counts their hours."
+        "desc": "Volunteers sign themselves up. Writ logs their hours."
       },
       "petitions": {
-        "title": "Petitions people trust.",
-        "desc": "Every signature is confirmed by email."
+        "title": "Petitions that build pressure.",
+        "desc": "Every signature confirmed by email, so your count holds up."
       },
       "memberships": {
-        "title": "Members who stay.",
-        "desc": "See who is active and who is about to lapse. Writ can remind them first."
+        "title": "Members who keep renewing.",
+        "desc": "See who is active and who is about to lapse, and let Writ remind them first."
       }
     },
     "pictures": {
@@ -542,51 +542,51 @@
     },
     "screens": {
       "eyebrow": "The screens your team works in",
-      "title": "Six parts of Writ, as they really look.",
+      "title": "Six screens, exactly as your team will use them.",
       "contacts": {
         "eyebrow": "Contacts",
-        "title": "Everyone you serve, in one list.",
-        "body": "Each person has their emails, phones, household, tags and consent in one record. Saved lists filter by tag, language, city or consent, and search finds anyone.",
+        "title": "Everyone you serve, easy to find.",
+        "body": "Keep every person’s emails, phones, household, tags and consent in one record. Save lists by tag, language, city or consent, and find anyone with a search.",
         "b1": "Up to five emails and phones for each person",
         "b2": "Households grouped by address",
-        "b3": "Import a CSV, check it first, and undo it if you need to"
+        "b3": "Bring your contacts over from a CSV, check them first, and undo it if you need to"
       },
       "casework": {
         "eyebrow": "Casework",
-        "title": "Every request, followed through.",
-        "body": "Each case has one person, a topic, someone working on it and a due date, with notes and a history nobody can rewrite.",
+        "title": "Follow every request through to the answer.",
+        "body": "Give each case one person, a topic, someone on it and a due date, with notes and a history nobody can rewrite.",
         "b1": "Open, waiting or closed, on your workspace’s clock",
         "b2": "Flagged when overdue or quiet for 14 days",
         "b3": "Forward an email and it is filed on the case"
       },
       "email": {
         "eyebrow": "Email",
-        "title": "Mailings to the people who said yes.",
-        "body": "Write once in English, French or both. Writ sends only to people who opted in and have not bounced, and shows what the provider reported.",
+        "title": "Reach the people who said yes.",
+        "body": "Write once in English, French or both. Writ sends only to people who opted in and have not bounced, then shows you what the provider reported.",
         "b1": "Send to a saved list or to everyone",
-        "b2": "Schedule it, or test two subject lines first",
+        "b2": "Schedule it, or test two subject lines and send the winner",
         "b3": "One-click unsubscribe in every email"
       },
       "inbox": {
         "eyebrow": "Social inbox",
-        "title": "Facebook and Instagram, in one inbox.",
-        "body": "Messages and comments from your Pages and accounts arrive together. Link a conversation to the person, and reply within Meta’s 24 hours.",
+        "title": "Answer Facebook and Instagram from one inbox.",
+        "body": "Messages and comments from your Pages and accounts land in one place. Link each conversation to the person, and reply within Meta’s 24 hours.",
         "b1": "Unread conversations counted in the sidebar",
         "b2": "Auto-replies for first messages and after hours",
         "b3": "Filter by account, kind and status"
       },
       "events": {
         "eyebrow": "Events",
-        "title": "Events people can answer.",
-        "body": "A public page in both languages, places with a waitlist, a reminder the day before, and check-in at the door.",
+        "title": "Bring people to every event.",
+        "body": "Give each event a public page in both languages, places with a waitlist, a reminder the day before and check-in at the door.",
         "b1": "Every answer confirmed by email",
         "b2": "A freed place goes to the waitlist at once",
         "b3": "Reminders sent once, within 24 hours of the start"
       },
       "tasks": {
         "eyebrow": "Tasks",
-        "title": "One shared list of what needs doing.",
-        "body": "Give a task a title, the person it is about, someone to do it and a due day. Today shows what is overdue and what is due.",
+        "title": "Keep the whole team moving.",
+        "body": "Give each task a title, the person it is about, someone to do it and a due day. Today shows what is overdue and what is due today.",
         "b1": "Yours, unassigned or the whole team’s",
         "b2": "Due days on your workspace’s clock",
         "b3": "Tasks show on the person’s page"
@@ -1043,8 +1043,8 @@
     "metaTitle": "Contact",
     "metaDescription": "Write to the Writ team about a demo, pricing, privacy or the press.",
     "eyebrow": "Support",
-    "title": "Contact us",
-    "subtitle": "Talk to a person. Pick the topic closest to yours, and your email app opens, ready to write.",
+    "title": "Talk to the Writ team.",
+    "subtitle": "Choose the topic closest to yours, and your email app opens, ready to write. A person answers.",
     "nav": {
       "support": "Support",
       "contact": "Contact us",
@@ -1056,15 +1056,15 @@
     "cards": {
       "demo": {
         "title": "See a demo",
-        "body": "Book a 30-minute walkthrough of Writ with our team, using fictional data."
+        "body": "Get a 30-minute walkthrough of Writ with our team, using fictional data."
       },
       "support": {
         "title": "Help with Writ",
-        "body": "Something not working, or a question about how Writ works."
+        "body": "Something to fix, or a question about how Writ works."
       },
       "sales": {
         "title": "Pricing and plans",
-        "body": "What Writ costs, and which plan suits your organisation."
+        "body": "Find the plan that fits your organisation, and what it costs."
       },
       "privacy": {
         "title": "Privacy and security",
@@ -1076,7 +1076,7 @@
       },
       "other": {
         "title": "Feedback and ideas",
-        "body": "Tell us what to build next, or ask about anything else."
+        "body": "Shape what we build next, or ask about anything else."
       }
     },
     "strip": {
@@ -1106,8 +1106,8 @@
     "metaDescription": "Book a 30-minute walkthrough of Writ with our team, using fictional data.",
     "nav": "Book a demo",
     "eyebrow": "Support",
-    "title": "Book a demo",
-    "subtitle": "A 30-minute video call with our team. We show you Writ with fictional data and answer your questions. Pick a time that suits you.",
+    "title": "See Writ in action.",
+    "subtitle": "Join our team for a 30-minute video call. We walk you through Writ with fictional data and answer every question. Pick a time that suits you.",
     "book": {
       "notice": "The calendar comes from Cal.com, the booking service we use. It loads only when you ask for it, and the details you enter go to Cal.com to book the call.",
       "show": "Show available times",
@@ -1123,9 +1123,9 @@
       "before": "Before the call"
     },
     "cover": {
-      "intro": "We shape the call around your organisation. Usually:",
-      "i1": "Keeping people, conversations and cases in one place.",
-      "i2": "Email, signup forms, events and the social inbox.",
+      "intro": "We shape the call around your organisation and its goals. Usually:",
+      "i1": "Bringing your people, conversations and cases into one place.",
+      "i2": "Reaching people with email, signup forms, events and the social inbox.",
       "i3": "How Writ keeps your data in Canada, separate from everyone else’s.",
       "i4": "Pricing, setting up, and moving your contacts over."
     },
@@ -1409,8 +1409,8 @@
   "Security": {
     "bar": "Security",
     "policies": "Policies",
-    "title": "Security at Writ",
-    "subtitle": "People trust you with their names and their stories. Here is how Writ keeps them safe.",
+    "title": "Built to protect the people who trust you.",
+    "subtitle": "People trust you with their names and their stories. See how Writ keeps them apart, in Canada and behind a second step to sign in.",
     "sections": {
       "apart": "Kept apart from everyone else",
       "canada": "Kept in Canada, and encrypted",
@@ -1424,7 +1424,7 @@
     },
     "hero": {
       "title": "Your data stays yours.",
-      "body": "Writ serves people who compete with each other, so keeping every organisation apart comes before everything else.",
+      "body": "Writ serves organisations that compete with each other. That’s why keeping each one apart comes first.",
       "apart": {
         "title": "Walled off",
         "body": "No other organisation can reach your data."
@@ -1453,7 +1453,7 @@
       "p3": "<b>Offices and campaigns never mix.</b> Writ refuses to load a constituency office’s exported list into a campaign."
     },
     "canada": {
-      "intro": "Writ is built to keep your data in Amazon Web Services’ Canada (Central) region.",
+      "intro": "Your data stays in Canada: Writ is built to keep it in Amazon Web Services’ Canada (Central) region.",
       "p1": "<b>Encrypted as it travels and where it rests.</b> That covers the connection to your browser, the database and your files.",
       "p2": "<b>Never sold, shared or used to train AI.</b> We use it only to run Writ for you. That includes voter data.",
       "p3": "<b>No tracking on this website.</b> No analytics, no advertising and no social media pixels.",
@@ -1481,7 +1481,7 @@
       "more": "Our guide to <link>signing in</link> explains how to set up each one."
     },
     "roles": {
-      "intro": "Each person sees only what their role needs. You choose the role when you invite them and can change it any time.",
+      "intro": "Give each person only the access their role needs. You choose the role when you invite them and can change it any time.",
       "can": "What they can do",
       "yes": "Yes",
       "no": "No",
@@ -1502,7 +1502,7 @@
       }
     },
     "log": {
-      "intro": "Exports, imports, role changes, deletions and sends are written down as they happen: who did it, and when. Owners can read the log in Settings. Nobody can edit it, not even an owner.",
+      "intro": "Know who did what, and when. Exports, imports, role changes, deletions and sends are written down as they happen. Owners can read the log in Settings, and nobody can edit it, not even an owner.",
       "e1": {
         "what": "Jordan Lee exported everyone",
         "when": "Today, 9:14 a.m."
@@ -1518,7 +1518,7 @@
       "caption": "An example, with made-up names."
     },
     "files": {
-      "intro": "The things people send you need care too.",
+      "intro": "Writ takes care of what people send you, too.",
       "p1": "<b>Documents are scanned first.</b> A file added to a case is checked for malware before anyone can open it. An infected one is deleted.",
       "p2": "<b>Pictures lose their location.</b> Writ removes hidden details, such as where a photo was taken, from pictures you post or email.",
       "p3": "<b>Writ never sees card numbers.</b> Payments happen on Stripe’s pages and go straight to your own Stripe account.",

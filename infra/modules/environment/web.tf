@@ -12,6 +12,9 @@
 # the apply waits for it. Hosts in web_redirect_hosts (an earlier address)
 # get their own certificate and DNS in Route 53 and are sent to web_url
 # with a 301, path and query kept: sign-in works on one origin only.
+# Hosts in web_redirect_hosts_external are sent there too, but their DNS
+# is in another zone (such as the bare <base_domain> beside staging's
+# zone): a person adds the records in output web.redirect_dns.
 
 locals {
   # web_url's host, without a port.
@@ -23,8 +26,10 @@ locals {
   web_tls_hosts = merge(
     local.web_own_host ? { (local.web_host) = !var.web_dns_external } : {},
     local.web_host != null ? { for h in var.web_redirect_hosts : h => true } : {},
+    local.web_host != null ? { for h in var.web_redirect_hosts_external : h => false } : {},
   )
-  web_route53_hosts = var.route53_zone_id == null ? {} : { for h, r53 in local.web_tls_hosts : h => r53 if r53 }
+  web_all_redirect_hosts = concat(var.web_redirect_hosts, var.web_redirect_hosts_external)
+  web_route53_hosts      = var.route53_zone_id == null ? {} : { for h, r53 in local.web_tls_hosts : h => r53 if r53 }
 
   # What the web app's server reads (web/.env.example). NEXT_PUBLIC_API_URL
   # is written into the build; the deploy reads it from here, so the
@@ -134,7 +139,7 @@ resource "aws_lb_listener_rule" "web" {
 
 # Earlier addresses go to web_url, keeping the path and query.
 resource "aws_lb_listener_rule" "web_redirect" {
-  count = local.web_host != null && length(var.web_redirect_hosts) > 0 ? 1 : 0
+  count = local.web_host != null && length(local.web_all_redirect_hosts) > 0 ? 1 : 0
 
   listener_arn = aws_lb_listener.https.arn
   priority     = 6
@@ -154,7 +159,7 @@ resource "aws_lb_listener_rule" "web_redirect" {
 
   condition {
     host_header {
-      values = var.web_redirect_hosts
+      values = local.web_all_redirect_hosts
     }
   }
 
