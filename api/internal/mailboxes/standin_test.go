@@ -2,6 +2,7 @@ package mailboxes
 
 import (
 	"bufio"
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -80,7 +81,7 @@ func testCert(t *testing.T, host string) (tls.Certificate, *x509.CertPool) {
 func startStandIn(t *testing.T, implicit bool, configure func(*standIn)) (*standIn, Dialer) {
 	t.Helper()
 	cert, pool := testCert(t, testHost)
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,20 +130,20 @@ func (s *standIn) config() standInConfig {
 
 type standInConfig struct {
 	noStartTLS, refuseSender, refuseRcpt, hang, temporaryLogin bool
-	mechanisms, username, password                            string
+	mechanisms, username, password                             string
 }
 
-func (st *standIn) handle(conn net.Conn) {
-	s := st.config()
+func (s *standIn) handle(conn net.Conn) {
+	c := s.config()
 	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
-	if s.hang {
+	if c.hang {
 		time.Sleep(5 * time.Second)
 		return
 	}
-	tlsCfg := &tls.Config{Certificates: []tls.Certificate{st.cert}, MinVersion: tls.VersionTLS12}
+	tlsCfg := &tls.Config{Certificates: []tls.Certificate{s.cert}, MinVersion: tls.VersionTLS12}
 	encrypted := false
-	if st.implicit {
+	if s.implicit {
 		conn = tls.Server(conn, tlsCfg)
 		encrypted = true
 	}
@@ -161,10 +162,10 @@ func (st *standIn) handle(conn net.Conn) {
 		switch verb {
 		case "EHLO", "HELO":
 			lines := []string{"250-" + testHost}
-			if !encrypted && !s.noStartTLS && !st.implicit {
+			if !encrypted && !c.noStartTLS && !s.implicit {
 				lines = append(lines, "250-STARTTLS")
 			}
-			mech := s.mechanisms
+			mech := c.mechanisms
 			if mech == "" {
 				mech = "PLAIN LOGIN"
 			}
@@ -175,7 +176,7 @@ func (st *standIn) handle(conn net.Conn) {
 		case "STARTTLS":
 			say("220 go ahead")
 			tc := tls.Server(conn, tlsCfg)
-			if err := tc.Handshake(); err != nil {
+			if err := tc.HandshakeContext(context.Background()); err != nil {
 				return
 			}
 			conn, r, encrypted = tc, bufio.NewReader(tc), true
@@ -209,9 +210,9 @@ func (st *standIn) handle(conn net.Conn) {
 				continue
 			}
 			switch {
-			case s.temporaryLogin:
+			case c.temporaryLogin:
 				say("454 4.7.0 try again later")
-			case user == s.username && pass == s.password:
+			case user == c.username && pass == c.password:
 				signedIn = true
 				say("235 2.7.0 accepted")
 			default:
@@ -222,14 +223,14 @@ func (st *standIn) handle(conn net.Conn) {
 				say("530 5.7.0 sign in first")
 				continue
 			}
-			if s.refuseSender {
+			if c.refuseSender {
 				say("553 5.7.1 not your address")
 				continue
 			}
 			msg = received{from: between(line)}
 			say("250 ok")
 		case "RCPT":
-			if s.refuseRcpt {
+			if c.refuseRcpt {
 				say("550 5.1.1 no such user")
 				continue
 			}
@@ -249,9 +250,9 @@ func (st *standIn) handle(conn net.Conn) {
 				b.WriteString(l)
 			}
 			msg.data = b.String()
-			st.mu.Lock()
-			st.messages = append(st.messages, msg)
-			st.mu.Unlock()
+			s.mu.Lock()
+			s.messages = append(s.messages, msg)
+			s.mu.Unlock()
 			say("250 queued")
 		case "RSET", "NOOP":
 			say("250 ok")

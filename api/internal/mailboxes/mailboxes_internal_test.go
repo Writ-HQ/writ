@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"flag"
-	"io"
 	"log/slog"
 	"os"
 	"strings"
@@ -117,7 +116,7 @@ func newWorld(t *testing.T, role tenants.Role) world {
 		t.Fatal(err)
 	}
 	ins := &inserter{}
-	svc := NewService(db.App, ins, sealer, true, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	svc := NewService(db.App, ins, sealer, true, slog.New(slog.DiscardHandler))
 	svc.dialer = dialer
 	return world{
 		tenant: tenantID, user: auth.User{ID: row.ID}, member: tenants.Membership{Tenant: tenants.Tenant{ID: tenantID}, MemberID: memberID, Role: role},
