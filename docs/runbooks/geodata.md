@@ -78,11 +78,13 @@ ogrinfo -so FED_CA_2023_EN.shp FED_CA_2023_EN
 Convert it to longitude and latitude, one feature per line:
 
 ```sh
-ogr2ogr -f GeoJSONSeq -t_srs EPSG:4326 fed2023.geojsonseq FED_CA_2023_EN.shp
+ogr2ogr -f GeoJSONSeq -t_srs EPSG:4326 fed2023.geojsonseq ED_CF.shp
 ```
 
 Load it, naming the fields you saw (here the riding number and its
-English and French names):
+English and French names, as Elections Canada's file of September 2026,
+`FederalElectoralDistricts_SHP.zip`, names them; earlier files used
+FED_NUM and ED_NAMEF):
 
 ```sh
 cd api
@@ -90,7 +92,7 @@ go run ./cmd/geodata districts -file ../fed2023.geojsonseq -level federal \
   -name-en "Federal ridings (2023 Representation Order)" \
   -name-fr "Circonscriptions fédérales (Décret de représentation de 2023)" \
   -effective 2025-04-28 \
-  -code-property FED_NUM -name-en-property ED_NAMEE -name-fr-property ED_NAMEF \
+  -code-property ED_CF_NUM -name-en-property ED_NAMEE -name-fr-property CF_NOMF \
   -source "https://open.canada.ca/data/en/dataset/18bf3ea7-1940-46ec-af52-9ba3f77ed708" \
   -licence "Open Government Licence - Canada"
 ```
