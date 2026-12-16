@@ -80,19 +80,6 @@ func day(d *openapi_types.Date) string {
 	return d.Format(time.DateOnly)
 }
 
-// connectStripe connects the stand-in's Stripe account, ready to take
-// payments, and returns its id.
-func connectStripe(t *testing.T, api http.Handler, owner person, tenantID uuid.UUID) string {
-	t.Helper()
-	requireStatus(t, call(t, api, owner, http.MethodPost, paymentAccountPath(tenantID)+"/onboarding", map[string]any{"locale": "en"}), http.StatusOK)
-	var account string
-	if err := db.Superuser.QueryRow(t.Context(), "SELECT provider_account_id FROM payment_accounts WHERE tenant_id = $1", tenantID).Scan(&account); err != nil {
-		t.Fatal(err)
-	}
-	requireStatus(t, call(t, api, owner, http.MethodPost, paymentAccountPath(tenantID)+"/refresh", nil), http.StatusOK)
-	return account
-}
-
 func TestMemberships(t *testing.T) {
 	api := newAPI(t, auth.Options{})
 	startMailWorker(t)
@@ -245,24 +232,26 @@ func TestMemberships(t *testing.T) {
 	if me.Status != oapi.MembershipStatusPending || me.JoinedOn != nil || len(me.Terms) != 0 {
 		t.Errorf("pending = %+v", me)
 	}
-	requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", nil), http.StatusConflict, apierror.PaymentAccountRequired)
-	stripeAccount := connectStripe(t, api, owner, tenant)
+	requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, ma.Id)+"/payment-link", nil), http.StatusConflict, apierror.PaymentAccountRequired)
+	connectHelcim(t, api, owner, tenant)
 	requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, md.Id)+"/payment-link", nil), http.StatusConflict, apierror.Conflict)
 	requireError(t, call(t, api, volunteer, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", nil), http.StatusForbidden, apierror.PermissionDenied)
-	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", map[string]any{})
-	requireStatus(t, rec, http.StatusCreated)
-	link := decode[oapi.Payment](t, rec)
-	if link.Kind != oapi.Monthly || link.AmountCents != 500 || link.Description != "Membership: Monthly" || link.MembershipId == nil ||
-		*link.MembershipId != me.Id || link.PersonId == nil || *link.PersonId != eve.Id {
-		t.Fatalf("link = %+v", link)
+	// A one-month type is paid monthly, which waits for Helcim's
+	// (decision 0088, step 3).
+	got := requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", map[string]any{}),
+		http.StatusUnprocessableEntity, apierror.ValidationFailed)
+	if got.Details == nil || *(*got.Details)[0].Field != "kind" {
+		t.Errorf("monthly link = %+v", got)
 	}
+	// One Stripe took monthly before Helcim still adds its terms.
+	linkID, stripeAccount, session := legacyStripePayment(t, tenant, staff, oapi.Monthly, 500, "Membership: Monthly", &eve.Id, &me.Id)
 	stripeEvent(t, api, newEvent(stripeAccount, "checkout.session.completed", map[string]any{
-		"id": checkoutOf(t, link.Id), "mode": "subscription", "payment_status": "paid", "subscription": "sub_member1",
+		"id": session, "mode": "subscription", "payment_status": "paid", "subscription": "sub_member1",
 		"invoice": "in_member1", "customer_details": map[string]any{"email": "eve@example.test", "name": "Eve Example"},
 	}))
 	me = waitForMembership(t, api, staff, tenant, me.Id, func(m oapi.Membership) bool { return len(m.Terms) == 1 })
 	term := me.Terms[0]
-	if me.JoinedOn == nil || term.PaidBy != oapi.MembershipPaidByPayment || term.PaymentId == nil || *term.PaymentId != link.Id ||
+	if me.JoinedOn == nil || term.PaidBy != oapi.MembershipPaidByPayment || term.PaymentId == nil || *term.PaymentId != linkID ||
 		term.AmountCents == nil || *term.AmountCents != 500 || term.RecordedBy != nil ||
 		day(term.EndsOn) != memberships.TermEnd(term.StartsOn.Time, new(int(1))).Format(time.DateOnly) {
 		t.Errorf("paid = %+v", me)
@@ -311,17 +300,16 @@ func TestMemberships(t *testing.T) {
 		t.Errorf("paid by hand: monthly_payments = %v", ma.MonthlyPayments)
 	}
 
-	// A one-off link in French, for a membership already held: a term
-	// after the current one.
+	// A one-off link in French, for a membership already held: paid on
+	// its page, a term after the current one.
 	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, ma.Id)+"/payment-link", map[string]any{"language": "fr"})
 	requireStatus(t, rec, http.StatusCreated)
-	link = decode[oapi.Payment](t, rec)
-	if link.Kind != oapi.OneOff || link.AmountCents != 2500 || link.Description != "Adhésion : Annuelle" {
+	link := decode[oapi.Payment](t, rec)
+	if link.Kind != oapi.OneOff || link.AmountCents != 2500 || link.Description != "Adhésion : Annuelle" || link.MembershipId == nil ||
+		*link.MembershipId != ma.Id || link.CheckoutUrl == nil || !strings.Contains(*link.CheckoutUrl, "/fr/pay#") {
 		t.Errorf("French link = %+v", link)
 	}
-	stripeEvent(t, api, newEvent(stripeAccount, "checkout.session.completed", map[string]any{
-		"id": checkoutOf(t, link.Id), "mode": "payment", "payment_status": "paid", "payment_intent": "pi_member3",
-	}))
+	payLink(t, api, link, nil)
 	ma = waitForMembership(t, api, staff, tenant, ma.Id, func(m oapi.Membership) bool { return len(m.Terms) == 3 })
 	if day(ma.EndsOn) != "2033-06-14" || ma.Terms[0].PaidBy != oapi.MembershipPaidByPayment {
 		t.Errorf("paid again = %+v", ma)
@@ -347,9 +335,7 @@ func TestMemberships(t *testing.T) {
 		t.Errorf("merged = %+v", mf)
 	}
 	// The link asked for the duplicate's membership pays for the kept one.
-	stripeEvent(t, api, newEvent(stripeAccount, "checkout.session.completed", map[string]any{
-		"id": checkoutOf(t, dupLink.Id), "mode": "payment", "payment_status": "paid", "payment_intent": "pi_member5",
-	}))
+	payLink(t, api, dupLink, nil)
 	mf = waitForMembership(t, api, staff, tenant, mf.Id, func(m oapi.Membership) bool { return len(m.Terms) == 3 })
 	if day(mf.EndsOn) != "2031-12-31" || mf.Terms[0].PaymentId == nil || *mf.Terms[0].PaymentId != dupLink.Id {
 		t.Errorf("paid after the merge = %+v", mf)
@@ -363,9 +349,7 @@ func TestMemberships(t *testing.T) {
 	requireStatus(t, rec, http.StatusCreated)
 	halLink := decode[oapi.Payment](t, rec)
 	requireStatus(t, call(t, api, admin, http.MethodDelete, membershipPath(tenant, mh.Id), nil), http.StatusNoContent)
-	stripeEvent(t, api, newEvent(stripeAccount, "checkout.session.completed", map[string]any{
-		"id": checkoutOf(t, halLink.Id), "mode": "payment", "payment_status": "paid", "payment_intent": "pi_member6",
-	}))
+	payLink(t, api, halLink, nil)
 	deadline := time.Now().Add(15 * time.Second)
 	var hals []oapi.Membership
 	for len(hals) == 0 && time.Now().Before(deadline) {
@@ -382,11 +366,13 @@ func TestMemberships(t *testing.T) {
 		t.Errorf("the duplicate's = %+v", got)
 	}
 
-	// Types count their members, and an archived one takes no more.
+	// Types count their members, and an archived one takes no more. (A
+	// link paid on its page adds its term on the API's clock, so Hal's
+	// new membership holds on it.)
 	rec = call(t, api, owner, http.MethodPut, membershipTypesPath(tenant)+"/"+annual.Id.String(),
 		map[string]any{"name_en": "Annual", "name_fr": "Annuelle", "term_months": 12, "price_cents": 2500, "archived": true})
 	requireStatus(t, rec, http.StatusOK)
-	if got := decode[oapi.MembershipType](t, rec); !got.Archived || got.Members != 5 {
+	if got := decode[oapi.MembershipType](t, rec); !got.Archived || got.Members != 6 {
 		t.Errorf("archived = %+v", got)
 	}
 	requireError(t, call(t, api, staff, http.MethodPost, membershipsPath(tenant), map[string]any{"person_id": eve.Id, "type_id": annual.Id}),

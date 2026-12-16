@@ -40,9 +40,9 @@ infra/modules/**/.terraform.lock.hcl
 /api/purge
 /api/devtoken
 
-# The stand-in for Stripe (PAYMENTS_DIR, decision 0057)
+# The stand-in for Helcim payment links (PAYMENTS_DIR, decision 0088)
 .payments/
-# The stand-in for Stripe Billing (BILLING_DIR, decision 0065)
+# The stand-in for Helcim billing (BILLING_DIR, decision 0087)
 .billing/
 __pycache__/
 

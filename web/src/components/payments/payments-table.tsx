@@ -9,8 +9,9 @@ import { PaymentLink } from "./request-payment";
 
 /**
  * Payments, newest first: when, what for, how much, who paid and where it
- * stands. A link not yet paid can be copied again. Refunds and cancelling
- * monthly payments happen in Stripe; this shows what Stripe reported.
+ * stands. A link not yet paid can be copied again. Refunds happen in the
+ * workspace's Helcim account; monthly payments made through Stripe before
+ * Helcim show what Stripe reported (decision 0088).
  */
 export function PaymentsTable({ payments, showPerson = true }: { payments: Payment[]; showPerson?: boolean }) {
   const t = useTranslations("App.payments.table");

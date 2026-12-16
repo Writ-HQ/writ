@@ -29,8 +29,7 @@ const tenantParam = "tenant_id"
 var packOperations = map[string]tenants.Pack{
 	"GET /v1/tenants/{tenant_id}/payment-account":                                      tenants.PackPayments,
 	"DELETE /v1/tenants/{tenant_id}/payment-account":                                   tenants.PackPayments,
-	"POST /v1/tenants/{tenant_id}/payment-account/onboarding":                          tenants.PackPayments,
-	"POST /v1/tenants/{tenant_id}/payment-account/refresh":                             tenants.PackPayments,
+	"PUT /v1/tenants/{tenant_id}/payment-account":                                      tenants.PackPayments,
 	"GET /v1/tenants/{tenant_id}/payments":                                             tenants.PackPayments,
 	"POST /v1/tenants/{tenant_id}/payments":                                            tenants.PackPayments,
 	"GET /v1/tenants/{tenant_id}/payments/{payment_id}":                                tenants.PackPayments,

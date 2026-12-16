@@ -2,59 +2,95 @@
 -- tenant transaction: row-level security keeps them to the tenant.
 
 -- name: GetConnectedAccount :one
-SELECT * FROM payment_accounts WHERE disconnected_at IS NULL;
+-- The workspace's Helcim account (decision 0088). A Stripe account no
+-- longer counts.
+SELECT * FROM payment_accounts WHERE disconnected_at IS NULL AND provider = 'helcim';
 
--- name: CreateAccount :one
-INSERT INTO payment_accounts (tenant_id, provider_account_id, connected_by)
-VALUES (current_tenant_id(), sqlc.arg(provider_account_id), sqlc.arg(connected_by))
-RETURNING *;
+-- name: GetAccount :one
+SELECT * FROM payment_accounts WHERE id = sqlc.arg(id);
 
--- name: SetAccountState :one
-UPDATE payment_accounts SET details_submitted = sqlc.arg(details_submitted), charges_enabled = sqlc.arg(charges_enabled),
-	state_at = now(), updated_at = now()
-WHERE id = sqlc.arg(id)
+-- name: ConnectAccount :one
+INSERT INTO payment_accounts (id, tenant_id, provider, token_sealed, token_hint, details_submitted, charges_enabled, connected_by)
+VALUES (sqlc.arg(id), current_tenant_id(), 'helcim', sqlc.arg(token_sealed), sqlc.arg(token_hint), true, true, sqlc.arg(connected_by))
 RETURNING *;
 
 -- name: SetAccountStateByProviderID :execrows
 UPDATE payment_accounts SET details_submitted = sqlc.arg(details_submitted), charges_enabled = sqlc.arg(charges_enabled),
 	state_at = sqlc.arg(state_at), updated_at = now()
-WHERE provider_account_id = sqlc.arg(provider_account_id) AND state_at < sqlc.arg(state_at);
+WHERE provider_account_id = sqlc.arg(provider_account_id)::text AND state_at < sqlc.arg(state_at);
 
 -- name: DisconnectAccount :execrows
-UPDATE payment_accounts SET disconnected_at = now(), updated_at = now()
+-- Every live account of the workspace, forgetting Helcim tokens.
+UPDATE payment_accounts SET disconnected_at = now(), token_sealed = NULL, charges_enabled = false, updated_at = now()
 WHERE disconnected_at IS NULL;
 
 -- name: DisconnectAccountByProviderID :execrows
 UPDATE payment_accounts SET disconnected_at = now(), charges_enabled = false, updated_at = now()
-WHERE provider_account_id = sqlc.arg(provider_account_id) AND disconnected_at IS NULL;
+WHERE provider_account_id = sqlc.arg(provider_account_id)::text AND disconnected_at IS NULL;
 
 -- name: FindPaymentAccount :one
 SELECT tenant_id::uuid AS tenant_id, account_id::uuid AS account_id FROM find_payment_account(sqlc.arg(provider_account_id)::text);
 
 -- name: CreatePayment :one
-INSERT INTO payments (id, tenant_id, account_id, person_id, kind, amount_cents, description, status,
-	checkout_session_id, checkout_url, expires_at, requested_by, purpose_kind, purpose_id)
+INSERT INTO payments (id, tenant_id, account_id, person_id, kind, amount_cents, description, status, provider, language,
+	expires_at, requested_by, purpose_kind, purpose_id)
 VALUES (sqlc.arg(id), current_tenant_id(), sqlc.arg(account_id), sqlc.narg(person_id), sqlc.arg(kind), sqlc.arg(amount_cents),
-	sqlc.arg(description), 'open', sqlc.arg(checkout_session_id), sqlc.arg(checkout_url), sqlc.arg(expires_at), sqlc.arg(requested_by),
+	sqlc.arg(description), 'open', 'helcim', sqlc.arg(language), sqlc.arg(expires_at), sqlc.arg(requested_by),
 	sqlc.narg(purpose_kind), sqlc.narg(purpose_id))
 RETURNING id;
 
 -- name: GetPayment :one
 SELECT p.id, p.kind, p.amount_cents, p.currency, p.description, p.status, p.refunded_cents, p.person_id,
 	p.payer_name, p.payer_email, p.checkout_url, p.expires_at, p.paid_at, s.status AS subscription_status,
-	p.requested_by, p.purpose_kind, p.purpose_id, p.created_at, p.updated_at
+	p.requested_by, p.purpose_kind, p.purpose_id, p.provider, p.language, p.created_at, p.updated_at
 FROM payments p LEFT JOIN payment_subscriptions s ON s.id = p.subscription_id
 WHERE p.id = sqlc.arg(id);
 
 -- name: ListPayments :many
 SELECT p.id, p.kind, p.amount_cents, p.currency, p.description, p.status, p.refunded_cents, p.person_id,
 	p.payer_name, p.payer_email, p.checkout_url, p.expires_at, p.paid_at, s.status AS subscription_status,
-	p.requested_by, p.purpose_kind, p.purpose_id, p.created_at, p.updated_at
+	p.requested_by, p.purpose_kind, p.purpose_id, p.provider, p.language, p.created_at, p.updated_at
 FROM payments p LEFT JOIN payment_subscriptions s ON s.id = p.subscription_id
 WHERE (sqlc.narg(person_id)::uuid IS NULL OR p.person_id = sqlc.narg(person_id)::uuid)
 	AND (sqlc.arg(after)::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR p.id < sqlc.arg(after)::uuid)
 ORDER BY p.id DESC
 LIMIT sqlc.arg(page_size);
+
+-- name: GetPaymentForUpdate :one
+SELECT * FROM payments WHERE id = sqlc.arg(id) FOR UPDATE;
+
+-- name: PayPayment :execrows
+-- A Helcim payment paid through its pay page (decision 0088).
+UPDATE payments SET status = 'paid', paid_at = now(), transaction_id = sqlc.arg(transaction_id),
+	person_id = sqlc.narg(person_id), payer_name = sqlc.narg(payer_name), payer_email = sqlc.narg(payer_email), updated_at = now()
+WHERE id = sqlc.arg(id) AND status = 'open' AND provider = 'helcim';
+
+-- name: InsertCheckout :one
+INSERT INTO payment_checkouts (id, tenant_id, payment_id, account_id, invoice_number, payer_name, payer_email, expires_at)
+VALUES (sqlc.arg(id), current_tenant_id(), sqlc.arg(payment_id), sqlc.arg(account_id), sqlc.arg(invoice_number),
+	sqlc.narg(payer_name), sqlc.narg(payer_email), sqlc.arg(expires_at))
+RETURNING *;
+
+-- name: GetCheckout :one
+SELECT * FROM payment_checkouts WHERE id = sqlc.arg(id);
+
+-- name: GetCheckoutForUpdate :one
+SELECT * FROM payment_checkouts WHERE id = sqlc.arg(id) FOR UPDATE;
+
+-- name: FinishCheckout :execrows
+UPDATE payment_checkouts SET finished_at = now(), transaction_id = sqlc.arg(transaction_id), payer_name = NULL, payer_email = NULL,
+	updated_at = now()
+WHERE id = sqlc.arg(id) AND finished_at IS NULL AND closed_at IS NULL;
+
+-- name: CloseCheckout :execrows
+-- An attempt that can no longer be paid: the payer's details go.
+UPDATE payment_checkouts SET closed_at = now(), payer_name = NULL, payer_email = NULL, updated_at = now()
+WHERE id = sqlc.arg(id) AND finished_at IS NULL AND closed_at IS NULL;
+
+-- name: CloseOpenCheckouts :exec
+-- The other attempts of a payment just paid.
+UPDATE payment_checkouts SET closed_at = now(), payer_name = NULL, payer_email = NULL, updated_at = now()
+WHERE payment_id = sqlc.arg(payment_id) AND finished_at IS NULL AND closed_at IS NULL;
 
 -- name: GetPaymentByCheckoutForUpdate :one
 SELECT * FROM payments WHERE checkout_session_id = sqlc.arg(checkout_session_id) FOR UPDATE;
@@ -86,10 +122,12 @@ UPDATE payment_subscriptions SET status = 'cancelled', cancelled_at = now(), upd
 WHERE provider_subscription_id = sqlc.arg(provider_subscription_id) AND status = 'active';
 
 -- name: InsertRenewal :one
-INSERT INTO payments (tenant_id, account_id, person_id, kind, amount_cents, description, status, invoice_id,
+-- A monthly payment Stripe took (decision 0057), until decision 0088's
+-- step 4.
+INSERT INTO payments (tenant_id, account_id, person_id, kind, amount_cents, description, status, provider, invoice_id,
 	payment_intent_id, subscription_id, paid_at, purpose_kind, purpose_id)
 VALUES (current_tenant_id(), sqlc.arg(account_id), sqlc.narg(person_id), 'monthly', sqlc.arg(amount_cents), sqlc.arg(description),
-	'paid', sqlc.arg(invoice_id), sqlc.narg(payment_intent_id), sqlc.arg(subscription_id), now(), sqlc.narg(purpose_kind),
+	'paid', 'stripe', sqlc.arg(invoice_id), sqlc.narg(payment_intent_id), sqlc.arg(subscription_id), now(), sqlc.narg(purpose_kind),
 	sqlc.narg(purpose_id))
 ON CONFLICT (tenant_id, invoice_id) DO NOTHING
 RETURNING id;

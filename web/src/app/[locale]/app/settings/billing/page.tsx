@@ -12,19 +12,19 @@ import { loadBilling } from "@/lib/billing/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-import { openPortal, startCheckout } from "./actions";
+import { cancelSubscription, finishCheckout, startCardChange, startCheckout, switchPlan } from "./actions";
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ stripe?: string | string[] }> };
+type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.billing");
   return { title: `${t("title")} | Writ` };
 }
 
-// Settings → Billing: the workspace's subscription to Writ (decision
-// 0065). Owners only. Stripe Checkout sends the owner back here with
-// ?stripe=done or ?stripe=cancelled, and the portal with ?stripe=portal.
-export default async function BillingSettingsPage({ params, searchParams }: Props) {
+// Settings → Billing: the workspace's subscription to Writ (decisions
+// 0065 and 0087). Owners only. Helcim's card form opens over this page,
+// so nothing sends the owner away and back.
+export default async function BillingSettingsPage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   const ws = await requireWorkspace(locale);
@@ -33,8 +33,6 @@ export default async function BillingSettingsPage({ params, searchParams }: Prop
     const tx = await getTranslations("App.noAccess");
     return <NoAccess title={tx("title")} body={tx("body")} />;
   }
-  const { stripe } = await searchParams;
-  const returnedFrom = stripe === "done" || stripe === "cancelled" ? stripe : null;
   const account = await loadBilling({ ...ws, locale });
 
   return (
@@ -44,7 +42,11 @@ export default async function BillingSettingsPage({ params, searchParams }: Prop
         {account === null ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : (
-          <BillingCard account={account} timeZone={ws.current.timeZone} returnedFrom={returnedFrom} actions={{ checkout: startCheckout, portal: openPortal }} />
+          <BillingCard
+            account={account}
+            timeZone={ws.current.timeZone}
+            actions={{ checkout: startCheckout, card: startCardChange, finish: finishCheckout, switchPlan, cancel: cancelSubscription }}
+          />
         )}
         <Link href="/app/settings#plan" className="text-[15px] font-medium underline underline-offset-2">
           {t("toSettings")}

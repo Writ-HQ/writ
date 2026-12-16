@@ -23,22 +23,72 @@ func (q *Queries) FindCustomer(ctx context.Context, providerCustomerID string) (
 	return tenant_id, err
 }
 
-const finishEvent = `-- name: FinishEvent :exec
-UPDATE billing_events SET processed_at = now(), payload = NULL, updated_at = now() WHERE id = $1
+const finishCheckout = `-- name: FinishCheckout :exec
+UPDATE billing_checkouts SET finished_at = now(), transaction_id = $1, updated_at = now()
+WHERE id = $2 AND finished_at IS NULL
 `
 
-func (q *Queries) FinishEvent(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, finishEvent, id)
+type FinishCheckoutParams struct {
+	TransactionID *string
+	ID            uuid.UUID
+}
+
+func (q *Queries) FinishCheckout(ctx context.Context, arg FinishCheckoutParams) error {
+	_, err := q.db.Exec(ctx, finishCheckout, arg.TransactionID, arg.ID)
 	return err
+}
+
+const getCheckout = `-- name: GetCheckout :one
+SELECT id, tenant_id, purpose, plan, created_by, expires_at, finished_at, transaction_id, created_at, updated_at FROM billing_checkouts WHERE id = $1
+`
+
+func (q *Queries) GetCheckout(ctx context.Context, id uuid.UUID) (BillingCheckout, error) {
+	row := q.db.QueryRow(ctx, getCheckout, id)
+	var i BillingCheckout
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Purpose,
+		&i.Plan,
+		&i.CreatedBy,
+		&i.ExpiresAt,
+		&i.FinishedAt,
+		&i.TransactionID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getCheckoutForUpdate = `-- name: GetCheckoutForUpdate :one
+SELECT id, tenant_id, purpose, plan, created_by, expires_at, finished_at, transaction_id, created_at, updated_at FROM billing_checkouts WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetCheckoutForUpdate(ctx context.Context, id uuid.UUID) (BillingCheckout, error) {
+	row := q.db.QueryRow(ctx, getCheckoutForUpdate, id)
+	var i BillingCheckout
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Purpose,
+		&i.Plan,
+		&i.CreatedBy,
+		&i.ExpiresAt,
+		&i.FinishedAt,
+		&i.TransactionID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const getCustomer = `-- name: GetCustomer :one
 
-SELECT id, tenant_id, provider_customer_id, created_by, created_at, updated_at FROM billing_customers WHERE tenant_id = current_tenant_id()
+SELECT id, tenant_id, provider_customer_id, created_by, created_at, updated_at, card_brand, card_last4 FROM billing_customers WHERE tenant_id = current_tenant_id()
 `
 
-// The billing module's queries (decision 0065). Each runs inside
-// database.WithTenant or WithSystem for one tenant.
+// The billing module's queries (decisions 0065 and 0087). Each runs
+// inside database.WithTenant or WithSystem for one tenant.
 func (q *Queries) GetCustomer(ctx context.Context) (BillingCustomer, error) {
 	row := q.db.QueryRow(ctx, getCustomer)
 	var i BillingCustomer
@@ -49,26 +99,28 @@ func (q *Queries) GetCustomer(ctx context.Context) (BillingCustomer, error) {
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CardBrand,
+		&i.CardLast4,
 	)
 	return i, err
 }
 
-const getEventForUpdate = `-- name: GetEventForUpdate :one
-SELECT id, tenant_id, provider_event_id, type, payload, processed_at, created_at, updated_at FROM billing_events WHERE id = $1 FOR UPDATE
+const getCustomerForUpdate = `-- name: GetCustomerForUpdate :one
+SELECT id, tenant_id, provider_customer_id, created_by, created_at, updated_at, card_brand, card_last4 FROM billing_customers WHERE tenant_id = current_tenant_id() FOR UPDATE
 `
 
-func (q *Queries) GetEventForUpdate(ctx context.Context, id uuid.UUID) (BillingEvent, error) {
-	row := q.db.QueryRow(ctx, getEventForUpdate, id)
-	var i BillingEvent
+func (q *Queries) GetCustomerForUpdate(ctx context.Context) (BillingCustomer, error) {
+	row := q.db.QueryRow(ctx, getCustomerForUpdate)
+	var i BillingCustomer
 	err := row.Scan(
 		&i.ID,
 		&i.TenantID,
-		&i.ProviderEventID,
-		&i.Type,
-		&i.Payload,
-		&i.ProcessedAt,
+		&i.ProviderCustomerID,
+		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CardBrand,
+		&i.CardLast4,
 	)
 	return i, err
 }
@@ -96,11 +148,47 @@ func (q *Queries) GetSubscriptionForUpdate(ctx context.Context, providerSubscrip
 	return i, err
 }
 
+const insertCheckout = `-- name: InsertCheckout :one
+INSERT INTO billing_checkouts (tenant_id, purpose, plan, created_by, expires_at)
+VALUES (current_tenant_id(), $1, $2, $3, $4)
+RETURNING id, tenant_id, purpose, plan, created_by, expires_at, finished_at, transaction_id, created_at, updated_at
+`
+
+type InsertCheckoutParams struct {
+	Purpose   string
+	Plan      *string
+	CreatedBy uuid.UUID
+	ExpiresAt time.Time
+}
+
+func (q *Queries) InsertCheckout(ctx context.Context, arg InsertCheckoutParams) (BillingCheckout, error) {
+	row := q.db.QueryRow(ctx, insertCheckout,
+		arg.Purpose,
+		arg.Plan,
+		arg.CreatedBy,
+		arg.ExpiresAt,
+	)
+	var i BillingCheckout
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Purpose,
+		&i.Plan,
+		&i.CreatedBy,
+		&i.ExpiresAt,
+		&i.FinishedAt,
+		&i.TransactionID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertCustomer = `-- name: InsertCustomer :one
 INSERT INTO billing_customers (tenant_id, provider_customer_id, created_by)
 VALUES (current_tenant_id(), $1, $2)
 ON CONFLICT (tenant_id) DO NOTHING
-RETURNING id, tenant_id, provider_customer_id, created_by, created_at, updated_at
+RETURNING id, tenant_id, provider_customer_id, created_by, created_at, updated_at, card_brand, card_last4
 `
 
 type InsertCustomerParams struct {
@@ -118,28 +206,10 @@ func (q *Queries) InsertCustomer(ctx context.Context, arg InsertCustomerParams) 
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CardBrand,
+		&i.CardLast4,
 	)
 	return i, err
-}
-
-const insertEvent = `-- name: InsertEvent :one
-INSERT INTO billing_events (tenant_id, provider_event_id, type, payload)
-VALUES (current_tenant_id(), $1, $2, $3)
-ON CONFLICT (tenant_id, provider_event_id) DO NOTHING
-RETURNING id
-`
-
-type InsertEventParams struct {
-	ProviderEventID string
-	Type            string
-	Payload         []byte
-}
-
-func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, insertEvent, arg.ProviderEventID, arg.Type, arg.Payload)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
 }
 
 const insertSubscription = `-- name: InsertSubscription :exec
@@ -147,6 +217,7 @@ INSERT INTO billing_subscriptions (tenant_id, provider_subscription_id, status, 
 	current_period_end, cancel_at_period_end, state_at)
 VALUES (current_tenant_id(), $1, $2, $3, $4,
 	$5, $6, $7)
+ON CONFLICT (tenant_id, provider_subscription_id) DO NOTHING
 `
 
 type InsertSubscriptionParams struct {
@@ -208,11 +279,36 @@ func (q *Queries) ListSubscriptions(ctx context.Context) ([]BillingSubscription,
 	return items, nil
 }
 
+const setCard = `-- name: SetCard :exec
+UPDATE billing_customers SET card_brand = $1, card_last4 = $2, updated_at = now()
+WHERE tenant_id = current_tenant_id()
+`
+
+type SetCardParams struct {
+	CardBrand *string
+	CardLast4 *string
+}
+
+func (q *Queries) SetCard(ctx context.Context, arg SetCardParams) error {
+	_, err := q.db.Exec(ctx, setCard, arg.CardBrand, arg.CardLast4)
+	return err
+}
+
+const transactionUsed = `-- name: TransactionUsed :one
+SELECT EXISTS (SELECT 1 FROM billing_checkouts WHERE transaction_id = $1::text) AS used
+`
+
+func (q *Queries) TransactionUsed(ctx context.Context, transactionID string) (bool, error) {
+	row := q.db.QueryRow(ctx, transactionUsed, transactionID)
+	var used bool
+	err := row.Scan(&used)
+	return used, err
+}
+
 const updateSubscription = `-- name: UpdateSubscription :exec
 UPDATE billing_subscriptions SET status = $1, provider_status = $2, plan = $3,
-	current_period_end = $4, cancel_at_period_end = $5,
-	state_at = $6, updated_at = now()
-WHERE id = $7
+	current_period_end = $4, cancel_at_period_end = $5, updated_at = now()
+WHERE id = $6
 `
 
 type UpdateSubscriptionParams struct {
@@ -221,7 +317,6 @@ type UpdateSubscriptionParams struct {
 	Plan              *string
 	CurrentPeriodEnd  *time.Time
 	CancelAtPeriodEnd bool
-	StateAt           time.Time
 	ID                uuid.UUID
 }
 
@@ -232,7 +327,6 @@ func (q *Queries) UpdateSubscription(ctx context.Context, arg UpdateSubscription
 		arg.Plan,
 		arg.CurrentPeriodEnd,
 		arg.CancelAtPeriodEnd,
-		arg.StateAt,
 		arg.ID,
 	)
 	return err

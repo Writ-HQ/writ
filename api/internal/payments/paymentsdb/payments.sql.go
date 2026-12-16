@@ -25,6 +25,31 @@ func (q *Queries) CancelSubscription(ctx context.Context, providerSubscriptionID
 	return result.RowsAffected(), nil
 }
 
+const closeCheckout = `-- name: CloseCheckout :execrows
+UPDATE payment_checkouts SET closed_at = now(), payer_name = NULL, payer_email = NULL, updated_at = now()
+WHERE id = $1 AND finished_at IS NULL AND closed_at IS NULL
+`
+
+// An attempt that can no longer be paid: the payer's details go.
+func (q *Queries) CloseCheckout(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, closeCheckout, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const closeOpenCheckouts = `-- name: CloseOpenCheckouts :exec
+UPDATE payment_checkouts SET closed_at = now(), payer_name = NULL, payer_email = NULL, updated_at = now()
+WHERE payment_id = $1 AND finished_at IS NULL AND closed_at IS NULL
+`
+
+// The other attempts of a payment just paid.
+func (q *Queries) CloseOpenCheckouts(ctx context.Context, paymentID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, closeOpenCheckouts, paymentID)
+	return err
+}
+
 const completePayment = `-- name: CompletePayment :exec
 UPDATE payments SET status = $1, payment_intent_id = coalesce($2, payment_intent_id),
 	invoice_id = coalesce($3, invoice_id), subscription_id = coalesce($4, subscription_id),
@@ -59,19 +84,26 @@ func (q *Queries) CompletePayment(ctx context.Context, arg CompletePaymentParams
 	return err
 }
 
-const createAccount = `-- name: CreateAccount :one
-INSERT INTO payment_accounts (tenant_id, provider_account_id, connected_by)
-VALUES (current_tenant_id(), $1, $2)
-RETURNING id, tenant_id, provider_account_id, details_submitted, charges_enabled, state_at, connected_by, disconnected_at, created_at, updated_at
+const connectAccount = `-- name: ConnectAccount :one
+INSERT INTO payment_accounts (id, tenant_id, provider, token_sealed, token_hint, details_submitted, charges_enabled, connected_by)
+VALUES ($1, current_tenant_id(), 'helcim', $2, $3, true, true, $4)
+RETURNING id, tenant_id, provider_account_id, details_submitted, charges_enabled, state_at, connected_by, disconnected_at, created_at, updated_at, provider, token_sealed, token_hint
 `
 
-type CreateAccountParams struct {
-	ProviderAccountID string
-	ConnectedBy       uuid.UUID
+type ConnectAccountParams struct {
+	ID          uuid.UUID
+	TokenSealed []byte
+	TokenHint   *string
+	ConnectedBy uuid.UUID
 }
 
-func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (PaymentAccount, error) {
-	row := q.db.QueryRow(ctx, createAccount, arg.ProviderAccountID, arg.ConnectedBy)
+func (q *Queries) ConnectAccount(ctx context.Context, arg ConnectAccountParams) (PaymentAccount, error) {
+	row := q.db.QueryRow(ctx, connectAccount,
+		arg.ID,
+		arg.TokenSealed,
+		arg.TokenHint,
+		arg.ConnectedBy,
+	)
 	var i PaymentAccount
 	err := row.Scan(
 		&i.ID,
@@ -84,32 +116,34 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (P
 		&i.DisconnectedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Provider,
+		&i.TokenSealed,
+		&i.TokenHint,
 	)
 	return i, err
 }
 
 const createPayment = `-- name: CreatePayment :one
-INSERT INTO payments (id, tenant_id, account_id, person_id, kind, amount_cents, description, status,
-	checkout_session_id, checkout_url, expires_at, requested_by, purpose_kind, purpose_id)
+INSERT INTO payments (id, tenant_id, account_id, person_id, kind, amount_cents, description, status, provider, language,
+	expires_at, requested_by, purpose_kind, purpose_id)
 VALUES ($1, current_tenant_id(), $2, $3, $4, $5,
-	$6, 'open', $7, $8, $9, $10,
-	$11, $12)
+	$6, 'open', 'helcim', $7, $8, $9,
+	$10, $11)
 RETURNING id
 `
 
 type CreatePaymentParams struct {
-	ID                uuid.UUID
-	AccountID         uuid.UUID
-	PersonID          uuid.NullUUID
-	Kind              string
-	AmountCents       int64
-	Description       string
-	CheckoutSessionID *string
-	CheckoutUrl       *string
-	ExpiresAt         *time.Time
-	RequestedBy       uuid.NullUUID
-	PurposeKind       *string
-	PurposeID         uuid.NullUUID
+	ID          uuid.UUID
+	AccountID   uuid.UUID
+	PersonID    uuid.NullUUID
+	Kind        string
+	AmountCents int64
+	Description string
+	Language    string
+	ExpiresAt   *time.Time
+	RequestedBy uuid.NullUUID
+	PurposeKind *string
+	PurposeID   uuid.NullUUID
 }
 
 func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (uuid.UUID, error) {
@@ -120,8 +154,7 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (u
 		arg.Kind,
 		arg.AmountCents,
 		arg.Description,
-		arg.CheckoutSessionID,
-		arg.CheckoutUrl,
+		arg.Language,
 		arg.ExpiresAt,
 		arg.RequestedBy,
 		arg.PurposeKind,
@@ -159,10 +192,11 @@ func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscription
 }
 
 const disconnectAccount = `-- name: DisconnectAccount :execrows
-UPDATE payment_accounts SET disconnected_at = now(), updated_at = now()
+UPDATE payment_accounts SET disconnected_at = now(), token_sealed = NULL, charges_enabled = false, updated_at = now()
 WHERE disconnected_at IS NULL
 `
 
+// Every live account of the workspace, forgetting Helcim tokens.
 func (q *Queries) DisconnectAccount(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, disconnectAccount)
 	if err != nil {
@@ -173,7 +207,7 @@ func (q *Queries) DisconnectAccount(ctx context.Context) (int64, error) {
 
 const disconnectAccountByProviderID = `-- name: DisconnectAccountByProviderID :execrows
 UPDATE payment_accounts SET disconnected_at = now(), charges_enabled = false, updated_at = now()
-WHERE provider_account_id = $1 AND disconnected_at IS NULL
+WHERE provider_account_id = $1::text AND disconnected_at IS NULL
 `
 
 func (q *Queries) DisconnectAccountByProviderID(ctx context.Context, providerAccountID string) (int64, error) {
@@ -198,6 +232,25 @@ func (q *Queries) FindPaymentAccount(ctx context.Context, providerAccountID stri
 	var i FindPaymentAccountRow
 	err := row.Scan(&i.TenantID, &i.AccountID)
 	return i, err
+}
+
+const finishCheckout = `-- name: FinishCheckout :execrows
+UPDATE payment_checkouts SET finished_at = now(), transaction_id = $1, payer_name = NULL, payer_email = NULL,
+	updated_at = now()
+WHERE id = $2 AND finished_at IS NULL AND closed_at IS NULL
+`
+
+type FinishCheckoutParams struct {
+	TransactionID *string
+	ID            uuid.UUID
+}
+
+func (q *Queries) FinishCheckout(ctx context.Context, arg FinishCheckoutParams) (int64, error) {
+	result, err := q.db.Exec(ctx, finishCheckout, arg.TransactionID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const finishEvent = `-- name: FinishEvent :exec
@@ -226,13 +279,90 @@ func (q *Queries) FirstPaymentOfSubscription(ctx context.Context, subscriptionID
 	return i, err
 }
 
+const getAccount = `-- name: GetAccount :one
+SELECT id, tenant_id, provider_account_id, details_submitted, charges_enabled, state_at, connected_by, disconnected_at, created_at, updated_at, provider, token_sealed, token_hint FROM payment_accounts WHERE id = $1
+`
+
+func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (PaymentAccount, error) {
+	row := q.db.QueryRow(ctx, getAccount, id)
+	var i PaymentAccount
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ProviderAccountID,
+		&i.DetailsSubmitted,
+		&i.ChargesEnabled,
+		&i.StateAt,
+		&i.ConnectedBy,
+		&i.DisconnectedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Provider,
+		&i.TokenSealed,
+		&i.TokenHint,
+	)
+	return i, err
+}
+
+const getCheckout = `-- name: GetCheckout :one
+SELECT id, tenant_id, payment_id, account_id, invoice_number, payer_name, payer_email, expires_at, finished_at, transaction_id, closed_at, created_at, updated_at FROM payment_checkouts WHERE id = $1
+`
+
+func (q *Queries) GetCheckout(ctx context.Context, id uuid.UUID) (PaymentCheckout, error) {
+	row := q.db.QueryRow(ctx, getCheckout, id)
+	var i PaymentCheckout
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PaymentID,
+		&i.AccountID,
+		&i.InvoiceNumber,
+		&i.PayerName,
+		&i.PayerEmail,
+		&i.ExpiresAt,
+		&i.FinishedAt,
+		&i.TransactionID,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getCheckoutForUpdate = `-- name: GetCheckoutForUpdate :one
+SELECT id, tenant_id, payment_id, account_id, invoice_number, payer_name, payer_email, expires_at, finished_at, transaction_id, closed_at, created_at, updated_at FROM payment_checkouts WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetCheckoutForUpdate(ctx context.Context, id uuid.UUID) (PaymentCheckout, error) {
+	row := q.db.QueryRow(ctx, getCheckoutForUpdate, id)
+	var i PaymentCheckout
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PaymentID,
+		&i.AccountID,
+		&i.InvoiceNumber,
+		&i.PayerName,
+		&i.PayerEmail,
+		&i.ExpiresAt,
+		&i.FinishedAt,
+		&i.TransactionID,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getConnectedAccount = `-- name: GetConnectedAccount :one
 
-SELECT id, tenant_id, provider_account_id, details_submitted, charges_enabled, state_at, connected_by, disconnected_at, created_at, updated_at FROM payment_accounts WHERE disconnected_at IS NULL
+SELECT id, tenant_id, provider_account_id, details_submitted, charges_enabled, state_at, connected_by, disconnected_at, created_at, updated_at, provider, token_sealed, token_hint FROM payment_accounts WHERE disconnected_at IS NULL AND provider = 'helcim'
 `
 
 // Queries of the payments module (decision 0057). Every one runs inside a
 // tenant transaction: row-level security keeps them to the tenant.
+// The workspace's Helcim account (decision 0088). A Stripe account no
+// longer counts.
 func (q *Queries) GetConnectedAccount(ctx context.Context) (PaymentAccount, error) {
 	row := q.db.QueryRow(ctx, getConnectedAccount)
 	var i PaymentAccount
@@ -247,6 +377,9 @@ func (q *Queries) GetConnectedAccount(ctx context.Context) (PaymentAccount, erro
 		&i.DisconnectedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Provider,
+		&i.TokenSealed,
+		&i.TokenHint,
 	)
 	return i, err
 }
@@ -274,7 +407,7 @@ func (q *Queries) GetEventForUpdate(ctx context.Context, id uuid.UUID) (PaymentE
 const getPayment = `-- name: GetPayment :one
 SELECT p.id, p.kind, p.amount_cents, p.currency, p.description, p.status, p.refunded_cents, p.person_id,
 	p.payer_name, p.payer_email, p.checkout_url, p.expires_at, p.paid_at, s.status AS subscription_status,
-	p.requested_by, p.purpose_kind, p.purpose_id, p.created_at, p.updated_at
+	p.requested_by, p.purpose_kind, p.purpose_id, p.provider, p.language, p.created_at, p.updated_at
 FROM payments p LEFT JOIN payment_subscriptions s ON s.id = p.subscription_id
 WHERE p.id = $1
 `
@@ -297,6 +430,8 @@ type GetPaymentRow struct {
 	RequestedBy        uuid.NullUUID
 	PurposeKind        *string
 	PurposeID          uuid.NullUUID
+	Provider           string
+	Language           string
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
@@ -322,6 +457,8 @@ func (q *Queries) GetPayment(ctx context.Context, id uuid.UUID) (GetPaymentRow, 
 		&i.RequestedBy,
 		&i.PurposeKind,
 		&i.PurposeID,
+		&i.Provider,
+		&i.Language,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -329,7 +466,7 @@ func (q *Queries) GetPayment(ctx context.Context, id uuid.UUID) (GetPaymentRow, 
 }
 
 const getPaymentByCheckoutForUpdate = `-- name: GetPaymentByCheckoutForUpdate :one
-SELECT id, tenant_id, account_id, person_id, kind, amount_cents, currency, description, status, refunded_cents, checkout_session_id, checkout_url, expires_at, invoice_id, payment_intent_id, subscription_id, payer_name, payer_email, requested_by, paid_at, created_at, updated_at, purpose_kind, purpose_id FROM payments WHERE checkout_session_id = $1 FOR UPDATE
+SELECT id, tenant_id, account_id, person_id, kind, amount_cents, currency, description, status, refunded_cents, checkout_session_id, checkout_url, expires_at, invoice_id, payment_intent_id, subscription_id, payer_name, payer_email, requested_by, paid_at, created_at, updated_at, purpose_kind, purpose_id, provider, language, transaction_id FROM payments WHERE checkout_session_id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetPaymentByCheckoutForUpdate(ctx context.Context, checkoutSessionID *string) (Payment, error) {
@@ -360,6 +497,48 @@ func (q *Queries) GetPaymentByCheckoutForUpdate(ctx context.Context, checkoutSes
 		&i.UpdatedAt,
 		&i.PurposeKind,
 		&i.PurposeID,
+		&i.Provider,
+		&i.Language,
+		&i.TransactionID,
+	)
+	return i, err
+}
+
+const getPaymentForUpdate = `-- name: GetPaymentForUpdate :one
+SELECT id, tenant_id, account_id, person_id, kind, amount_cents, currency, description, status, refunded_cents, checkout_session_id, checkout_url, expires_at, invoice_id, payment_intent_id, subscription_id, payer_name, payer_email, requested_by, paid_at, created_at, updated_at, purpose_kind, purpose_id, provider, language, transaction_id FROM payments WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetPaymentForUpdate(ctx context.Context, id uuid.UUID) (Payment, error) {
+	row := q.db.QueryRow(ctx, getPaymentForUpdate, id)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.AccountID,
+		&i.PersonID,
+		&i.Kind,
+		&i.AmountCents,
+		&i.Currency,
+		&i.Description,
+		&i.Status,
+		&i.RefundedCents,
+		&i.CheckoutSessionID,
+		&i.CheckoutUrl,
+		&i.ExpiresAt,
+		&i.InvoiceID,
+		&i.PaymentIntentID,
+		&i.SubscriptionID,
+		&i.PayerName,
+		&i.PayerEmail,
+		&i.RequestedBy,
+		&i.PaidAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PurposeKind,
+		&i.PurposeID,
+		&i.Provider,
+		&i.Language,
+		&i.TransactionID,
 	)
 	return i, err
 }
@@ -380,6 +559,52 @@ func (q *Queries) GetSubscriptionByProviderID(ctx context.Context, providerSubsc
 		&i.AmountCents,
 		&i.Status,
 		&i.CancelledAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const insertCheckout = `-- name: InsertCheckout :one
+INSERT INTO payment_checkouts (id, tenant_id, payment_id, account_id, invoice_number, payer_name, payer_email, expires_at)
+VALUES ($1, current_tenant_id(), $2, $3, $4,
+	$5, $6, $7)
+RETURNING id, tenant_id, payment_id, account_id, invoice_number, payer_name, payer_email, expires_at, finished_at, transaction_id, closed_at, created_at, updated_at
+`
+
+type InsertCheckoutParams struct {
+	ID            uuid.UUID
+	PaymentID     uuid.UUID
+	AccountID     uuid.UUID
+	InvoiceNumber string
+	PayerName     *string
+	PayerEmail    *string
+	ExpiresAt     time.Time
+}
+
+func (q *Queries) InsertCheckout(ctx context.Context, arg InsertCheckoutParams) (PaymentCheckout, error) {
+	row := q.db.QueryRow(ctx, insertCheckout,
+		arg.ID,
+		arg.PaymentID,
+		arg.AccountID,
+		arg.InvoiceNumber,
+		arg.PayerName,
+		arg.PayerEmail,
+		arg.ExpiresAt,
+	)
+	var i PaymentCheckout
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PaymentID,
+		&i.AccountID,
+		&i.InvoiceNumber,
+		&i.PayerName,
+		&i.PayerEmail,
+		&i.ExpiresAt,
+		&i.FinishedAt,
+		&i.TransactionID,
+		&i.ClosedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -407,10 +632,10 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) (uuid.
 }
 
 const insertRenewal = `-- name: InsertRenewal :one
-INSERT INTO payments (tenant_id, account_id, person_id, kind, amount_cents, description, status, invoice_id,
+INSERT INTO payments (tenant_id, account_id, person_id, kind, amount_cents, description, status, provider, invoice_id,
 	payment_intent_id, subscription_id, paid_at, purpose_kind, purpose_id)
 VALUES (current_tenant_id(), $1, $2, 'monthly', $3, $4,
-	'paid', $5, $6, $7, now(), $8,
+	'paid', 'stripe', $5, $6, $7, now(), $8,
 	$9)
 ON CONFLICT (tenant_id, invoice_id) DO NOTHING
 RETURNING id
@@ -428,6 +653,8 @@ type InsertRenewalParams struct {
 	PurposeID       uuid.NullUUID
 }
 
+// A monthly payment Stripe took (decision 0057), until decision 0088's
+// step 4.
 func (q *Queries) InsertRenewal(ctx context.Context, arg InsertRenewalParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, insertRenewal,
 		arg.AccountID,
@@ -448,7 +675,7 @@ func (q *Queries) InsertRenewal(ctx context.Context, arg InsertRenewalParams) (u
 const listPayments = `-- name: ListPayments :many
 SELECT p.id, p.kind, p.amount_cents, p.currency, p.description, p.status, p.refunded_cents, p.person_id,
 	p.payer_name, p.payer_email, p.checkout_url, p.expires_at, p.paid_at, s.status AS subscription_status,
-	p.requested_by, p.purpose_kind, p.purpose_id, p.created_at, p.updated_at
+	p.requested_by, p.purpose_kind, p.purpose_id, p.provider, p.language, p.created_at, p.updated_at
 FROM payments p LEFT JOIN payment_subscriptions s ON s.id = p.subscription_id
 WHERE ($1::uuid IS NULL OR p.person_id = $1::uuid)
 	AND ($2::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR p.id < $2::uuid)
@@ -480,6 +707,8 @@ type ListPaymentsRow struct {
 	RequestedBy        uuid.NullUUID
 	PurposeKind        *string
 	PurposeID          uuid.NullUUID
+	Provider           string
+	Language           string
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
@@ -511,6 +740,8 @@ func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]L
 			&i.RequestedBy,
 			&i.PurposeKind,
 			&i.PurposeID,
+			&i.Provider,
+			&i.Language,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -572,6 +803,35 @@ func (q *Queries) MovePurpose(ctx context.Context, arg MovePurposeParams) (int64
 	return result.RowsAffected(), nil
 }
 
+const payPayment = `-- name: PayPayment :execrows
+UPDATE payments SET status = 'paid', paid_at = now(), transaction_id = $1,
+	person_id = $2, payer_name = $3, payer_email = $4, updated_at = now()
+WHERE id = $5 AND status = 'open' AND provider = 'helcim'
+`
+
+type PayPaymentParams struct {
+	TransactionID *string
+	PersonID      uuid.NullUUID
+	PayerName     *string
+	PayerEmail    *string
+	ID            uuid.UUID
+}
+
+// A Helcim payment paid through its pay page (decision 0088).
+func (q *Queries) PayPayment(ctx context.Context, arg PayPaymentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, payPayment,
+		arg.TransactionID,
+		arg.PersonID,
+		arg.PayerName,
+		arg.PayerEmail,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const purposeHasActiveSubscription = `-- name: PurposeHasActiveSubscription :one
 SELECT EXISTS (
 	SELECT 1 FROM payments p JOIN payment_subscriptions s ON s.id = p.subscription_id
@@ -617,41 +877,10 @@ func (q *Queries) RecordRefund(ctx context.Context, arg RecordRefundParams) (Rec
 	return i, err
 }
 
-const setAccountState = `-- name: SetAccountState :one
-UPDATE payment_accounts SET details_submitted = $1, charges_enabled = $2,
-	state_at = now(), updated_at = now()
-WHERE id = $3
-RETURNING id, tenant_id, provider_account_id, details_submitted, charges_enabled, state_at, connected_by, disconnected_at, created_at, updated_at
-`
-
-type SetAccountStateParams struct {
-	DetailsSubmitted bool
-	ChargesEnabled   bool
-	ID               uuid.UUID
-}
-
-func (q *Queries) SetAccountState(ctx context.Context, arg SetAccountStateParams) (PaymentAccount, error) {
-	row := q.db.QueryRow(ctx, setAccountState, arg.DetailsSubmitted, arg.ChargesEnabled, arg.ID)
-	var i PaymentAccount
-	err := row.Scan(
-		&i.ID,
-		&i.TenantID,
-		&i.ProviderAccountID,
-		&i.DetailsSubmitted,
-		&i.ChargesEnabled,
-		&i.StateAt,
-		&i.ConnectedBy,
-		&i.DisconnectedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const setAccountStateByProviderID = `-- name: SetAccountStateByProviderID :execrows
 UPDATE payment_accounts SET details_submitted = $1, charges_enabled = $2,
 	state_at = $3, updated_at = now()
-WHERE provider_account_id = $4 AND state_at < $3
+WHERE provider_account_id = $4::text AND state_at < $3
 `
 
 type SetAccountStateByProviderIDParams struct {
