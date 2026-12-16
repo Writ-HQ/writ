@@ -96,7 +96,7 @@
       },
       "payments": {
         "title": "Paiements",
-        "desc": "Des liens pour des paiements uniques ou mensuels, versés directement dans votre compte Stripe."
+        "desc": "Des liens pour des paiements uniques ou mensuels, versés directement dans votre compte Helcim."
       },
       "memberships": {
         "title": "Adhésions",
@@ -212,7 +212,7 @@
       },
       "q3": {
         "q": "Où nos données sont-elles stockées?",
-        "a": "Dans des centres de données canadiens. Les services que vous choisissez de connecter, comme Facebook, Instagram ou Stripe, conservent ce qui passe par eux selon leurs propres conditions."
+        "a": "Dans des centres de données canadiens. Les services que vous choisissez de connecter, comme Facebook, Instagram ou Helcim, conservent ce qui passe par eux selon leurs propres conditions."
       },
       "q4": {
         "q": "D'autres organisations peuvent-elles voir nos données?",
@@ -261,7 +261,7 @@
       "n5": "Writ est en développement. Les fonctionnalités décrites sur cette page ne seront pas toutes offertes pendant le projet pilote, et certaines dépendent du type d'organisation : les pétitions s'adressent aux campagnes, aux groupes de défense d'intérêts et aux organismes de bienfaisance; les adhésions et les quarts de bénévolat, aux groupes de défense d'intérêts et aux organismes de bienfaisance; les paiements, aux groupes de défense d'intérêts, aux organismes de bienfaisance et aux entreprises. La disponibilité, les prix et les conditions sont confirmés avec chaque organisation à son arrivée.",
       "n6": "Writ n'est affilié ni à Élections Canada, ni à aucune autorité électorale provinciale, territoriale ou municipale, ni à aucun parti politique. Les listes électorales fournies par une autorité électorale demeurent assujetties aux règles de cette autorité quant à leur utilisation.",
       "n7": "Chaque organisation demeure responsable de respecter les lois qui s'appliquent à elle, y compris celles sur la protection des renseignements personnels et contre les pourriels, comme la Loi canadienne anti-pourriel (LCAP), et, pour les campagnes, les lois électorales et de financement électoral. Writ fournit des outils pour consigner les consentements et traiter les désabonnements, mais ne donne pas d'avis juridique.",
-      "n8": "Les courriels sont transmis par Amazon Web Services au Canada. Les fonctionnalités Facebook et Instagram utilisent les plateformes de Meta, et les paiements sont traités par Stripe. Dans les deux cas, chaque organisation doit connecter ses propres comptes, les conditions de ces entreprises s'appliquent et des données peuvent être traitées hors du Canada.",
+      "n8": "Les courriels sont transmis par Amazon Web Services au Canada. Les fonctionnalités Facebook et Instagram utilisent les plateformes de Meta, et les paiements sont traités par Helcim. Dans les deux cas, chaque organisation doit connecter ses propres comptes, les conditions de ces entreprises s'appliquent et des données peuvent être traitées hors du Canada.",
       "n9": "Chaque membre de l'équipe se connecte avec l'authentification multifacteur. Les exportations, changements de rôle, envois et autres actions sensibles sont consignés dans un registre qui ne peut être ni modifié ni supprimé.",
       "n10": "Facebook et Instagram sont des marques de commerce de Meta Platforms, Inc.; Writ n'est ni affilié à Meta ni approuvé par celle-ci. Les noms, lieux et chiffres présentés dans les images du produit sont fictifs. Pour en savoir plus, consultez les <terms>Conditions d'utilisation</terms> et la <privacy>Politique de confidentialité</privacy>.",
       "copyright": "© {year} Writ",
@@ -406,7 +406,7 @@
       },
       "payments": {
         "title": "Soyez payé par un lien.",
-        "desc": "Une fois ou chaque mois, directement dans votre propre compte Stripe."
+        "desc": "Une fois ou chaque mois, directement dans votre propre compte Helcim."
       },
       "tasks": {
         "title": "Une liste de tâches commune.",
@@ -1458,7 +1458,7 @@
       "p1": "<b>Chiffrées en transit et au repos.</b> Cela comprend la connexion à votre navigateur, la base de données et vos fichiers.",
       "p2": "<b>Jamais vendues, partagées ni utilisées pour entraîner l’IA.</b> Elles ne servent qu’à vous offrir Writ. Cela comprend les données sur les électeurs.",
       "p3": "<b>Aucun suivi sur ce site.</b> Ni outils d’analyse, ni publicité, ni pixels de réseaux sociaux.",
-      "more": "Si vous connectez Facebook, Instagram ou Stripe, ce qui passe par eux suit leurs propres conditions. Consultez nos <link>sous-traitants</link>."
+      "more": "Si vous connectez Facebook, Instagram ou Helcim, ce qui passe par eux suit leurs propres conditions. Consultez nos <link>sous-traitants</link>."
     },
     "signIn": {
       "intro": "Toute votre équipe se connecte avec une deuxième étape, ou avec une clé d’accès. Sans exception, même pour les propriétaires.",
@@ -1522,7 +1522,7 @@
       "intro": "Writ prend aussi soin de ce que les gens vous envoient.",
       "p1": "<b>Les documents sont d’abord analysés.</b> Un fichier ajouté à un dossier est vérifié avant que quiconque puisse l’ouvrir. S’il contient un logiciel malveillant, il est supprimé.",
       "p2": "<b>Les photos perdent leur position.</b> Writ retire les détails cachés, comme le lieu de prise de vue, des images que vous publiez ou envoyez.",
-      "p3": "<b>Writ ne voit jamais les numéros de carte.</b> Les paiements se font sur les pages de Stripe et vont directement dans votre propre compte Stripe.",
+      "p3": "<b>Writ ne voit jamais les numéros de carte.</b> Les cartes sont saisies dans le formulaire sécurisé de Helcim, et les paiements vont directement dans votre propre compte Helcim.",
       "p4": "<b>Aucun mouchard dans les courriels.</b> Writ ne vérifie pas qui a ouvert un message, et chaque envoi contient un lien de désabonnement."
     },
     "control": {
@@ -5206,8 +5206,7 @@
         "months": "{count, plural, one {# mois} other {# mois}}"
       },
       "monthly": {
-        "active": "Payée chaque mois par carte : chaque paiement ajoute un mois.",
-        "cancelled": "Des paiements mensuels mis en place par Stripe paient encore cette adhésion annulée. Annulez-les aussi dans votre tableau de bord Stripe."
+        "active": "Payée chaque mois par carte : chaque paiement ajoute un mois."
       },
       "table": {
         "label": "Adhésions",
@@ -5271,7 +5270,7 @@
       "cancel": {
         "open": "Annuler l’adhésion",
         "title": "Annuler cette adhésion ?",
-        "body": "Ses périodes restent au dossier, et un renouvellement peut la rétablir. Ses paiements mensuels par carte s’arrêtent; ceux mis en place par Stripe auparavant continuent jusqu’à ce que vous les annuliez dans Stripe.",
+        "body": "Ses périodes restent au dossier, et un renouvellement peut la rétablir. Ses paiements mensuels par carte s’arrêtent.",
         "confirm": "L’annuler",
         "done": "Adhésion annulée."
       },

@@ -617,9 +617,9 @@ the team stops them (POST .../payments/{id}/stop, or cancelling the
 membership; job payments.stop). Refunds happen in Helcim. The `payments` pack: advocacy,
 charity and business only. PAYMENTS_TOKEN_KEY with WEB_URL, or
 PAYMENTS_DIR too for the stand-in; off in deployed environments until
-#123 (before-launch.md). Stripe's webhook (STRIPE_WEBHOOK_SECRET) stays
-until step 4 of #239 for payments made through Stripe before. See
-/docs/decisions/0057, 0088 and 0089, and runbooks/helcim.md.
+#123 (before-launch.md). Stripe is gone (decision 0090): the API
+refuses to start with a STRIPE_* setting. See /docs/decisions/0057,
+0088, 0089 and 0090, and runbooks/helcim.md.
 Memberships are in (module memberships, nonprofit pack;
 /v1/tenants/{tenant_id}/membership-types and /memberships; tables
 membership_types, person_memberships, membership_terms and

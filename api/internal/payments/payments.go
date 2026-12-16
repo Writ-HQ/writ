@@ -3,8 +3,8 @@
 // and Meta sit behind theirs: Helcim in production, StandIn in
 // development. Card details go to Helcim's own form (HelcimPay.js) in the
 // payer's browser, never to Writ; the money goes to the workspace's
-// account, never to Writ's. Stripe's webhook and the payments Stripe took
-// before stay until they are removed (decision 0088, step 4).
+// account, never to Writ's. Monthly payments are Helcim subscriptions
+// (decision 0089).
 package payments
 
 import (
@@ -44,13 +44,6 @@ var (
 	// ErrCheckoutFailed: an attempt to pay that ended, or whose
 	// transaction does not hold up.
 	ErrCheckoutFailed = errors.New("payments: the payment did not go through")
-	// ErrWebhookOff: this server takes no webhooks from Stripe.
-	ErrWebhookOff = errors.New("payments: Stripe's webhook is not set up on this server")
-	// ErrBadSignature: a webhook not signed with the endpoint's secret,
-	// or signed too long ago.
-	ErrBadSignature = errors.New("payments: the webhook is not from Stripe")
-	// ErrBadWebhook: a signed body that is not an event.
-	ErrBadWebhook = errors.New("payments: the webhook is not an event")
 )
 
 // InvalidError is input that breaks a rule, naming the field.
@@ -203,9 +196,6 @@ type Options struct {
 	// Sealer keeps the workspaces' tokens and makes payment links; it
 	// comes with Provider from Setup.
 	Sealer *Sealer
-	// WebhookSecret checks Stripe's webhook, for payments Stripe took
-	// before Helcim; empty takes none.
-	WebhookSecret string
 	// WebURL is the web app's address, where payment links go.
 	WebURL string
 }

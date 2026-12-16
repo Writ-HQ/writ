@@ -49,17 +49,6 @@ func TestCheckInput(t *testing.T) {
 	}
 }
 
-func TestClip(t *testing.T) {
-	long := strings.Repeat("é", 5)
-	if got := clip(&long, 3); *got != "ééé" {
-		t.Errorf("clip = %q", *got)
-	}
-	empty := ""
-	if clip(&empty, 3) != nil || clip(nil, 3) != nil {
-		t.Error("an empty value was kept")
-	}
-}
-
 func testSealer(t *testing.T, fill byte) *Sealer {
 	t.Helper()
 	s, err := NewSealer([]byte(strings.Repeat(string(rune(fill)), KeySize)))

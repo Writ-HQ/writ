@@ -4303,7 +4303,7 @@ type AdminPerson struct {
 
 // AdminProvider defines model for AdminProvider.
 type AdminProvider struct {
-	// Mode How it is set up, as a word: such as `ses`, `files`, `graph`, `stand-in`, `stripe`, `helcim`, `s3`, `folder`, `guardduty`, `dir`, `on` or `off`. Never a key or a secret.
+	// Mode How it is set up, as a word: such as `ses`, `files`, `graph`, `stand-in`, `helcim`, `s3`, `folder`, `guardduty`, `dir`, `on` or `off`. Never a key or a secret.
 	Mode string            `json:"mode"`
 	Name AdminProviderName `json:"name"`
 
@@ -6554,7 +6554,7 @@ type Membership struct {
 	// JoinedOn The first day of its first term; null while pending.
 	JoinedOn *openapi_types.Date `json:"joined_on"`
 
-	// MonthlyPayments Whether monthly payments still pay for it, or are about to. Cancelling it stops those through Helcim; those set up through Stripe before must be cancelled in Stripe too. Only on a single membership; null in a list.
+	// MonthlyPayments Whether monthly payments still pay for it, or are about to; cancelling it stops them. Only on a single membership; null in a list.
 	MonthlyPayments *bool `json:"monthly_payments"`
 
 	// Person The member. A deleted person has no names.
@@ -6859,7 +6859,7 @@ type Payment struct {
 	// SubscriptionStatus For monthly payments once paid, whether they go on; the same on every month's payment.
 	SubscriptionStatus *SubscriptionStatus `json:"subscription_status"`
 
-	// SubscriptionStoppable Whether the team can stop its monthly payments from Writ (POST .../payments/{payment_id}/stop): Helcim's, while `starting` or `active`. Monthly payments made through Stripe before are cancelled in Stripe.
+	// SubscriptionStoppable Whether the team can stop its monthly payments from Writ (POST .../payments/{payment_id}/stop): while `starting` or `active`.
 	SubscriptionStoppable bool      `json:"subscription_stoppable"`
 	UpdatedAt             time.Time `json:"updated_at"`
 }
@@ -8398,9 +8398,6 @@ type StarterItem struct {
 
 // StarterItemType defines model for StarterItem.Type.
 type StarterItemType string
-
-// StripeWebhook An event, as Stripe sends it: see Stripe's documentation for events on connected accounts.
-type StripeWebhook map[string]interface{}
 
 // SubscriptionStatus `starting`: paid, and Writ is setting up the later months in Helcim; `active`: Helcim takes a payment every month; `cancelled`: stopped, in Writ or in Helcim; `failed`: Helcim did not take the later months, so only the first was paid (decision 0089).
 type SubscriptionStatus string
@@ -10325,11 +10322,6 @@ type ReceiveMetaWebhookParams struct {
 	XHubSignature256 *string `json:"X-Hub-Signature-256,omitempty"`
 }
 
-// ReceiveStripeWebhookParams defines parameters for ReceiveStripeWebhook.
-type ReceiveStripeWebhookParams struct {
-	StripeSignature *string `json:"Stripe-Signature,omitempty"`
-}
-
 // LockAccountJSONRequestBody defines body for LockAccount for application/json ContentType.
 type LockAccountJSONRequestBody = AccountLockRequest
 
@@ -10740,9 +10732,6 @@ type ReceiveHelcimBillingWebhookJSONRequestBody = HelcimWebhook
 
 // ReceiveMetaWebhookJSONRequestBody defines body for ReceiveMetaWebhook for application/json ContentType.
 type ReceiveMetaWebhookJSONRequestBody = MetaWebhook
-
-// ReceiveStripeWebhookJSONRequestBody defines body for ReceiveStripeWebhook for application/json ContentType.
-type ReceiveStripeWebhookJSONRequestBody = StripeWebhook
 
 // PreviewWorkspaceSetupJSONRequestBody defines body for PreviewWorkspaceSetup for application/json ContentType.
 type PreviewWorkspaceSetupJSONRequestBody = WorkspaceSetupPreviewRequest
@@ -11745,9 +11734,6 @@ type ServerInterface interface {
 	// ReceiveMetaWebhook Messages from Meta
 	// (POST /v1/webhooks/meta)
 	ReceiveMetaWebhook(w http.ResponseWriter, r *http.Request, params ReceiveMetaWebhookParams)
-	// ReceiveStripeWebhook Events from Stripe
-	// (POST /v1/webhooks/stripe)
-	ReceiveStripeWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeWebhookParams)
 	// PreviewWorkspaceSetup What setting a workspace up would make
 	// (POST /v1/workspace-setup/preview)
 	PreviewWorkspaceSetup(w http.ResponseWriter, r *http.Request)
@@ -13746,12 +13732,6 @@ func (_ Unimplemented) VerifyMetaWebhook(w http.ResponseWriter, r *http.Request,
 // ReceiveMetaWebhook Messages from Meta
 // (POST /v1/webhooks/meta)
 func (_ Unimplemented) ReceiveMetaWebhook(w http.ResponseWriter, r *http.Request, params ReceiveMetaWebhookParams) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// ReceiveStripeWebhook Events from Stripe
-// (POST /v1/webhooks/stripe)
-func (_ Unimplemented) ReceiveStripeWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeWebhookParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -26535,47 +26515,6 @@ func (siw *ServerInterfaceWrapper) ReceiveMetaWebhook(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
-// ReceiveStripeWebhook operation middleware
-func (siw *ServerInterfaceWrapper) ReceiveStripeWebhook(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params ReceiveStripeWebhookParams
-
-	headers := r.Header
-
-	// ------------- Optional header parameter "Stripe-Signature" -------------
-	if valueList, found := headers[http.CanonicalHeaderKey("Stripe-Signature")]; found {
-		var StripeSignature string
-		n := len(valueList)
-		if n != 1 {
-			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Stripe-Signature", Count: n})
-			return
-		}
-
-		err = runtime.BindStyledParameterWithOptions("simple", "Stripe-Signature", valueList[0], &StripeSignature, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
-		if err != nil {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Stripe-Signature", Err: err})
-			return
-		}
-
-		params.StripeSignature = &StripeSignature
-
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ReceiveStripeWebhook(w, r, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // PreviewWorkspaceSetup operation middleware
 func (siw *ServerInterfaceWrapper) PreviewWorkspaceSetup(w http.ResponseWriter, r *http.Request) {
 
@@ -27605,9 +27544,6 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/payment/finish", wrapper.FinishPaymentCheckout)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/v1/webhooks/stripe", wrapper.ReceiveStripeWebhook)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/webhooks/billing", wrapper.ReceiveHelcimBillingWebhook)
@@ -64179,79 +64115,6 @@ func (response ReceiveMetaWebhook503JSONResponse) VisitReceiveMetaWebhookRespons
 	return err
 }
 
-type ReceiveStripeWebhookRequestObject struct {
-	Params ReceiveStripeWebhookParams
-	Body   *ReceiveStripeWebhookJSONRequestBody
-}
-
-type ReceiveStripeWebhookResponseObject interface {
-	VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error
-}
-
-type ReceiveStripeWebhook200Response struct {
-}
-
-func (response ReceiveStripeWebhook200Response) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
-	w.WriteHeader(200)
-	return nil
-}
-
-type ReceiveStripeWebhook400JSONResponse struct{ BadRequestJSONResponse }
-
-func (response ReceiveStripeWebhook400JSONResponse) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ReceiveStripeWebhook403JSONResponse struct{ ForbiddenJSONResponse }
-
-func (response ReceiveStripeWebhook403JSONResponse) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ReceiveStripeWebhook500JSONResponse struct{ InternalErrorJSONResponse }
-
-func (response ReceiveStripeWebhook500JSONResponse) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(500)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ReceiveStripeWebhook503JSONResponse struct{ ServiceUnavailableJSONResponse }
-
-func (response ReceiveStripeWebhook503JSONResponse) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(503)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type PreviewWorkspaceSetupRequestObject struct {
 	Body *PreviewWorkspaceSetupJSONRequestBody
 }
@@ -65342,9 +65205,6 @@ type StrictServerInterface interface {
 	// ReceiveMetaWebhook Messages from Meta
 	// (POST /v1/webhooks/meta)
 	ReceiveMetaWebhook(ctx context.Context, request ReceiveMetaWebhookRequestObject) (ReceiveMetaWebhookResponseObject, error)
-	// ReceiveStripeWebhook Events from Stripe
-	// (POST /v1/webhooks/stripe)
-	ReceiveStripeWebhook(ctx context.Context, request ReceiveStripeWebhookRequestObject) (ReceiveStripeWebhookResponseObject, error)
 	// PreviewWorkspaceSetup What setting a workspace up would make
 	// (POST /v1/workspace-setup/preview)
 	PreviewWorkspaceSetup(ctx context.Context, request PreviewWorkspaceSetupRequestObject) (PreviewWorkspaceSetupResponseObject, error)
@@ -75146,39 +75006,6 @@ func (sh *strictHandler) ReceiveMetaWebhook(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReceiveMetaWebhookResponseObject); ok {
 		if err := validResponse.VisitReceiveMetaWebhookResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ReceiveStripeWebhook operation middleware
-func (sh *strictHandler) ReceiveStripeWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeWebhookParams) {
-	var request ReceiveStripeWebhookRequestObject
-
-	request.Params = params
-
-	var body ReceiveStripeWebhookJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.ReceiveStripeWebhook(ctx, request.(ReceiveStripeWebhookRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ReceiveStripeWebhook")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ReceiveStripeWebhookResponseObject); ok {
-		if err := validResponse.VisitReceiveStripeWebhookResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

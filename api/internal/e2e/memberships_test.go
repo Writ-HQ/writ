@@ -236,21 +236,19 @@ func TestMemberships(t *testing.T) {
 	connectHelcim(t, api, owner, tenant)
 	requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, md.Id)+"/payment-link", nil), http.StatusConflict, apierror.Conflict)
 	requireError(t, call(t, api, volunteer, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", nil), http.StatusForbidden, apierror.PermissionDenied)
-	// A one-month type is paid monthly (decision 0089).
+	// A one-month type is paid monthly (decision 0089): paying the link
+	// adds the first month and starts the subscription in Helcim.
 	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", map[string]any{})
 	requireStatus(t, rec, http.StatusCreated)
-	if got := decode[oapi.Payment](t, rec); got.Kind != oapi.Monthly || got.AmountCents != 500 || got.MembershipId == nil || *got.MembershipId != me.Id {
-		t.Errorf("monthly link = %+v", got)
+	monthlyLink := decode[oapi.Payment](t, rec)
+	if monthlyLink.Kind != oapi.Monthly || monthlyLink.AmountCents != 500 || monthlyLink.MembershipId == nil || *monthlyLink.MembershipId != me.Id {
+		t.Errorf("monthly link = %+v", monthlyLink)
 	}
-	// One Stripe took monthly before Helcim still adds its terms.
-	linkID, stripeAccount, session := legacyStripePayment(t, tenant, staff, oapi.Monthly, 500, "Membership: Monthly", &eve.Id, &me.Id)
-	stripeEvent(t, api, newEvent(stripeAccount, "checkout.session.completed", map[string]any{
-		"id": session, "mode": "subscription", "payment_status": "paid", "subscription": "sub_member1",
-		"invoice": "in_member1", "customer_details": map[string]any{"email": "eve@example.test", "name": "Eve Example"},
-	}))
+	payLink(t, api, monthlyLink, nil)
+	waitForMonthly(t, api, staff, tenant, monthlyLink.Id, oapi.SubscriptionStatusActive)
 	me = waitForMembership(t, api, staff, tenant, me.Id, func(m oapi.Membership) bool { return len(m.Terms) == 1 })
 	term := me.Terms[0]
-	if me.JoinedOn == nil || term.PaidBy != oapi.MembershipPaidByPayment || term.PaymentId == nil || *term.PaymentId != linkID ||
+	if me.JoinedOn == nil || term.PaidBy != oapi.MembershipPaidByPayment || term.PaymentId == nil || *term.PaymentId != monthlyLink.Id ||
 		term.AmountCents == nil || *term.AmountCents != 500 || term.RecordedBy != nil ||
 		day(term.EndsOn) != memberships.TermEnd(term.StartsOn.Time, new(int(1))).Format(time.DateOnly) {
 		t.Errorf("paid = %+v", me)
@@ -270,12 +268,12 @@ func TestMemberships(t *testing.T) {
 	}
 	api.SetCaseClock(time.Date(2030, 6, 15, 16, 0, 0, 0, time.UTC))
 
-	// The next month's payment adds a month, once.
-	renewal := newEvent(stripeAccount, "invoice.paid", map[string]any{
-		"id": "in_member2", "billing_reason": "subscription_cycle", "amount_paid": 500, "payment_intent": "pi_member2",
-		"parent": map[string]any{"subscription_details": map[string]any{"subscription": "sub_member1"}}})
-	stripeEvent(t, api, renewal)
-	stripeEvent(t, api, newEvent(stripeAccount, "invoice.paid", renewal["data"].(map[string]any)["object"].(map[string]any)))
+	// The next month Helcim takes adds a month, once.
+	if err := testPayments.TakeMonth(*readMonthly(t, monthlyLink.Id).helcimID, false); err != nil {
+		t.Fatal(err)
+	}
+	runRenewals(t, tenant)
+	runRenewals(t, tenant)
 	me = waitForMembership(t, api, staff, tenant, me.Id, func(m oapi.Membership) bool { return len(m.Terms) == 2 })
 	time.Sleep(300 * time.Millisecond)
 	me = getMembership(t, api, staff, tenant, me.Id)
@@ -283,17 +281,12 @@ func TestMemberships(t *testing.T) {
 		t.Errorf("after the second month = %+v", me)
 	}
 	if me.MonthlyPayments == nil || !*me.MonthlyPayments {
-		t.Errorf("Stripe takes the payments, but monthly_payments = %v", me.MonthlyPayments)
+		t.Errorf("Helcim takes the payments, but monthly_payments = %v", me.MonthlyPayments)
 	}
-	// Cancelled in Writ, a payment Stripe still takes adds its month but
-	// does not take the cancellation back.
+	// Cancelling it stops them.
 	requireStatus(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, me.Id)+"/cancel", nil), http.StatusOK)
-	stripeEvent(t, api, newEvent(stripeAccount, "invoice.paid", map[string]any{
-		"id": "in_member4", "billing_reason": "subscription_cycle", "amount_paid": 500, "payment_intent": "pi_member4",
-		"parent": map[string]any{"subscription_details": map[string]any{"subscription": "sub_member1"}}}))
-	me = waitForMembership(t, api, staff, tenant, me.Id, func(m oapi.Membership) bool { return len(m.Terms) == 3 })
-	if me.Status != oapi.MembershipStatusCancelled || me.CancelledAt == nil {
-		t.Errorf("cancelled, then paid monthly = %+v", me)
+	if me = getMembership(t, api, staff, tenant, me.Id); me.Status != oapi.MembershipStatusCancelled || me.MonthlyPayments == nil || *me.MonthlyPayments {
+		t.Errorf("cancelled = %+v", me)
 	}
 	if ma := getMembership(t, api, staff, tenant, ma.Id); ma.MonthlyPayments == nil || *ma.MonthlyPayments {
 		t.Errorf("paid by hand: monthly_payments = %v", ma.MonthlyPayments)

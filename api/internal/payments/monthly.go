@@ -168,7 +168,7 @@ func (w *SubscribeWorker) Work(ctx context.Context, job *river.Job[SubscribeArgs
 	if err != nil {
 		return wrap("reading a subscription to start", err)
 	}
-	if sub.Provider != providerHelcim || sub.ProviderSubscriptionID != nil || sub.CustomerCode == nil ||
+	if sub.ProviderSubscriptionID != nil || sub.CustomerCode == nil ||
 		(sub.Status != subStarting && !sub.StopPending) {
 		return nil
 	}

@@ -101,7 +101,7 @@ func (s *Service) readLink(ctx context.Context, tx pgx.Tx, paymentID uuid.UUID, 
 		row, err = q.GetPayment(ctx, paymentID)
 		p = paymentsdb.Payment{
 			ID: row.ID, Kind: row.Kind, AmountCents: row.AmountCents, Currency: row.Currency, Description: row.Description,
-			Status: row.Status, PersonID: row.PersonID, ExpiresAt: row.ExpiresAt, Provider: row.Provider, Language: row.Language,
+			Status: row.Status, PersonID: row.PersonID, ExpiresAt: row.ExpiresAt, Language: row.Language,
 			PurposeKind: row.PurposeKind, PurposeID: row.PurposeID,
 		}
 	}
@@ -110,9 +110,6 @@ func (s *Service) readLink(ctx context.Context, tx pgx.Tx, paymentID uuid.UUID, 
 	}
 	if err != nil {
 		return linkState{}, err
-	}
-	if p.Provider != providerHelcim {
-		return linkState{}, ErrNotFound
 	}
 	name, err := tenants.CurrentTenantName(ctx, tx)
 	if err != nil {
@@ -133,7 +130,7 @@ func (s *Service) readLink(ctx context.Context, tx pgx.Tx, paymentID uuid.UUID, 
 	switch {
 	case p.Status == string(Paid):
 		out.link.Status = LinkPaid
-	case p.Status == string(Open) && !s.expired(p.Provider, p.Status, p.ExpiresAt) && account != nil && !billing.Suspended():
+	case p.Status == string(Open) && !s.expired(p.Status, p.ExpiresAt) && account != nil && !billing.Suspended():
 		out.link.Status = LinkOpen
 	}
 	return out, nil

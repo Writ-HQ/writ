@@ -250,8 +250,8 @@ func TestMonthlyPayments(t *testing.T) {
 	// Without a Helcim account to start them on, the later months fail,
 	// and the team sees it on the payment.
 	var waiting uuid.UUID
-	if err := db.Superuser.QueryRow(ctx, `INSERT INTO payment_subscriptions (tenant_id, account_id, provider, customer_code, starts_on,
-		amount_cents, status) SELECT tenant_id, id, 'helcim', 'WRIT-0000000000AA', current_date + 30, 1200, 'starting'
+	if err := db.Superuser.QueryRow(ctx, `INSERT INTO payment_subscriptions (tenant_id, account_id, customer_code, starts_on,
+		amount_cents, status) SELECT tenant_id, id, 'WRIT-0000000000AA', current_date + 30, 1200, 'starting'
 		FROM payment_accounts WHERE tenant_id = $1 AND disconnected_at IS NULL RETURNING id`, tenant).Scan(&waiting); err != nil {
 		t.Fatal(err)
 	}

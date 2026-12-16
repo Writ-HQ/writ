@@ -4922,12 +4922,9 @@ paths:
       description: >-
         It stops: no reminders, and it no longer counts as active, though
         its terms stay. A renewal by hand or a payment link paid takes it
-        back. Monthly payments through Helcim asked for it stop with it.
-        Monthly payments set up through Stripe before
-        (`monthly_payments`) go on until cancelled in Stripe: each still
-        adds a month, but leaves the membership cancelled. `409 conflict`
-        when already cancelled. Owners, admins and staff. Recorded in the
-        audit log.
+        back. Monthly payments asked for it stop with it (decision 0089).
+        `409 conflict` when already cancelled. Owners, admins and staff.
+        Recorded in the audit log.
       tags: [memberships]
       x-writ-pack: nonprofit
       responses:
@@ -10985,44 +10982,6 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
-  /v1/webhooks/stripe:
-    post:
-      operationId: receiveStripeWebhook
-      summary: Events from Stripe
-      description: >-
-        Public. Stripe sends events on the workspaces' connected accounts:
-        accounts set up, payments made, refunded and failed, monthly
-        payments renewed and cancelled. The body must be signed with the
-        endpoint's secret (`Stripe-Signature`, at most five minutes old),
-        or `403`. Events for accounts no workspace has, and kinds Writ does
-        not use, are ignored. `200` once the event is kept to be worked
-        through; Stripe sends it again otherwise. Not rate limited.
-      tags: [webhooks]
-      security: []
-      parameters:
-        - name: Stripe-Signature
-          in: header
-          required: false
-          schema:
-            type: string
-            maxLength: 1000
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/StripeWebhook"
-      responses:
-        "200":
-          description: Kept.
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "500":
-          $ref: "#/components/responses/InternalError"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
   /v1/webhooks/billing:
     post:
       operationId: receiveHelcimBillingWebhook
@@ -14783,12 +14742,6 @@ components:
           minLength: 1
           maxLength: 1000
           description: Why, for the author.
-    StripeWebhook:
-      type: object
-      description: >-
-        An event, as Stripe sends it: see Stripe's documentation for
-        events on connected accounts.
-      additionalProperties: true
     PaymentAccountStatus:
       type: string
       description: "`not_connected`: no account, or disconnected; `active`: it can take payments."
@@ -14899,9 +14852,7 @@ components:
           type: boolean
           description: >-
             Whether the team can stop its monthly payments from Writ (POST
-            .../payments/{payment_id}/stop): Helcim's, while `starting` or
-            `active`. Monthly payments made through Stripe before are
-            cancelled in Stripe.
+            .../payments/{payment_id}/stop): while `starting` or `active`.
         requested_by:
           type: [string, "null"]
           format: uuid
@@ -20314,10 +20265,9 @@ components:
         monthly_payments:
           type: [boolean, "null"]
           description: >-
-            Whether monthly payments still pay for it, or are about to.
-            Cancelling it stops those through Helcim; those set up through
-            Stripe before must be cancelled in Stripe too. Only on a single
-            membership; null in a list.
+            Whether monthly payments still pay for it, or are about to;
+            cancelling it stops them. Only on a single membership; null in
+            a list.
         created_at:
           type: string
           format: date-time
@@ -20881,7 +20831,7 @@ components:
           type: string
           description: >-
             How it is set up, as a word: such as `ses`, `files`, `graph`,
-            `stand-in`, `stripe`, `helcim`, `s3`, `folder`, `guardduty`, `dir`,
+            `stand-in`, `helcim`, `s3`, `folder`, `guardduty`, `dir`,
             `on` or `off`. Never a key or a secret.
     AdminJobState:
       type: string

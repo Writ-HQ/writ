@@ -469,9 +469,6 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.Signups, err = forms.PurgeUnconfirmed(ctx, tx, now); err != nil {
 			return err
 		}
-		if _, err = payments.PurgeWorkedEvents(ctx, tx, now.Add(-payments.EventsKept)); err != nil {
-			return err
-		}
 		deletedThreads, err := social.PurgeDeletedThreads(ctx, tx, now)
 		if err != nil {
 			return err

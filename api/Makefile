@@ -44,7 +44,7 @@ export SIGNIN_ZITADEL_TOKEN SIGNIN_STATE_KEY SIGNIN_CLIENT_KEY SIGNIN_PASSKEY_DO
 export BILLING_HELCIM_TOKEN BILLING_DIR BILLING_PLANS BILLING_WEBHOOK_VERIFIER
 # Workspaces' payment links (decision 0088): Helcim or the stand-in, as set
 # in ../.env.
-export PAYMENTS_TOKEN_KEY PAYMENTS_DIR STRIPE_WEBHOOK_SECRET
+export PAYMENTS_TOKEN_KEY PAYMENTS_DIR
 # The web app's error reports (decision 0080), as set in ../.env.
 export ERROR_REPORT_KEY
 # The map's basemap (decision 0075): a PMTiles file in development, as set

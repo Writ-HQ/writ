@@ -23,8 +23,8 @@ import (
 // and the BillingStatus enum in the API contract.
 type BillingStatus string
 
-// The billing statuses. Active, past due and ended come from Stripe
-// (decision 0065).
+// The billing statuses. Active, past due and ended come from Helcim
+// (decisions 0065 and 0087).
 const (
 	// BillingComped is a workspace that does not pay and is never
 	// read-only: the pilot, every workspace made before the trial, and
@@ -32,8 +32,8 @@ const (
 	BillingComped BillingStatus = "comped"
 	// BillingTrial is a workspace on its free trial, until TrialEndsAt.
 	BillingTrial BillingStatus = "trial"
-	// BillingActive is a workspace whose subscription is paid, or in the
-	// trial Stripe holds before its first charge.
+	// BillingActive is a workspace whose subscription is paid, or starts
+	// once its trial ends.
 	BillingActive BillingStatus = "active"
 	// BillingPastDue is a workspace whose payment failed: read-only once
 	// GraceEndsAt passes, unless it is paid first.
@@ -44,7 +44,8 @@ const (
 )
 
 // GracePeriod is how long a workspace whose payment failed keeps working
-// while Stripe tries the card again (decision 0065).
+// for an owner to change the card, which pays it (decisions 0065 and
+// 0087).
 const GracePeriod = 14 * 24 * time.Hour
 
 // TrialLength is how long a new workspace's free trial lasts.

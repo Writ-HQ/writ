@@ -253,7 +253,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	formService := forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(pool, inserter, socialOpts)
 	paymentService := payments.NewService(pool, inserter, payments.Options{
-		Provider: paymentProvider, Sealer: paymentSealer, WebhookSecret: cfg.StripeWebhookSecret, WebURL: cfg.WebOrigin,
+		Provider: paymentProvider, Sealer: paymentSealer, WebURL: cfg.WebOrigin,
 	})
 	billingService := billing.NewService(pool, inserter, billing.Options{
 		Provider: billingProvider, Plans: cfg.BillingPlans, WebhookVerifier: cfg.BillingWebhookVerifier,
@@ -383,7 +383,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "token_introspection", cfg.OIDCIntrospectionClientID != "", "docs", cfg.DocsEnabled(),
 		"tenant_self_serve", cfg.TenantSelfServe, "tenant_trials", cfg.TenantTrials, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
 		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "",
-		"payments", payments.Mode(paymentProvider), "stripe_webhook", cfg.StripeWebhookSecret != "",
+		"payments", payments.Mode(paymentProvider),
 		"billing", billing.Mode(billingProvider), "billing_webhook", cfg.BillingWebhookVerifier != "",
 		"error_reporting", reportCfg.DSN != "", "own_sign_in", signInService != nil)
 

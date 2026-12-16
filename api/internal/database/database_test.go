@@ -464,7 +464,7 @@ var allTables = []string{
 	"erased_fingerprints", "error_events", "error_groups", "event_rsvps", "events", "exports", "geo_addresses", "geo_data_sets",
 	"geo_postal_areas", "household_districts", "household_points", "households", "imports", "invitations", "list_assignments", "lists",
 	"mail_settings", "mail_templates", "mailing_recipients", "mailings", "membership_cancellations", "membership_terms", "membership_types",
-	"memberships", "organisations", "payment_accounts", "payment_checkouts", "payment_events", "payment_subscriptions", "payments", "people", "person_emails",
+	"memberships", "organisations", "payment_accounts", "payment_checkouts", "payment_subscriptions", "payments", "people", "person_emails",
 	"person_field_values", "person_memberships", "person_organisations", "person_phones", "person_relationships", "person_tags",
 	"petition_signatures", "petitions", "place_scans", "platform_audit_log", "purge_runs", "security_events", "shift_signups", "shifts",
 	"sign_ups", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
@@ -748,7 +748,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
 			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0, "api_keys": 0, "api_key_uses": 0, "webhook_endpoints": 0, "webhook_deliveries": 0,
-			"payment_accounts": 0, "payment_events": 0, "payment_subscriptions": 0, "payments": 0, "payment_checkouts": 0,
+			"payment_accounts": 0, "payment_subscriptions": 0, "payments": 0, "payment_checkouts": 0,
 			"billing_customers": 0, "billing_subscriptions": 0, "billing_checkouts": 0,
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
 			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0,
@@ -1519,9 +1519,7 @@ func TestProvisionUser(t *testing.T) {
 		// TestSocialAccountHeldElsewhereIsLockedDown), and the automatic
 		// messages' automatic_messages_on and find_automatic_unsubscribe
 		// (TestTenantCannotReadOrWriteAnotherTenantsAutomaticMessages), and
-		// find_api_key (TestAPIKeyLookupIsLockedDown); payments'
-		// find_payment_account
-		// (TestTenantCannotReadOrWriteAnotherTenantsPayments); shifts'
+		// find_api_key (TestAPIKeyLookupIsLockedDown); shifts'
 		// find_volunteer_shift and find_shift_signup
 		// (TestShiftLookupsAreLockedDown); petitions' find_petition and
 		// find_petition_signature (TestPetitionLookupsAreLockedDown);
@@ -1548,7 +1546,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"automatic_messages_on", "close_account", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_payment_account", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "live_tenants", "mailings_in_review", "platform_account", "platform_account_counts", "platform_account_creations", "platform_account_events", "platform_account_terms", "platform_account_workspaces", "platform_accounts", "platform_admin_ids", "platform_email_health", "platform_job", "platform_job_counts", "platform_jobs", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_worker_running", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "record_error", "record_worker_modes", "review_mailing", "set_account_disabled", "set_account_locked", "set_tenant_billing", "set_tenant_subscription", "set_tenant_suspended", "social_account_held_elsewhere", "social_page_in_use", "take_error_alerts", "tenants_on_trial"}
+		want := []string{"automatic_messages_on", "close_account", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "live_tenants", "mailings_in_review", "platform_account", "platform_account_counts", "platform_account_creations", "platform_account_events", "platform_account_terms", "platform_account_workspaces", "platform_accounts", "platform_admin_ids", "platform_email_health", "platform_job", "platform_job_counts", "platform_jobs", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_worker_running", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "record_error", "record_worker_modes", "review_mailing", "set_account_disabled", "set_account_locked", "set_tenant_billing", "set_tenant_subscription", "set_tenant_suspended", "social_account_held_elsewhere", "social_page_in_use", "take_error_alerts", "tenants_on_trial"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}

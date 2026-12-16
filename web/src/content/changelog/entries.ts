@@ -16,6 +16,28 @@ export type Entry = {
 
 export const entries: Entry[] = [
   {
+    date: "2026-12-16",
+    tags: ["platform"],
+    en: {
+      title: "Payments through Helcim",
+      items: [
+        "Payments now go through Helcim, a Canadian payment company. Connect your own Helcim account in Settings, and money goes straight to it.",
+        "Payment links can be for a single payment or monthly. A monthly link takes the first month now and the rest each month, and your team can stop it at any time.",
+        "A membership paid monthly stops its payments when it is cancelled.",
+        "Paying for Writ itself also goes through Helcim, with the card typed into Helcim’s secure form.",
+      ],
+    },
+    fr: {
+      title: "Les paiements par Helcim",
+      items: [
+        "Les paiements passent maintenant par Helcim, une entreprise de paiement canadienne. Connectez votre propre compte Helcim dans les Paramètres, et l’argent y va directement.",
+        "Les liens de paiement peuvent être pour un seul paiement ou mensuels. Un lien mensuel prélève le premier mois tout de suite et les autres chaque mois, et votre équipe peut l’arrêter en tout temps.",
+        "Une adhésion payée chaque mois cesse ses paiements quand elle est annulée.",
+        "Le paiement de Writ lui-même passe aussi par Helcim, la carte étant saisie dans le formulaire sécurisé de Helcim.",
+      ],
+    },
+  },
+  {
     date: "2026-12-14",
     tags: ["people", "platform", "website"],
     en: {
@@ -132,7 +154,7 @@ export const entries: Entry[] = [
         "Organisations, and how the people in your contacts are related to them and to each other.",
         "Emails can be scheduled, carry a picture, and try two subject lines on a small group first.",
         "Automatic messages: a welcome, a birthday email, and a reminder about cases that have gone quiet.",
-        "Payment links through your own Stripe account, for advocacy groups, charities and businesses.",
+        "Payment links for advocacy groups, charities and businesses.",
         "API keys and webhooks, to connect Writ to your other software.",
       ],
     },
@@ -146,7 +168,7 @@ export const entries: Entry[] = [
         "Les organismes, et les liens qu’ont vos contacts avec eux et entre eux.",
         "Les courriels peuvent être programmés, contenir une image et mettre deux objets à l’essai auprès d’un petit groupe.",
         "Des messages automatiques : un mot de bienvenue, un courriel d’anniversaire et un rappel pour les dossiers sans nouvelles.",
-        "Des liens de paiement par votre propre compte Stripe, pour les groupes de défense d’intérêts, les organismes de bienfaisance et les entreprises.",
+        "Des liens de paiement pour les groupes de défense d’intérêts, les organismes de bienfaisance et les entreprises.",
         "Des clés d’API et des webhooks, pour relier Writ à vos autres logiciels.",
       ],
     },

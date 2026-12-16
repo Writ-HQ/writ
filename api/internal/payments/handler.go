@@ -10,13 +10,11 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
-	"github.com/Writ-HQ/writ/api/internal/stripehook"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
 // Handler implements the payments operations of oapi.StrictServerInterface:
-// the workspace's, and the payment page's and Stripe's webhook, which no
-// one signs in for.
+// the workspace's, and the payment page's, which no one signs in for.
 type Handler struct {
 	service *Service
 }
@@ -29,7 +27,6 @@ func NewHandler(service *Service) *Handler {
 var (
 	errNoUser       = errors.New("payments: handler reached without an authenticated user")
 	errNoMembership = errors.New("payments: handler reached without a resolved tenant")
-	errNoRawBody    = errors.New("payments: webhook reached without its raw body")
 )
 
 func userAndMembership(ctx context.Context) (auth.User, tenants.Membership, error) {
@@ -74,12 +71,6 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusConflict, apierror.New(ctx, apierror.CheckoutFailed, "The payment did not go through. Start again.")
 	case errors.Is(err, ErrNotStoppable):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "There are no monthly payments to stop.")
-	case errors.Is(err, ErrWebhookOff):
-		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "Stripe's webhook is not set up on this server.")
-	case errors.Is(err, ErrBadSignature):
-		return http.StatusForbidden, apierror.New(ctx, apierror.PermissionDenied, "The request is not from Stripe.")
-	case errors.Is(err, ErrBadWebhook):
-		return http.StatusBadRequest, apierror.New(ctx, apierror.BadRequest, "The body is not an event from Stripe.")
 	}
 	return 0, oapi.Error{}
 }
@@ -314,31 +305,6 @@ func (h *Handler) StopMonthlyPayments(ctx context.Context, req oapi.StopMonthlyP
 		}
 	}
 	return oapi.StopMonthlyPayments200JSONResponse(toAPIPayment(p)), nil
-}
-
-// ReceiveStripeWebhook keeps an event from Stripe.
-func (h *Handler) ReceiveStripeWebhook(ctx context.Context, req oapi.ReceiveStripeWebhookRequestObject) (oapi.ReceiveStripeWebhookResponseObject, error) {
-	body, ok := stripehook.RawBody(ctx)
-	if !ok {
-		return nil, errNoRawBody
-	}
-	signature := ""
-	if req.Params.StripeSignature != nil {
-		signature = *req.Params.StripeSignature
-	}
-	if err := h.service.Receive(ctx, body, signature); err != nil {
-		switch status, b := problem(ctx, err); status {
-		case http.StatusBadRequest:
-			return oapi.ReceiveStripeWebhook400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(b)}, nil
-		case http.StatusForbidden:
-			return oapi.ReceiveStripeWebhook403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(b)}, nil
-		case http.StatusServiceUnavailable:
-			return oapi.ReceiveStripeWebhook503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(b)}, nil
-		default:
-			return nil, err
-		}
-	}
-	return oapi.ReceiveStripeWebhook200Response{}, nil
 }
 
 func toAPILink(l Link) oapi.PaymentLink {

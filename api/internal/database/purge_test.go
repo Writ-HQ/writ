@@ -218,7 +218,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"person_organisations": 1, "person_relationships": 1, "organisations": 0,
 		"activities":      2,
 		"automatic_sends": 1,
-		"payments":        0, "payment_subscriptions": 0, "payment_accounts": 0, "payment_events": 0, "payment_checkouts": 0,
+		"payments":        0, "payment_subscriptions": 0, "payment_accounts": 0, "payment_checkouts": 0,
 		"tasks":              1,
 		"person_memberships": 1, "membership_terms": 1, "membership_cancellations": 1, "membership_types": 0,
 		"shift_signups": 1, "volunteer_hours": 1, "volunteer_profiles": 1, "shifts": 0, "volunteer_skills": 0,
@@ -230,11 +230,11 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 	var payer, payerName, payerEmail, subscriber *string
 	var amount int64
 	if err := db.Superuser.QueryRow(ctx, `SELECT p.person_id::text, p.payer_name, p.payer_email, p.amount_cents, s.person_id::text
-		FROM payments p JOIN payment_subscriptions s ON s.id = p.subscription_id WHERE p.id = $1`, paid.payment).
+		FROM payments p JOIN payment_subscriptions s ON s.id = p.subscription_id WHERE p.id = $1`, paid.firstMonth).
 		Scan(&payer, &payerName, &payerEmail, &amount, &subscriber); err != nil {
 		t.Fatal(err)
 	}
-	if payer != nil || payerName != nil || payerEmail != nil || subscriber != nil || amount != 1000 {
+	if payer != nil || payerName != nil || payerEmail != nil || subscriber != nil || amount != 1500 {
 		t.Errorf("after erasing, the payment is %v %v %v %v, amount %d", payer, payerName, payerEmail, subscriber, amount)
 	}
 	var events int

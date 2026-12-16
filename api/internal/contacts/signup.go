@@ -128,9 +128,9 @@ func AddFromSignup(ctx context.Context, tx pgx.Tx, s Signup) (uuid.UUID, bool, e
 	return personID, created, nil
 }
 
-// AddPayer finds the person who paid through Stripe (decision 0057): the
-// earliest added live person with the address, or a person added with the
-// name and address the payer gave Stripe. Paying records no consent: the
+// AddPayer finds the person who paid on a payment link (decisions 0057
+// and 0088): the earliest added live person with the address, or a person
+// added with the name and address the payer gave. Paying records no consent: the
 // payer agreed to pay, not to be emailed. An address Writ would refuse
 // links no one, and returns uuid.Nil.
 func AddPayer(ctx context.Context, tx pgx.Tx, name, email string) (uuid.UUID, bool, error) {
