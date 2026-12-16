@@ -224,7 +224,7 @@ export function DashboardShell({
         aria-current={on ? "page" : undefined}
         title={slim ? label : undefined}
         data-tour-section={s.key}
-        className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors data-[tour-on]:z-[60] data-[tour-on]:bg-white/[0.16] data-[tour-on]:text-white data-[tour-on]:ring-2 data-[tour-on]:ring-accent-bright ${
+        className={`press relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors data-[tour-on]:z-[60] data-[tour-on]:bg-white/[0.16] data-[tour-on]:text-white data-[tour-on]:ring-2 data-[tour-on]:ring-accent-bright ${
           slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
         } ${
           on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"
@@ -402,7 +402,7 @@ function SideLink({ href, d, label, on, slim }: { href: string; d: string; label
       href={href}
       aria-current={on ? "page" : undefined}
       title={slim ? label : undefined}
-      className={`relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors ${
+      className={`press relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors ${
         slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
       } ${on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"}`}
     >

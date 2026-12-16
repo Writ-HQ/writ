@@ -72,13 +72,13 @@ export async function WorkspaceOverview({
           </div>
           <div className="flex flex-wrap gap-2">
             {can(role, "person.write") && (
-              <Link href="/app/contacts/new" className="flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3.5 text-[14.5px] font-medium text-white ring-1 ring-white/15 hover:bg-white/15">
+              <Link href="/app/contacts/new" className="press flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3.5 text-[14.5px] font-medium text-white ring-1 ring-white/15 hover:bg-white/15">
                 <Glyph className="size-3.5" d="M8 3.5v9M3.5 8h9" />
                 {t("addPerson")}
               </Link>
             )}
             {can(role, "case.write") && (
-              <Link href="/app/casework/new" className="flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-[14.5px] font-medium text-ink hover:bg-white/85">
+              <Link href="/app/casework/new" className="press flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-[14.5px] font-medium text-ink hover:bg-white/85">
                 <Glyph className="size-3.5" d="M8 3.5v9M3.5 8h9" />
                 {t("openCase")}
               </Link>
@@ -144,7 +144,7 @@ async function Checklist({ steps, hide }: { steps: ChecklistStep[]; hide?: (loca
                 <span className="sr-only">{t("done")}</span>
               </div>
             ) : (
-              <Link href={checklistHref(s.item)} className="flex items-center gap-3 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
+              <Link href={checklistHref(s.item)} className="press flex items-center gap-3 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
                 <span className="size-5 shrink-0 rounded-full ring-2 ring-ink/20 ring-inset" aria-hidden />
                 <span className="min-w-0 flex-1 text-[15px]">{t(`items.${s.item}`)}</span>
                 <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
@@ -164,7 +164,7 @@ async function Tasks({ tasks }: { tasks: Task[] }) {
     <ul className="flex flex-col gap-2">
       {tasks.map((task) => (
         <li key={task.kind}>
-          <Link href={taskHref(task.kind)} className="flex items-center gap-3 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
+          <Link href={taskHref(task.kind)} className="press flex items-center gap-3 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
             <span className={`size-2 shrink-0 rounded-full ${task.kind === "my_cases_overdue" || task.kind === "my_tasks_overdue" ? "bg-bad" : "bg-accent"}`} aria-hidden />
             <span className="min-w-0 flex-1 text-[15px]">{t(`tasks.${task.kind}`, { count: task.count })}</span>
             <Glyph className="size-3 text-faint" d="M6 3.5L10.5 8 6 12.5" />
@@ -210,7 +210,7 @@ async function Inbox({ inbox }: { inbox: InboxFigures | null }) {
       ) : inbox.unread === 0 ? (
         <Quiet>{t("inboxClear")}</Quiet>
       ) : (
-        <Link href="/app/inbox?unread=1" className="flex items-center gap-4 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
+        <Link href="/app/inbox?unread=1" className="press flex items-center gap-4 rounded-xl px-3 py-3 ring-1 ring-line transition-colors hover:bg-panel">
           <span className="text-[26px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{format.number(inbox.unread)}</span>
           <span className="min-w-0 flex-1 text-[15px]">
             <span className="block">{t("unread", { count: inbox.unread })}</span>

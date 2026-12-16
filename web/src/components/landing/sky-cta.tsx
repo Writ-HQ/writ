@@ -31,7 +31,7 @@ export function PrimaryButton({ href, children }: { href: string; children: Reac
   return (
     <Link
       href={href}
-      className="group inline-flex h-12 items-center gap-1.5 rounded-full bg-ink px-6 text-[15px] font-medium tracking-[-0.01em] text-white shadow-[0_8px_20px_-8px_rgb(0_0_0/0.45)] transition-colors hover:bg-ink-soft"
+      className="press group inline-flex h-12 items-center gap-1.5 rounded-full bg-ink px-6 text-[15px] font-medium tracking-[-0.01em] text-white shadow-[0_8px_20px_-8px_rgb(0_0_0/0.45)] transition-colors hover:bg-ink-soft"
     >
       {children}
       <Arrow className="transition-transform group-hover:translate-x-0.5" />
@@ -41,7 +41,7 @@ export function PrimaryButton({ href, children }: { href: string; children: Reac
 
 export function SecondaryButton({ href, children }: { href: string; children: ReactNode }) {
   const className =
-    "inline-flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-medium tracking-[-0.01em] text-ink shadow-[0_0_0_1px_rgb(29_29_31/0.08)] transition-shadow hover:shadow-[0_0_0_1px_rgb(29_29_31/0.2)]";
+    "press inline-flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-medium tracking-[-0.01em] text-ink shadow-[0_0_0_1px_rgb(29_29_31/0.08)] transition-shadow hover:shadow-[0_0_0_1px_rgb(29_29_31/0.2)]";
   // A mailto: link is not a page of the site, so it skips the locale.
   return href.startsWith("mailto:") ? (
     <a href={href} className={className}>

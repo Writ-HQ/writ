@@ -104,7 +104,7 @@ export function Exports({
                   </span>
                   {e.status === "ready" && mine ? (
                     // A plain link: the route sends the file as a download.
-                    <a href={`/${locale}/app/contacts/export/${e.id}/file`} className="rounded-lg bg-ink px-3 py-1.5 text-[14.5px] font-medium text-white hover:bg-ink-soft">
+                    <a href={`/${locale}/app/contacts/export/${e.id}/file`} className="press rounded-lg bg-ink px-3 py-1.5 text-[14.5px] font-medium text-white hover:bg-ink-soft">
                       {t("download")}
                     </a>
                   ) : (

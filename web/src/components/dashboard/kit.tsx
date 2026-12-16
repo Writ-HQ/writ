@@ -55,7 +55,7 @@ export function CardLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="group flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[14px] font-medium text-accent hover:bg-accent-soft"
+      className="press group flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[14px] font-medium text-accent hover:bg-accent-soft"
     >
       {children}
       <Glyph className="size-3 transition-transform group-hover:translate-x-0.5" d="M6 3.5L10.5 8 6 12.5" />

@@ -51,7 +51,7 @@ export async function TrialBanner({ billing, timeZone, canPay, now = new Date() 
         {!canPay && <span className="text-ink/80"> {t("askOwner")}</span>}
       </p>
       {canPay && (
-        <Link href="/app/settings/billing" className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[14.5px] font-medium ring-1 ring-line hover:bg-panel">
+        <Link href="/app/settings/billing" className="press shrink-0 rounded-full bg-white px-3 py-1.5 text-[14.5px] font-medium ring-1 ring-line hover:bg-panel">
           {banner.kind === "pastDue" || (banner.kind === "readOnly" && banner.reason === "pastDue") ? t("fixPayment") : t("choosePlan")}
         </Link>
       )}

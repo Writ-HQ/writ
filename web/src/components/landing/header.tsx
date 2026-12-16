@@ -262,7 +262,7 @@ export function Navbar() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <Link href="/login" className="hidden h-8 items-center rounded-full px-4 text-sm whitespace-nowrap leading-[18px] font-medium transition-colors hover:bg-ink/5 md:inline-flex lg:max-xl:px-2 in-data-nav-dark:text-white in-data-nav-dark:hover:bg-white/10">
+          <Link href="/login" className="press hidden h-8 items-center rounded-full px-4 text-sm whitespace-nowrap leading-[18px] font-medium transition-colors hover:bg-ink/5 md:inline-flex lg:max-xl:px-2 in-data-nav-dark:text-white in-data-nav-dark:hover:bg-white/10">
             {t("login")}
           </Link>
           <Pill variant="outline" size="sm" href="/demo" className="max-md:hidden in-data-nav-dark:border-white in-data-nav-dark:text-white in-data-nav-dark:hover:bg-white in-data-nav-dark:hover:text-ink">
