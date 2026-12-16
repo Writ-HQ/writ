@@ -147,7 +147,28 @@ own_sign_in_enabled   = true
 signin_passkey_domain = "writhq.ca"
 ```
 
-and apply. Put the sign-in token (step 5) in its secret and release
+and apply. With own sign-in, the API also requires a second step itself
+and asks Zitadel about each token (decision 0069), so its two
+introspection secrets must be filled before the API starts with them, as
+on staging (2026-12-16):
+
+1. In Zitadel's console, Projects -> Writ -> New: `Writ API`, type API,
+   authentication Basic. Do it before anyone signs in: earlier tokens do
+   not name it, and their holders must sign in again.
+2. Plan and apply only the two secrets first:
+   `-target='module.production.aws_secretsmanager_secret.signin["introspection-client-id"]'`
+   and the same for `introspection-client-secret`.
+3. Put the client ID and secret in them. The secret is shown once; pipe
+   it in (never into chat or a file). A made-up token posted to
+   `<issuer>/oauth/v2/introspect` with them answers `{"active":false}`
+   when they are right.
+4. Then the full plan and apply. Not while a release is running: a
+   release builds on the newest task definition it sees, and one that
+   started before the apply keeps the old settings (release again if
+   so). The API's start log then shows `token_introspection` and
+   `mfa_required` true.
+
+Put the sign-in token (step 5) in its secret and release
 again, then switch the web application to Writ's pages in Zitadel's
 console (docs/runbooks/zitadel-web-app.md, "Writ's own sign-in pages":
 Login V2 with base URI `https://www.writhq.ca`, and the instance's

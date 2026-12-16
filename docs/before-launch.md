@@ -48,7 +48,10 @@ and verified, with the date.
       (decision 0069, "Signing out everywhere"): an API application in
       the Writ project (runbooks/zitadel.md, section 6). Without them the
       API logs a warning, a reset ends no other login, and with
-      `OIDC_REQUIRE_MFA` on every request is refused.
+      `OIDC_REQUIRE_MFA` on every request is refused. Staging: done
+      2026-12-16 (application `Writ API`; a real passkey sign-in went
+      through, no token refused). Production: still to do, in step 6 of
+      runbooks/production.md, before its first sign-in.
 - [x] **Email a person when a way to sign in is added or removed**, while
       signing in or in Settings (decision 0069, phases 2a and 2b), or a
       Google, Microsoft or Facebook account is connected (phase 5). A
