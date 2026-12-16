@@ -43,7 +43,8 @@ case "$svc $cmd" in
   "rds start-db-instance")
     db=$(arg --db-instance-identifier); echo "rds start $db" >>"$state/log"; echo available >"$state/db-$db" ;;
   "rds wait")
-    echo "rds wait $(arg --db-instance-identifier)" >>"$state/log" ;;
+    db=$(arg --db-instance-identifier); echo "rds wait ${args[2]} $db" >>"$state/log"
+    [ "${args[2]}" = db-instance-stopped ] && echo stopped >"$state/db-$db"; true ;;
   "scheduler get-schedule")
     echo '{"Name":"writ-staging-purge-retention","GroupName":"writ-staging","ScheduleExpression":"cron(30 3 * * ? *)","State":"ENABLED","FlexibleTimeWindow":{"Mode":"OFF"},"Target":{"Arn":"x","RoleArn":"y"},"Arn":"ignored","CreationDate":"ignored"}' ;;
   "scheduler update-schedule")
@@ -105,8 +106,26 @@ ecs update-service writ-staging-zitadel 0"
 check "on starts and waits for the databases, then Zitadel, then the rest at their counts, then the purge and alarms" \
 "rds start writ-staging
 rds start writ-staging-zitadel
-rds wait writ-staging
-rds wait writ-staging-zitadel
+rds wait db-instance-available writ-staging
+rds wait db-instance-available writ-staging-zitadel
+ecs update-service writ-staging-zitadel 1
+ecs update-service writ-staging-api 2
+ecs update-service writ-staging-worker 1
+ecs update-service writ-staging-web 1
+scheduler ENABLED false
+cloudwatch enable-alarm-actions writ-staging-api-no-healthy-targets writ-staging-db-cpu"
+
+reset
+"$here/staging-power.sh" off >/dev/null
+echo stopping >"$STATE_DIR/db-writ-staging"
+: >"$STATE_DIR/log"
+"$here/staging-power.sh" on >/dev/null
+check "on right after off waits for a database still stopping, then starts it" \
+"rds wait db-instance-stopped writ-staging
+rds start writ-staging
+rds start writ-staging-zitadel
+rds wait db-instance-available writ-staging
+rds wait db-instance-available writ-staging-zitadel
 ecs update-service writ-staging-zitadel 1
 ecs update-service writ-staging-api 2
 ecs update-service writ-staging-worker 1

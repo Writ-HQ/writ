@@ -442,6 +442,8 @@ Off, everything at api, auth and app.staging is down, and deploys fail
 (nothing changes). An apply turns the services back on; run
 `make staging-off` again if staging should stay off. AWS starts a stopped
 database by itself after seven days: `make staging-off` stops it again.
+`make staging-on` right after `make staging-off` waits for a database
+still stopping (a few more minutes), then starts it.
 
 ## Working hours
 
