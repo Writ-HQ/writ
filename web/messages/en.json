@@ -1911,7 +1911,9 @@
       "sign_in_refused": "The mail server refused the user name or password.",
       "sender_refused": "The mail server refused to send from this address.",
       "timeout": "The mail server took too long to answer.",
-      "address_not_allowed": "That server isn’t on the internet."
+      "address_not_allowed": "That server isn’t on the internet.",
+      "mailbox_required": "Connect your own mailbox first, in Settings, Your email.",
+      "mailbox_needs_reconnect": "Your mailbox needs connecting again, in Settings, Your email."
     },
     "pager": {
       "label": "Pages",
@@ -2838,7 +2840,8 @@
         "merged": "Moved the case over when two people were merged",
         "document_added": "Added a document",
         "document_deleted": "Deleted a document",
-        "email_filed": "Filed a forwarded email"
+        "email_filed": "Filed a forwarded email",
+        "email_sent": "Sent an email from their own mailbox"
       },
       "fields": {
         "summary": "What they need",
@@ -4625,7 +4628,8 @@
         "event_rsvp__promoted": "gave someone on a waitlist a place",
         "event_rsvp__status_changed": "changed an answer to an event",
         "riding__chosen": "chose the workspace’s riding",
-        "riding__cleared": "cleared the workspace’s riding"
+        "riding__cleared": "cleared the workspace’s riding",
+        "email__sent": "sent an email from their own mailbox"
       }
     },
     "tasks": {
@@ -6916,6 +6920,42 @@
         "port": "Choose 465 or 587.",
         "username": "Enter the user name.",
         "password": "Enter the password."
+      }
+    },
+    "writeEmail": {
+      "button": "Write an email",
+      "title": "Write an email",
+      "description": "It goes from your own mailbox, as a message from you, and is added to their timeline once sent.",
+      "noMailbox": "Emails you write here go from your own mailbox, never from Writ’s address. Connect your mailbox first.",
+      "needsReconnect": "Your email provider refused your mailbox’s password, so nothing can be sent from it. Connect it again first.",
+      "notConfigured": "Sending from your own mailbox isn’t set up on this Writ server yet.",
+      "connect": "Connect your mailbox",
+      "reconnect": "Connect it again",
+      "noAddress": "This person has no email address. Add one to their record first.",
+      "optedOut": "This person opted out of email. A message you write to them about their own matter can still be sent, but think twice before sending.",
+      "to": "To",
+      "subject": "Subject",
+      "text": "Message",
+      "textHint": "Plain text. Your mailbox adds no signature: write your own.",
+      "send": "Send",
+      "queued": "Sending from your mailbox. It will be on their timeline once sent.",
+      "waiting": "Your mailbox has sent its 200 emails for today. This one goes {when}.",
+      "invalidTo": "Choose one of the person’s addresses.",
+      "invalidSubject": "Enter a subject of at most 200 characters, on one line.",
+      "invalidText": "Write a message of at most 10,000 characters.",
+      "pendingTitle": "Your emails not sent yet",
+      "statusQueued": "Being sent",
+      "statusWaiting": "Waits until {when}: your mailbox’s 200 for the day are used",
+      "failures": {
+        "mailbox_needs_reconnect": "Not sent: your email provider refused your mailbox’s password. Connect it again in Settings.",
+        "mailbox_disconnected": "Not sent: your mailbox was disconnected.",
+        "recipient_refused": "Not sent: your email provider refused this address.",
+        "sender_refused": "Not sent: your email provider refused to send from your address.",
+        "read_only": "Not sent: the workspace became read-only.",
+        "person_gone": "Not sent: the person was deleted.",
+        "address_gone": "Not sent: the address was removed from their record.",
+        "uncertain": "May have been sent: Writ stopped while sending it, and never sends twice. Check your mailbox’s sent folder.",
+        "failed": "Not sent: your mailbox’s server kept failing."
       }
     }
   },

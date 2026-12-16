@@ -159,3 +159,26 @@ func BirthdaysOn(ctx context.Context, tx pgx.Tx, fieldID uuid.UUID, day time.Tim
 func isLeap(year int) bool {
 	return year%4 == 0 && (year%100 != 0 || year%400 == 0)
 }
+
+// EmailsOf returns a live person's addresses, in their order, or none
+// for anyone deleted or unknown. It is how one-to-one email (package
+// mailboxes) checks that it writes to one of the person's own addresses.
+func EmailsOf(ctx context.Context, tx pgx.Tx, personID uuid.UUID) ([]string, error) {
+	q := contactsdb.New(tx)
+	live, err := q.LivePeopleByID(ctx, []uuid.UUID{personID})
+	if err != nil {
+		return nil, fmt.Errorf("contacts: reading a person: %w", err)
+	}
+	if len(live) == 0 {
+		return nil, nil
+	}
+	rows, err := q.ListEmailsOf(ctx, []uuid.UUID{personID})
+	if err != nil {
+		return nil, fmt.Errorf("contacts: reading addresses: %w", err)
+	}
+	out := make([]string, len(rows))
+	for i, r := range rows {
+		out[i] = r.Email
+	}
+	return out, nil
+}

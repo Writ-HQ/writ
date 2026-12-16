@@ -140,3 +140,82 @@ func ToAPI(m Mailbox) oapi.OwnMailbox {
 		CreatedAt: m.CreatedAt, UpdatedAt: m.UpdatedAt,
 	}
 }
+
+func notFound(ctx context.Context) oapi.NotFoundJSONResponse {
+	return oapi.NotFoundJSONResponse(apierror.New(ctx, apierror.NotFound, "The resource was not found."))
+}
+
+// SendPersonEmail queues an email to a person from the caller's mailbox.
+func (h *Handler) SendPersonEmail(ctx context.Context, req oapi.SendPersonEmailRequestObject) (oapi.SendPersonEmailResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	b := req.Body
+	in := Write{To: b.To, Subject: b.Subject, Text: b.Text}
+	if b.CaseId != nil {
+		in.CaseID = *b.CaseId
+	}
+	e, err := h.service.SendEmail(ctx, user, m, req.PersonId, in)
+	var inv *InvalidError
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return oapi.SendPersonEmail403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.SendPersonEmail404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case errors.Is(err, ErrNotConfigured):
+		return oapi.SendPersonEmail503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(
+			apierror.New(ctx, apierror.ProviderNotConfigured, "Own mailboxes are not set up on this server."))}, nil
+	case errors.Is(err, ErrMailboxRequired):
+		return oapi.SendPersonEmail409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(
+			apierror.New(ctx, apierror.MailboxRequired, "Connect your own mailbox first."))}, nil
+	case errors.Is(err, ErrNeedsReconnect):
+		return oapi.SendPersonEmail409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(
+			apierror.New(ctx, apierror.MailboxNeedsReconnect, "Your mailbox needs connecting again."))}, nil
+	case errors.As(err, &inv):
+		code := apierror.DetailInvalid
+		if inv.Required {
+			code = apierror.DetailRequired
+		}
+		return oapi.SendPersonEmail422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(
+			apierror.New(ctx, apierror.ValidationFailed, "The request body is invalid.", apierror.Detail(inv.Field, code, inv.Message)))}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.SendPersonEmail202JSONResponse(EmailToAPI(e)), nil
+}
+
+// ListPersonEmails returns the caller's emails to a person not sent yet.
+func (h *Handler) ListPersonEmails(ctx context.Context, req oapi.ListPersonEmailsRequestObject) (oapi.ListPersonEmailsResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	list, err := h.service.PendingEmails(ctx, user, m, req.PersonId)
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return oapi.ListPersonEmails403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.ListPersonEmails404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case err != nil:
+		return nil, err
+	}
+	out := oapi.ListPersonEmails200JSONResponse{Items: make([]oapi.OwnEmail, len(list))}
+	for i, e := range list {
+		out.Items[i] = EmailToAPI(e)
+	}
+	return out, nil
+}
+
+// EmailToAPI returns an email as the API shows it.
+func EmailToAPI(e Email) oapi.OwnEmail {
+	out := oapi.OwnEmail{
+		Id: e.ID, PersonId: e.PersonID, CaseId: e.CaseID, To: e.To, Subject: e.Subject,
+		Status: oapi.OwnEmailStatus(e.Status), SendAfter: e.SendAfter, SentAt: e.SentAt, CreatedAt: e.CreatedAt,
+	}
+	if e.Failure != nil {
+		f := oapi.OwnEmailFailure(*e.Failure)
+		out.Failure = &f
+	}
+	return out
+}

@@ -706,8 +706,15 @@ mailbox, at most 200 a day on the tenant's clock, else from Writ; a
 refused password marks it needs_reconnect and emails its owner. Nothing
 is sent from one while the workspace is read-only; leaving the
 workspace or disconnecting blanks the password, and `purge retention`
-removes the row 30 days later. Terraform's own_mailboxes_enabled. See
-/docs/decisions/0086.
+removes the row 30 days later. Terraform's own_mailboxes_enabled.
+One-to-one email is in (POST and GET .../people/{id}/emails, table
+mailbox_emails, job mailbox.email; "Write an email" on the person and
+case pages): to one of the person's addresses, only from the writer's
+working mailbox (409 mailbox_required or mailbox_needs_reconnect; never
+from Writ's address), waiting for the next day past the 200, sent at
+most once (status sending first), then an email activity on the
+timeline, an email_sent case event and email.sent audited in one
+transaction. See /docs/decisions/0086.
 Events are in (package gatherings, every kind of workspace;
 /v1/tenants/{tenant_id}/events; public GET /v1/event, POST
 /v1/event/rsvp, GET and POST /v1/event/confirm; find_event and

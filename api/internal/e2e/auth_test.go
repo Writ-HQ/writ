@@ -204,6 +204,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService.OnMerge(memberships.MovePersonMemberships)
 	contactService.OnMerge(shifts.MovePersonShifts)
 	contactService.OnMerge(petitions.MovePersonPetitions)
+	contactService.OnMerge(mailboxes.MovePersonEmails)
 	eventService := gatherings.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)
 	contactService.OnMerge(eventService.MovePersonEvents)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)

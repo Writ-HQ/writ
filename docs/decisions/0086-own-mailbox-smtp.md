@@ -2,8 +2,9 @@
 
 Date: 2026-12-14
 
-Status: accepted. Step 2 below (connecting a mailbox, and invitations
-from it) is built (issue #231); steps 3 and 4 are not.
+Status: accepted. Steps 2 (connecting a mailbox, and invitations from
+it; issue #231) and 3 (one-to-one email; issue #232) below are built;
+step 4 is not.
 
 Today every email Writ sends for a workspace comes from Writ's own
 address (`MAIL_FROM`, through SES or the folder stand-in), with the
@@ -162,3 +163,34 @@ person chooses, from inside the VPC. The same rules as webhooks
   Other failures are retried, and after three tries the invitation goes
   from Writ.
 - Web: Settings -> Your email (/app/settings/email).
+
+## As built (step 3)
+
+- API: POST and GET `/v1/tenants/{tenant_id}/people/{person_id}/emails`
+  (package mailboxes). Sending needs `person.write` and
+  `mailbox.manage_own`, and `case.write` with a `case_id`, which must be
+  a case of the person's; `to` must be one of the person's addresses.
+  `409 mailbox_required` without a mailbox, `409
+  mailbox_needs_reconnect` once its password was refused. GET lists the
+  caller's own emails to the person that have not gone (30 days, 20 at
+  most).
+- Table `mailbox_emails`: queued, waiting (the mailbox's 200 for the day
+  are used; it goes at the start of the next day on the workspace's
+  clock, as a River job scheduled then or snoozed), sending, sent or
+  failed with a reason. Sent ones are blanked: the timeline holds them.
+  Merging moves them, erasing deletes them, and `purge retention` deletes
+  those finished 30 days ago.
+- The job `mailbox.email` marks the email sending before it leaves, so
+  a try that stops in the middle is never sent again (it becomes
+  `uncertain`). A refused password marks the mailbox (as for
+  invitations); a refused recipient or sender fails at once; anything
+  else is tried five times. Nothing is ever sent from Writ's address
+  instead, and nothing from a read-only workspace.
+- Once sent, in one transaction: an email activity on the person's
+  timeline (the subject as its summary, the text as its details), an
+  `email_sent` entry in the case's history (with the activity's id), and
+  `email.sent` in the audit log.
+- Web: "Write an email" on the person page and the case page, which says
+  why and links to Settings -> Your email without a working mailbox,
+  warns (but sends) when the person opted out of email, and lists the
+  writer's emails that have not gone on the person page.

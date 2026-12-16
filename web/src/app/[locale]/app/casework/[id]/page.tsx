@@ -17,12 +17,15 @@ import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
 import { caseToForm } from "@/lib/cases/cases";
 import { loadCaseTeam, loadTopics } from "@/lib/cases/server";
+import { WriteEmail } from "@/components/mailboxes/write-email";
+import { readiness } from "@/lib/mailboxes/emails";
 import { fullName } from "@/lib/people/people";
 import { orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
+import { sendEmail } from "../../contacts/emails/actions";
 import { addNote, deleteCase, deleteDocument, restoreCase, updateCase, uploadDocument } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -59,6 +62,15 @@ export default async function CasePage({ params }: Props) {
     loadTopics(ctx),
     loadCaseTeam(ctx),
   ]);
+  // Writing to the person from one's own mailbox (decision 0086), about
+  // this case.
+  const writesEmail = can(role, "case.write") && can(role, "person.write") && can(role, "mailbox.manage_own") && !kase.person.deleted;
+  const [mailboxState, emailPerson] = writesEmail
+    ? await Promise.all([
+        callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/mailbox", { params: { path: { tenant_id: ws.current.id } } })),
+        callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}", { params: { path: { tenant_id: ws.current.id, person_id: kase.person.id } } })),
+      ])
+    : [null, null];
   const format = await getFormatter();
   const write = can(role, "case.write");
   const person = fullName(kase.person) ?? t("unnamed");
@@ -97,6 +109,17 @@ export default async function CasePage({ params }: Props) {
             {kase.closed_at && ` · ${t("closed", { date: format.dateTime(new Date(kase.closed_at), { dateStyle: "medium", timeZone: ws.current.timeZone }) })}`}
           </p>
         </div>
+        {emailPerson?.ok && (
+          <WriteEmail
+            personId={kase.person.id}
+            addresses={emailPerson.data.emails}
+            caseId={id}
+            readiness={readiness(mailboxState?.ok ? mailboxState.data : null)}
+            optedOut={emailPerson.data.consent.email === "opted_out"}
+            timeZone={ws.current.timeZone}
+            send={sendEmail}
+          />
+        )}
         {can(role, "case.delete") && <DeleteCase caseId={id} number={kase.number} remove={deleteCase} restore={restoreCase} />}
       </div>
 

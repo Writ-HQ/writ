@@ -21,6 +21,7 @@ import { PaymentsTable } from "@/components/payments/payments-table";
 import { RequestPayment } from "@/components/payments/request-payment";
 import { VolunteeringCard } from "@/components/shifts/volunteering-card";
 import { PersonEvents } from "@/components/events/person-events";
+import { PendingEmails, WriteEmail } from "@/components/mailboxes/write-email";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { visibleSources } from "@/lib/activities/activities";
@@ -34,6 +35,7 @@ import { loadHouseholdPlace, loadRiding } from "@/lib/places/server";
 import { loadFields, orProblem } from "@/lib/people/server";
 import { loadSkills, loadVolunteering, readsShifts } from "@/lib/shifts/server";
 import { loadPersonEvents, readsEvents } from "@/lib/events/server";
+import { readiness } from "@/lib/mailboxes/emails";
 import { loadTaskTeam } from "@/lib/tasks/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
@@ -45,6 +47,7 @@ import { changeActivity, deleteActivity, loadTimeline, logActivity } from "../ac
 import { addTask, changeTask, deleteTask } from "../../tasks/actions";
 import { requestPayment, stopMonthly } from "../../payments/actions";
 import { changeHours, deleteHours, logHours, setVolunteering } from "../../shifts/actions";
+import { sendEmail } from "../emails/actions";
 import { addRelationship, linkOrganisation, removeRelationship, searchOrganisations, unlinkOrganisation } from "../organisations/actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -77,6 +80,14 @@ export default async function PersonPage({ params }: Props) {
 
   const me = await getMe(ws.session);
   if (!me.ok) redirectForProblem(me.problem, ws.session, locale);
+  // Writing from one's own mailbox (decision 0086).
+  const writesEmail = can(role, "person.write") && can(role, "mailbox.manage_own");
+  const [mailboxState, pendingEmails] = writesEmail
+    ? await Promise.all([
+        callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/mailbox", { params: { path: { tenant_id: ws.current.id } } })),
+        callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/emails", { params: { path } })),
+      ])
+    : [null, null];
   const [fields, history, duplicates, household, cases, organisations, relationships, payments, paymentAccount, timeline, tasks, team, memberships, membershipTypes, volunteering, skills, personEvents, place, riding] = await Promise.all([
     loadFields(ctx),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/consent", { params: { path, query: { limit: 20 } } })),
@@ -128,6 +139,16 @@ export default async function PersonPage({ params }: Props) {
           </p>
         </div>
         <div className="flex gap-2">
+          {writesEmail && (
+            <WriteEmail
+              personId={id}
+              addresses={person.emails}
+              readiness={readiness(mailboxState?.ok ? mailboxState.data : null)}
+              optedOut={person.consent.email === "opted_out"}
+              timeZone={ws.current.timeZone}
+              send={sendEmail}
+            />
+          )}
           {can(role, "case.write") && (
             <Link href={`/app/casework/new?person=${id}`} className={buttonStyles({})}>
               {t("openCase")}
@@ -171,6 +192,7 @@ export default async function PersonPage({ params }: Props) {
               ))}
             </ul>
           )}
+          {pendingEmails?.ok && <PendingEmails emails={pendingEmails.data.items} timeZone={ws.current.timeZone} />}
         </Section>
 
         <Section title={t("household")}>

@@ -1911,7 +1911,9 @@
       "sign_in_refused": "Le serveur de courriel a refusé le nom d’utilisateur ou le mot de passe.",
       "sender_refused": "Le serveur de courriel a refusé d’envoyer depuis cette adresse.",
       "timeout": "Le serveur de courriel a mis trop de temps à répondre.",
-      "address_not_allowed": "Ce serveur n’est pas sur Internet."
+      "address_not_allowed": "Ce serveur n’est pas sur Internet.",
+      "mailbox_required": "Connectez d’abord votre propre boîte courriel, dans Paramètres, Votre courriel.",
+      "mailbox_needs_reconnect": "Votre boîte courriel doit être connectée de nouveau, dans Paramètres, Votre courriel."
     },
     "pager": {
       "label": "Pagination",
@@ -2838,7 +2840,8 @@
         "merged": "A transféré le dossier lors de la fusion de deux fiches",
         "document_added": "A ajouté un document",
         "document_deleted": "A supprimé un document",
-        "email_filed": "A classé un courriel transféré"
+        "email_filed": "A classé un courriel transféré",
+        "email_sent": "A envoyé un courriel depuis sa propre boîte"
       },
       "fields": {
         "summary": "Besoin",
@@ -4625,7 +4628,8 @@
         "event_rsvp__promoted": "a donné une place à une personne de la liste d’attente",
         "event_rsvp__status_changed": "a modifié une réponse à un événement",
         "riding__chosen": "a choisi la circonscription de l’espace",
-        "riding__cleared": "a retiré la circonscription de l’espace"
+        "riding__cleared": "a retiré la circonscription de l’espace",
+        "email__sent": "a envoyé un courriel depuis sa propre boîte"
       }
     },
     "tasks": {
@@ -6916,6 +6920,42 @@
         "port": "Choisissez 465 ou 587.",
         "username": "Entrez le nom d’utilisateur.",
         "password": "Entrez le mot de passe."
+      }
+    },
+    "writeEmail": {
+      "button": "Écrire un courriel",
+      "title": "Écrire un courriel",
+      "description": "Il part de votre propre boîte courriel, comme un message de vous, et s’ajoute à son historique une fois envoyé.",
+      "noMailbox": "Les courriels écrits ici partent de votre propre boîte courriel, jamais de l’adresse de Writ. Connectez d’abord votre boîte.",
+      "needsReconnect": "Votre fournisseur de courriel a refusé le mot de passe de votre boîte : rien ne peut en partir. Connectez-la d’abord de nouveau.",
+      "notConfigured": "L’envoi depuis votre propre boîte courriel n’est pas encore configuré sur ce serveur Writ.",
+      "connect": "Connecter votre boîte",
+      "reconnect": "La connecter de nouveau",
+      "noAddress": "Cette personne n’a pas d’adresse courriel. Ajoutez-en une à sa fiche d’abord.",
+      "optedOut": "Cette personne s’est désabonnée des courriels. Un message que vous lui écrivez au sujet de son propre dossier peut tout de même partir, mais réfléchissez avant de l’envoyer.",
+      "to": "Destinataire",
+      "subject": "Objet",
+      "text": "Votre message",
+      "textHint": "Texte brut. Votre boîte n’ajoute aucune signature : écrivez la vôtre.",
+      "send": "Envoyer",
+      "queued": "Envoi depuis votre boîte en cours. Il s’ajoutera à son historique une fois envoyé.",
+      "waiting": "Votre boîte a envoyé ses 200 courriels aujourd’hui. Celui-ci partira le {when}.",
+      "invalidTo": "Choisissez une des adresses de la personne.",
+      "invalidSubject": "Entrez un objet d’au plus 200 caractères, sur une ligne.",
+      "invalidText": "Écrivez un message d’au plus 10 000 caractères.",
+      "pendingTitle": "Vos courriels pas encore envoyés",
+      "statusQueued": "Envoi en cours",
+      "statusWaiting": "Attend le {when} : les 200 courriels du jour de votre boîte sont utilisés",
+      "failures": {
+        "mailbox_needs_reconnect": "Non envoyé : votre fournisseur de courriel a refusé le mot de passe de votre boîte. Connectez-la de nouveau dans les Paramètres.",
+        "mailbox_disconnected": "Non envoyé : votre boîte a été déconnectée.",
+        "recipient_refused": "Non envoyé : votre fournisseur de courriel a refusé cette adresse.",
+        "sender_refused": "Non envoyé : votre fournisseur de courriel a refusé d’envoyer depuis votre adresse.",
+        "read_only": "Non envoyé : l’espace de travail est passé en lecture seule.",
+        "person_gone": "Non envoyé : la personne a été supprimée.",
+        "address_gone": "Non envoyé : l’adresse a été retirée de sa fiche.",
+        "uncertain": "Peut-être envoyé : Writ s’est arrêté pendant l’envoi et n’envoie jamais deux fois. Vérifiez les messages envoyés de votre boîte.",
+        "failed": "Non envoyé : le serveur de votre boîte a échoué à répétition."
       }
     }
   },

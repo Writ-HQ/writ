@@ -6216,6 +6216,87 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/people/{person_id}/emails:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      operationId: listPersonEmails
+      summary: Your emails to a person that have not gone yet
+      description: >-
+        The emails the caller wrote to this person from their own mailbox
+        (decision 0086) in the last 30 days that are queued, waiting for
+        the next day, being sent, or failed, newest first, at most 20. Sent
+        emails are on the person's timeline instead. Owners, admins and
+        staff (`person.read` and `mailbox.manage_own`), each seeing only
+        their own.
+      tags: [mailboxes]
+      responses:
+        "200":
+          description: The caller's emails to the person not sent yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnEmailList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: sendPersonEmail
+      summary: Email a person from your own mailbox
+      description: >-
+        Queues an email to one of the person's addresses, sent from the
+        caller's own connected mailbox (decision 0086) by a background
+        job, and never from Writ's address instead. Once sent it is an
+        email activity on the person's timeline (the subject as its
+        summary, the text as its details), an `email_sent` entry in the
+        case's history when `case_id` is given, and `email.sent` in the
+        audit log. Past the mailbox's 200 emails a day it waits for the
+        next day on the workspace's clock (`status` waiting, with
+        `send_after`). `409 mailbox_required` without a connected mailbox,
+        `409 mailbox_needs_reconnect` when its provider refused the
+        password; `422` when `to` is not one of the person's addresses or
+        the case is not theirs. Owners, admins and staff (`person.write`
+        and `mailbox.manage_own`; `case.write` with a case).
+      tags: [mailboxes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendEmailRequest"
+      responses:
+        "202":
+          description: The email, queued or waiting for the next day.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnEmail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/webhooks:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -15753,6 +15834,8 @@ components:
         - sender_refused
         - timeout
         - address_not_allowed
+        - mailbox_required
+        - mailbox_needs_reconnect
     ErrorDetailCode:
       type: string
       description: >-
@@ -17234,6 +17317,83 @@ components:
         - membership.renewed
         - membership.cancelled
         - petition.signed
+    SendEmailRequest:
+      type: object
+      additionalProperties: false
+      required: [to, subject, text]
+      properties:
+        to:
+          type: string
+          maxLength: 254
+          description: One of the person's own addresses.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: One line.
+        text:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: Plain text.
+        case_id:
+          type: string
+          format: uuid
+          description: A case of this person's that the email is about.
+    OwnEmail:
+      type: object
+      description: >-
+        An email the caller wrote from their own mailbox. `status` is
+        `queued`, `waiting` (the mailbox's day is used up; it goes at
+        `send_after`), `sending`, `sent` or `failed` (with `failure`). A
+        sent email keeps no address, subject or text here: they are on the
+        person's timeline.
+      required: [id, person_id, case_id, to, subject, status, failure, send_after, sent_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        person_id:
+          type: string
+          format: uuid
+        case_id:
+          type: [string, "null"]
+          format: uuid
+        to:
+          type: string
+        subject:
+          type: string
+        status:
+          type: string
+          enum: [queued, waiting, sending, sent, failed]
+        failure:
+          description: >-
+            Why it failed: the mailbox needs connecting again or was
+            disconnected, the provider refused the recipient or the sender,
+            the workspace became read-only, the person or the address is
+            gone, it may have been sent (`uncertain`: Writ stopped while
+            sending, and does not send twice), or something else.
+          oneOf:
+            - type: string
+              enum: [mailbox_needs_reconnect, mailbox_disconnected, recipient_refused, sender_refused, read_only, person_gone, address_gone, uncertain, failed]
+            - type: "null"
+        send_after:
+          type: [string, "null"]
+          format: date-time
+        sent_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    OwnEmailList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnEmail"
     OwnMailboxState:
       type: object
       required: [available, mailbox]
@@ -17941,8 +18101,10 @@ components:
         One entry in a case's history. `action` is `created`, `changed`
         (with `changes` by field), `note_added` (with `note_id` in
         `changes`), `deleted`, `restored`, `document_added` or
-        `document_deleted` (with `document_id` in `changes`), or
-        `email_filed` (with `email_id` in `changes`).
+        `document_deleted` (with `document_id` in `changes`),
+        `email_filed` (with `email_id` in `changes`), or `email_sent` (an
+        email written from someone's own mailbox, with `activity_id` in
+        `changes`).
       required: [id, action, actor, changes, created_at]
       properties:
         id:
@@ -17950,7 +18112,7 @@ components:
           format: uuid
         action:
           type: string
-          enum: [created, changed, note_added, deleted, restored, document_added, document_deleted, email_filed]
+          enum: [created, changed, note_added, deleted, restored, document_added, document_deleted, email_filed, email_sent]
         actor:
           oneOf:
             - $ref: "#/components/schemas/Teammate"

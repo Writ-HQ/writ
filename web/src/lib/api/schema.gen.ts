@@ -2899,6 +2899,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/people/{person_id}/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Your emails to a person that have not gone yet
+         * @description The emails the caller wrote to this person from their own mailbox (decision 0086) in the last 30 days that are queued, waiting for the next day, being sent, or failed, newest first, at most 20. Sent emails are on the person's timeline instead. Owners, admins and staff (`person.read` and `mailbox.manage_own`), each seeing only their own.
+         */
+        get: operations["listPersonEmails"];
+        put?: never;
+        /**
+         * Email a person from your own mailbox
+         * @description Queues an email to one of the person's addresses, sent from the caller's own connected mailbox (decision 0086) by a background job, and never from Writ's address instead. Once sent it is an email activity on the person's timeline (the subject as its summary, the text as its details), an `email_sent` entry in the case's history when `case_id` is given, and `email.sent` in the audit log. Past the mailbox's 200 emails a day it waits for the next day on the workspace's clock (`status` waiting, with `send_after`). `409 mailbox_required` without a connected mailbox, `409 mailbox_needs_reconnect` when its provider refused the password; `422` when `to` is not one of the person's addresses or the case is not theirs. Owners, admins and staff (`person.write` and `mailbox.manage_own`; `case.write` with a case).
+         */
+        post: operations["sendPersonEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/webhooks": {
         parameters: {
             query?: never;
@@ -7528,7 +7557,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed" | "connection_failed" | "tls_required" | "sign_in_refused" | "sender_refused" | "timeout" | "address_not_allowed";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed" | "connection_failed" | "tls_required" | "sign_in_refused" | "sender_refused" | "timeout" | "address_not_allowed" | "mailbox_required" | "mailbox_needs_reconnect";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -8407,6 +8436,43 @@ export interface components {
          * @enum {string}
          */
         WebhookEventType: "person.created" | "person.updated" | "person.deleted" | "person.restored" | "person.merged" | "consent.changed" | "signup.confirmed" | "case.opened" | "case.updated" | "case.closed" | "membership.started" | "membership.renewed" | "membership.cancelled" | "petition.signed";
+        SendEmailRequest: {
+            /** @description One of the person's own addresses. */
+            to: string;
+            /** @description One line. */
+            subject: string;
+            /** @description Plain text. */
+            text: string;
+            /**
+             * Format: uuid
+             * @description A case of this person's that the email is about.
+             */
+            case_id?: string;
+        };
+        /** @description An email the caller wrote from their own mailbox. `status` is `queued`, `waiting` (the mailbox's day is used up; it goes at `send_after`), `sending`, `sent` or `failed` (with `failure`). A sent email keeps no address, subject or text here: they are on the person's timeline. */
+        OwnEmail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            person_id: string;
+            /** Format: uuid */
+            case_id: string | null;
+            to: string;
+            subject: string;
+            /** @enum {string} */
+            status: "queued" | "waiting" | "sending" | "sent" | "failed";
+            /** @description Why it failed: the mailbox needs connecting again or was disconnected, the provider refused the recipient or the sender, the workspace became read-only, the person or the address is gone, it may have been sent (`uncertain`: Writ stopped while sending, and does not send twice), or something else. */
+            failure: ("mailbox_needs_reconnect" | "mailbox_disconnected" | "recipient_refused" | "sender_refused" | "read_only" | "person_gone" | "address_gone" | "uncertain" | "failed") | null;
+            /** Format: date-time */
+            send_after: string | null;
+            /** Format: date-time */
+            sent_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        OwnEmailList: {
+            items: components["schemas"]["OwnEmail"][];
+        };
         OwnMailboxState: {
             /** @description Whether this server can connect mailboxes (it has `MAILBOX_SECRET_KEY`). */
             available: boolean;
@@ -8820,12 +8886,12 @@ export interface components {
             from: unknown;
             to: unknown;
         };
-        /** @description One entry in a case's history. `action` is `created`, `changed` (with `changes` by field), `note_added` (with `note_id` in `changes`), `deleted`, `restored`, `document_added` or `document_deleted` (with `document_id` in `changes`), or `email_filed` (with `email_id` in `changes`). */
+        /** @description One entry in a case's history. `action` is `created`, `changed` (with `changes` by field), `note_added` (with `note_id` in `changes`), `deleted`, `restored`, `document_added` or `document_deleted` (with `document_id` in `changes`), `email_filed` (with `email_id` in `changes`), or `email_sent` (an email written from someone's own mailbox, with `activity_id` in `changes`). */
         CaseEvent: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            action: "created" | "changed" | "note_added" | "deleted" | "restored" | "document_added" | "document_deleted" | "email_filed";
+            action: "created" | "changed" | "note_added" | "deleted" | "restored" | "document_added" | "document_deleted" | "email_filed" | "email_sent";
             actor: components["schemas"]["Teammate"] | null;
             changes: {
                 [key: string]: components["schemas"]["CaseFieldChange"];
@@ -16937,6 +17003,74 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listPersonEmails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's emails to the person not sent yet. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnEmailList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    sendPersonEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A person's `id`. `404` unless it is a person of this tenant. */
+                person_id: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description The email, queued or waiting for the next day. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnEmail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
