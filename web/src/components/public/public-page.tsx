@@ -69,4 +69,4 @@ export function Notice({ title, body, done = false }: { title: string; body: str
 }
 
 export const buttonStyle =
-  "flex h-11 w-full items-center justify-center rounded-full bg-ink text-[15px] font-medium text-white transition-colors hover:bg-ink-soft/85 disabled:opacity-60";
+  "press flex h-11 w-full items-center justify-center rounded-full bg-ink text-[15px] font-medium text-white transition-colors hover:bg-ink-soft/85 disabled:opacity-60";

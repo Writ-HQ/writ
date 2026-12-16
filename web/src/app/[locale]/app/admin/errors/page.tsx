@@ -112,7 +112,7 @@ function Filters({ label, items }: { label: string; items: { key: string; label:
           key={i.key}
           href={i.href}
           aria-current={i.on ? "page" : undefined}
-          className={`rounded-full px-3 py-1 text-[14.5px] ring-1 ${i.on ? "bg-ink text-white ring-ink" : "bg-white ring-line hover:bg-panel"}`}
+          className={`press rounded-full px-3 py-1 text-[14.5px] ring-1 ${i.on ? "bg-ink text-white ring-ink" : "bg-white ring-line hover:bg-panel"}`}
         >
           {i.label}
         </Link>

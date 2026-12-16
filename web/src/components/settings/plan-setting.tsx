@@ -46,7 +46,7 @@ export async function PlanSetting({ headingId, billing, timeZone, canPay, now = 
         {state.kind === "trial" && <p className="mt-1 text-[15px] text-muted">{t("readOnlyBody")}</p>}
       </div>
       {canPay && state.kind !== "comped" && (
-        <Link href="/app/settings/billing" className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[14.5px] font-medium ring-1 ring-line hover:bg-panel">
+        <Link href="/app/settings/billing" className="press shrink-0 rounded-full bg-white px-3 py-1.5 text-[14.5px] font-medium ring-1 ring-line hover:bg-panel">
           {t("billingLink")}
         </Link>
       )}

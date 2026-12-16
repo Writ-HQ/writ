@@ -60,7 +60,7 @@ export default async function AdminJobsPage({ params, searchParams }: Props) {
             key={f.key}
             href={f.href}
             aria-current={f.on ? "page" : undefined}
-            className={`rounded-full px-3 py-1 text-[14.5px] ring-1 ${f.on ? "bg-ink text-white ring-ink" : "bg-white ring-line hover:bg-panel"}`}
+            className={`press rounded-full px-3 py-1 text-[14.5px] ring-1 ${f.on ? "bg-ink text-white ring-ink" : "bg-white ring-line hover:bg-panel"}`}
           >
             {f.label}
           </Link>

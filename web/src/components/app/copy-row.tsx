@@ -42,7 +42,7 @@ export function CopyRow({ label, value, openable = true }: { label: string; valu
           {copied ? t("copied") : t("copy")}
         </Button>
         {value && openable && (
-          <a href={value} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-[15px] font-medium text-ink/70 hover:bg-ink/[0.04] hover:text-ink">
+          <a href={value} target="_blank" rel="noopener noreferrer" className="press inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-[15px] font-medium text-ink/70 hover:bg-ink/[0.04] hover:text-ink">
             {t("open")}
           </a>
         )}

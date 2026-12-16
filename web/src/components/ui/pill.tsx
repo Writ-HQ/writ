@@ -36,7 +36,7 @@ type Props = {
 
 // The rounded "pill" button used for every call to action.
 export function Pill({ children, variant = "solid", size = "md", href, className = "" }: Props) {
-  const classes = `inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${variants[variant]} ${sizes[size]} ${className}`;
+  const classes = `press inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${variants[variant]} ${sizes[size]} ${className}`;
   if (href?.startsWith("mailto:")) {
     return (
       <a href={href} className={classes}>

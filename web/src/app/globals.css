@@ -560,3 +560,27 @@ body {
     transform: translate(var(--tw-translate-x, 0), calc(var(--tw-translate-y, 0) + 6px)) scale(0.98);
   }
 }
+
+/*
+ * A short press on every button: it shrinks a little while held and
+ * springs back on release. Buttons are <button>s, submit inputs,
+ * role="button", and links styled as buttons, which carry the class
+ * "press". Unlayered on purpose, so it wins over the utilities'
+ * transition-property (transition-colors would otherwise leave the
+ * scale out); each element's own duration and easing still apply.
+ * Uses the separate `scale` property, so a transform an element already
+ * has is kept.
+ */
+:where(button, input[type="submit"], input[type="button"], input[type="reset"], [role="button"], .press) {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, box-shadow, opacity, transform, translate, rotate, scale;
+  transition-timing-function: var(--tw-ease, cubic-bezier(0.2, 0, 0, 1));
+  transition-duration: var(--tw-duration, 150ms);
+}
+:where(button, input[type="submit"], input[type="button"], input[type="reset"], [role="button"], .press):where(:active:not(:disabled, [aria-disabled="true"])) {
+  scale: 0.97;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, input[type="submit"], input[type="button"], input[type="reset"], [role="button"], .press):where(:active) {
+    scale: none;
+  }
+}

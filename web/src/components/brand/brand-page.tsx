@@ -172,7 +172,7 @@ function PngButton({ name, label }: { name: string; label: string }) {
       href={file(name)}
       download
       aria-label={t("download", { name: label })}
-      className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-medium text-accent transition-colors hover:bg-accent hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      className="press flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-medium text-accent transition-colors hover:bg-accent hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
     >
       <DownloadIcon className="size-3.5" />
       PNG

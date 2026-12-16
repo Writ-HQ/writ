@@ -99,7 +99,7 @@ function Card({ item }: { item: IntegrationView }) {
               <span aria-hidden="true" className="size-1.5 rounded-full bg-good" />
               {t("available")}
             </span>
-            <Link href={item.href} className="flex h-9 items-center rounded-full bg-ink/[0.05] px-4 text-[14.5px] font-medium hover:bg-ink/[0.09]">
+            <Link href={item.href} className="press flex h-9 items-center rounded-full bg-ink/[0.05] px-4 text-[14.5px] font-medium hover:bg-ink/[0.09]">
               {t("setUp")}
             </Link>
           </>
