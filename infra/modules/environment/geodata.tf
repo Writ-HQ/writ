@@ -5,12 +5,13 @@
 # reads each file from an https address, a source's own download or a
 # presigned link to a converted file, so it needs no access to a bucket.
 # A province's addresses are read into memory zipped, hence the memory.
-# The deploy workflows register a new revision of it with every image.
+# The deploy workflows register a new revision of it with every image,
+# so the deploy role may pass its task role (local.task_role_arns).
 
 module "geodata" {
   source = "../ecs-service"
 
-  name               = "${local.name}-geodata"
+  name               = local.workloads.geodata
   container_name     = "geodata"
   cluster_arn        = aws_ecs_cluster.this.arn
   image              = local.api_image
