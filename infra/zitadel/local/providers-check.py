@@ -189,6 +189,7 @@ def ask_to_create(page, address):
     prefilled = {f: page.input_value(f"#provider-{f}") for f in ("givenName", "familyName", "email")}
     page.fill("#provider-email", address)
     page.click("button[type=submit]")
+    pages.agree_to_terms(page)
     said = page.wait_for_selector("[data-code-sent]", timeout=20000).inner_text().replace(address, "X")
     return prefilled, said
 

@@ -323,7 +323,15 @@ def sign_up(browser, address, locale="en"):
     page.fill("#familyName", "Example")
     page.fill("#email", address)
     page.click("button[type=submit]")
+    agree_to_terms(page)
     return page, page.wait_for_selector("[data-code-sent]", timeout=15000).inner_text().replace(address, "X")
+
+
+def agree_to_terms(page):
+    """The terms window that opens before the first code is sent (decision 0074)."""
+    page.wait_for_selector("[data-terms-agree]", timeout=15000)
+    page.check("[data-terms-agree]")
+    page.click("[data-terms-continue]")
 
 
 def exists(admin, address):
