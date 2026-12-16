@@ -15,7 +15,7 @@ import (
 )
 
 // paymentTables are the payments module's tables (migrations 00055, 00095
-// and 00096, decisions 0057, 0088 and 0089).
+// and 00097, decisions 0057, 0088 and 0089).
 var paymentTables = []string{"payment_accounts", "payment_subscriptions", "payments", "payment_events", "payment_checkouts"}
 
 type seededPayments struct {

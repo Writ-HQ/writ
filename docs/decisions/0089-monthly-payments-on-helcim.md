@@ -85,7 +85,7 @@ A token with General Read still takes payments made once; Helcim
 should refuse its monthly subscriptions, which then fail with
 `token_refused` after the first month (checked on the test account).
 
-## Tables (migration 00096)
+## Tables (migration 00097)
 
 - `payment_accounts.plan_id`: the workspace's monthly plan in Helcim.
 - `payment_subscriptions`: `provider` (stripe or helcim; checks keep
