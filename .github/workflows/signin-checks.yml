@@ -18,8 +18,8 @@ on:
       - api/internal/httpserver/authenticate.go
       - web/src/lib/auth/**
       - web/src/components/auth/**
-      - web/src/app/[[]locale]/login/**
-      - web/src/app/[[]locale]/signup/**
+      - web/src/app/*/login/**
+      - web/src/app/*/signup/**
       - api/db/migrations/**
       - infra/zitadel/local/**
       - infra/zitadel/release.json
