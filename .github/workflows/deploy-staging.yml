@@ -60,6 +60,7 @@ env:
   WEB_FAMILY: writ-staging-web
   WEB_REPOSITORY: writ-staging-web
   PURGE_FAMILY: writ-staging-purge
+  GEODATA_FAMILY: writ-staging-geodata
   API_REPOSITORY: writ-staging-api
   TAGS: key=project,value=writ key=environment,value=staging
 
@@ -203,6 +204,11 @@ jobs:
           echo "api=$(register "$API_FAMILY")" >> "$GITHUB_OUTPUT"
           # The schedule runs the latest revision of the purge.
           register "$PURGE_FAMILY" >/dev/null
+          # The map data loader a person runs (runbooks/geodata.md), once
+          # Terraform has created it.
+          if aws ecs describe-task-definition --task-definition "$GEODATA_FAMILY" >/dev/null 2>&1; then
+            register "$GEODATA_FAMILY" >/dev/null
+          fi
           # The worker only where Terraform created it (worker_enabled).
           if aws ecs describe-task-definition --task-definition "$WORKER_FAMILY" >/dev/null 2>&1; then
             echo "worker=$(register "$WORKER_FAMILY")" >> "$GITHUB_OUTPUT"

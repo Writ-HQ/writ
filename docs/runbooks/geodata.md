@@ -33,6 +33,38 @@ when it has no civic number, no street, no place, or coordinates outside
 Canada. A few skipped rows are normal; most of a file skipped means the
 columns were not recognised.
 
+## In AWS (staging, production)
+
+The databases are private, so the tool runs there as a one-off task,
+`writ-<env>-geodata` (Terraform `geodata.tf`): `/geodata` from the API
+image, as writ_owner. `-file` takes an https address, and a `.zip` is
+read whole, its largest `.csv` or GeoJSON file used. So:
+
+- **Addresses:** give Statistics Canada's own download, such as
+  `https://www150.statcan.gc.ca/n1/en/pub/46-26-0001/2021001/ODA_ON_v1.zip`.
+  Nothing passes through your machine.
+- **Boundaries:** convert the shapefile on your machine (steps 1 and 2:
+  `ogr2ogr`, or the `ghcr.io/osgeo/gdal` image), upload the result to the
+  files bucket under `geodata/`, and give a presigned link:
+  `aws s3 presign s3://<files bucket>/geodata/fed2023.geojsonseq --expires-in 3600`.
+  The task needs no access to the bucket. The link is a secret for that
+  hour; the task never prints it. Delete the files afterwards.
+
+Run each load with the API's network settings, the subcommand and its
+flags as the command:
+
+```sh
+NET=$(aws ecs describe-services --region ca-central-1 --cluster writ-staging \
+  --services writ-staging-api --query 'services[0].networkConfiguration' --output json)
+aws ecs run-task --region ca-central-1 --cluster writ-staging \
+  --task-definition writ-staging-geodata --launch-type FARGATE \
+  --network-configuration "$NET" \
+  --overrides '{"containerOverrides":[{"name":"geodata","command":["addresses","-file","https://...ODA_PE_v1.zip","-province","PE","-name","Open Database of Addresses, Prince Edward Island","-source","https://www.statcan.gc.ca/en/lode/databases/oda","-licence","Open Government Licence - Canada"]}]}'
+```
+
+It prints what it loaded and skipped to its log group, and exits 0 when
+done. The database must be running (staging's working hours).
+
 ## 1. Federal ridings
 
 Download the 2023 Representation Order boundary file (shapefile) from
@@ -46,11 +78,13 @@ ogrinfo -so FED_CA_2023_EN.shp FED_CA_2023_EN
 Convert it to longitude and latitude, one feature per line:
 
 ```sh
-ogr2ogr -f GeoJSONSeq -t_srs EPSG:4326 fed2023.geojsonseq FED_CA_2023_EN.shp
+ogr2ogr -f GeoJSONSeq -t_srs EPSG:4326 fed2023.geojsonseq ED_CF.shp
 ```
 
 Load it, naming the fields you saw (here the riding number and its
-English and French names):
+English and French names, as Elections Canada's file of September 2026,
+`FederalElectoralDistricts_SHP.zip`, names them; earlier files used
+FED_NUM and ED_NAMEF):
 
 ```sh
 cd api
@@ -58,7 +92,7 @@ go run ./cmd/geodata districts -file ../fed2023.geojsonseq -level federal \
   -name-en "Federal ridings (2023 Representation Order)" \
   -name-fr "Circonscriptions fédérales (Décret de représentation de 2023)" \
   -effective 2025-04-28 \
-  -code-property FED_NUM -name-en-property ED_NAMEE -name-fr-property ED_NAMEF \
+  -code-property ED_CF_NUM -name-en-property ED_NAMEE -name-fr-property CF_NOMF \
   -source "https://open.canada.ca/data/en/dataset/18bf3ea7-1940-46ec-af52-9ba3f77ed708" \
   -licence "Open Government Licence - Canada"
 ```
