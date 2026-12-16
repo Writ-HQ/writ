@@ -29,3 +29,22 @@ type Mailbox struct {
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 }
+
+type MailboxEmail struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	UserID     uuid.UUID
+	PersonID   uuid.UUID
+	CaseID     uuid.NullUUID
+	ToAddress  string
+	Subject    string
+	Body       string
+	Status     string
+	Failure    *string
+	SendAfter  *time.Time
+	ActivityID uuid.NullUUID
+	SentAt     *time.Time
+	FinishedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}

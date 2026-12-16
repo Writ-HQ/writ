@@ -164,6 +164,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	contactService.OnMerge(memberships.MovePersonMemberships)
 	contactService.OnMerge(shifts.MovePersonShifts)
 	contactService.OnMerge(petitions.MovePersonPetitions)
+	contactService.OnMerge(mailboxes.MovePersonEmails)
 	// Events (decision 0071): with email, answers from an event's page
 	// are confirmed by a link, and those going are told and reminded.
 	eventService := gatherings.NewService(pool, inserter, webhookService, cfg.MailFrom != "")

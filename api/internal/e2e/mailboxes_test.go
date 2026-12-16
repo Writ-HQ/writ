@@ -122,3 +122,64 @@ func seedOwnMailbox(t *testing.T, tenantID, userID uuid.UUID) uuid.UUID {
 	}
 	return id
 }
+
+// TestOwnMailboxEmailOverHTTP: writing to a person from one's own mailbox
+// (decision 0086). Sending itself is tested in package mailboxes.
+func TestOwnMailboxEmailOverHTTP(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	tm := newTeam(t, api)
+	tenant := tm.tenant.Id
+	owner, staff, volunteer := tm.people["owner"], tm.people["staff"], tm.people["volunteer"]
+	riley := addPerson(t, api, staff, tenant, map[string]any{
+		"first_name": "Riley", "last_name": "Example", "emails": []string{"riley@example.test"},
+	})
+	sam := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Sam", "last_name": "Example"})
+	samsCase := openCase(t, api, staff, tenant, map[string]any{"person_id": sam.Id, "summary": "Benefits"})
+	rileysCase := openCase(t, api, staff, tenant, map[string]any{"person_id": riley.Id, "summary": "A pothole"})
+	path := "/v1/tenants/" + tenant.String() + "/people/" + riley.Id.String() + "/emails"
+	body := map[string]any{"to": "riley@example.test", "subject": "About your pothole", "text": "Hello Riley."}
+
+	requireError(t, call(t, api, volunteer, http.MethodPost, path, body), http.StatusForbidden, apierror.PermissionDenied)
+	requireError(t, call(t, api, volunteer, http.MethodGet, path, nil), http.StatusForbidden, apierror.PermissionDenied)
+	// Without a mailbox it is refused: never sent from Writ instead.
+	requireError(t, call(t, api, staff, http.MethodPost, path, body), http.StatusConflict, apierror.MailboxRequired)
+
+	mailbox := seedOwnMailbox(t, tenant, staff.id)
+	requireError(t, call(t, api, staff, http.MethodPost, path, map[string]any{"to": "else@example.test", "subject": "s", "text": "t"}),
+		http.StatusUnprocessableEntity, apierror.ValidationFailed)
+	requireError(t, call(t, api, staff, http.MethodPost, path, map[string]any{"to": "riley@example.test", "subject": "s", "text": "t", "case_id": samsCase.Id}),
+		http.StatusUnprocessableEntity, apierror.ValidationFailed)
+	requireError(t, call(t, api, staff, http.MethodPost, "/v1/tenants/"+tenant.String()+"/people/"+uuid.NewString()+"/emails", body),
+		http.StatusNotFound, apierror.NotFound)
+
+	with := map[string]any{"to": "RILEY@example.test", "subject": "About your pothole", "text": "Hello Riley.", "case_id": rileysCase.Id}
+	rec := call(t, api, staff, http.MethodPost, path, with)
+	requireStatus(t, rec, http.StatusAccepted)
+	sent := decode[oapi.OwnEmail](t, rec)
+	if sent.Status != oapi.OwnEmailStatusQueued || sent.To != "riley@example.test" || sent.CaseId == nil || *sent.CaseId != rileysCase.Id {
+		t.Errorf("queued: %+v", sent)
+	}
+	var jobs int
+	if err := db.Superuser.QueryRow(t.Context(), "SELECT count(*) FROM river.river_job WHERE kind = 'mailbox.email' AND args->>'email_id' = $1", sent.Id.String()).Scan(&jobs); err != nil || jobs != 1 {
+		t.Errorf("jobs queued: %d (%v)", jobs, err)
+	}
+
+	// The writer sees it until it goes; nobody else does.
+	list := decode[oapi.OwnEmailList](t, call(t, api, staff, http.MethodGet, path, nil))
+	if len(list.Items) != 1 || list.Items[0].Id != sent.Id {
+		t.Errorf("the writer's list: %+v", list.Items)
+	}
+	if list := decode[oapi.OwnEmailList](t, call(t, api, owner, http.MethodGet, path, nil)); len(list.Items) != 0 {
+		t.Errorf("the owner sees the staff member's emails: %+v", list.Items)
+	}
+
+	if _, err := db.Superuser.Exec(t.Context(), "UPDATE mailboxes SET needs_reconnect_since = now() WHERE id = $1", mailbox); err != nil {
+		t.Fatal(err)
+	}
+	requireError(t, call(t, api, staff, http.MethodPost, path, body), http.StatusConflict, apierror.MailboxNeedsReconnect)
+
+	if _, err := db.Superuser.Exec(t.Context(), "UPDATE tenants SET billing_status = 'trial', trial_ends_at = now() - interval '1 hour' WHERE id = $1", tenant); err != nil {
+		t.Fatal(err)
+	}
+	requireError(t, call(t, api, staff, http.MethodPost, path, body), http.StatusForbidden, apierror.WorkspaceReadOnly)
+}

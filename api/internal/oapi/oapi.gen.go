@@ -959,6 +959,7 @@ const (
 	DocumentAdded   CaseEventAction = "document_added"
 	DocumentDeleted CaseEventAction = "document_deleted"
 	EmailFiled      CaseEventAction = "email_filed"
+	EmailSent       CaseEventAction = "email_sent"
 	NoteAdded       CaseEventAction = "note_added"
 	Restored        CaseEventAction = "restored"
 )
@@ -977,6 +978,8 @@ func (e CaseEventAction) Valid() bool {
 	case DocumentDeleted:
 		return true
 	case EmailFiled:
+		return true
+	case EmailSent:
 		return true
 	case NoteAdded:
 		return true
@@ -1383,6 +1386,8 @@ const (
 	ErrorCodeLastOwner              ErrorCode = "last_owner"
 	ErrorCodeLastSignInMethod       ErrorCode = "last_sign_in_method"
 	ErrorCodeMailSettingsRequired   ErrorCode = "mail_settings_required"
+	ErrorCodeMailboxNeedsReconnect  ErrorCode = "mailbox_needs_reconnect"
+	ErrorCodeMailboxRequired        ErrorCode = "mailbox_required"
 	ErrorCodeMethodNotAllowed       ErrorCode = "method_not_allowed"
 	ErrorCodeMfaRequired            ErrorCode = "mfa_required"
 	ErrorCodeNoBillingCustomer      ErrorCode = "no_billing_customer"
@@ -1465,6 +1470,10 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeLastSignInMethod:
 		return true
 	case ErrorCodeMailSettingsRequired:
+		return true
+	case ErrorCodeMailboxNeedsReconnect:
+		return true
+	case ErrorCodeMailboxRequired:
 		return true
 	case ErrorCodeMethodNotAllowed:
 		return true
@@ -2217,6 +2226,72 @@ func (e MembershipStatus) Valid() bool {
 	case MembershipStatusLapsed:
 		return true
 	case MembershipStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OwnEmailFailure.
+const (
+	OwnEmailFailureAddressGone           OwnEmailFailure = "address_gone"
+	OwnEmailFailureFailed                OwnEmailFailure = "failed"
+	OwnEmailFailureMailboxDisconnected   OwnEmailFailure = "mailbox_disconnected"
+	OwnEmailFailureMailboxNeedsReconnect OwnEmailFailure = "mailbox_needs_reconnect"
+	OwnEmailFailurePersonGone            OwnEmailFailure = "person_gone"
+	OwnEmailFailureReadOnly              OwnEmailFailure = "read_only"
+	OwnEmailFailureRecipientRefused      OwnEmailFailure = "recipient_refused"
+	OwnEmailFailureSenderRefused         OwnEmailFailure = "sender_refused"
+	OwnEmailFailureUncertain             OwnEmailFailure = "uncertain"
+)
+
+// Valid indicates whether the value is a known member of the OwnEmailFailure enum.
+func (e OwnEmailFailure) Valid() bool {
+	switch e {
+	case OwnEmailFailureAddressGone:
+		return true
+	case OwnEmailFailureFailed:
+		return true
+	case OwnEmailFailureMailboxDisconnected:
+		return true
+	case OwnEmailFailureMailboxNeedsReconnect:
+		return true
+	case OwnEmailFailurePersonGone:
+		return true
+	case OwnEmailFailureReadOnly:
+		return true
+	case OwnEmailFailureRecipientRefused:
+		return true
+	case OwnEmailFailureSenderRefused:
+		return true
+	case OwnEmailFailureUncertain:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OwnEmailStatus.
+const (
+	OwnEmailStatusFailed  OwnEmailStatus = "failed"
+	OwnEmailStatusQueued  OwnEmailStatus = "queued"
+	OwnEmailStatusSending OwnEmailStatus = "sending"
+	OwnEmailStatusSent    OwnEmailStatus = "sent"
+	OwnEmailStatusWaiting OwnEmailStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the OwnEmailStatus enum.
+func (e OwnEmailStatus) Valid() bool {
+	switch e {
+	case OwnEmailStatusFailed:
+		return true
+	case OwnEmailStatusQueued:
+		return true
+	case OwnEmailStatusSending:
+		return true
+	case OwnEmailStatusSent:
+		return true
+	case OwnEmailStatusWaiting:
 		return true
 	default:
 		return false
@@ -4999,7 +5074,7 @@ type CaseEmailList struct {
 	Page PageInfo `json:"page"`
 }
 
-// CaseEvent One entry in a case's history. `action` is `created`, `changed` (with `changes` by field), `note_added` (with `note_id` in `changes`), `deleted`, `restored`, `document_added` or `document_deleted` (with `document_id` in `changes`), or `email_filed` (with `email_id` in `changes`).
+// CaseEvent One entry in a case's history. `action` is `created`, `changed` (with `changes` by field), `note_added` (with `note_id` in `changes`), `deleted`, `restored`, `document_added` or `document_deleted` (with `document_id` in `changes`), `email_filed` (with `email_id` in `changes`), or `email_sent` (an email written from someone's own mailbox, with `activity_id` in `changes`).
 type CaseEvent struct {
 	Action    CaseEventAction            `json:"action"`
 	Actor     *Teammate                  `json:"actor"`
@@ -6863,6 +6938,33 @@ type OrganisationRequest struct {
 	Website *string `json:"website,omitempty"`
 }
 
+// OwnEmail An email the caller wrote from their own mailbox. `status` is `queued`, `waiting` (the mailbox's day is used up; it goes at `send_after`), `sending`, `sent` or `failed` (with `failure`). A sent email keeps no address, subject or text here: they are on the person's timeline.
+type OwnEmail struct {
+	CaseId    *openapi_types.UUID `json:"case_id"`
+	CreatedAt time.Time           `json:"created_at"`
+
+	// Failure Why it failed: the mailbox needs connecting again or was disconnected, the provider refused the recipient or the sender, the workspace became read-only, the person or the address is gone, it may have been sent (`uncertain`: Writ stopped while sending, and does not send twice), or something else.
+	Failure   *OwnEmailFailure   `json:"failure"`
+	Id        openapi_types.UUID `json:"id"`
+	PersonId  openapi_types.UUID `json:"person_id"`
+	SendAfter *time.Time         `json:"send_after"`
+	SentAt    *time.Time         `json:"sent_at"`
+	Status    OwnEmailStatus     `json:"status"`
+	Subject   string             `json:"subject"`
+	To        string             `json:"to"`
+}
+
+// OwnEmailFailure defines model for OwnEmail.Failure.
+type OwnEmailFailure string
+
+// OwnEmailStatus defines model for OwnEmail.Status.
+type OwnEmailStatus string
+
+// OwnEmailList defines model for OwnEmailList.
+type OwnEmailList struct {
+	Items []OwnEmail `json:"items"`
+}
+
 // OwnMailbox A team member's own mailbox, which Writ sends their invitations from (decision 0086). Never with its password.
 type OwnMailbox struct {
 	Address             openapi_types.Email `json:"address"`
@@ -7681,6 +7783,21 @@ type SearchPeopleRequest struct {
 
 // Section A sidebar section a tenant may choose to show (decision 0066). Overview, Contacts and Settings are always shown.
 type Section string
+
+// SendEmailRequest defines model for SendEmailRequest.
+type SendEmailRequest struct {
+	// CaseId A case of this person's that the email is about.
+	CaseId *openapi_types.UUID `json:"case_id,omitempty"`
+
+	// Subject One line.
+	Subject string `json:"subject"`
+
+	// Text Plain text.
+	Text string `json:"text"`
+
+	// To One of the person's own addresses.
+	To string `json:"to"`
+}
 
 // SetAutoRepliesRequest defines model for SetAutoRepliesRequest.
 type SetAutoRepliesRequest struct {
@@ -10750,6 +10867,9 @@ type CreateActivityJSONRequestBody = CreateActivityRequest
 // RecordConsentJSONRequestBody defines body for RecordConsent for application/json ContentType.
 type RecordConsentJSONRequestBody = RecordConsentRequest
 
+// SendPersonEmailJSONRequestBody defines body for SendPersonEmail for application/json ContentType.
+type SendPersonEmailJSONRequestBody = SendEmailRequest
+
 // MovePersonJSONRequestBody defines body for MovePerson for application/json ContentType.
 type MovePersonJSONRequestBody = MovePersonRequest
 
@@ -11568,6 +11688,12 @@ type ServerInterface interface {
 	// ListDuplicates People who may be the same as this one
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/duplicates)
 	ListDuplicates(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// ListPersonEmails Your emails to a person that have not gone yet
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/emails)
+	ListPersonEmails(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
+	// SendPersonEmail Email a person from your own mailbox
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/emails)
+	SendPersonEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId)
 	// ListPersonEvents The events a person answered
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/events)
 	ListPersonEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId, params ListPersonEventsParams)
@@ -13284,6 +13410,18 @@ func (_ Unimplemented) RecordConsent(w http.ResponseWriter, r *http.Request, ten
 // ListDuplicates People who may be the same as this one
 // (GET /v1/tenants/{tenant_id}/people/{person_id}/duplicates)
 func (_ Unimplemented) ListDuplicates(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPersonEmails Your emails to a person that have not gone yet
+// (GET /v1/tenants/{tenant_id}/people/{person_id}/emails)
+func (_ Unimplemented) ListPersonEmails(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendPersonEmail Email a person from your own mailbox
+// (POST /v1/tenants/{tenant_id}/people/{person_id}/emails)
+func (_ Unimplemented) SendPersonEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -22567,6 +22705,76 @@ func (siw *ServerInterfaceWrapper) ListDuplicates(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListPersonEmails operation middleware
+func (siw *ServerInterfaceWrapper) ListPersonEmails(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPersonEmails(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendPersonEmail operation middleware
+func (siw *ServerInterfaceWrapper) SendPersonEmail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId PersonId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", chi.URLParam(r, "person_id"), &personId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "person_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendPersonEmail(w, r, tenantId, personId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPersonEvents operation middleware
 func (siw *ServerInterfaceWrapper) ListPersonEvents(w http.ResponseWriter, r *http.Request) {
 
@@ -27401,6 +27609,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/mailbox", wrapper.ConnectMailbox)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/emails", wrapper.ListPersonEmails)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/people/{person_id}/emails", wrapper.SendPersonEmail)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/webhooks", wrapper.ListWebhooks)
@@ -53554,6 +53768,249 @@ func (response ListDuplicates503JSONResponse) VisitListDuplicatesResponse(w http
 	return err
 }
 
+type ListPersonEmailsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+}
+
+type ListPersonEmailsResponseObject interface {
+	VisitListPersonEmailsResponse(w http.ResponseWriter) error
+}
+
+type ListPersonEmails200JSONResponse OwnEmailList
+
+func (response ListPersonEmails200JSONResponse) VisitListPersonEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEmails400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListPersonEmails400JSONResponse) VisitListPersonEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEmails401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListPersonEmails401JSONResponse) VisitListPersonEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEmails403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListPersonEmails403JSONResponse) VisitListPersonEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEmails404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListPersonEmails404JSONResponse) VisitListPersonEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEmails500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListPersonEmails500JSONResponse) VisitListPersonEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPersonEmails503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListPersonEmails503JSONResponse) VisitListPersonEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPersonEmailRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	PersonId PersonId `json:"person_id"`
+	Body     *SendPersonEmailJSONRequestBody
+}
+
+type SendPersonEmailResponseObject interface {
+	VisitSendPersonEmailResponse(w http.ResponseWriter) error
+}
+
+type SendPersonEmail202JSONResponse OwnEmail
+
+func (response SendPersonEmail202JSONResponse) VisitSendPersonEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPersonEmail400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SendPersonEmail400JSONResponse) VisitSendPersonEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPersonEmail401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SendPersonEmail401JSONResponse) VisitSendPersonEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPersonEmail403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SendPersonEmail403JSONResponse) VisitSendPersonEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPersonEmail404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SendPersonEmail404JSONResponse) VisitSendPersonEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPersonEmail409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SendPersonEmail409JSONResponse) VisitSendPersonEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPersonEmail422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SendPersonEmail422JSONResponse) VisitSendPersonEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPersonEmail500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SendPersonEmail500JSONResponse) VisitSendPersonEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPersonEmail503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SendPersonEmail503JSONResponse) VisitSendPersonEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPersonEventsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	PersonId PersonId `json:"person_id"`
@@ -65580,6 +66037,12 @@ type StrictServerInterface interface {
 	// ListDuplicates People who may be the same as this one
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/duplicates)
 	ListDuplicates(ctx context.Context, request ListDuplicatesRequestObject) (ListDuplicatesResponseObject, error)
+	// ListPersonEmails Your emails to a person that have not gone yet
+	// (GET /v1/tenants/{tenant_id}/people/{person_id}/emails)
+	ListPersonEmails(ctx context.Context, request ListPersonEmailsRequestObject) (ListPersonEmailsResponseObject, error)
+	// SendPersonEmail Email a person from your own mailbox
+	// (POST /v1/tenants/{tenant_id}/people/{person_id}/emails)
+	SendPersonEmail(ctx context.Context, request SendPersonEmailRequestObject) (SendPersonEmailResponseObject, error)
 	// ListPersonEvents The events a person answered
 	// (GET /v1/tenants/{tenant_id}/people/{person_id}/events)
 	ListPersonEvents(ctx context.Context, request ListPersonEventsRequestObject) (ListPersonEventsResponseObject, error)
@@ -72789,6 +73252,67 @@ func (sh *strictHandler) ListDuplicates(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListDuplicatesResponseObject); ok {
 		if err := validResponse.VisitListDuplicatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPersonEmails operation middleware
+func (sh *strictHandler) ListPersonEmails(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request ListPersonEmailsRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPersonEmails(ctx, request.(ListPersonEmailsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPersonEmails")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPersonEmailsResponseObject); ok {
+		if err := validResponse.VisitListPersonEmailsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SendPersonEmail operation middleware
+func (sh *strictHandler) SendPersonEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, personId PersonId) {
+	var request SendPersonEmailRequestObject
+
+	request.TenantId = tenantId
+	request.PersonId = personId
+
+	var body SendPersonEmailJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SendPersonEmail(ctx, request.(SendPersonEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendPersonEmail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendPersonEmailResponseObject); ok {
+		if err := validResponse.VisitSendPersonEmailResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

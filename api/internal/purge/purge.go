@@ -148,6 +148,10 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 		if len(ids) == 0 {
 			return ErrNoSuchPerson
 		}
+		// Emails from people's own mailboxes to them (decision 0086).
+		if _, err = mailboxes.PurgeEmailsOf(ctx, tx, ids); err != nil {
+			return err
+		}
 		if out.Cases, documentKeys, err = cases.PurgeCasesOf(ctx, tx, ids); err != nil {
 			return err
 		}
@@ -410,6 +414,9 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.Conversations, err = social.PurgeThreadsOf(ctx, tx, people); err != nil {
 			return err
 		}
+		if _, err = mailboxes.PurgeEmailsOf(ctx, tx, people); err != nil {
+			return err
+		}
 		if out.Activities, err = activities.PurgeActivitiesOf(ctx, tx, people); err != nil {
 			return err
 		}
@@ -506,6 +513,10 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		// Disconnected mailboxes hold no password; their rows go after
 		// mailboxes.Kept (decision 0086).
 		if _, err = mailboxes.Purge(ctx, tx, now); err != nil {
+			return err
+		}
+		// Emails that went or failed: a sent one is on the timeline.
+		if _, err = mailboxes.PurgeFinishedEmails(ctx, tx, now); err != nil {
 			return err
 		}
 		if out.APIKeyUses, err = apikeys.PurgeUses(ctx, tx, now); err != nil {

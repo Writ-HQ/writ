@@ -169,6 +169,10 @@ const (
 	Timeout Code = oapi.ErrorCodeTimeout
 	// AddressNotAllowed: the mail server is not on the internet.
 	AddressNotAllowed Code = oapi.ErrorCodeAddressNotAllowed
+	// MailboxRequired: sending from one's own mailbox needs one connected.
+	MailboxRequired Code = oapi.ErrorCodeMailboxRequired
+	// MailboxNeedsReconnect: the mailbox's provider refused its password.
+	MailboxNeedsReconnect Code = oapi.ErrorCodeMailboxNeedsReconnect
 )
 
 // Codes lists every error code.
@@ -229,6 +233,8 @@ var Codes = []Code{
 	SenderRefused,
 	Timeout,
 	AddressNotAllowed,
+	MailboxRequired,
+	MailboxNeedsReconnect,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

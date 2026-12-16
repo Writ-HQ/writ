@@ -314,7 +314,10 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	webhookService := webhooks.NewService(pool, inserter, webhookSealer, environment(getenv) == "local")
-	invitations.Mailboxes = mailboxes.NewService(pool, inserter, mailboxSealer, environment(getenv) == "local", logger)
+	mailboxService := mailboxes.NewService(pool, inserter, mailboxSealer, environment(getenv) == "local", logger)
+	invitations.Mailboxes = mailboxService
+	// One-to-one email from a person's own mailbox (decision 0086).
+	river.AddWorker(workers, &mailboxes.EmailWorker{Service: mailboxService})
 	memberService := memberships.NewService(pool, nil, webhookService)
 	paymentService := payments.NewService(pool, inserter, payments.Options{Provider: paymentProvider, Sealer: paymentSealer})
 	paymentService.WhenPaid(memberService.OnPaid)

@@ -3,6 +3,7 @@ package activities
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -59,4 +60,20 @@ func PurgeActivitiesOf(ctx context.Context, tx pgx.Tx, personIDs []uuid.UUID) (i
 // time. Only the purge tool calls it, inside database.WithPurge.
 func PurgeDeletedActivities(ctx context.Context, tx pgx.Tx, before time.Time) (int64, error) {
 	return activitiesdb.New(tx).PurgeActivitiesDeletedBefore(ctx, &before)
+}
+
+// RecordEmailTx logs an email someone sent a person from their own
+// mailbox (package mailboxes) as an email activity, in that send's
+// transaction: the subject as its summary, the text as its details, sent
+// at at by userID. It returns the activity's id. The subject is one line
+// of at most MaxSummaryRunes characters, as sending checked.
+func RecordEmailTx(ctx context.Context, tx pgx.Tx, personID, userID uuid.UUID, subject, text string, at time.Time) (uuid.UUID, error) {
+	row, err := activitiesdb.New(tx).CreateActivity(ctx, activitiesdb.CreateActivityParams{
+		PersonID: personID, Kind: string(KindEmail), Summary: subject, Details: text,
+		OccurredAt: at, RecordedBy: uuid.NullUUID{UUID: userID, Valid: true},
+	})
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("activities: logging an email: %w", err)
+	}
+	return row.ID, nil
 }
