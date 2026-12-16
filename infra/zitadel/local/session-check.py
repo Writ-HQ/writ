@@ -45,6 +45,8 @@ MAX_ATTEMPTS = 3
 def finish(login, auth, session):
     """CreateCallback for the auth request with the session, then the tokens'
     amr, or the refusal."""
+    if "sessionId" not in session:
+        return {"callback": "no session", "error": session.get("message")}
     result = login.call("POST", f"/v2/oidc/auth_requests/{auth.auth_request()}", {
         "session": {"sessionId": session["sessionId"], "sessionToken": session["sessionToken"]}},
         fail=False)
