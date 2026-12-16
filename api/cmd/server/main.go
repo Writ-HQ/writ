@@ -334,7 +334,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	router := httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   hh,
-		Account:  auth.NewHandler(auth.NewAccounts(pool)).WithWorkspaceCreation(tenantService.Creation),
+		Account:  auth.NewHandler(auth.NewAccounts(pool)).WithWorkspaceCreation(tenantService.Creation).WithSessionEnding(cfg.OIDCIntrospectionClientID != ""),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),
 		Cases:    cases.NewHandler(caseService),

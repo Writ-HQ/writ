@@ -220,7 +220,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	paymentService.WhenPaid(memberService.OnPaid)
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
-		Account:  auth.NewHandler(auth.NewAccounts(db.App)).WithWorkspaceCreation(tenantService.Creation),
+		Account:  auth.NewHandler(auth.NewAccounts(db.App)).WithWorkspaceCreation(tenantService.Creation).WithSessionEnding(true),
 		Starter:  starter.NewHandler(tenantService.MayCreateKind),
 		Tenants:  tenants.NewHandler(tenantService),
 		Contacts: contacts.NewHandler(contactService),

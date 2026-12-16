@@ -133,7 +133,9 @@ who they are first (passkey, or password and second step; good for ten
 minutes), refuses to remove the last way in (409 last_sign_in_method),
 and records each change as a security event and emails it (job
 signin.method_changed; also for a second step added or a provider
-connected while signing in). The profile page
+connected while signing in). Its "Sign out everywhere" (POST
+/v1/me/sign-out-everywhere; security event sessions.ended) ends every
+login, this one too, as a reset does. The profile page
 (/app/profile; decision 0071) changes one's own name (PUT
 /v1/me/profile, written to users at once) and address (POST /v1/me/email
 and /email/finish: the same who-are-you step, then a code to the new

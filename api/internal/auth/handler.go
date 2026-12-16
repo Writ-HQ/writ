@@ -19,6 +19,9 @@ type Handler struct {
 	// which kinds; nil is only platform administrators, of any kind. The
 	// tenants module decides (it imports this one, so it is passed in).
 	creation func(context.Context, User) (WorkspaceCreation, error)
+	// sessionsEnd says whether tokens are checked with the identity
+	// provider, without which signing out everywhere would end nothing.
+	sessionsEnd bool
 }
 
 // WorkspaceCreation is whether a user may create a workspace now, and the
@@ -37,6 +40,29 @@ func NewHandler(accounts *Accounts) *Handler { return &Handler{accounts: account
 func (h *Handler) WithWorkspaceCreation(creation func(context.Context, User) (WorkspaceCreation, error)) *Handler {
 	h.creation = creation
 	return h
+}
+
+// WithSessionEnding says the server asks the identity provider about
+// every token (OIDC_INTROSPECTION_*), so SignOutEverywhere can work.
+func (h *Handler) WithSessionEnding(on bool) *Handler {
+	h.sessionsEnd = on
+	return h
+}
+
+// SignOutEverywhere ends every login of the caller's, this one included.
+func (h *Handler) SignOutEverywhere(ctx context.Context, _ oapi.SignOutEverywhereRequestObject) (oapi.SignOutEverywhereResponseObject, error) {
+	user, ok := UserFromContext(ctx)
+	if !ok {
+		return nil, errors.New("auth: SignOutEverywhere reached without an authenticated user")
+	}
+	if !h.sessionsEnd {
+		return oapi.SignOutEverywhere503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(
+			apierror.New(ctx, apierror.ProviderNotConfigured, "This server cannot end logins."))}, nil
+	}
+	if err := h.accounts.EndSessions(ctx, user.ID); err != nil {
+		return nil, err
+	}
+	return oapi.SignOutEverywhere204Response{}, nil
 }
 
 // GetMe returns the authenticated user's own account.

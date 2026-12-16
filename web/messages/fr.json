@@ -4944,6 +4944,16 @@
         "title": "Comptes associés",
         "body": "Comptes qui vous connectent à Writ, suivis de votre deuxième étape. Pour en associer un autre, déconnectez-vous, puis choisissez-le sur la page de connexion.",
         "one": "{provider} : {name}"
+      },
+      "signOutEverywhere": {
+        "title": "Se déconnecter partout",
+        "body": "Téléphone perdu ou ordinateur partagé ? Cette action vous déconnecte de Writ sur tous les appareils et navigateurs, y compris celui-ci.",
+        "button": "Se déconnecter partout",
+        "confirmTitle": "Se déconnecter partout ?",
+        "confirmBody": "Chaque appareil et navigateur connecté à votre compte, y compris celui-ci, devra se reconnecter. Vos espaces de travail et vos données restent tels quels.",
+        "confirm": "Se déconnecter partout",
+        "notSetUp": "Ce site ne peut pas encore vous déconnecter partout.",
+        "failed": "Impossible de vous déconnecter partout. Réessayez dans un moment."
       }
     },
     "webhooks": {
@@ -6403,7 +6413,8 @@
           "sign_in_method__added": "Méthode de connexion ajoutée",
           "sign_in_method__removed": "Méthode de connexion retirée",
           "password__reset": "Mot de passe réinitialisé",
-          "account__closed": "Compte fermé"
+          "account__closed": "Compte fermé",
+          "sessions__ended": "Déconnexion partout"
         },
         "report": "Rapport d’accès",
         "reportIntro": "Tout ce que Writ conserve sur ce compte, pour répondre à la demande d’accès de la personne : une page à imprimer ou à enregistrer en PDF. L’ouverture est consignée dans l’activité du panneau d’administration. Ce que les espaces de travail conservent sur la personne relève de chacun d’eux.",
