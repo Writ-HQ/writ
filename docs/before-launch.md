@@ -118,18 +118,36 @@ here as its checks pass.
       account, Connect, restricted key, Connect webhook), and run its
       step 5 against Stripe's test mode: nothing has run against real
       Stripe yet, only the stand-in and a fake API. See decisions/0057.
-- [ ] **Billing stays off until #123 settles the Stripe Canada account
-      and Writ's tax registration** (GST/HST, and QST for Quebec). Set
-      `BILLING_STRIPE_KEY` in no deployed environment until then; the
-      `BILLING_*` settings are not in Terraform yet. Then follow
-      runbooks/stripe.md, "Billing": the prices, Stripe Tax, the
-      customer portal and its emails, the billing webhook, and its check
-      against Stripe's test mode. Nothing has run against real Stripe
-      Billing yet, only the stand-in and a fake API. Data residency:
-      subscribing sends Stripe the workspace's name and the owner's
-      email address, which Stripe stores outside Canada as it does
-      payment data (decision 0057); #123's answer on data residency
-      must cover billing too. See decisions/0065.
+- [ ] **Billing stays off until #123 settles Writ's tax registration**
+      (GST/HST, and QST for Quebec). Set `BILLING_HELCIM_TOKEN` in no
+      deployed environment until then; the `BILLING_*` settings are not
+      in Terraform yet. Then follow runbooks/helcim.md: a Helcim
+      developer test account first, Helcim's tax table, the API token
+      with the web app's address on its checkout list, the two payment
+      plans, retries and customer emails, the webhook, and the check
+      against the test account. Nothing has run against real Helcim
+      yet, only the stand-in and a fake API. Still open (decision
+      0087):
+      - Tax by province: Helcim's customer tax needs the customer's
+        province, which Writ does not send (the customer carries the
+        workspace's name only). Decide with whoever answers #123
+        whether merchant-location tax is acceptable, or whether Writ
+        asks owners for a billing province.
+      - Receipts and failed-payment emails: Helcim sends them only to
+        a customer with an email address, and Writ sends none. Decide
+        whether to add the owner's address, with their say, or have
+        Writ email them itself.
+      - What Helcim does with a payment already queued when a
+        subscription is cancelled, and whether cancelling takes effect
+        at once (Writ keeps the workspace on until the paid time
+        ends). Check it on the test account.
+      - Ask Helcim whether their acceptable use policy covers political
+        offices and campaigns as Writ's customers (the payer is the
+        workspace, not a donor), and check the name on card
+        statements.
+      Data residency: Helcim stores data in Canada and the United
+      States (PCI DSS Level 1); #123's answer must cover it. See
+      decisions/0087.
 - [ ] **Stripe Connect platform terms.** Read Stripe's Connect platform
       agreement and the controller-properties responsibilities (Stripe
       takes losses, accounts pay fees) with whoever answers #123.

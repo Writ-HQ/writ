@@ -10,6 +10,19 @@ import (
 	"github.com/google/uuid"
 )
 
+type BillingCheckout struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	Purpose       string
+	Plan          *string
+	CreatedBy     uuid.UUID
+	ExpiresAt     time.Time
+	FinishedAt    *time.Time
+	TransactionID *string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
 type BillingCustomer struct {
 	ID                 uuid.UUID
 	TenantID           uuid.UUID
@@ -17,17 +30,8 @@ type BillingCustomer struct {
 	CreatedBy          uuid.UUID
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
-}
-
-type BillingEvent struct {
-	ID              uuid.UUID
-	TenantID        uuid.UUID
-	ProviderEventID string
-	Type            string
-	Payload         []byte
-	ProcessedAt     *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	CardBrand          *string
+	CardLast4          *string
 }
 
 type BillingSubscription struct {

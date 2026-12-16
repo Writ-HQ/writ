@@ -2,6 +2,11 @@
 
 Date: 2026-12-11
 
+Superseded in part by decision 0087: Writ's own billing runs on Helcim,
+not Stripe Billing. The trial, grace and read-only rules below still
+hold; the Stripe parts (Checkout, the customer portal, the billing
+webhook and `billing_events`) are gone.
+
 Part two of issue #130. Decision 0064 added the trial and read-only
 workspaces; this adds the way to pay, so a workspace can stay on after
 its trial.

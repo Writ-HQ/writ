@@ -229,7 +229,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Social:   social.NewHandler(socialService),
 		Payments: payments.NewHandler(paymentService),
 		Billing: billing.NewHandler(billing.NewService(db.App, inserter(t), billing.Options{
-			Provider: testBilling, Prices: testBillingPrices, WebhookSecret: testBillingSecret, WebURL: "https://app.example.test",
+			Provider: testBilling, Plans: testBillingPlans, WebhookVerifier: testBillingVerifier,
 		})),
 		Activity:  activities.NewHandler(activities.NewService(db.App)),
 		Timeline:  timeline.NewHandler(timeline.NewService(db.App)),

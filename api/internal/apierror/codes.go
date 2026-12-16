@@ -92,14 +92,21 @@ const (
 	// read and exported but not changed (403, decision 0064).
 	WorkspaceReadOnly Code = oapi.ErrorCodeWorkspaceReadOnly
 	// AlreadySubscribed: the workspace already has a live subscription to
-	// Writ; it is changed in Stripe's portal (409, decision 0065).
+	// Writ; it is changed on the billing page (409, decisions 0065 and
+	// 0087).
 	AlreadySubscribed Code = oapi.ErrorCodeAlreadySubscribed
 	// BillingNotNeeded: the workspace is comped and pays nothing (409,
 	// decision 0065).
 	BillingNotNeeded Code = oapi.ErrorCodeBillingNotNeeded
-	// NoBillingCustomer: the workspace has never subscribed, so Stripe's
-	// portal has nothing to show (409, decision 0065).
+	// NoBillingCustomer: the workspace has never subscribed, so it has no
+	// card to change (409, decisions 0065 and 0087).
 	NoBillingCustomer Code = oapi.ErrorCodeNoBillingCustomer
+	// NotSubscribed: the workspace has no live subscription to cancel or
+	// switch (409, decision 0087).
+	NotSubscribed Code = oapi.ErrorCodeNotSubscribed
+	// CheckoutFailed: a card check ended, was finished already, or its
+	// transaction did not hold up; start again (409, decision 0087).
+	CheckoutFailed Code = oapi.ErrorCodeCheckoutFailed
 	// WorkspaceLimit: the caller has created as many workspaces as a
 	// person may in 24 hours (429, decision 0067).
 	WorkspaceLimit Code = oapi.ErrorCodeWorkspaceLimit
@@ -177,6 +184,8 @@ var Codes = []Code{
 	AlreadySubscribed,
 	BillingNotNeeded,
 	NoBillingCustomer,
+	NotSubscribed,
+	CheckoutFailed,
 	WorkspaceLimit,
 	EmailNotVerified,
 	SignInFailed,

@@ -417,45 +417,43 @@ func TestClicksCounted(t *testing.T) {
 
 func TestLoadBilling(t *testing.T) {
 	cfg, err := Load(required(nil))
-	if err != nil || cfg.BillingStripeKey != "" || cfg.BillingDir != "" || cfg.BillingPrices != nil {
+	if err != nil || cfg.BillingHelcimToken != "" || cfg.BillingDir != "" || cfg.BillingPlans != nil {
 		t.Fatalf("billing is on by default: %+v, %v", cfg, err)
 	}
-	stripe := map[string]string{ //nolint:gosec // fictional values
-		"BILLING_STRIPE_KEY":     "rk_test_notARealKey000",
-		"BILLING_WEBHOOK_SECRET": "whsec_notARealSecret",
-		"BILLING_PRICES":         "monthly=price_month1, yearly=price_year1",
-		"WEB_URL":                "https://app.example.ca",
+	helcim := map[string]string{ //nolint:gosec // fictional values
+		"BILLING_HELCIM_TOKEN":     "notARealHelcimToken0000",
+		"BILLING_WEBHOOK_VERIFIER": "bm90QVJlYWxWZXJpZmllcjAwMDA=",
+		"BILLING_PLANS":            "monthly=1001, yearly=1002",
 	}
-	cfg, err = Load(required(stripe))
-	if err != nil || cfg.BillingStripeKey != "rk_test_notARealKey000" || cfg.BillingPrices["monthly"] != "price_month1" ||
-		cfg.BillingPrices["yearly"] != "price_year1" {
-		t.Errorf("Stripe: %+v, %v", cfg.BillingPrices, err)
+	cfg, err = Load(required(helcim))
+	if err != nil || cfg.BillingHelcimToken != "notARealHelcimToken0000" || cfg.BillingPlans["monthly"] != "1001" ||
+		cfg.BillingPlans["yearly"] != "1002" || cfg.BillingWebhookVerifier == "" {
+		t.Errorf("Helcim: %+v, %v", cfg.BillingPlans, err)
 	}
 	// Billing is apart from payments: it does not turn them on.
 	if cfg.StripeSecretKey != "" {
 		t.Error("billing turned payments on")
 	}
-	standIn := map[string]string{ //nolint:gosec // fictional values
-		"BILLING_DIR": "/tmp/billing", "BILLING_WEBHOOK_SECRET": "whsec_notARealSecret", "BILLING_PRICES": "yearly=price_year1",
-		"WEB_URL": "https://app.example.ca",
-	}
-	if cfg, err = Load(required(standIn)); err != nil || cfg.BillingDir != "/tmp/billing" || len(cfg.BillingPrices) != 1 {
+	// The webhook is optional, and WEB_URL is not needed.
+	standIn := map[string]string{"BILLING_DIR": "/tmp/billing", "BILLING_PLANS": "yearly=1002"}
+	if cfg, err = Load(required(standIn)); err != nil || cfg.BillingDir != "/tmp/billing" || len(cfg.BillingPlans) != 1 {
 		t.Errorf("stand-in: %v", err)
 	}
 
 	for name, changes := range map[string]map[string]string{
-		"BILLING_STRIPE_KEY and BILLING_DIR":  {"BILLING_DIR": "/tmp/billing"},
-		"BILLING_STRIPE_KEY: is not":          {"BILLING_STRIPE_KEY": "pk_test_notARealKey000"},
-		"BILLING_WEBHOOK_SECRET: is required": {"BILLING_WEBHOOK_SECRET": ""},
-		"BILLING_WEBHOOK_SECRET: is not":      {"BILLING_WEBHOOK_SECRET": "notARealSecret"},
-		"BILLING_PRICES: is required":         {"BILLING_PRICES": ""},
-		"BILLING_PRICES: must be":             {"BILLING_PRICES": "weekly=price_x"},
-		"BILLING_PRICES: must be monthly":     {"BILLING_PRICES": "monthly=price_a,monthly=price_b"},
-		"BILLING_PRICES: needs":               {"BILLING_STRIPE_KEY": ""},
-		"WEB_URL: is required":                {"WEB_URL": ""},
+		"BILLING_HELCIM_TOKEN and BILLING_DIR":   {"BILLING_DIR": "/tmp/billing"},
+		"BILLING_HELCIM_TOKEN: is not":           {"BILLING_HELCIM_TOKEN": "notARealToken"},
+		"BILLING_WEBHOOK_VERIFIER: is not":       {"BILLING_WEBHOOK_VERIFIER": "notARealVerifier!"},
+		"BILLING_WEBHOOK_VERIFIER: needs":        {"BILLING_HELCIM_TOKEN": "", "BILLING_PLANS": ""},
+		"BILLING_PLANS: is required":             {"BILLING_PLANS": ""},
+		"BILLING_PLANS: must be":                 {"BILLING_PLANS": "weekly=1003"},
+		"BILLING_PLANS: must be monthly":         {"BILLING_PLANS": "monthly=1001,monthly=1003"},
+		"BILLING_PLANS: must be monthly=<":       {"BILLING_PLANS": "monthly=price_x"},
+		"BILLING_PLANS: needs":                   {"BILLING_HELCIM_TOKEN": "", "BILLING_WEBHOOK_VERIFIER": ""},
+		"BILLING_HELCIM_TOKEN: is not a Helcim ": {"BILLING_HELCIM_TOKEN": "notARealHelcim Token0000"}, //nolint:gosec // fictional
 	} {
 		env := map[string]string{}
-		for k, v := range stripe {
+		for k, v := range helcim {
 			env[k] = v
 		}
 		for k, v := range changes {
@@ -465,7 +463,7 @@ func TestLoadBilling(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), name) {
 			t.Errorf("Load(%v) error = %v, want one about %s", changes, err, name)
 		}
-		if err != nil && (strings.Contains(err.Error(), "notARealKey") || strings.Contains(err.Error(), "notARealSecret")) {
+		if err != nil && (strings.Contains(err.Error(), "notARealHelcim") || strings.Contains(err.Error(), "notARealVerifier")) {
 			t.Errorf("the error echoes a secret: %v", err)
 		}
 	}

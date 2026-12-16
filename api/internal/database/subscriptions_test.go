@@ -14,12 +14,12 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants/tenantsdb"
 )
 
-// subscriptionTables are the billing module's tables (migration 00072,
-// decision 0065): subscriptions to Writ itself.
-var subscriptionTables = []string{"billing_customers", "billing_subscriptions", "billing_events"}
+// subscriptionTables are the billing module's tables (migrations 00072
+// and 00094, decisions 0065 and 0087): subscriptions to Writ itself.
+var subscriptionTables = []string{"billing_customers", "billing_subscriptions", "billing_checkouts"}
 
-// seedSubscription gives a tenant a customer, a subscription and an
-// event, written as the superuser.
+// seedSubscription gives a tenant a customer, a subscription and a
+// finished card check, written as the superuser.
 func seedSubscription(t *testing.T, tenantID, userID uuid.UUID, suffix string) {
 	t.Helper()
 	ctx := t.Context()
@@ -28,11 +28,11 @@ func seedSubscription(t *testing.T, tenantID, userID uuid.UUID, suffix string) {
 		args []any
 	}{
 		{"INSERT INTO billing_customers (tenant_id, provider_customer_id, created_by) VALUES ($1, $2, $3)",
-			[]any{tenantID, "cus_test" + suffix, userID}},
+			[]any{tenantID, "CSTtest" + suffix, userID}},
 		{`INSERT INTO billing_subscriptions (tenant_id, provider_subscription_id, status, provider_status, plan, state_at)
-			VALUES ($1, $2, 'active', 'active', 'monthly', now())`, []any{tenantID, "sub_test" + suffix}},
-		{"INSERT INTO billing_events (tenant_id, provider_event_id, type, payload) VALUES ($1, $2, 'customer.subscription.created', '{}')",
-			[]any{tenantID, "evt_test" + suffix}},
+			VALUES ($1, $2, 'active', 'active', 'monthly', now())`, []any{tenantID, "5550" + suffix}},
+		{`INSERT INTO billing_checkouts (tenant_id, purpose, plan, created_by, expires_at, finished_at, transaction_id)
+			VALUES ($1, 'subscribe', 'monthly', $2, now() + interval '1 hour', now(), $3)`, []any{tenantID, userID, "1770" + suffix}},
 	} {
 		if _, err := db.Superuser.Exec(ctx, insert.sql, insert.args...); err != nil {
 			t.Fatal(err)
@@ -56,17 +56,17 @@ func TestTenantCannotReadOrWriteAnotherTenantsSubscription(t *testing.T) {
 	t.Run("reads", func(t *testing.T) {
 		err := inUserAndTenant(t, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			q := billingdb.New(tx)
-			if c, err := q.GetCustomer(ctx); err != nil || c.ProviderCustomerID != "cus_testa" {
+			if c, err := q.GetCustomer(ctx); err != nil || c.ProviderCustomerID != "CSTtesta" {
 				t.Errorf("tenant A's customer = %q (%v)", c.ProviderCustomerID, err)
 			}
-			if _, err := q.GetSubscriptionForUpdate(ctx, "sub_testb"); !errors.Is(err, pgx.ErrNoRows) {
+			if _, err := q.GetSubscriptionForUpdate(ctx, "5550b"); !errors.Is(err, pgx.ErrNoRows) {
 				t.Errorf("tenant A reading tenant B's subscription: err = %v", err)
 			}
 			subs, err := q.ListSubscriptions(ctx)
 			if err != nil {
 				return err
 			}
-			if len(subs) != 1 || subs[0].ProviderSubscriptionID != "sub_testa" {
+			if len(subs) != 1 || subs[0].ProviderSubscriptionID != "5550a" {
 				t.Errorf("tenant A lists %d subscriptions", len(subs))
 			}
 			for _, table := range subscriptionTables {
@@ -108,12 +108,12 @@ func TestTenantCannotReadOrWriteAnotherTenantsSubscription(t *testing.T) {
 			sql  string
 			args []any
 		}{
-			"billing_customers": {"INSERT INTO billing_customers (tenant_id, provider_customer_id, created_by) VALUES ($1, 'cus_other', $2)",
+			"billing_customers": {"INSERT INTO billing_customers (tenant_id, provider_customer_id, created_by) VALUES ($1, 'CSTother', $2)",
 				[]any{f.b.tenant.ID, f.a.user.ID}},
 			"billing_subscriptions": {`INSERT INTO billing_subscriptions (tenant_id, provider_subscription_id, status, provider_status, state_at)
-				VALUES ($1, 'sub_other', 'active', 'active', now())`, []any{f.b.tenant.ID}},
-			"billing_events": {"INSERT INTO billing_events (tenant_id, provider_event_id, type) VALUES ($1, 'evt_other', 'x')",
-				[]any{f.b.tenant.ID}},
+				VALUES ($1, '5559', 'active', 'active', now())`, []any{f.b.tenant.ID}},
+			"billing_checkouts": {`INSERT INTO billing_checkouts (tenant_id, purpose, created_by, expires_at)
+				VALUES ($1, 'card', $2, now() + interval '1 hour')`, []any{f.b.tenant.ID, f.a.user.ID}},
 		} {
 			t.Run(table, func(t *testing.T) {
 				requireSQLState(t, inA(t, insert.sql, insert.args...), insufficientPrivilege)
@@ -137,10 +137,25 @@ func TestTenantCannotReadOrWriteAnotherTenantsSubscription(t *testing.T) {
 		}
 	})
 
-	t.Run("one customer per tenant, and a worked event keeps no payload", func(t *testing.T) {
-		requireSQLState(t, inA(t, "INSERT INTO billing_customers (tenant_id, provider_customer_id, created_by) VALUES ($1, 'cus_second', $2)",
+	t.Run("one customer per tenant, a transaction finishes one card check, and the shapes hold", func(t *testing.T) {
+		requireSQLState(t, inA(t, "INSERT INTO billing_customers (tenant_id, provider_customer_id, created_by) VALUES ($1, 'CSTsecond', $2)",
 			f.a.tenant.ID, f.a.user.ID), "23505")
-		requireSQLState(t, inA(t, "UPDATE billing_events SET processed_at = now()"), "23514")
+		requireSQLState(t, inA(t, `INSERT INTO billing_checkouts (tenant_id, purpose, plan, created_by, expires_at, finished_at, transaction_id)
+			VALUES ($1, 'subscribe', 'yearly', $2, now() + interval '1 hour', now(), '1770a')`, f.a.tenant.ID, f.a.user.ID), "23505")
+		for name, insert := range map[string]string{
+			"a subscription check without a plan": `INSERT INTO billing_checkouts (tenant_id, purpose, created_by, expires_at)
+				VALUES ($1, 'subscribe', $2, now())`,
+			"a card check with a plan": `INSERT INTO billing_checkouts (tenant_id, purpose, plan, created_by, expires_at)
+				VALUES ($1, 'card', 'monthly', $2, now())`,
+			"finished without a transaction": `INSERT INTO billing_checkouts (tenant_id, purpose, created_by, expires_at, finished_at)
+				VALUES ($1, 'card', $2, now(), now())`,
+		} {
+			t.Run(name, func(t *testing.T) {
+				requireSQLState(t, inA(t, insert, f.a.tenant.ID, f.a.user.ID), "23514")
+			})
+		}
+		requireSQLState(t, inA(t, "UPDATE billing_customers SET card_last4 = '12345'"), "23514")
+		requireSQLState(t, inA(t, "UPDATE billing_customers SET provider_customer_id = 'not a code'"), "23514")
 	})
 
 	t.Run("the lookup says only which workspace has a customer", func(t *testing.T) {
@@ -154,10 +169,10 @@ func TestTenantCannotReadOrWriteAnotherTenantsSubscription(t *testing.T) {
 			})
 			return tenant, err
 		}
-		if tenant, err := find("cus_testb"); err != nil || tenant != f.b.tenant.ID {
-			t.Errorf("find(cus_testb) = %v, %v", tenant, err)
+		if tenant, err := find("CSTtestb"); err != nil || tenant != f.b.tenant.ID {
+			t.Errorf("find(CSTtestb) = %v, %v", tenant, err)
 		}
-		for _, customer := range []string{"cus_unknown", "not a customer", ""} {
+		for _, customer := range []string{"CSTunknown", "not a customer", ""} {
 			if _, err := find(customer); !errors.Is(err, pgx.ErrNoRows) {
 				t.Errorf("find(%q): err = %v", customer, err)
 			}
@@ -165,7 +180,7 @@ func TestTenantCannotReadOrWriteAnotherTenantsSubscription(t *testing.T) {
 		// The setting the function uses opens nothing to writ_app.
 		var n int
 		err := database.WithSystem(ctx, db.App, uuid.Nil, func(tx pgx.Tx) error {
-			if _, err := tx.Exec(ctx, "SELECT set_config('app.billing_customer', 'cus_testb', true)"); err != nil {
+			if _, err := tx.Exec(ctx, "SELECT set_config('app.billing_customer', 'CSTtestb', true)"); err != nil {
 				return err
 			}
 			return tx.QueryRow(ctx, "SELECT count(*) FROM billing_customers").Scan(&n)

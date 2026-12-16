@@ -1353,6 +1353,7 @@ const (
 	ErrorCodeBillingNotNeeded       ErrorCode = "billing_not_needed"
 	ErrorCodeBreachClosed           ErrorCode = "breach_closed"
 	ErrorCodeBreachIncomplete       ErrorCode = "breach_incomplete"
+	ErrorCodeCheckoutFailed         ErrorCode = "checkout_failed"
 	ErrorCodeCommentUnavailable     ErrorCode = "comment_unavailable"
 	ErrorCodeConflict               ErrorCode = "conflict"
 	ErrorCodeEmailNotVerified       ErrorCode = "email_not_verified"
@@ -1367,6 +1368,7 @@ const (
 	ErrorCodeNoBillingCustomer      ErrorCode = "no_billing_customer"
 	ErrorCodeNoRecipients           ErrorCode = "no_recipients"
 	ErrorCodeNotFound               ErrorCode = "not_found"
+	ErrorCodeNotSubscribed          ErrorCode = "not_subscribed"
 	ErrorCodePasswordNotAccepted    ErrorCode = "password_not_accepted"
 	ErrorCodePaymentAccountRequired ErrorCode = "payment_account_required"
 	ErrorCodePermissionDenied       ErrorCode = "permission_denied"
@@ -1414,6 +1416,8 @@ func (e ErrorCode) Valid() bool {
 		return true
 	case ErrorCodeBreachIncomplete:
 		return true
+	case ErrorCodeCheckoutFailed:
+		return true
 	case ErrorCodeCommentUnavailable:
 		return true
 	case ErrorCodeConflict:
@@ -1441,6 +1445,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeNoRecipients:
 		return true
 	case ErrorCodeNotFound:
+		return true
+	case ErrorCodeNotSubscribed:
 		return true
 	case ErrorCodePasswordNotAccepted:
 		return true
@@ -4547,11 +4553,11 @@ type BillingAccount struct {
 	// Billing A workspace's billing. When `read_only` is true its trial has ended, its subscription has, or a payment is late past its grace period: its team can still read and export its data, but changes are refused with code `workspace_read_only` and nothing is sent on its behalf. Public signup forms, shift pages and unsubscribe links keep working. A workspace Writ has suspended (`suspended_at`; decision 0077) is read-only too, whatever it pays, and changes are refused with code `workspace_suspended` instead.
 	Billing TenantBilling `json:"billing"`
 
-	// CanSubscribe Whether the owner can start a subscription now: plans are on offer, the workspace is not comped, and no subscription is active, past due or paused in Stripe.
+	// CanSubscribe Whether the owner can start a subscription now: plans are on offer, the workspace is not comped, and no subscription is active, past due or paused, except one cancelled whose paid time has not ended.
 	CanSubscribe bool `json:"can_subscribe"`
 
-	// Customer Whether the workspace has subscribed before, so Stripe's portal has something to show.
-	Customer bool `json:"customer"`
+	// Card The card Writ charges, from the last card check; null before the first.
+	Card *BillingCard `json:"card"`
 
 	// Plans The plans this server offers; empty when it takes no payments for Writ.
 	Plans []BillingPlan `json:"plans"`
@@ -4560,28 +4566,53 @@ type BillingAccount struct {
 	Subscription *BillingSubscription `json:"subscription"`
 }
 
+// BillingCard defines model for BillingCard.
+type BillingCard struct {
+	// Brand Helcim's code for the card's brand, such as `VI` or `MC`.
+	Brand string `json:"brand"`
+	Last4 string `json:"last4"`
+}
+
+// BillingCardRequest defines model for BillingCardRequest.
+type BillingCardRequest struct {
+	// Locale A language the interface supports.
+	Locale Locale `json:"locale"`
+}
+
+// BillingCheckout defines model for BillingCheckout.
+type BillingCheckout struct {
+	CheckoutId openapi_types.UUID `json:"checkout_id"`
+
+	// CheckoutToken Helcim's checkout token, for `appendHelcimPayIframe`.
+	CheckoutToken string    `json:"checkout_token"`
+	ExpiresAt     time.Time `json:"expires_at"`
+
+	// StandIn True when this server uses the stand-in: there is no Helcim form to show, and the checkout token is the transaction id to finish with.
+	StandIn bool `json:"stand_in"`
+}
+
 // BillingCheckoutRequest defines model for BillingCheckoutRequest.
 type BillingCheckoutRequest struct {
 	// Locale A language the interface supports.
 	Locale Locale `json:"locale"`
 
-	// Plan `monthly` or `yearly`, at the prices Stripe shows at checkout.
+	// Plan `monthly` or `yearly`, at the prices of Writ's Helcim payment plans.
 	Plan BillingPlan `json:"plan"`
 }
 
-// BillingLink defines model for BillingLink.
-type BillingLink struct {
-	// Url Stripe's page, for a short while only.
-	Url string `json:"url"`
+// BillingFinishRequest defines model for BillingFinishRequest.
+type BillingFinishRequest struct {
+	// TransactionId The `transactionId` from Helcim's form.
+	TransactionId string `json:"transaction_id"`
 }
 
-// BillingPlan `monthly` or `yearly`, at the prices Stripe shows at checkout.
+// BillingPlan `monthly` or `yearly`, at the prices of Writ's Helcim payment plans.
 type BillingPlan string
 
-// BillingPortalRequest defines model for BillingPortalRequest.
-type BillingPortalRequest struct {
-	// Locale A language the interface supports.
-	Locale Locale `json:"locale"`
+// BillingPlanRequest defines model for BillingPlanRequest.
+type BillingPlanRequest struct {
+	// Plan `monthly` or `yearly`, at the prices of Writ's Helcim payment plans.
+	Plan BillingPlan `json:"plan"`
 }
 
 // BillingStatus Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`, then read-only. `active`: subscribed and paid (or in a trial Stripe holds before the first charge). `past_due`: a payment failed; read-only once `grace_ends_at` passes unless it is paid. `ended`: the subscription is over, and the workspace is read-only until an owner subscribes again. More statuses may be added.
@@ -4591,17 +4622,17 @@ type BillingStatus string
 type BillingSubscription struct {
 	CancelAtPeriodEnd bool `json:"cancel_at_period_end"`
 
-	// CurrentPeriodEnd When the period paid for ends (the next charge, or the end if cancelled).
+	// CurrentPeriodEnd Noon, Mountain time, on Helcim's next billing date: the next charge, or when the paid time ends if cancelled.
 	CurrentPeriodEnd *time.Time `json:"current_period_end"`
 
-	// Plan Null for a price this server no longer offers.
+	// Plan Null for a plan this server no longer offers.
 	Plan *BillingPlan `json:"plan"`
 
-	// Status `pending` (not yet paid), `active`, `past_due` or `ended`.
+	// Status `pending` (not yet started), `active`, `past_due` or `ended`.
 	Status BillingSubscriptionStatus `json:"status"`
 }
 
-// BillingSubscriptionStatus `pending` (not yet paid), `active`, `past_due` or `ended`.
+// BillingSubscriptionStatus `pending` (not yet started), `active`, `past_due` or `ended`.
 type BillingSubscriptionStatus string
 
 // Breach A workspace's record of a breach of personal information (decision 0070). Text fields may describe people; they should not name them.
@@ -5788,6 +5819,12 @@ type HealthStatusChecks string
 
 // HealthStatusStatus defines model for HealthStatus.Status.
 type HealthStatusStatus string
+
+// HelcimWebhook Helcim's notice: an id and a type, such as `cardTransaction`.
+type HelcimWebhook struct {
+	Id   *string `json:"id,omitempty"`
+	Type string  `json:"type"`
+}
 
 // Household One postal address and the people who live there. The same address always gives the same household.
 type Household struct {
@@ -10159,6 +10196,13 @@ type SignUpForShiftParams struct {
 	Key ShiftKey `form:"key" json:"key"`
 }
 
+// ReceiveHelcimBillingWebhookParams defines parameters for ReceiveHelcimBillingWebhook.
+type ReceiveHelcimBillingWebhookParams struct {
+	WebhookId        *string `json:"webhook-id,omitempty"`
+	WebhookTimestamp *string `json:"webhook-timestamp,omitempty"`
+	WebhookSignature *string `json:"webhook-signature,omitempty"`
+}
+
 // VerifyMetaWebhookParams defines parameters for VerifyMetaWebhook.
 type VerifyMetaWebhookParams struct {
 	HubMode        string `form:"hub.mode" json:"hub.mode"`
@@ -10173,11 +10217,6 @@ type ReceiveMetaWebhookParams struct {
 
 // ReceiveStripeWebhookParams defines parameters for ReceiveStripeWebhook.
 type ReceiveStripeWebhookParams struct {
-	StripeSignature *string `json:"Stripe-Signature,omitempty"`
-}
-
-// ReceiveStripeBillingWebhookParams defines parameters for ReceiveStripeBillingWebhook.
-type ReceiveStripeBillingWebhookParams struct {
 	StripeSignature *string `json:"Stripe-Signature,omitempty"`
 }
 
@@ -10322,11 +10361,17 @@ type CreateAPIKeyJSONRequestBody = CreateApiKeyRequest
 // PutAutomaticMessageJSONRequestBody defines body for PutAutomaticMessage for application/json ContentType.
 type PutAutomaticMessageJSONRequestBody = AutomaticMessageInput
 
+// StartBillingCardChangeJSONRequestBody defines body for StartBillingCardChange for application/json ContentType.
+type StartBillingCardChangeJSONRequestBody = BillingCardRequest
+
 // StartBillingCheckoutJSONRequestBody defines body for StartBillingCheckout for application/json ContentType.
 type StartBillingCheckoutJSONRequestBody = BillingCheckoutRequest
 
-// OpenBillingPortalJSONRequestBody defines body for OpenBillingPortal for application/json ContentType.
-type OpenBillingPortalJSONRequestBody = BillingPortalRequest
+// FinishBillingCheckoutJSONRequestBody defines body for FinishBillingCheckout for application/json ContentType.
+type FinishBillingCheckoutJSONRequestBody = BillingFinishRequest
+
+// SwitchBillingPlanJSONRequestBody defines body for SwitchBillingPlan for application/json ContentType.
+type SwitchBillingPlanJSONRequestBody = BillingPlanRequest
 
 // ReportBreachJSONRequestBody defines body for ReportBreach for application/json ContentType.
 type ReportBreachJSONRequestBody = ReportBreachRequest
@@ -10571,14 +10616,14 @@ type UpdateWebhookJSONRequestBody = UpdateWebhookRequest
 // SignUpForShiftJSONRequestBody defines body for SignUpForShift for application/json ContentType.
 type SignUpForShiftJSONRequestBody = ShiftSignupRequest
 
+// ReceiveHelcimBillingWebhookJSONRequestBody defines body for ReceiveHelcimBillingWebhook for application/json ContentType.
+type ReceiveHelcimBillingWebhookJSONRequestBody = HelcimWebhook
+
 // ReceiveMetaWebhookJSONRequestBody defines body for ReceiveMetaWebhook for application/json ContentType.
 type ReceiveMetaWebhookJSONRequestBody = MetaWebhook
 
 // ReceiveStripeWebhookJSONRequestBody defines body for ReceiveStripeWebhook for application/json ContentType.
 type ReceiveStripeWebhookJSONRequestBody = StripeWebhook
-
-// ReceiveStripeBillingWebhookJSONRequestBody defines body for ReceiveStripeBillingWebhook for application/json ContentType.
-type ReceiveStripeBillingWebhookJSONRequestBody = StripeWebhook
 
 // PreviewWorkspaceSetupJSONRequestBody defines body for PreviewWorkspaceSetup for application/json ContentType.
 type PreviewWorkspaceSetupJSONRequestBody = WorkspaceSetupPreviewRequest
@@ -10855,12 +10900,21 @@ type ServerInterface interface {
 	// GetBilling The workspace's subscription to Writ
 	// (GET /v1/tenants/{tenant_id}/billing)
 	GetBilling(w http.ResponseWriter, r *http.Request, tenantId TenantId)
-	// StartBillingCheckout Subscribe to Writ
+	// CancelBilling Cancel the subscription
+	// (POST /v1/tenants/{tenant_id}/billing/cancel)
+	CancelBilling(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// StartBillingCardChange Change the card Writ charges
+	// (POST /v1/tenants/{tenant_id}/billing/card)
+	StartBillingCardChange(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// StartBillingCheckout Start subscribing to Writ
 	// (POST /v1/tenants/{tenant_id}/billing/checkout)
 	StartBillingCheckout(w http.ResponseWriter, r *http.Request, tenantId TenantId)
-	// OpenBillingPortal Manage the subscription in Stripe
-	// (POST /v1/tenants/{tenant_id}/billing/portal)
-	OpenBillingPortal(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// FinishBillingCheckout Finish a card check
+	// (POST /v1/tenants/{tenant_id}/billing/checkouts/{checkout_id}/finish)
+	FinishBillingCheckout(w http.ResponseWriter, r *http.Request, tenantId TenantId, checkoutId openapi_types.UUID)
+	// SwitchBillingPlan Switch to the other plan
+	// (POST /v1/tenants/{tenant_id}/billing/plan)
+	SwitchBillingPlan(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListBreaches The workspace's breach records
 	// (GET /v1/tenants/{tenant_id}/breaches)
 	ListBreaches(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListBreachesParams)
@@ -11554,6 +11608,9 @@ type ServerInterface interface {
 	// SignUpForShift Ask for a place on a shift
 	// (POST /v1/volunteer-shift/signup)
 	SignUpForShift(w http.ResponseWriter, r *http.Request, params SignUpForShiftParams)
+	// ReceiveHelcimBillingWebhook Card transactions on Writ's Helcim account
+	// (POST /v1/webhooks/billing)
+	ReceiveHelcimBillingWebhook(w http.ResponseWriter, r *http.Request, params ReceiveHelcimBillingWebhookParams)
 	// VerifyMetaWebhook Meta's webhook check
 	// (GET /v1/webhooks/meta)
 	VerifyMetaWebhook(w http.ResponseWriter, r *http.Request, params VerifyMetaWebhookParams)
@@ -11563,9 +11620,6 @@ type ServerInterface interface {
 	// ReceiveStripeWebhook Events from Stripe
 	// (POST /v1/webhooks/stripe)
 	ReceiveStripeWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeWebhookParams)
-	// ReceiveStripeBillingWebhook Events from Stripe about subscriptions to Writ
-	// (POST /v1/webhooks/stripe-billing)
-	ReceiveStripeBillingWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeBillingWebhookParams)
 	// PreviewWorkspaceSetup What setting a workspace up would make
 	// (POST /v1/workspace-setup/preview)
 	PreviewWorkspaceSetup(w http.ResponseWriter, r *http.Request)
@@ -12115,15 +12169,33 @@ func (_ Unimplemented) GetBilling(w http.ResponseWriter, r *http.Request, tenant
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// StartBillingCheckout Subscribe to Writ
+// CancelBilling Cancel the subscription
+// (POST /v1/tenants/{tenant_id}/billing/cancel)
+func (_ Unimplemented) CancelBilling(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartBillingCardChange Change the card Writ charges
+// (POST /v1/tenants/{tenant_id}/billing/card)
+func (_ Unimplemented) StartBillingCardChange(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartBillingCheckout Start subscribing to Writ
 // (POST /v1/tenants/{tenant_id}/billing/checkout)
 func (_ Unimplemented) StartBillingCheckout(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// OpenBillingPortal Manage the subscription in Stripe
-// (POST /v1/tenants/{tenant_id}/billing/portal)
-func (_ Unimplemented) OpenBillingPortal(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+// FinishBillingCheckout Finish a card check
+// (POST /v1/tenants/{tenant_id}/billing/checkouts/{checkout_id}/finish)
+func (_ Unimplemented) FinishBillingCheckout(w http.ResponseWriter, r *http.Request, tenantId TenantId, checkoutId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SwitchBillingPlan Switch to the other plan
+// (POST /v1/tenants/{tenant_id}/billing/plan)
+func (_ Unimplemented) SwitchBillingPlan(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -13513,6 +13585,12 @@ func (_ Unimplemented) SignUpForShift(w http.ResponseWriter, r *http.Request, pa
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ReceiveHelcimBillingWebhook Card transactions on Writ's Helcim account
+// (POST /v1/webhooks/billing)
+func (_ Unimplemented) ReceiveHelcimBillingWebhook(w http.ResponseWriter, r *http.Request, params ReceiveHelcimBillingWebhookParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // VerifyMetaWebhook Meta's webhook check
 // (GET /v1/webhooks/meta)
 func (_ Unimplemented) VerifyMetaWebhook(w http.ResponseWriter, r *http.Request, params VerifyMetaWebhookParams) {
@@ -13528,12 +13606,6 @@ func (_ Unimplemented) ReceiveMetaWebhook(w http.ResponseWriter, r *http.Request
 // ReceiveStripeWebhook Events from Stripe
 // (POST /v1/webhooks/stripe)
 func (_ Unimplemented) ReceiveStripeWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeWebhookParams) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// ReceiveStripeBillingWebhook Events from Stripe about subscriptions to Writ
-// (POST /v1/webhooks/stripe-billing)
-func (_ Unimplemented) ReceiveStripeBillingWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeBillingWebhookParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -16734,6 +16806,58 @@ func (siw *ServerInterfaceWrapper) GetBilling(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// CancelBilling operation middleware
+func (siw *ServerInterfaceWrapper) CancelBilling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelBilling(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartBillingCardChange operation middleware
+func (siw *ServerInterfaceWrapper) StartBillingCardChange(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartBillingCardChange(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // StartBillingCheckout operation middleware
 func (siw *ServerInterfaceWrapper) StartBillingCheckout(w http.ResponseWriter, r *http.Request) {
 
@@ -16760,8 +16884,43 @@ func (siw *ServerInterfaceWrapper) StartBillingCheckout(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
-// OpenBillingPortal operation middleware
-func (siw *ServerInterfaceWrapper) OpenBillingPortal(w http.ResponseWriter, r *http.Request) {
+// FinishBillingCheckout operation middleware
+func (siw *ServerInterfaceWrapper) FinishBillingCheckout(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "checkout_id" -------------
+	var checkoutId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "checkout_id", chi.URLParam(r, "checkout_id"), &checkoutId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "checkout_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FinishBillingCheckout(w, r, tenantId, checkoutId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SwitchBillingPlan operation middleware
+func (siw *ServerInterfaceWrapper) SwitchBillingPlan(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	_ = err
@@ -16776,7 +16935,7 @@ func (siw *ServerInterfaceWrapper) OpenBillingPortal(w http.ResponseWriter, r *h
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.OpenBillingPortal(w, r, tenantId)
+		siw.Handler.SwitchBillingPlan(w, r, tenantId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -26000,6 +26159,85 @@ func (siw *ServerInterfaceWrapper) SignUpForShift(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ReceiveHelcimBillingWebhook operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveHelcimBillingWebhook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReceiveHelcimBillingWebhookParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "webhook-id" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("webhook-id")]; found {
+		var WebhookId string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "webhook-id", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "webhook-id", valueList[0], &WebhookId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "webhook-id", Err: err})
+			return
+		}
+
+		params.WebhookId = &WebhookId
+
+	}
+
+	// ------------- Optional header parameter "webhook-timestamp" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("webhook-timestamp")]; found {
+		var WebhookTimestamp string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "webhook-timestamp", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "webhook-timestamp", valueList[0], &WebhookTimestamp, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "webhook-timestamp", Err: err})
+			return
+		}
+
+		params.WebhookTimestamp = &WebhookTimestamp
+
+	}
+
+	// ------------- Optional header parameter "webhook-signature" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("webhook-signature")]; found {
+		var WebhookSignature string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "webhook-signature", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "webhook-signature", valueList[0], &WebhookSignature, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "webhook-signature", Err: err})
+			return
+		}
+
+		params.WebhookSignature = &WebhookSignature
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveHelcimBillingWebhook(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // VerifyMetaWebhook operation middleware
 func (siw *ServerInterfaceWrapper) VerifyMetaWebhook(w http.ResponseWriter, r *http.Request) {
 
@@ -26132,47 +26370,6 @@ func (siw *ServerInterfaceWrapper) ReceiveStripeWebhook(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReceiveStripeWebhook(w, r, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ReceiveStripeBillingWebhook operation middleware
-func (siw *ServerInterfaceWrapper) ReceiveStripeBillingWebhook(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params ReceiveStripeBillingWebhookParams
-
-	headers := r.Header
-
-	// ------------- Optional header parameter "Stripe-Signature" -------------
-	if valueList, found := headers[http.CanonicalHeaderKey("Stripe-Signature")]; found {
-		var StripeSignature string
-		n := len(valueList)
-		if n != 1 {
-			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Stripe-Signature", Count: n})
-			return
-		}
-
-		err = runtime.BindStyledParameterWithOptions("simple", "Stripe-Signature", valueList[0], &StripeSignature, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
-		if err != nil {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Stripe-Signature", Err: err})
-			return
-		}
-
-		params.StripeSignature = &StripeSignature
-
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ReceiveStripeBillingWebhook(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -26886,7 +27083,16 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/billing/checkout", wrapper.StartBillingCheckout)
 	})
 	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/billing/portal", wrapper.OpenBillingPortal)
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/billing/card", wrapper.StartBillingCardChange)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/billing/checkouts/{checkout_id}/finish", wrapper.FinishBillingCheckout)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/billing/plan", wrapper.SwitchBillingPlan)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/billing/cancel", wrapper.CancelBilling)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/payment-account", wrapper.DisconnectPaymentAccount)
@@ -27198,7 +27404,7 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/webhooks/stripe", wrapper.ReceiveStripeWebhook)
 	})
 	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/v1/webhooks/stripe-billing", wrapper.ReceiveStripeBillingWebhook)
+		r.Post(options.BaseURL+"/v1/webhooks/billing", wrapper.ReceiveHelcimBillingWebhook)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/admin/accounts/lock", wrapper.LockAccount)
@@ -36622,6 +36828,233 @@ func (response GetBilling500JSONResponse) VisitGetBillingResponse(w http.Respons
 	return err
 }
 
+type CancelBillingRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type CancelBillingResponseObject interface {
+	VisitCancelBillingResponse(w http.ResponseWriter) error
+}
+
+type CancelBilling200JSONResponse BillingAccount
+
+func (response CancelBilling200JSONResponse) VisitCancelBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelBilling401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CancelBilling401JSONResponse) VisitCancelBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelBilling403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CancelBilling403JSONResponse) VisitCancelBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelBilling404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CancelBilling404JSONResponse) VisitCancelBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelBilling409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CancelBilling409JSONResponse) VisitCancelBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelBilling500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CancelBilling500JSONResponse) VisitCancelBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelBilling503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CancelBilling503JSONResponse) VisitCancelBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartBillingCardChangeRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *StartBillingCardChangeJSONRequestBody
+}
+
+type StartBillingCardChangeResponseObject interface {
+	VisitStartBillingCardChangeResponse(w http.ResponseWriter) error
+}
+
+type StartBillingCardChange200JSONResponse BillingCheckout
+
+func (response StartBillingCardChange200JSONResponse) VisitStartBillingCardChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartBillingCardChange400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response StartBillingCardChange400JSONResponse) VisitStartBillingCardChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartBillingCardChange401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response StartBillingCardChange401JSONResponse) VisitStartBillingCardChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartBillingCardChange403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response StartBillingCardChange403JSONResponse) VisitStartBillingCardChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartBillingCardChange404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response StartBillingCardChange404JSONResponse) VisitStartBillingCardChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartBillingCardChange409JSONResponse struct{ ConflictJSONResponse }
+
+func (response StartBillingCardChange409JSONResponse) VisitStartBillingCardChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartBillingCardChange500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response StartBillingCardChange500JSONResponse) VisitStartBillingCardChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartBillingCardChange503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response StartBillingCardChange503JSONResponse) VisitStartBillingCardChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type StartBillingCheckoutRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Body     *StartBillingCheckoutJSONRequestBody
@@ -36631,7 +37064,7 @@ type StartBillingCheckoutResponseObject interface {
 	VisitStartBillingCheckoutResponse(w http.ResponseWriter) error
 }
 
-type StartBillingCheckout200JSONResponse BillingLink
+type StartBillingCheckout200JSONResponse BillingCheckout
 
 func (response StartBillingCheckout200JSONResponse) VisitStartBillingCheckoutResponse(w http.ResponseWriter) error {
 
@@ -36757,18 +37190,19 @@ func (response StartBillingCheckout503JSONResponse) VisitStartBillingCheckoutRes
 	return err
 }
 
-type OpenBillingPortalRequestObject struct {
-	TenantId TenantId `json:"tenant_id"`
-	Body     *OpenBillingPortalJSONRequestBody
+type FinishBillingCheckoutRequestObject struct {
+	TenantId   TenantId           `json:"tenant_id"`
+	CheckoutId openapi_types.UUID `json:"checkout_id"`
+	Body       *FinishBillingCheckoutJSONRequestBody
 }
 
-type OpenBillingPortalResponseObject interface {
-	VisitOpenBillingPortalResponse(w http.ResponseWriter) error
+type FinishBillingCheckoutResponseObject interface {
+	VisitFinishBillingCheckoutResponse(w http.ResponseWriter) error
 }
 
-type OpenBillingPortal200JSONResponse BillingLink
+type FinishBillingCheckout200JSONResponse BillingAccount
 
-func (response OpenBillingPortal200JSONResponse) VisitOpenBillingPortalResponse(w http.ResponseWriter) error {
+func (response FinishBillingCheckout200JSONResponse) VisitFinishBillingCheckoutResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -36780,9 +37214,9 @@ func (response OpenBillingPortal200JSONResponse) VisitOpenBillingPortalResponse(
 	return err
 }
 
-type OpenBillingPortal400JSONResponse struct{ BadRequestJSONResponse }
+type FinishBillingCheckout400JSONResponse struct{ BadRequestJSONResponse }
 
-func (response OpenBillingPortal400JSONResponse) VisitOpenBillingPortalResponse(w http.ResponseWriter) error {
+func (response FinishBillingCheckout400JSONResponse) VisitFinishBillingCheckoutResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -36794,9 +37228,9 @@ func (response OpenBillingPortal400JSONResponse) VisitOpenBillingPortalResponse(
 	return err
 }
 
-type OpenBillingPortal401JSONResponse struct{ UnauthorizedJSONResponse }
+type FinishBillingCheckout401JSONResponse struct{ UnauthorizedJSONResponse }
 
-func (response OpenBillingPortal401JSONResponse) VisitOpenBillingPortalResponse(w http.ResponseWriter) error {
+func (response FinishBillingCheckout401JSONResponse) VisitFinishBillingCheckoutResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -36808,9 +37242,9 @@ func (response OpenBillingPortal401JSONResponse) VisitOpenBillingPortalResponse(
 	return err
 }
 
-type OpenBillingPortal403JSONResponse struct{ ForbiddenJSONResponse }
+type FinishBillingCheckout403JSONResponse struct{ ForbiddenJSONResponse }
 
-func (response OpenBillingPortal403JSONResponse) VisitOpenBillingPortalResponse(w http.ResponseWriter) error {
+func (response FinishBillingCheckout403JSONResponse) VisitFinishBillingCheckoutResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -36822,9 +37256,9 @@ func (response OpenBillingPortal403JSONResponse) VisitOpenBillingPortalResponse(
 	return err
 }
 
-type OpenBillingPortal404JSONResponse struct{ NotFoundJSONResponse }
+type FinishBillingCheckout404JSONResponse struct{ NotFoundJSONResponse }
 
-func (response OpenBillingPortal404JSONResponse) VisitOpenBillingPortalResponse(w http.ResponseWriter) error {
+func (response FinishBillingCheckout404JSONResponse) VisitFinishBillingCheckoutResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -36836,9 +37270,9 @@ func (response OpenBillingPortal404JSONResponse) VisitOpenBillingPortalResponse(
 	return err
 }
 
-type OpenBillingPortal409JSONResponse struct{ ConflictJSONResponse }
+type FinishBillingCheckout409JSONResponse struct{ ConflictJSONResponse }
 
-func (response OpenBillingPortal409JSONResponse) VisitOpenBillingPortalResponse(w http.ResponseWriter) error {
+func (response FinishBillingCheckout409JSONResponse) VisitFinishBillingCheckoutResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -36850,9 +37284,23 @@ func (response OpenBillingPortal409JSONResponse) VisitOpenBillingPortalResponse(
 	return err
 }
 
-type OpenBillingPortal500JSONResponse struct{ InternalErrorJSONResponse }
+type FinishBillingCheckout422JSONResponse struct{ ValidationFailedJSONResponse }
 
-func (response OpenBillingPortal500JSONResponse) VisitOpenBillingPortalResponse(w http.ResponseWriter) error {
+func (response FinishBillingCheckout422JSONResponse) VisitFinishBillingCheckoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishBillingCheckout500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response FinishBillingCheckout500JSONResponse) VisitFinishBillingCheckoutResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -36864,9 +37312,144 @@ func (response OpenBillingPortal500JSONResponse) VisitOpenBillingPortalResponse(
 	return err
 }
 
-type OpenBillingPortal503JSONResponse struct{ ServiceUnavailableJSONResponse }
+type FinishBillingCheckout503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
-func (response OpenBillingPortal503JSONResponse) VisitOpenBillingPortalResponse(w http.ResponseWriter) error {
+func (response FinishBillingCheckout503JSONResponse) VisitFinishBillingCheckoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchBillingPlanRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *SwitchBillingPlanJSONRequestBody
+}
+
+type SwitchBillingPlanResponseObject interface {
+	VisitSwitchBillingPlanResponse(w http.ResponseWriter) error
+}
+
+type SwitchBillingPlan200JSONResponse BillingAccount
+
+func (response SwitchBillingPlan200JSONResponse) VisitSwitchBillingPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchBillingPlan400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SwitchBillingPlan400JSONResponse) VisitSwitchBillingPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchBillingPlan401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SwitchBillingPlan401JSONResponse) VisitSwitchBillingPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchBillingPlan403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SwitchBillingPlan403JSONResponse) VisitSwitchBillingPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchBillingPlan404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SwitchBillingPlan404JSONResponse) VisitSwitchBillingPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchBillingPlan409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SwitchBillingPlan409JSONResponse) VisitSwitchBillingPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchBillingPlan422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SwitchBillingPlan422JSONResponse) VisitSwitchBillingPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchBillingPlan500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SwitchBillingPlan500JSONResponse) VisitSwitchBillingPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchBillingPlan503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SwitchBillingPlan503JSONResponse) VisitSwitchBillingPlanResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -62855,6 +63438,79 @@ func (response SignUpForShift503JSONResponse) VisitSignUpForShiftResponse(w http
 	return err
 }
 
+type ReceiveHelcimBillingWebhookRequestObject struct {
+	Params ReceiveHelcimBillingWebhookParams
+	Body   *ReceiveHelcimBillingWebhookJSONRequestBody
+}
+
+type ReceiveHelcimBillingWebhookResponseObject interface {
+	VisitReceiveHelcimBillingWebhookResponse(w http.ResponseWriter) error
+}
+
+type ReceiveHelcimBillingWebhook200Response struct {
+}
+
+func (response ReceiveHelcimBillingWebhook200Response) VisitReceiveHelcimBillingWebhookResponse(w http.ResponseWriter) error {
+	w.WriteHeader(200)
+	return nil
+}
+
+type ReceiveHelcimBillingWebhook400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ReceiveHelcimBillingWebhook400JSONResponse) VisitReceiveHelcimBillingWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveHelcimBillingWebhook403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ReceiveHelcimBillingWebhook403JSONResponse) VisitReceiveHelcimBillingWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveHelcimBillingWebhook500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ReceiveHelcimBillingWebhook500JSONResponse) VisitReceiveHelcimBillingWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReceiveHelcimBillingWebhook503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ReceiveHelcimBillingWebhook503JSONResponse) VisitReceiveHelcimBillingWebhookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type VerifyMetaWebhookRequestObject struct {
 	Params VerifyMetaWebhookParams
 }
@@ -63065,79 +63721,6 @@ func (response ReceiveStripeWebhook500JSONResponse) VisitReceiveStripeWebhookRes
 type ReceiveStripeWebhook503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response ReceiveStripeWebhook503JSONResponse) VisitReceiveStripeWebhookResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(503)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ReceiveStripeBillingWebhookRequestObject struct {
-	Params ReceiveStripeBillingWebhookParams
-	Body   *ReceiveStripeBillingWebhookJSONRequestBody
-}
-
-type ReceiveStripeBillingWebhookResponseObject interface {
-	VisitReceiveStripeBillingWebhookResponse(w http.ResponseWriter) error
-}
-
-type ReceiveStripeBillingWebhook200Response struct {
-}
-
-func (response ReceiveStripeBillingWebhook200Response) VisitReceiveStripeBillingWebhookResponse(w http.ResponseWriter) error {
-	w.WriteHeader(200)
-	return nil
-}
-
-type ReceiveStripeBillingWebhook400JSONResponse struct{ BadRequestJSONResponse }
-
-func (response ReceiveStripeBillingWebhook400JSONResponse) VisitReceiveStripeBillingWebhookResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ReceiveStripeBillingWebhook403JSONResponse struct{ ForbiddenJSONResponse }
-
-func (response ReceiveStripeBillingWebhook403JSONResponse) VisitReceiveStripeBillingWebhookResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ReceiveStripeBillingWebhook500JSONResponse struct{ InternalErrorJSONResponse }
-
-func (response ReceiveStripeBillingWebhook500JSONResponse) VisitReceiveStripeBillingWebhookResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(500)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ReceiveStripeBillingWebhook503JSONResponse struct{ ServiceUnavailableJSONResponse }
-
-func (response ReceiveStripeBillingWebhook503JSONResponse) VisitReceiveStripeBillingWebhookResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -63513,12 +64096,21 @@ type StrictServerInterface interface {
 	// GetBilling The workspace's subscription to Writ
 	// (GET /v1/tenants/{tenant_id}/billing)
 	GetBilling(ctx context.Context, request GetBillingRequestObject) (GetBillingResponseObject, error)
-	// StartBillingCheckout Subscribe to Writ
+	// CancelBilling Cancel the subscription
+	// (POST /v1/tenants/{tenant_id}/billing/cancel)
+	CancelBilling(ctx context.Context, request CancelBillingRequestObject) (CancelBillingResponseObject, error)
+	// StartBillingCardChange Change the card Writ charges
+	// (POST /v1/tenants/{tenant_id}/billing/card)
+	StartBillingCardChange(ctx context.Context, request StartBillingCardChangeRequestObject) (StartBillingCardChangeResponseObject, error)
+	// StartBillingCheckout Start subscribing to Writ
 	// (POST /v1/tenants/{tenant_id}/billing/checkout)
 	StartBillingCheckout(ctx context.Context, request StartBillingCheckoutRequestObject) (StartBillingCheckoutResponseObject, error)
-	// OpenBillingPortal Manage the subscription in Stripe
-	// (POST /v1/tenants/{tenant_id}/billing/portal)
-	OpenBillingPortal(ctx context.Context, request OpenBillingPortalRequestObject) (OpenBillingPortalResponseObject, error)
+	// FinishBillingCheckout Finish a card check
+	// (POST /v1/tenants/{tenant_id}/billing/checkouts/{checkout_id}/finish)
+	FinishBillingCheckout(ctx context.Context, request FinishBillingCheckoutRequestObject) (FinishBillingCheckoutResponseObject, error)
+	// SwitchBillingPlan Switch to the other plan
+	// (POST /v1/tenants/{tenant_id}/billing/plan)
+	SwitchBillingPlan(ctx context.Context, request SwitchBillingPlanRequestObject) (SwitchBillingPlanResponseObject, error)
 	// ListBreaches The workspace's breach records
 	// (GET /v1/tenants/{tenant_id}/breaches)
 	ListBreaches(ctx context.Context, request ListBreachesRequestObject) (ListBreachesResponseObject, error)
@@ -64212,6 +64804,9 @@ type StrictServerInterface interface {
 	// SignUpForShift Ask for a place on a shift
 	// (POST /v1/volunteer-shift/signup)
 	SignUpForShift(ctx context.Context, request SignUpForShiftRequestObject) (SignUpForShiftResponseObject, error)
+	// ReceiveHelcimBillingWebhook Card transactions on Writ's Helcim account
+	// (POST /v1/webhooks/billing)
+	ReceiveHelcimBillingWebhook(ctx context.Context, request ReceiveHelcimBillingWebhookRequestObject) (ReceiveHelcimBillingWebhookResponseObject, error)
 	// VerifyMetaWebhook Meta's webhook check
 	// (GET /v1/webhooks/meta)
 	VerifyMetaWebhook(ctx context.Context, request VerifyMetaWebhookRequestObject) (VerifyMetaWebhookResponseObject, error)
@@ -64221,9 +64816,6 @@ type StrictServerInterface interface {
 	// ReceiveStripeWebhook Events from Stripe
 	// (POST /v1/webhooks/stripe)
 	ReceiveStripeWebhook(ctx context.Context, request ReceiveStripeWebhookRequestObject) (ReceiveStripeWebhookResponseObject, error)
-	// ReceiveStripeBillingWebhook Events from Stripe about subscriptions to Writ
-	// (POST /v1/webhooks/stripe-billing)
-	ReceiveStripeBillingWebhook(ctx context.Context, request ReceiveStripeBillingWebhookRequestObject) (ReceiveStripeBillingWebhookResponseObject, error)
 	// PreviewWorkspaceSetup What setting a workspace up would make
 	// (POST /v1/workspace-setup/preview)
 	PreviewWorkspaceSetup(ctx context.Context, request PreviewWorkspaceSetupRequestObject) (PreviewWorkspaceSetupResponseObject, error)
@@ -66891,6 +67483,65 @@ func (sh *strictHandler) GetBilling(w http.ResponseWriter, r *http.Request, tena
 	}
 }
 
+// CancelBilling operation middleware
+func (sh *strictHandler) CancelBilling(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CancelBillingRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CancelBilling(ctx, request.(CancelBillingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelBilling")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelBillingResponseObject); ok {
+		if err := validResponse.VisitCancelBillingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartBillingCardChange operation middleware
+func (sh *strictHandler) StartBillingCardChange(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request StartBillingCardChangeRequestObject
+
+	request.TenantId = tenantId
+
+	var body StartBillingCardChangeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StartBillingCardChange(ctx, request.(StartBillingCardChangeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartBillingCardChange")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartBillingCardChangeResponseObject); ok {
+		if err := validResponse.VisitStartBillingCardChangeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // StartBillingCheckout operation middleware
 func (sh *strictHandler) StartBillingCheckout(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	var request StartBillingCheckoutRequestObject
@@ -66924,13 +67575,14 @@ func (sh *strictHandler) StartBillingCheckout(w http.ResponseWriter, r *http.Req
 	}
 }
 
-// OpenBillingPortal operation middleware
-func (sh *strictHandler) OpenBillingPortal(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
-	var request OpenBillingPortalRequestObject
+// FinishBillingCheckout operation middleware
+func (sh *strictHandler) FinishBillingCheckout(w http.ResponseWriter, r *http.Request, tenantId TenantId, checkoutId openapi_types.UUID) {
+	var request FinishBillingCheckoutRequestObject
 
 	request.TenantId = tenantId
+	request.CheckoutId = checkoutId
 
-	var body OpenBillingPortalJSONRequestBody
+	var body FinishBillingCheckoutJSONRequestBody
 	if err := runtime.BindJSONBody(r, &body); err != nil {
 		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
 		return
@@ -66938,18 +67590,51 @@ func (sh *strictHandler) OpenBillingPortal(w http.ResponseWriter, r *http.Reques
 	request.Body = &body
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.OpenBillingPortal(ctx, request.(OpenBillingPortalRequestObject))
+		return sh.ssi.FinishBillingCheckout(ctx, request.(FinishBillingCheckoutRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "OpenBillingPortal")
+		handler = middleware(handler, "FinishBillingCheckout")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(OpenBillingPortalResponseObject); ok {
-		if err := validResponse.VisitOpenBillingPortalResponse(w); err != nil {
+	} else if validResponse, ok := response.(FinishBillingCheckoutResponseObject); ok {
+		if err := validResponse.VisitFinishBillingCheckoutResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SwitchBillingPlan operation middleware
+func (sh *strictHandler) SwitchBillingPlan(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request SwitchBillingPlanRequestObject
+
+	request.TenantId = tenantId
+
+	var body SwitchBillingPlanJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SwitchBillingPlan(ctx, request.(SwitchBillingPlanRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SwitchBillingPlan")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SwitchBillingPlanResponseObject); ok {
+		if err := validResponse.VisitSwitchBillingPlanResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -73753,6 +74438,39 @@ func (sh *strictHandler) SignUpForShift(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// ReceiveHelcimBillingWebhook operation middleware
+func (sh *strictHandler) ReceiveHelcimBillingWebhook(w http.ResponseWriter, r *http.Request, params ReceiveHelcimBillingWebhookParams) {
+	var request ReceiveHelcimBillingWebhookRequestObject
+
+	request.Params = params
+
+	var body ReceiveHelcimBillingWebhookJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReceiveHelcimBillingWebhook(ctx, request.(ReceiveHelcimBillingWebhookRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReceiveHelcimBillingWebhook")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReceiveHelcimBillingWebhookResponseObject); ok {
+		if err := validResponse.VisitReceiveHelcimBillingWebhookResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // VerifyMetaWebhook operation middleware
 func (sh *strictHandler) VerifyMetaWebhook(w http.ResponseWriter, r *http.Request, params VerifyMetaWebhookParams) {
 	var request VerifyMetaWebhookRequestObject
@@ -73838,39 +74556,6 @@ func (sh *strictHandler) ReceiveStripeWebhook(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReceiveStripeWebhookResponseObject); ok {
 		if err := validResponse.VisitReceiveStripeWebhookResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ReceiveStripeBillingWebhook operation middleware
-func (sh *strictHandler) ReceiveStripeBillingWebhook(w http.ResponseWriter, r *http.Request, params ReceiveStripeBillingWebhookParams) {
-	var request ReceiveStripeBillingWebhookRequestObject
-
-	request.Params = params
-
-	var body ReceiveStripeBillingWebhookJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.ReceiveStripeBillingWebhook(ctx, request.(ReceiveStripeBillingWebhookRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ReceiveStripeBillingWebhook")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ReceiveStripeBillingWebhookResponseObject); ok {
-		if err := validResponse.VisitReceiveStripeBillingWebhookResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

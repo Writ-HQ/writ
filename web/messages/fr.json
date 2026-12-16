@@ -1894,14 +1894,16 @@
       "too_many_webhooks": "Cet espace de travail a 10 points de terminaison de webhook. Retirez-en d’abord un.",
       "payment_account_required": "Connectez d’abord un compte Stripe qui peut recevoir des paiements.",
       "workspace_read_only": "Cet espace de travail est en lecture seule jusqu’à son paiement : on peut le consulter et l’exporter, mais pas le modifier.",
-      "already_subscribed": "L’espace de travail est déjà abonné. Changez de forfait dans Stripe.",
+      "already_subscribed": "L’espace de travail est déjà abonné. Changez de forfait ou de carte sur la page Facturation.",
       "billing_not_needed": "Cet espace de travail ne paie pas Writ.",
-      "no_billing_customer": "L’espace de travail ne s’est pas encore abonné.",
+      "no_billing_customer": "Aucune carte n’est encore enregistrée. Abonnez-vous d’abord.",
       "email_not_verified": "Confirmez votre adresse courriel avant de créer un espace de travail.",
       "breach_closed": "Cette atteinte est fermée. Rouvrez-la pour la modifier.",
       "breach_incomplete": "Cette atteinte ne peut pas encore être fermée : consignez d’abord ce qui manque.",
       "workspace_suspended": "Writ a suspendu cet espace de travail : on peut le consulter et l’exporter, mais pas le modifier.",
-      "account_closed": "Le compte est fermé."
+      "account_closed": "Le compte est fermé.",
+      "not_subscribed": "L’espace de travail n’a aucun abonnement à modifier.",
+      "checkout_failed": "Helcim n’a pas confirmé la vérification de la carte, et rien n’a été facturé. Réessayez."
     },
     "pager": {
       "label": "Pagination",
@@ -4281,7 +4283,7 @@
       "readOnlyEndedTitle": "Cet espace de travail est en lecture seule : son abonnement est terminé.",
       "readOnlyPastDueTitle": "Cet espace de travail est en lecture seule : son paiement est en retard.",
       "pastDueTitle": "Un paiement pour Writ n’a pas abouti. Mettez la carte à jour d’ici le {date} pour que cet espace de travail reste actif.",
-      "pastDueBody": "D’ici là, Stripe réessaiera la carte.",
+      "pastDueBody": "Helcim tentera de nouveau de débiter la carte d’ici là.",
       "askOwner": "Un propriétaire de l’espace de travail peut s’en occuper.",
       "choosePlan": "Choisir un forfait",
       "fixPayment": "Mettre la carte à jour",
@@ -4303,13 +4305,11 @@
     },
     "billing": {
       "title": "Facturation",
-      "description": "Payer Writ : le forfait, la carte et les factures de l’espace de travail.",
+      "description": "Payer Writ : le forfait et la carte de l’espace de travail.",
       "hint": "Propriétaires seulement",
       "loadError": "Impossible de charger la facturation.",
       "loadErrorBody": "Réessayez dans un instant.",
       "toSettings": "Retour aux paramètres",
-      "confirming": "Merci. Stripe confirme l’abonnement; cette page l’affichera d’ici une minute environ.",
-      "cancelled": "Rien n’a été facturé. Choisissez un forfait quand vous serez prêt.",
       "status": {
         "comped": "Ne paie pas",
         "trial": "Essai gratuit",
@@ -4323,7 +4323,7 @@
         "trialEnded": "L’essai gratuit est terminé et l’espace de travail est en lecture seule jusqu’à ce qu’il ait un forfait.",
         "active": "Merci de payer Writ.",
         "pastDue": "Un paiement n’a pas abouti. Mettez la carte à jour d’ici le {date}, sinon l’espace de travail passera en lecture seule.",
-        "pastDueReadOnly": "Un paiement est en retard et l’espace de travail est en lecture seule jusqu’au paiement. Mettez la carte à jour dans Stripe.",
+        "pastDueReadOnly": "Un paiement est en retard, et l’espace de travail est en lecture seule jusqu’à ce qu’il soit réglé. Changez la carte ci-dessous et Writ tente à nouveau le paiement.",
         "ended": "L’abonnement est terminé et l’espace de travail est en lecture seule jusqu’à ce qu’il ait de nouveau un forfait."
       },
       "plan": "Forfait",
@@ -4332,7 +4332,6 @@
         "yearly": "Annuel"
       },
       "planOther": "Un autre forfait",
-      "renewsOn": "Renouvellement le",
       "endsOn": "Se termine le",
       "notOffered": "L’abonnement n’est pas encore offert ici.",
       "contact": "Nous écrire",
@@ -4340,8 +4339,36 @@
         "monthly": "Payer chaque mois",
         "yearly": "Payer chaque année"
       },
-      "manage": "Gérer la facturation dans Stripe",
-      "stripe": "Les paiements passent par Stripe, en dollars canadiens, TPS, TVH ou TVQ en sus. Stripe conserve la carte; Writ ne la voit jamais. Changez de carte ou de forfait, obtenez factures et reçus, ou annulez dans Stripe."
+      "nextPayment": "Prochain paiement",
+      "card": "Carte",
+      "cardEnding": "{brand} se terminant par {last4}",
+      "changeCard": "Changer de carte",
+      "subscribed": "Abonnement en place. Merci de payer Writ.",
+      "cardChanged": "Carte changée.",
+      "declined": "La carte n’a pas été acceptée, et rien n’a été facturé. Essayez une autre carte.",
+      "formError": "Le formulaire de carte n’a pas pu s’ouvrir. Vérifiez votre connexion et réessayez.",
+      "switchTitle": {
+        "monthly": "Passer au paiement mensuel?",
+        "yearly": "Passer au paiement annuel?"
+      },
+      "switchTo": {
+        "monthly": "Passer au mensuel",
+        "yearly": "Passer à l’annuel"
+      },
+      "switchBody": "Le nouveau forfait commence le {date}, sur la carte enregistrée. Rien n’est facturé d’ici là, et rien n’est calculé au prorata.",
+      "switchBodyNoDate": "Le nouveau forfait commence au prochain paiement, sur la carte enregistrée. Rien n’est calculé au prorata.",
+      "switched": "Forfait changé.",
+      "cancel": "Annuler l’abonnement",
+      "cancelTitle": "Annuler l’abonnement?",
+      "cancelBody": "Plus rien n’est facturé. L’espace de travail reste actif jusqu’au {date}, puis passe en lecture seule. Vous pouvez vous réabonner d’ici là.",
+      "cancelBodyNoDate": "Plus rien n’est facturé. L’espace de travail reste actif pour la période déjà payée, puis passe en lecture seule.",
+      "cancelConfirm": "Annuler l’abonnement",
+      "cancelledDone": "Abonnement annulé.",
+      "helcim": "Les paiements passent par Helcim, en dollars canadiens, taxes de vente en sus. Helcim conserve la carte; Writ n’en voit que les quatre derniers chiffres.",
+      "standInTitle": "Vérification de carte d’essai",
+      "standInBody": "Ce serveur Writ n’est pas relié à Helcim, il n’y a donc pas de formulaire de carte. Terminez comme si une carte d’essai avait été vérifiée.",
+      "standInFinish": "Terminer avec une carte d’essai",
+      "standInClose": "Pas maintenant"
     },
     "profile": {
       "title": "Profil",
@@ -4437,9 +4464,13 @@
       "actions": {
         "automatic_message__sent": "a envoyé un message automatique",
         "automatic_message__updated": "a modifié un message automatique",
-        "billing__checkout_started": "est allé s’abonner à Writ",
-        "billing__customer_created": "a inscrit l’espace de travail chez Stripe pour payer Writ",
+        "billing__cancelled": "a annulé l’abonnement à Writ",
+        "billing__card_changed": "a changé la carte qui paie Writ",
+        "billing__checkout_started": "a lancé une vérification de carte pour payer Writ",
+        "billing__customer_created": "a inscrit l’espace de travail chez Helcim pour payer Writ",
+        "billing__plan_changed": "a changé de forfait pour Writ",
         "billing__status_changed": "a enregistré un changement d’abonnement",
+        "billing__subscribed": "s’est abonné à Writ",
         "breach__assessed": "a décidé si une atteinte présente un risque réel de préjudice",
         "breach__closed": "a fermé le dossier d’une atteinte",
         "breach__commissioner_reported": "a consigné la déclaration d’une atteinte au commissaire à la protection de la vie privée",

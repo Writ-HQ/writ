@@ -141,7 +141,15 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// Committing an import matches its rows against the people erased on
 	// request, as the API's check did, with the API's ERASURE_KEY
 	// (decision 0021). Without it the worker does not start.
-	billingPrices, err := billing.ParsePrices(getenv("BILLING_PRICES"))
+	// Subscriptions to Writ (decision 0087): the worker reads them back
+	// from Helcim (BILLING_HELCIM_TOKEN) or the stand-in (BILLING_DIR).
+	billingProvider, err := billing.Setup(billing.Settings{
+		Token: strings.TrimSpace(getenv("BILLING_HELCIM_TOKEN")), Dir: strings.TrimSpace(getenv("BILLING_DIR")),
+	})
+	if err != nil {
+		return err
+	}
+	billingPlans, err := billing.ParsePlans(getenv("BILLING_PLANS"))
 	if err != nil {
 		return err
 	}
@@ -287,11 +295,16 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	webhookService := webhooks.NewService(pool, inserter, webhookSealer, environment(getenv) == "local")
 	memberService := memberships.NewService(pool, nil, webhookService)
 	river.AddWorker(workers, &payments.EventWorker{DB: pool, OnPaid: memberService.OnPaid})
-	// Subscriptions to Writ (decision 0065): Stripe's events set the
-	// workspace's billing status.
-	river.AddWorker(workers, &billing.EventWorker{DB: pool, Prices: billingPrices})
+	// Subscriptions to Writ (decision 0087): read back from Helcim every
+	// hour and after each card transaction, they set the workspace's
+	// billing status.
+	river.AddWorker(workers, &billing.SyncWorker{DB: pool, Provider: billingProvider, Plans: billingPlans})
+	river.AddWorker(workers, &billing.TransactionWorker{DB: pool, Provider: billingProvider, Plans: billingPlans})
 
 	periodic := []*river.PeriodicJob{messaging.AutomaticScanJob(), geo.ScanJob()}
+	if billingProvider != nil {
+		periodic = append(periodic, billing.SyncJob())
+	}
 	if mailer.Sender != nil {
 		// Trial notices (decision 0064) only where email is set up: a
 		// notice is recorded as it goes, so none is lost meanwhile.

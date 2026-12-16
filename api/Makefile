@@ -41,7 +41,7 @@ export WEBHOOK_SECRET_KEY
 # Writ's own sign-in pages (decision 0069), as make zitadel-seed prints them.
 export SIGNIN_ZITADEL_TOKEN SIGNIN_STATE_KEY SIGNIN_CLIENT_KEY SIGNIN_PASSKEY_DOMAIN
 # Paying for Writ (decision 0065): Stripe or the stand-in, as set in ../.env.
-export BILLING_STRIPE_KEY BILLING_DIR BILLING_PRICES BILLING_WEBHOOK_SECRET
+export BILLING_HELCIM_TOKEN BILLING_DIR BILLING_PLANS BILLING_WEBHOOK_VERIFIER
 # The web app's error reports (decision 0080), as set in ../.env.
 export ERROR_REPORT_KEY
 # The map's basemap (decision 0075): a PMTiles file in development, as set

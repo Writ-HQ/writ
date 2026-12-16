@@ -458,7 +458,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"activities", "api_key_uses", "api_keys", "audit_log", "automatic_messages", "automatic_sends", "billing_customers", "billing_events",
+	"activities", "api_key_uses", "api_keys", "audit_log", "automatic_messages", "automatic_sends", "billing_checkouts", "billing_customers",
 	"billing_subscriptions", "breach_events", "breaches", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes",
 	"case_notes", "case_topics", "cases", "consent_events", "custom_fields", "district_sets", "electoral_districts", "email_suppressions",
 	"erased_fingerprints", "error_events", "error_groups", "event_rsvps", "events", "exports", "geo_addresses", "geo_data_sets",
@@ -749,7 +749,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
 			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0, "api_keys": 0, "api_key_uses": 0, "webhook_endpoints": 0, "webhook_deliveries": 0,
 			"payment_accounts": 0, "payment_events": 0, "payment_subscriptions": 0, "payments": 0,
-			"billing_customers": 0, "billing_subscriptions": 0, "billing_events": 0,
+			"billing_customers": 0, "billing_subscriptions": 0, "billing_checkouts": 0,
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
 			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0,
 			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0, "events": 0, "event_rsvps": 0,

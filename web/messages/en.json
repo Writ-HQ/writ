@@ -1894,14 +1894,16 @@
       "too_many_webhooks": "This workspace has 10 webhook endpoints. Remove one first.",
       "payment_account_required": "Connect a Stripe account that can take payments first.",
       "workspace_read_only": "This workspace is read-only until it’s paid for, so it can be read and exported but not changed.",
-      "already_subscribed": "The workspace is already subscribed. Change the plan in Stripe.",
+      "already_subscribed": "The workspace is already subscribed. Change the plan or the card on the Billing page.",
       "billing_not_needed": "This workspace doesn’t pay for Writ.",
-      "no_billing_customer": "The workspace hasn’t subscribed yet.",
+      "no_billing_customer": "No card is on file yet. Subscribe first.",
       "email_not_verified": "Verify your email address before creating a workspace.",
       "breach_closed": "This breach is closed. Reopen it to change it.",
       "breach_incomplete": "This breach cannot close yet: record what is still missing first.",
       "workspace_suspended": "Writ has suspended this workspace, so it can be read and exported but not changed.",
-      "account_closed": "The account is closed."
+      "account_closed": "The account is closed.",
+      "not_subscribed": "The workspace has no subscription to change.",
+      "checkout_failed": "Helcim didn’t confirm the card check, and nothing was charged. Try again."
     },
     "pager": {
       "label": "Pages",
@@ -4281,7 +4283,7 @@
       "readOnlyEndedTitle": "This workspace is read-only: its subscription has ended.",
       "readOnlyPastDueTitle": "This workspace is read-only: its payment is overdue.",
       "pastDueTitle": "A payment for Writ didn’t go through. Update the card by {date} to keep this workspace working.",
-      "pastDueBody": "Stripe will try the card again in the meantime.",
+      "pastDueBody": "Helcim will try the card again in the meantime.",
       "askOwner": "An owner of the workspace can take care of it.",
       "choosePlan": "Choose a plan",
       "fixPayment": "Update the card",
@@ -4303,13 +4305,11 @@
     },
     "billing": {
       "title": "Billing",
-      "description": "Paying for Writ: the workspace’s plan, card and invoices.",
+      "description": "Paying for Writ: the workspace’s plan and card.",
       "hint": "Owners only",
       "loadError": "Billing couldn’t be loaded.",
       "loadErrorBody": "Try again in a moment.",
       "toSettings": "Back to settings",
-      "confirming": "Thank you. Stripe is confirming the subscription; this page shows it within a minute or so.",
-      "cancelled": "Nothing was charged. Choose a plan whenever you’re ready.",
       "status": {
         "comped": "Doesn’t pay",
         "trial": "Free trial",
@@ -4323,7 +4323,7 @@
         "trialEnded": "The free trial has ended, and the workspace is read-only until it’s on a plan.",
         "active": "Thank you for paying for Writ.",
         "pastDue": "A payment didn’t go through. Update the card by {date}, or the workspace becomes read-only.",
-        "pastDueReadOnly": "A payment is overdue, and the workspace is read-only until it’s paid. Update the card in Stripe.",
+        "pastDueReadOnly": "A payment is overdue, and the workspace is read-only until it’s paid. Change the card below and Writ tries the payment again.",
         "ended": "The subscription has ended, and the workspace is read-only until it’s on a plan again."
       },
       "plan": "Plan",
@@ -4332,7 +4332,6 @@
         "yearly": "Yearly"
       },
       "planOther": "Another plan",
-      "renewsOn": "Renews on",
       "endsOn": "Ends on",
       "notOffered": "Subscribing isn’t available here yet.",
       "contact": "Contact us",
@@ -4340,8 +4339,36 @@
         "monthly": "Pay monthly",
         "yearly": "Pay yearly"
       },
-      "manage": "Manage billing in Stripe",
-      "stripe": "Payments go through Stripe, in Canadian dollars, with GST, HST or QST added. Stripe keeps the card; Writ never sees it. Change the card or the plan, get invoices and receipts, or cancel in Stripe."
+      "nextPayment": "Next payment",
+      "card": "Card",
+      "cardEnding": "{brand} ending in {last4}",
+      "changeCard": "Change card",
+      "subscribed": "Subscribed. Thank you for paying for Writ.",
+      "cardChanged": "Card changed.",
+      "declined": "The card wasn’t accepted, and nothing was charged. Try another card.",
+      "formError": "The card form couldn’t be opened. Check your connection and try again.",
+      "switchTitle": {
+        "monthly": "Switch to paying monthly?",
+        "yearly": "Switch to paying yearly?"
+      },
+      "switchTo": {
+        "monthly": "Switch to monthly",
+        "yearly": "Switch to yearly"
+      },
+      "switchBody": "The new plan starts on {date}, on the card on file. Nothing is charged before then, and nothing is prorated.",
+      "switchBodyNoDate": "The new plan starts at the next payment, on the card on file. Nothing is prorated.",
+      "switched": "Plan changed.",
+      "cancel": "Cancel subscription",
+      "cancelTitle": "Cancel the subscription?",
+      "cancelBody": "Nothing more is charged. The workspace stays on until {date}, then becomes read-only. You can subscribe again before then.",
+      "cancelBodyNoDate": "Nothing more is charged. The workspace stays on for the time already paid, then becomes read-only.",
+      "cancelConfirm": "Cancel subscription",
+      "cancelledDone": "Subscription cancelled.",
+      "helcim": "Payments go through Helcim, in Canadian dollars, with sales tax added. Helcim keeps the card; Writ only sees its last four digits.",
+      "standInTitle": "Test card check",
+      "standInBody": "This Writ server isn’t connected to Helcim, so there is no card form. Finish as if a test card had been checked.",
+      "standInFinish": "Finish with a test card",
+      "standInClose": "Not now"
     },
     "profile": {
       "title": "Profile",
@@ -4437,9 +4464,13 @@
       "actions": {
         "automatic_message__sent": "sent an automatic message",
         "automatic_message__updated": "changed an automatic message",
-        "billing__checkout_started": "went to subscribe to Writ",
-        "billing__customer_created": "set the workspace up in Stripe to pay for Writ",
+        "billing__cancelled": "cancelled the subscription to Writ",
+        "billing__card_changed": "changed the card that pays for Writ",
+        "billing__checkout_started": "started a card check to pay for Writ",
+        "billing__customer_created": "set the workspace up in Helcim to pay for Writ",
+        "billing__plan_changed": "changed the plan for Writ",
         "billing__status_changed": "recorded a change to the subscription",
+        "billing__subscribed": "subscribed to Writ",
         "breach__assessed": "decided whether a breach creates a real risk of harm",
         "breach__closed": "closed a breach record",
         "breach__commissioner_reported": "recorded reporting a breach to the privacy commissioner",
