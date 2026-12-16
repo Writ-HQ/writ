@@ -296,6 +296,12 @@ variable "webhooks_enabled" {
   default     = false
 }
 
+variable "own_mailboxes_enabled" {
+  description = "Create the MAILBOX_SECRET_KEY secret, give it to the API and the worker, and let the tasks reach mail servers on 465 and 587, so team members can send invitations from their own mailboxes (decision 0086). A person sets its value before deploying."
+  type        = bool
+  default     = false
+}
+
 variable "map_tiles_enabled" {
   description = "Create the private bucket for the map's basemap (decision 0075) and let the API read it. A person uploads basemap.pmtiles to it (runbooks/geodata.md)."
   type        = bool

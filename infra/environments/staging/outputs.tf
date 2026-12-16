@@ -42,6 +42,10 @@ output "meta_secret_names" {
   value = module.staging.meta_secret_names
 }
 
+output "mailbox_secret_key_secret_name" {
+  value = module.staging.mailbox_secret_key_secret_name
+}
+
 output "webhook_secret_key_secret_name" {
   value = module.staging.webhook_secret_key_secret_name
 }

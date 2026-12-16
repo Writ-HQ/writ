@@ -2,7 +2,8 @@
 
 Date: 2026-12-14
 
-Status: proposed. Nothing here is built yet.
+Status: accepted. Step 2 below (connecting a mailbox, and invitations
+from it) is built (issue #231); steps 3 and 4 are not.
 
 Today every email Writ sends for a workspace comes from Writ's own
 address (`MAIL_FROM`, through SES or the folder stand-in), with the
@@ -136,5 +137,28 @@ person chooses, from inside the VPC. The same rules as webhooks
 - A lawyer to confirm that one-to-one email from a staff member's
   mailbox needs no unsubscribe link under CASL, as Writ assumes for
   messages a person writes to one recipient about their own matter.
-- `MAILBOX_SECRET_KEY` added to Terraform as an empty secret a person
-  fills, like `WEBHOOK_SECRET_KEY`.
+- `MAILBOX_SECRET_KEY` is in Terraform (`own_mailboxes_enabled`, an
+  empty secret a person fills, with egress on 465 and 587); set it as in
+  runbooks/staging.md, "Turning on own mailboxes". Plan-tested only.
+
+## As built (step 2)
+
+- API: GET, PUT and DELETE `/v1/tenants/{tenant_id}/mailbox` (package
+  mailboxes; permission `mailbox.manage_own`). PUT sends the test email
+  first and saves nothing unless it arrives; a failure is 422 with the
+  step that failed (connection_failed, tls_required, sign_in_refused,
+  sender_refused, timeout, address_not_allowed). Without
+  `MAILBOX_SECRET_KEY` GET says `available: false` and PUT is 503
+  provider_not_configured. DELETE works in a read-only workspace.
+- Table `mailboxes`: one live row per person per workspace; the password
+  sealed under `MAILBOX_SECRET_KEY` with the tenant and mailbox as
+  additional data; blanked on disconnecting or leaving the workspace,
+  and the row purged 30 days later (`purge retention`).
+- Invitations: `messaging.InvitationWorker` asks `mailboxes.SendAs`
+  first. It sends from Writ instead with no key, no working mailbox, the
+  day's 200 used, a read-only workspace, or a refused sender or
+  recipient; a refused password marks the mailbox needs_reconnect
+  (audited) and the job `mailbox.reconnect_notice` emails its owner once.
+  Other failures are retried, and after three tries the invitation goes
+  from Writ.
+- Web: Settings -> Your email (/app/settings/email).

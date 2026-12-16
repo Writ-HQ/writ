@@ -231,6 +231,37 @@ a Meta setup.
    from step 2. The web app needs the same `META_APP_ID` (Vercel's
    settings, or the web service when `web_enabled`).
 
+## Turning on own mailboxes
+
+Team members may send their invitations from their own mailboxes
+(decision 0086) once Terraform's `own_mailboxes_enabled` is true and
+`MAILBOX_SECRET_KEY` has a value. It also lets the tasks reach mail
+servers on ports 465 and 587.
+
+1. In `terraform.tfvars`, set `own_mailboxes_enabled = true`. Plan and
+   apply with the API stopped, as above:
+
+   ```sh
+   terraform plan -var api_desired_count=0 -out staging.tfplan
+   terraform apply staging.tfplan
+   terraform output mailbox_secret_key_secret_name
+   ```
+
+2. Fill it with `openssl rand -base64 32`, keeping a copy in the
+   operators' password manager:
+
+   ```sh
+   value=$(openssl rand -base64 32)
+   aws secretsmanager put-secret-value --region ca-central-1 \
+     --secret-id <name from the output> --secret-string "$value"
+   ```
+
+   It seals the mailboxes' passwords: a new value later means everyone
+   connects their mailbox again.
+
+3. Plan and apply again without `-var api_desired_count=0`. Settings ->
+   Your email then offers to connect a mailbox.
+
 ## Turning on the web app's error reports
 
 The API and the worker keep their own errors in the database (the admin

@@ -209,6 +209,11 @@ output "meta_secret_names" {
   }
 }
 
+output "mailbox_secret_key_secret_name" {
+  description = "The Secrets Manager name of MAILBOX_SECRET_KEY when own_mailboxes_enabled, else null."
+  value       = try(aws_secretsmanager_secret.mailbox_secret_key[0].name, null)
+}
+
 output "webhook_secret_key_secret_name" {
   description = "The Secrets Manager name of WEBHOOK_SECRET_KEY when webhooks_enabled, else null."
   value       = try(aws_secretsmanager_secret.webhook_secret_key[0].name, null)

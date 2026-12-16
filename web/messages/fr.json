@@ -1905,7 +1905,13 @@
       "account_closed": "Le compte est fermé.",
       "not_subscribed": "L’espace de travail n’a aucun abonnement à modifier.",
       "checkout_failed": "Helcim n’a pas confirmé la vérification de la carte, et rien n’a été facturé. Réessayez.",
-      "payment_closed": "Ce lien de paiement ne peut plus être payé."
+      "payment_closed": "Ce lien de paiement ne peut plus être payé.",
+      "connection_failed": "Writ n’a pas pu joindre le serveur de courriel.",
+      "tls_required": "Le serveur de courriel n’a pas offert de connexion sécurisée que Writ pouvait vérifier.",
+      "sign_in_refused": "Le serveur de courriel a refusé le nom d’utilisateur ou le mot de passe.",
+      "sender_refused": "Le serveur de courriel a refusé d’envoyer depuis cette adresse.",
+      "timeout": "Le serveur de courriel a mis trop de temps à répondre.",
+      "address_not_allowed": "Ce serveur n’est pas sur Internet."
     },
     "pager": {
       "label": "Pagination",
@@ -4277,7 +4283,8 @@
       },
       "signInMethods": "Votre connexion",
       "breaches": "Atteintes",
-      "reportBreach": "Signaler une atteinte"
+      "reportBreach": "Signaler une atteinte",
+      "ownMailbox": "Votre courriel"
     },
     "trial": {
       "readOnlyTitle": "Cet espace de travail est en lecture seule : son essai gratuit est terminé.",
@@ -4503,6 +4510,9 @@
         "list__assignees_changed": "a modifié les personnes affectées à une liste",
         "list__deleted": "a supprimé une liste",
         "mail_settings__updated": "a modifié les paramètres de courriel",
+        "mailbox__connected": "a connecté sa propre boîte courriel",
+        "mailbox__disconnected": "a déconnecté sa propre boîte courriel",
+        "mailbox__needs_reconnect": "a constaté qu’une boîte courriel doit être reconnectée",
         "mailing__cancelled": "a arrêté un envoi",
         "mailing__sent": "a envoyé un envoi",
         "member__invited": "a invité quelqu’un dans l’équipe",
@@ -6838,6 +6848,74 @@
           "tagline": "Automatisation",
           "body": "Reliez Writ à des milliers d'applications sans code."
         }
+      }
+    },
+    "ownMailbox": {
+      "title": "Votre courriel",
+      "back": "Paramètres",
+      "description": "Connectez la boîte courriel que vous utilisez déjà : les invitations que vous envoyez dans {workspace} partiront de votre adresse plutôt que de celle de Writ. Personne d’autre que vous ne peut la voir ni la modifier.",
+      "loadError": "Vos paramètres de courriel n’ont pas pu être chargés",
+      "loadErrorBody": "Réessayez dans un moment.",
+      "notConfigured": "Non offert sur ce serveur Writ",
+      "notConfiguredBody": "L’envoi depuis votre propre boîte courriel n’est pas encore configuré sur ce serveur Writ. Les invitations partent de l’adresse de Writ. Adressez-vous à la personne qui gère Writ pour votre organisation.",
+      "connectTitle": "Connecter votre boîte courriel",
+      "replaceTitle": "Connecter de nouveau votre boîte courriel",
+      "connectHint": "Writ se connecte à votre boîte et s’y envoie un courriel d’essai. La boîte n’est enregistrée que si cela fonctionne. Writ en envoie au plus 200 courriels par jour.",
+      "connectedTitle": "Votre boîte courriel",
+      "statusWorking": "Fonctionne : les invitations que vous envoyez partent de cette adresse.",
+      "statusBroken": "À connecter de nouveau : pour l’instant, les invitations que vous envoyez partent de l’adresse de Writ.",
+      "brokenTitle": "Votre fournisseur de courriel a refusé le mot de passe",
+      "brokenBody": "Il a peut-être été changé, ou un mot de passe d’application a peut-être été supprimé. Connectez de nouveau la boîte avec le mot de passe actuel.",
+      "address": "Adresse courriel",
+      "addressHint": "L’adresse d’où partent les invitations.",
+      "displayName": "Nom affiché",
+      "displayNameHint": "Affiché à côté de l’adresse, par exemple votre nom et votre bureau.",
+      "noName": "Aucun",
+      "server": "Serveur de courriel",
+      "serverValue": "{host}, sur le port {port}",
+      "host": "Serveur SMTP",
+      "hostHint": "Le serveur de courriel sortant de votre fournisseur. Rempli pour Gmail, Outlook, iCloud et Yahoo.",
+      "port": "Port de connexion",
+      "portHint": "Writ ne se connecte qu’avec chiffrement.",
+      "port587": "587 (STARTTLS, chiffré)",
+      "port465": "465 (TLS, chiffré)",
+      "username": "Nom d’utilisateur",
+      "usernameHint": "Habituellement l’adresse courriel.",
+      "password": "Mot de passe",
+      "passwordHint": "Conservé chiffré, et jamais affiché de nouveau. Writ en a besoin pour se connecter à chaque envoi.",
+      "appPassword": {
+        "gmail": "Gmail exige un mot de passe d’application, créé dans votre compte Google sous Sécurité, Validation en deux étapes, Mots de passe des applications. Votre mot de passe habituel ne fonctionnera pas.",
+        "icloud": "iCloud exige un mot de passe pour app, créé sur account.apple.com sous Connexion et sécurité. Votre mot de passe habituel ne fonctionnera pas.",
+        "yahoo": "Yahoo exige un mot de passe d’application, créé dans les paramètres de sécurité de votre compte Yahoo. Votre mot de passe habituel ne fonctionnera pas.",
+        "microsoft": "Utilisez votre mot de passe, ou un mot de passe d’application si votre compte a la validation en deux étapes."
+      },
+      "microsoftNote": "Certaines organisations Microsoft 365 désactivent la connexion par mot de passe pour le courriel sortant. Si l’essai indique que la connexion a été refusée, adressez-vous à la personne qui gère le courriel de votre organisation.",
+      "testAndSave": "Essayer et enregistrer",
+      "testing": "Envoi d’un courriel d’essai…",
+      "cancel": "Annuler",
+      "connected": "Connectée. Un courriel d’essai est dans votre boîte.",
+      "replace": "Remplacer",
+      "reconnect": "Connecter de nouveau",
+      "disconnect": "Déconnecter",
+      "disconnectTitle": "Déconnecter votre boîte courriel?",
+      "disconnectBody": "Writ oublie aussitôt son mot de passe, et les invitations que vous envoyez partent de nouveau de l’adresse de Writ.",
+      "disconnected": "Déconnectée",
+      "testFailed": "Le courriel d’essai n’a pas pu être envoyé : rien n’a été enregistré",
+      "failures": {
+        "connection_failed": "Writ n’a pas pu joindre le serveur de courriel. Vérifiez son nom et son port, ou réessayez dans un moment.",
+        "tls_required": "Le serveur de courriel n’a pas offert de connexion sécurisée que Writ pouvait vérifier. Vérifiez le nom du serveur, ou essayez l’autre port.",
+        "sign_in_refused": "Le serveur de courriel a refusé le nom d’utilisateur ou le mot de passe. Certains fournisseurs exigent un mot de passe d’application plutôt que votre mot de passe habituel.",
+        "sender_refused": "Le serveur de courriel a refusé d’envoyer depuis cette adresse. Vérifiez qu’il s’agit bien d’une adresse de cette boîte.",
+        "timeout": "Le serveur de courriel a mis trop de temps à répondre. Vérifiez son nom et son port, ou réessayez dans un moment.",
+        "address_not_allowed": "Ce serveur n’est pas sur Internet. Writ ne se connecte qu’à des serveurs de courriel qui le sont."
+      },
+      "invalid": {
+        "address": "Entrez une adresse courriel, par exemple nom@exemple.ca.",
+        "displayName": "Au plus 100 caractères, sur une ligne.",
+        "host": "Entrez le nom du serveur, par exemple smtp.exemple.ca.",
+        "port": "Choisissez 465 ou 587.",
+        "username": "Entrez le nom d’utilisateur.",
+        "password": "Entrez le mot de passe."
       }
     }
   },

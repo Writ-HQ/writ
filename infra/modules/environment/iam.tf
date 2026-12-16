@@ -24,6 +24,7 @@ locals {
       aws_secretsmanager_secret.sentry_dsn[*].arn,
       [for s in aws_secretsmanager_secret.meta : s.arn],
       aws_secretsmanager_secret.webhook_secret_key[*].arn,
+      aws_secretsmanager_secret.mailbox_secret_key[*].arn,
       [for s in aws_secretsmanager_secret.signin : s.arn],
       aws_secretsmanager_secret.error_report_key[*].arn,
       aws_secretsmanager_secret.session_secret[*].arn,

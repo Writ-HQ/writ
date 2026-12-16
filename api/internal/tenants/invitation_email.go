@@ -50,6 +50,9 @@ type InvitationEmail struct {
 	// Language is the tenant's default language, "en" or "fr": the email
 	// is in both, this one first.
 	Language string
+	// InviterID is who invited them, still allowed to: the invitation
+	// goes from their own mailbox when they have one (decision 0086).
+	InviterID uuid.UUID
 	// InviterName is the display name of who invited them; "" if unknown.
 	InviterName string
 	// ExpiresAt is when the link stops working, and Location the tenant's
@@ -114,7 +117,7 @@ func IssueInvitationEmail(ctx context.Context, tx pgx.Tx, tenantID, id uuid.UUID
 	}
 	return InvitationEmail{
 		ID: row.ID, To: row.Email, Role: Role(row.Role), TenantName: row.TenantName, Language: row.DefaultLocale,
-		InviterName: people[row.InvitedBy].DisplayName, ExpiresAt: row.ExpiresAt,
+		InviterID: row.InvitedBy, InviterName: people[row.InvitedBy].DisplayName, ExpiresAt: row.ExpiresAt,
 		Location: Tenant{ID: tenantID, TimeZone: row.TimeZone}.Location(), Token: token,
 	}, true, nil
 }

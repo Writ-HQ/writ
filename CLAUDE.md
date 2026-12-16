@@ -695,6 +695,19 @@ breach_incomplete until recorded; a closed breach is 409
 breach_closed). Works in a read-only workspace; printable report per
 breach and a register. Not legal advice until a lawyer reviews it. See
 /docs/decisions/0070.
+Own mailboxes are in (module mailboxes; GET, PUT and DELETE
+/v1/tenants/{tenant_id}/mailbox; web Settings -> Your email): an owner,
+admin or staff member (mailbox.manage_own) connects their own mailbox
+by SMTP (465 or 587, TLS with the certificate checked, public addresses
+only, checked again as dialled), tested by a test email before it is
+saved; the password is sealed under MAILBOX_SECRET_KEY (503
+provider_not_configured without it). Invitations go from the inviter's
+mailbox, at most 200 a day on the tenant's clock, else from Writ; a
+refused password marks it needs_reconnect and emails its owner. Nothing
+is sent from one while the workspace is read-only; leaving the
+workspace or disconnecting blanks the password, and `purge retention`
+removes the row 30 days later. Terraform's own_mailboxes_enabled. See
+/docs/decisions/0086.
 Events are in (package gatherings, every kind of workspace;
 /v1/tenants/{tenant_id}/events; public GET /v1/event, POST
 /v1/event/rsvp, GET and POST /v1/event/confirm; find_event and

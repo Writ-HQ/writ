@@ -83,6 +83,10 @@ module "staging" {
   meta             = var.meta
   webhooks_enabled = var.webhooks_enabled
 
+  # Team members' own mailboxes, once MAILBOX_SECRET_KEY is set
+  # (decision 0086). Off until then.
+  own_mailboxes_enabled = var.own_mailboxes_enabled
+
   # The map's basemap, once a person uploads it (docs/runbooks/geodata.md).
   map_tiles_enabled = var.map_tiles_enabled
 

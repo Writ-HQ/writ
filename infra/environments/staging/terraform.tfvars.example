@@ -57,3 +57,7 @@ oidc_audience = "123456789012345678"
 
 # Outgoing webhooks (decision 0059), once WEBHOOK_SECRET_KEY is set.
 # webhooks_enabled = true
+
+# Invitations from team members' own mailboxes (decision 0086), once
+# MAILBOX_SECRET_KEY is set.
+# own_mailboxes_enabled = true

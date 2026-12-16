@@ -40,6 +40,7 @@ export type Permission =
   | "payment.manage"
   | "api_key.manage"
   | "webhook.manage"
+  | "mailbox.manage_own"
   | "membership.read"
   | "membership.write"
   | "membership.manage"
@@ -91,6 +92,7 @@ const manager: readonly Permission[] = [
   "payment.request",
   "api_key.manage",
   "webhook.manage",
+  "mailbox.manage_own",
   "membership.read",
   "membership.write",
   "membership.manage",
@@ -137,6 +139,7 @@ export const rolePermissions: Record<Role, readonly Permission[]> = {
     "event.read",
     "event.write",
     "map.read",
+    "mailbox.manage_own",
   ],
   volunteer: ["tenant.read", "list.read", "breach.report"],
 };

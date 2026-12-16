@@ -24,6 +24,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/geo"
 	"github.com/Writ-HQ/writ/api/internal/health"
 	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/mailboxes"
 	"github.com/Writ-HQ/writ/api/internal/maptiles"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
@@ -65,6 +66,7 @@ type Handlers struct {
 	Billing   *billing.Handler
 	APIKeys   *apikeys.Handler
 	Webhooks  *webhooks.Handler
+	Mailboxes *mailboxes.Handler
 	Shifts    *shifts.Handler
 	Petitions *petitions.Handler
 	Events    *gatherings.Handler
@@ -100,6 +102,7 @@ type api struct {
 	*paymentsHandler
 	*apiKeysHandler
 	*webhooksHandler
+	*mailboxesHandler
 	*shiftsHandler
 	*petitionsHandler
 	*eventsHandler
@@ -135,6 +138,7 @@ type (
 	membershipsHandler = memberships.Handler
 	apiKeysHandler     = apikeys.Handler
 	webhooksHandler    = webhooks.Handler
+	mailboxesHandler   = mailboxes.Handler
 	shiftsHandler      = shifts.Handler
 	petitionsHandler   = petitions.Handler
 	eventsHandler      = gatherings.Handler
@@ -219,6 +223,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		activitiesHandler: h.Activity, timelineHandler: h.Timeline, tasksHandler: h.Tasks, membershipsHandler: h.Members,
 		apiKeysHandler:   h.APIKeys,
 		webhooksHandler:  h.Webhooks,
+		mailboxesHandler: h.Mailboxes,
 		shiftsHandler:    h.Shifts,
 		petitionsHandler: h.Petitions,
 		eventsHandler:    h.Events,

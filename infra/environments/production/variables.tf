@@ -91,6 +91,12 @@ variable "meta" {
   default = null
 }
 
+variable "own_mailboxes_enabled" {
+  description = "Let team members send invitations from their own mailboxes (see modules/environment). A person sets MAILBOX_SECRET_KEY's value first."
+  type        = bool
+  default     = false
+}
+
 variable "webhooks_enabled" {
   description = "Let workspaces add outgoing webhooks (see modules/environment). A person sets WEBHOOK_SECRET_KEY's value first."
   type        = bool

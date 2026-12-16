@@ -45,6 +45,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/mailboxes"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
@@ -207,6 +208,9 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	contactService.OnMerge(eventService.MovePersonEvents)
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	tenantService.OnMemberRemoved(tasks.UnassignMember)
+	tenantService.OnMemberRemoved(mailboxes.DisconnectMember)
+	// Own mailboxes (decision 0086) may reach the test's own servers.
+	mailboxService := mailboxes.NewService(db.App, inserter(t), testMailboxSealer(t), true, logger)
 	for _, hook := range removed {
 		tenantService.OnMemberRemoved(hook)
 	}
@@ -244,6 +248,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Members:   memberships.NewHandler(memberService),
 		APIKeys:   apikeys.NewHandler(apiKeyService),
 		Webhooks:  webhooks.NewHandler(webhookService),
+		Mailboxes: mailboxes.NewHandler(mailboxService),
 		Shifts:    shifts.NewHandler(shifts.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
 		Petitions: petitions.NewHandler(petitions.NewService(db.App, inserter(t), webhookService, true).WithClock(api.CaseNow)),
 		Events:    gatherings.NewHandler(eventService),

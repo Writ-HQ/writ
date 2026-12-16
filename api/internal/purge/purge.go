@@ -31,6 +31,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/forms"
 	"github.com/Writ-HQ/writ/api/internal/gatherings"
 	"github.com/Writ-HQ/writ/api/internal/imports"
+	"github.com/Writ-HQ/writ/api/internal/mailboxes"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/payments"
@@ -500,6 +501,11 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		if out.WebhookDeliveries, err = webhooks.Purge(ctx, tx, now); err != nil {
+			return err
+		}
+		// Disconnected mailboxes hold no password; their rows go after
+		// mailboxes.Kept (decision 0086).
+		if _, err = mailboxes.Purge(ctx, tx, now); err != nil {
 			return err
 		}
 		if out.APIKeyUses, err = apikeys.PurgeUses(ctx, tx, now); err != nil {

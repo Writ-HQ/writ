@@ -1905,7 +1905,13 @@
       "account_closed": "The account is closed.",
       "not_subscribed": "The workspace has no subscription to change.",
       "checkout_failed": "Helcim didn’t confirm the card check, and nothing was charged. Try again.",
-      "payment_closed": "This payment link can no longer be paid."
+      "payment_closed": "This payment link can no longer be paid.",
+      "connection_failed": "Writ couldn’t reach the mail server.",
+      "tls_required": "The mail server didn’t offer a secure connection Writ could check.",
+      "sign_in_refused": "The mail server refused the user name or password.",
+      "sender_refused": "The mail server refused to send from this address.",
+      "timeout": "The mail server took too long to answer.",
+      "address_not_allowed": "That server isn’t on the internet."
     },
     "pager": {
       "label": "Pages",
@@ -4277,7 +4283,8 @@
       },
       "signInMethods": "Your sign-in",
       "breaches": "Breaches",
-      "reportBreach": "Report a breach"
+      "reportBreach": "Report a breach",
+      "ownMailbox": "Your email"
     },
     "trial": {
       "readOnlyTitle": "This workspace is read-only: its free trial has ended.",
@@ -4503,6 +4510,9 @@
         "list__assignees_changed": "changed who is assigned a list",
         "list__deleted": "deleted a list",
         "mail_settings__updated": "changed the email settings",
+        "mailbox__connected": "connected their own mailbox",
+        "mailbox__disconnected": "disconnected their own mailbox",
+        "mailbox__needs_reconnect": "found a mailbox needs connecting again",
         "mailing__cancelled": "stopped a mailing",
         "mailing__sent": "sent a mailing",
         "member__invited": "invited someone to the team",
@@ -6838,6 +6848,74 @@
           "tagline": "Automation",
           "body": "Connect Writ to thousands of apps without code."
         }
+      }
+    },
+    "ownMailbox": {
+      "title": "Your email",
+      "back": "Settings",
+      "description": "Connect the mailbox you already use, and invitations you send in {workspace} come from your own address instead of Writ’s. Only you can see or change it.",
+      "loadError": "Your email settings couldn’t be loaded",
+      "loadErrorBody": "Try again in a moment.",
+      "notConfigured": "Not available on this Writ server",
+      "notConfiguredBody": "Sending from your own mailbox isn’t set up on this Writ server yet. Invitations go from Writ’s address. Ask whoever runs Writ for your organization.",
+      "connectTitle": "Connect your mailbox",
+      "replaceTitle": "Connect your mailbox again",
+      "connectHint": "Writ signs in to your mailbox and sends a test email to it. Only if that works is the mailbox saved. Writ sends at most 200 emails a day from it.",
+      "connectedTitle": "Your mailbox",
+      "statusWorking": "Working: invitations you send go from this address.",
+      "statusBroken": "Needs connecting again: invitations you send go from Writ’s address for now.",
+      "brokenTitle": "Your email provider refused the password",
+      "brokenBody": "It may have been changed, or an app password may have been removed. Connect the mailbox again with the current password.",
+      "address": "Email address",
+      "addressHint": "The address invitations come from.",
+      "displayName": "Name to show",
+      "displayNameHint": "Shown beside the address, such as your name and office.",
+      "noName": "None",
+      "server": "Mail server",
+      "serverValue": "{host}, port {port}",
+      "host": "SMTP server",
+      "hostHint": "Your provider’s outgoing mail server. Filled in for Gmail, Outlook, iCloud and Yahoo.",
+      "port": "Port",
+      "portHint": "Writ only connects with encryption.",
+      "port587": "587 (STARTTLS)",
+      "port465": "465 (TLS)",
+      "username": "User name",
+      "usernameHint": "Usually the email address.",
+      "password": "Password",
+      "passwordHint": "Kept encrypted, and never shown again. Writ needs it to sign in each time it sends.",
+      "appPassword": {
+        "gmail": "Gmail needs an app password, made in your Google account under Security, 2-Step Verification, App passwords. Your usual password won’t work.",
+        "icloud": "iCloud needs an app-specific password, made at account.apple.com under Sign-In and Security. Your usual password won’t work.",
+        "yahoo": "Yahoo needs an app password, made in your Yahoo account’s security settings. Your usual password won’t work.",
+        "microsoft": "Use your password, or an app password if your account has two-step verification."
+      },
+      "microsoftNote": "Some Microsoft 365 organizations turn off signing in with a password for outgoing mail. If the test says the sign-in was refused, ask whoever manages your organization’s email.",
+      "testAndSave": "Test and save",
+      "testing": "Sending a test email…",
+      "cancel": "Cancel",
+      "connected": "Connected. A test email is in your mailbox.",
+      "replace": "Replace",
+      "reconnect": "Connect again",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect your mailbox?",
+      "disconnectBody": "Writ forgets its password at once, and invitations you send go from Writ’s address again.",
+      "disconnected": "Disconnected",
+      "testFailed": "The test email couldn’t be sent, so nothing was saved",
+      "failures": {
+        "connection_failed": "Writ couldn’t reach the mail server. Check its name and port, or try again in a moment.",
+        "tls_required": "The mail server didn’t offer a secure connection Writ could check. Check the server’s name, or try the other port.",
+        "sign_in_refused": "The mail server refused the user name or password. Some providers need an app password instead of your usual one.",
+        "sender_refused": "The mail server refused to send from this address. Check that it’s an address of this mailbox.",
+        "timeout": "The mail server took too long to answer. Check its name and port, or try again in a moment.",
+        "address_not_allowed": "That server isn’t on the internet. Writ only connects to mail servers that are."
+      },
+      "invalid": {
+        "address": "Enter an email address, such as name@example.com.",
+        "displayName": "At most 100 characters, on one line.",
+        "host": "Enter the server’s name, such as smtp.example.com.",
+        "port": "Choose 465 or 587.",
+        "username": "Enter the user name.",
+        "password": "Enter the password."
       }
     }
   },
