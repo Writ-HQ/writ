@@ -466,3 +466,21 @@ give both, for refreshed tokens the first sign-in's.
   does not force a second step, so `OIDC_REQUIRE_MFA` stays off there.
 - Not done: a "sign out everywhere" button in Settings, which would set
   the same column.
+
+## Checked in CI (2026-12-16)
+
+The workflow "Sign-in checks" (`.github/workflows/signin-checks.yml`)
+starts the compose Zitadel (the image `release.json` pins), the database
+and the API built from the commit, seeds Zitadel, and runs
+`session-check.py`, `passkey-check.py`, `signin-api-check.py` and
+`sessions-check.py`, with Playwright's Chromium for the passkeys. The API
+runs as a deployment with own sign-in would: introspection on and
+`OIDC_REQUIRE_MFA` with `mfa`. It runs on pull requests that touch the
+sign-in and auth packages, migrations, the local Zitadel or its image,
+every night (what is checked is Zitadel's behaviour, which a new image
+can change), and by hand. About ten minutes a run. The seed's tokens and
+keys are of a throwaway instance and masked in the log anyway.
+
+Not yet in it: `sign-in-pages-check.py`, which needs the web app and the
+worker, and `providers-check.py`, which needs the stand-in provider.
+

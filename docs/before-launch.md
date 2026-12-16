@@ -57,10 +57,13 @@ and verified, with the date.
       they did not add. Done 2026-12-16 (job `signin.method_changed`;
       decision 0069, "Telling people their sign-in changed").
 - [ ] **Writ's own sign-in checked in CI against a real Zitadel**
-      (decision 0069). `infra/zitadel/local/signin-api-check.py` and
-      `sign-in-pages-check.py` and `providers-check.py` run by hand today; run them in CI (the
-      compose Zitadel, the API, the web app and Playwright) before the
-      pilot's sign-ins go through Writ's pages.
+      (decision 0069). Partly done 2026-12-16: the workflow "Sign-in
+      checks" (.github/workflows/signin-checks.yml) runs `session-check`,
+      `passkey-check`, `signin-api-check` and `sessions-check` against the
+      compose Zitadel and the API on pull requests that touch sign-in and
+      every night. Still by hand: `sign-in-pages-check.py` (needs the web
+      app and the worker) and `providers-check.py` (a stand-in provider).
+      Add them before the pilot's sign-ins go through Writ's pages.
 
 ## Before launch
 

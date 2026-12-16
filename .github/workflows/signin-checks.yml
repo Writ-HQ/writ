@@ -67,6 +67,7 @@ jobs:
           while IFS='=' read -r name value; do
             echo "::add-mask::$value"
             echo "$name=$value" >> "$GITHUB_ENV"
+            echo "$name: ${#value} characters"
           done < "$RUNNER_TEMP/api.env"
           rm "$RUNNER_TEMP/api.env"
 
