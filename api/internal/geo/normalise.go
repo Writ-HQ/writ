@@ -209,6 +209,20 @@ func FSA(postalCode string) string {
 	return fsa
 }
 
+// PostalCode is a Canadian postal code as "K1A 0B1", or "" when s is not
+// one: letter, digit, letter, then digit, letter, digit, with or without
+// a space. Statistics Canada's addresses hold some that are not.
+func PostalCode(s string) string {
+	code := strings.ToUpper(strings.ReplaceAll(s, " ", ""))
+	if len(code) != 6 || FSA(code) == "" {
+		return ""
+	}
+	if code[3] < '0' || code[3] > '9' || code[4] < 'A' || code[4] > 'Z' || code[5] < '0' || code[5] > '9' {
+		return ""
+	}
+	return code[:3] + " " + code[3:]
+}
+
 // fold puts text in lower case without accents: "Montée Saint-Michel"
 // becomes "montee saint-michel".
 func fold(s string) string {

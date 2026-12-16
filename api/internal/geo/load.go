@@ -126,6 +126,13 @@ func LoadAddresses(ctx context.Context, pool *pgxpool.Pool, r io.Reader, src Sou
 	if err != nil {
 		return result, err
 	}
+	err = loadAddressRows(ctx, pool, cr, at, province, &result)
+	return result, dropIfFailed(ctx, pool, result.DataSetID, err)
+}
+
+// loadAddressRows adds the file's rows to the data set in batches, each
+// committed as it goes.
+func loadAddressRows(ctx context.Context, pool *pgxpool.Pool, cr *csv.Reader, at map[string][]int, province string, result *LoadResult) error {
 	field := func(rec []string, part string) string {
 		for _, i := range at[part] {
 			if i < len(rec) {
@@ -157,7 +164,7 @@ func LoadAddresses(ctx context.Context, pool *pgxpool.Pool, r io.Reader, src Sou
 			break
 		}
 		if err != nil {
-			return result, fmt.Errorf("geo: reading row %d: %w", result.Loaded+result.Skipped+size+2, err)
+			return fmt.Errorf("geo: reading row %d: %w", result.Loaded+result.Skipped+size+2, err)
 		}
 		if !addressRow(&batch, rec, field, province) {
 			result.Skipped++
@@ -166,12 +173,67 @@ func LoadAddresses(ctx context.Context, pool *pgxpool.Pool, r io.Reader, src Sou
 		size++
 		if size == addressBatch {
 			if err := flush(); err != nil {
-				return result, err
+				return err
 			}
 		}
 	}
-	return result, flush()
+	return flush()
 }
+
+// dropIfFailed deletes a data set whose load failed, with the rows already
+// committed (they cascade), so that a partial set is never used; the load
+// can then be run again whole.
+func dropIfFailed(ctx context.Context, pool *pgxpool.Pool, id uuid.UUID, err error) error {
+	if err == nil {
+		return nil
+	}
+	// The load may have failed because ctx ended: delete regardless.
+	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Minute)
+	defer cancel()
+	if _, derr := geodb.New(pool).DeleteDataSet(cleanup, id); derr != nil {
+		return fmt.Errorf("%w (and deleting the partial data set %s failed: %w)", err, id, derr)
+	}
+	return err
+}
+
+// DataSet is one loaded set of addresses or postal areas.
+type DataSet struct {
+	ID         uuid.UUID
+	Kind, Name string
+	Rows       int
+	CreatedAt  time.Time
+}
+
+// DataSets lists every loaded set of addresses and postal areas, oldest
+// first.
+func DataSets(ctx context.Context, pool *pgxpool.Pool) ([]DataSet, error) {
+	rows, err := geodb.New(pool).ListDataSets(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("geo: listing data sets: %w", err)
+	}
+	sets := make([]DataSet, len(rows))
+	for i, r := range rows {
+		sets[i] = DataSet{ID: r.ID, Kind: r.Kind, Name: r.Name, Rows: int(r.RowsLoaded), CreatedAt: r.CreatedAt}
+	}
+	return sets, nil
+}
+
+// RemoveDataSet deletes a set of addresses or postal areas and its rows.
+// Households placed from it keep their points until they are placed again
+// (the job does so after any change). ErrNoDataSet when there is none.
+func RemoveDataSet(ctx context.Context, pool *pgxpool.Pool, id uuid.UUID) error {
+	n, err := geodb.New(pool).DeleteDataSet(ctx, id)
+	if err != nil {
+		return fmt.Errorf("geo: removing data set: %w", err)
+	}
+	if n == 0 {
+		return ErrNoDataSet
+	}
+	return nil
+}
+
+// ErrNoDataSet means no data set has that id.
+var ErrNoDataSet = errors.New("geo: no such data set")
 
 // addressRow adds one record to the batch, or says it cannot be used.
 func addressRow(b *geodb.AddAddressesParams, rec []string, field func([]string, string) string, defaultProvince string) bool {
@@ -203,10 +265,8 @@ func addressRow(b *geodb.AddAddressesParams, rec []string, field func([]string, 
 	if municipality == "" || len(municipality) > 200 || len(street) > 300 || len(number) > 20 {
 		return false
 	}
-	postal := ""
-	if code := strings.ToUpper(strings.ReplaceAll(field(rec, "postal"), " ", "")); len(code) == 6 && FSA(code) != "" {
-		postal = code[:3] + " " + code[3:]
-	}
+	// A row with a postal code that is not one keeps its point, without it.
+	postal := PostalCode(field(rec, "postal"))
 	b.Province, b.Municipality, b.Street = append(b.Province, province), append(b.Municipality, municipality), append(b.Street, street)
 	b.Number, b.NumberInt, b.PostalCode = append(b.Number, number), append(b.NumberInt, int32(min(n, 1<<30))), append(b.PostalCode, postal) //nolint:gosec // bounded
 	b.Lon, b.Lat = append(b.Lon, lon), append(b.Lat, lat)
@@ -315,7 +375,7 @@ func LoadPostalAreas(ctx context.Context, pool *pgxpool.Pool, r io.Reader, src S
 		result.Loaded++
 		return nil
 	})
-	return result, err
+	return result, dropIfFailed(ctx, pool, result.DataSetID, err)
 }
 
 // DistrictSet describes a set of boundaries being loaded.

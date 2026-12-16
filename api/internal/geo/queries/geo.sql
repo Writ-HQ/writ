@@ -90,6 +90,14 @@ WHERE hd.set_id = sqlc.arg(set_id) AND hd.household_id = ANY(sqlc.arg(ids)::uuid
 -- name: NewDataSet :one
 INSERT INTO geo_data_sets (kind, name, source, licence, published_on) VALUES ($1, $2, $3, $4, $5) RETURNING id;
 
+-- name: DeleteDataSet :execrows
+-- Reference data, not personal data: a set is deleted whole, with its rows
+-- (ON DELETE CASCADE), by the loader (writ_owner) alone.
+DELETE FROM geo_data_sets WHERE id = $1;
+
+-- name: ListDataSets :many
+SELECT id, kind, name, rows_loaded, created_at FROM geo_data_sets ORDER BY created_at, id;
+
 -- name: AddAddresses :one
 SELECT geo_add_addresses(sqlc.arg(data_set_id)::uuid, sqlc.arg(province)::text[], sqlc.arg(municipality)::text[], sqlc.arg(street)::text[],
 	sqlc.arg(number)::text[], sqlc.arg(number_int)::integer[], sqlc.arg(postal_code)::text[], sqlc.arg(lon)::float8[], sqlc.arg(lat)::float8[])::integer;

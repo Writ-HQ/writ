@@ -13,6 +13,13 @@
 //	    -name-en TEXT -name-fr TEXT -effective 2025-04-28
 //	    -code-property P -name-en-property P -name-fr-property P -source URL -licence TEXT
 //	    a set of electoral boundaries
+//	geodata list
+//	    every loaded set of addresses and postal areas, with its id
+//	geodata remove -data-set ID
+//	    deletes one set of addresses or postal areas and its rows
+//
+// A load that fails partway deletes the set it started, so it can be run
+// again whole.
 //
 // Boundary files are GeoJSON (one feature per line, or a collection) in
 // longitude and latitude; convert shapefiles with
@@ -40,6 +47,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/geo"
 )
@@ -54,7 +64,7 @@ func main() {
 	}
 }
 
-var errUsage = errors.New("usage: geodata addresses|postal-areas|districts -file PATH ... (see docs/runbooks/geodata.md)")
+var errUsage = errors.New("usage: geodata addresses|postal-areas|districts -file PATH ..., list, or remove -data-set ID (see docs/runbooks/geodata.md)")
 
 // command is one subcommand's parsed flags.
 type command struct {
@@ -64,6 +74,7 @@ type command struct {
 	codeProperty, nameENProperty  string
 	nameFRProperty, level, nameEN string
 	nameFR, effective             string
+	dataSet                       string
 }
 
 func parse(args []string) (command, error) {
@@ -77,6 +88,17 @@ func parse(args []string) (command, error) {
 	flags.StringVar(&c.source, "source", "", "where the file came from (a URL)")
 	flags.StringVar(&c.licence, "licence", "", "the licence it is published under")
 	switch c.kind {
+	case "list":
+		if len(args) != 1 {
+			return command{}, errUsage
+		}
+		return c, nil
+	case "remove":
+		flags.StringVar(&c.dataSet, "data-set", "", "the id of the data set to delete")
+		if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 || uuid.Validate(c.dataSet) != nil {
+			return command{}, errUsage
+		}
+		return c, nil
 	case "addresses":
 		flags.StringVar(&c.name, "name", "", "a name for the data set")
 		flags.StringVar(&c.province, "province", "", "the province of rows without one")
@@ -123,6 +145,14 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 	if url == "" {
 		return errors.New("DATABASE_URL is required")
 	}
+	if c.kind == "list" || c.kind == "remove" {
+		pool, err := database.Open(ctx, url)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		return manage(ctx, pool, c, out)
+	}
 	f, err := open(ctx, c.file, nil)
 	if err != nil {
 		return err
@@ -168,5 +198,24 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 		}
 	}
 	_, _ = fmt.Fprintf(out, "%s: loaded %d, skipped %d, into %s\n", c.kind, result.Loaded, result.Skipped, result.DataSetID)
+	return nil
+}
+
+// manage runs list and remove.
+func manage(ctx context.Context, pool *pgxpool.Pool, c command, out io.Writer) error {
+	if c.kind == "remove" {
+		if err := geo.RemoveDataSet(ctx, pool, uuid.MustParse(c.dataSet)); err != nil {
+			return err
+		}
+		_, _ = fmt.Fprintf(out, "removed %s\n", c.dataSet)
+		return nil
+	}
+	sets, err := geo.DataSets(ctx, pool)
+	if err != nil {
+		return err
+	}
+	for _, s := range sets {
+		_, _ = fmt.Fprintf(out, "%s\t%s\t%d rows\t%s\t%s\n", s.ID, s.Kind, s.Rows, s.CreatedAt.UTC().Format(time.DateTime), s.Name)
+	}
 	return nil
 }
