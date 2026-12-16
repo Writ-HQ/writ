@@ -215,7 +215,10 @@ function summarize(error: unknown): Record<string, unknown> {
   if (error instanceof client.AuthorizationResponseError) return { kind: "authorization", error: error.error };
   if (error instanceof Error) {
     const status = error.cause instanceof Response ? error.cause.status : undefined;
-    return { kind: error.name, message: error.message, code: (error as { code?: unknown }).code, status };
+    // openid-client wraps oauth4webapi's error, whose message says which
+    // check failed; a fixed text, never the token's claims (its own cause).
+    const reason = error.cause instanceof Error ? error.cause.message : undefined;
+    return { kind: error.name, message: error.message, reason, code: (error as { code?: unknown }).code, status };
   }
   return { kind: typeof error };
 }
