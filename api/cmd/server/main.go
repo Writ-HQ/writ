@@ -102,12 +102,22 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	reporter = errreport.Multi(reporter, errorStore)
 
 	hh := health.New(logger, health.Check{Name: "database", Fn: pool.Ping})
-	authenticator := auth.NewService(auth.NewVerifier(auth.VerifierConfig{
+	var verifier auth.TokenVerifier = auth.NewVerifier(auth.VerifierConfig{
 		Issuer:           cfg.OIDCIssuer,
 		Audience:         cfg.OIDCAudience,
 		JWKSURL:          cfg.OIDCJWKSURL,
 		AuthMethodsClaim: cfg.OIDCMFAClaim,
-	}), pool, auth.Options{
+	})
+	// Zitadel is asked about each token: a password reset can then end
+	// every other login, and amr comes from its answer (decision 0069).
+	if cfg.OIDCIntrospectionClientID != "" {
+		verifier = auth.NewIntrospector(verifier, auth.IntrospectionConfig{
+			URL: cfg.OIDCIntrospectionURL, ClientID: cfg.OIDCIntrospectionClientID, ClientSecret: cfg.OIDCIntrospectionClientSecret,
+		})
+	} else {
+		logger.Warn("OIDC_INTROSPECTION_CLIENT_ID is not set: a password reset will not end other logins")
+	}
+	authenticator := auth.NewService(verifier, pool, auth.Options{
 		Profiles:   auth.NewUserinfoClient(cfg.OIDCIssuer, nil, nil),
 		RequireMFA: cfg.OIDCRequireMFA,
 		MFAMethods: cfg.OIDCMFAMethods,
@@ -370,7 +380,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.Serve(ln) }()
 	logger.Info("server started", "addr", ln.Addr().String(),
-		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "docs", cfg.DocsEnabled(),
+		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "token_introspection", cfg.OIDCIntrospectionClientID != "", "docs", cfg.DocsEnabled(),
 		"tenant_self_serve", cfg.TenantSelfServe, "tenant_trials", cfg.TenantTrials, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
 		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "",
 		"payments", payments.Mode(paymentProvider), "stripe_webhook", cfg.StripeWebhookSecret != "",

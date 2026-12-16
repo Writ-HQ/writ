@@ -170,11 +170,14 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 
 	opts.Profiles = auth.NewUserinfoClient(api.idp.Issuer(), nil, api.Now)
 	opts.Now = api.Now
-	authenticator := auth.NewService(auth.NewVerifier(auth.VerifierConfig{
+	// As the server with OIDC_INTROSPECTION_CLIENT_ID (decision 0069).
+	authenticator := auth.NewService(auth.NewIntrospector(auth.NewVerifier(auth.VerifierConfig{
 		Issuer:   api.idp.Issuer(),
 		Audience: authtest.Audience,
 		JWKSURL:  api.idp.JWKSURL(),
 		Now:      api.Now,
+	}), auth.IntrospectionConfig{
+		URL: api.idp.IntrospectionURL(), ClientID: authtest.IntrospectionClientID, ClientSecret: authtest.IntrospectionSecret, Now: api.Now,
 	}), db.App, opts)
 	// Workspace API keys act as the member who made them (decision 0056).
 	apiKeyService := apikeys.NewService(db.App, authenticator)

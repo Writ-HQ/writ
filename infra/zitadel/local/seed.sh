@@ -76,6 +76,23 @@ devtoken=$(app "Writ devtoken (local)" '{
 	"devMode": true
 }')
 
+# The API asks Zitadel about each access token (introspection, decision
+# 0069) as an API application of the project. Zitadel shows a secret only
+# once, so a run that finds the application makes it a new one.
+introspection=$(call POST "/management/v1/projects/$project/apps/_search" '{}' |
+	jq -r '.result[]? | select(.name == "Writ API (local)") | .id')
+if [ -z "$introspection" ]; then
+	made=$(call POST "/management/v1/projects/$project/apps/api" \
+		'{"name": "Writ API (local)", "authMethodType": "API_AUTH_METHOD_TYPE_BASIC"}')
+	introspection_id=$(echo "$made" | jq -r .clientId)
+	introspection_secret=$(echo "$made" | jq -r .clientSecret)
+else
+	introspection_id=$(call POST "/management/v1/projects/$project/apps/_search" '{}' |
+		jq -r '.result[]? | select(.name == "Writ API (local)") | .apiConfig.clientId')
+	introspection_secret=$(call POST "/management/v1/projects/$project/apps/$introspection/api_config/_generate_client_secret" '{}' |
+		jq -r .clientSecret)
+fi
+
 # Writ's own sign-in pages (decision 0069): the API calls Zitadel's
 # Session API as the login client. Locally that is the login container's
 # own token; a deployed environment has a machine user of its own
@@ -92,6 +109,8 @@ In .env (the API and make devtoken):
 OIDC_ISSUER=$API
 OIDC_AUDIENCE=$project
 OIDC_DEVTOKEN_CLIENT_ID=$devtoken
+OIDC_INTROSPECTION_CLIENT_ID=$introspection_id
+OIDC_INTROSPECTION_CLIENT_SECRET=$introspection_secret
 SIGNIN_ZITADEL_TOKEN=$login_pat
 SIGNIN_STATE_KEY=$state_key
 SIGNIN_CLIENT_KEY=$client_key

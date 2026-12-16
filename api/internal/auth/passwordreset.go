@@ -55,7 +55,8 @@ func (p *PasswordResets) AsUser(ctx context.Context, subject, email, locale stri
 
 // Reset sets a subject's new password at the identity provider and
 // records it, as SignInMethods.Change does: the event is written first
-// and committed only once change succeeds.
+// and committed only once change succeeds. It also ends every login of
+// the user's that started before it.
 func (p *PasswordResets) Reset(ctx context.Context, subject string, change func(tx pgx.Tx, userID uuid.UUID) error) error {
 	row, err := provisionSubject(ctx, p.db, subject, nil, "en")
 	if err != nil {
@@ -68,6 +69,11 @@ func (p *PasswordResets) Reset(ctx context.Context, subject string, change func(
 		}
 		if _, err := q.InsertSecurityEvent(ctx, authdb.InsertSecurityEventParams{EventType: eventPasswordReset, Metadata: json.RawMessage(`{}`)}); err != nil {
 			return fmt.Errorf("auth: recording the password reset: %w", err)
+		}
+		// Every login that started before now is refused (decision 0069):
+		// whoever knew the old password is signed out everywhere.
+		if err := q.EndCurrentUserSessions(ctx); err != nil {
+			return fmt.Errorf("auth: ending the user's logins: %w", err)
 		}
 		return change(tx, row.ID)
 	})

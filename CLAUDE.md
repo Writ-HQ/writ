@@ -91,10 +91,13 @@ Profile data (email only if verified, name, locale) comes from the
 provider's userinfo endpoint, on first sight and when older than 24 hours (5 minutes without a verified email),
 never from access token claims. OIDC_REQUIRE_MFA adds an optional check of
 the authentication-method claim (error code mfa_required); its accepted
-values (OIDC_MFA_METHODS) have no default and must be read from a real
-Zitadel token. Keep it off: the development instance's access tokens carry
-no authentication-method claim (checked 2026-11-13), so MFA is enforced by
-Zitadel's Force MFA policy alone. A passkey alone satisfies Force MFA
+values (OIDC_MFA_METHODS) have no default. Access tokens carry no such
+claim, so it needs token introspection (OIDC_INTROSPECTION_CLIENT_ID and
+_SECRET, an API application in the Writ project; auth.Introspector),
+whose answer gives amr ("mfa") and auth_time; Terraform sets it with
+own_sign_in_enabled. A password reset sets users.sessions_ended_at, and
+the API refuses every login that started before it, refreshed tokens
+included (401 session_ended); decision 0069. A passkey alone satisfies Force MFA
 (checked locally on v4.21.0 by infra/zitadel/local/passkey-check.py,
 2026-12-11); passkeys are allowed in Terraform and docker-compose.
 Writ's own sign-in pages are planned (docs/proposals/own-sign-in.md;
@@ -112,7 +115,8 @@ provider_not_configured), carries a sealed state between steps
 address as a password account, limits per forwarded address and login
 name, and decides itself when a session may finish (policy.go: Force
 MFA is applied here). infra/zitadel/local/signin-api-check.py checks
-it; Terraform's own_sign_in_enabled makes its secrets. The web pages are
+it, with the other API-level checks, in CI ("Sign-in checks", on
+sign-in PRs and nightly); Terraform's own_sign_in_enabled makes its secrets. The web pages are
 in: /[locale]/login?authRequest=... (where Zitadel sends the web
 application's sign-ins once switched) runs each step as a server action
 (/web/src/lib/auth/sign-in-flow.ts; SIGNIN_CLIENT_KEY, state cookie

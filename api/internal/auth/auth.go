@@ -170,6 +170,13 @@ func (s *Service) Authenticate(ctx context.Context, token string) (User, error) 
 		return User{}, ErrAccountDisabled
 	}
 
+	// Logins that started before the user's were ended (a password
+	// reset) are refused, refreshed tokens included: their sign-in time
+	// is the first sign-in's.
+	if row.SessionsEndedAt != nil && !claims.AuthTime.IsZero() && claims.AuthTime.Before(*row.SessionsEndedAt) {
+		return User{}, ErrSessionEnded
+	}
+
 	if s.opts.RequireMFA && !hasAny(claims.AuthMethods, s.opts.MFAMethods) {
 		s.recordMFARequired(ctx, row.ID)
 		return User{}, ErrMFARequired

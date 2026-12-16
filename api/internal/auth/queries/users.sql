@@ -96,3 +96,8 @@ WHERE id = current_user_id();
 UPDATE users
 SET tour_seen_at = COALESCE(tour_seen_at, now())
 WHERE id = current_user_id();
+
+-- EndCurrentUserSessions refuses every sign-in of the caller's that
+-- started before now (decision 0069). Runs inside database.WithUser.
+-- name: EndCurrentUserSessions :exec
+UPDATE users SET sessions_ended_at = now() WHERE id = current_user_id();

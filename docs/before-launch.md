@@ -8,7 +8,11 @@ and verified, with the date.
 
 ## Before the penetration test (week 15)
 
-- [ ] **MFA is verified by the API, not only by Zitadel.** Today Zitadel's
+- [x] **MFA is verified by the API, not only by Zitadel.** Done
+      2026-12-16: the API asks Zitadel about each token (introspection),
+      whose answer carries `amr`; with `own_sign_in_enabled` Terraform
+      sets `OIDC_REQUIRE_MFA` with `mfa` (decision 0069, "Signing out
+      everywhere"). The history below is kept. Today Zitadel's
       Force MFA policy is the only enforcement, because access tokens
       carry no claim saying how the user signed in. Add that claim with a
       Zitadel action, read its real values from a token (never from
@@ -35,9 +39,16 @@ and verified, with the date.
 - [x] **Decide whether invited people may create an account while sign-up
       is closed** (decision 0069, phase 4). They may, with their
       invitation's link and address. Done 2026-12-11.
-- [ ] **End open sessions when a password is reset** (decision 0069,
+- [x] **End open sessions when a password is reset** (decision 0069,
       phase 3). Zitadel keeps refresh tokens working after a reset, so
-      whoever was already signed in stays in.
+      whoever was already signed in stays in. Done 2026-12-16: the API
+      refuses every login that started before the reset (code
+      `session_ended`), by the sign-in time introspection gives.
+- [ ] **Fill the introspection secrets before own sign-in is turned on**
+      (decision 0069, "Signing out everywhere"): an API application in
+      the Writ project (runbooks/zitadel.md, section 6). Without them the
+      API logs a warning, a reset ends no other login, and with
+      `OIDC_REQUIRE_MFA` on every request is refused.
 - [x] **Email a person when a way to sign in is added or removed**, while
       signing in or in Settings (decision 0069, phases 2a and 2b), or a
       Google, Microsoft or Facebook account is connected (phase 5). A
@@ -46,10 +57,13 @@ and verified, with the date.
       they did not add. Done 2026-12-16 (job `signin.method_changed`;
       decision 0069, "Telling people their sign-in changed").
 - [ ] **Writ's own sign-in checked in CI against a real Zitadel**
-      (decision 0069). `infra/zitadel/local/signin-api-check.py` and
-      `sign-in-pages-check.py` and `providers-check.py` run by hand today; run them in CI (the
-      compose Zitadel, the API, the web app and Playwright) before the
-      pilot's sign-ins go through Writ's pages.
+      (decision 0069). Partly done 2026-12-16: the workflow "Sign-in
+      checks" (.github/workflows/signin-checks.yml) runs `session-check`,
+      `passkey-check`, `signin-api-check` and `sessions-check` against the
+      compose Zitadel and the API on pull requests that touch sign-in and
+      every night. Still by hand: `sign-in-pages-check.py` (needs the web
+      app and the worker) and `providers-check.py` (a stand-in provider).
+      Add them before the pilot's sign-ins go through Writ's pages.
 
 ## Before launch
 

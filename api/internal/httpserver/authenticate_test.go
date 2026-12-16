@@ -227,6 +227,17 @@ func TestMFARequiredHasItsOwnCode(t *testing.T) {
 	}
 }
 
+func TestSessionEndedHasItsOwnCode(t *testing.T) {
+	r := newTestRouter(discardLogger(), health.New(discardLogger()))
+	rec := request(t, r, http.MethodGet, "/v1/me", "Bearer ended")
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", rec.Code)
+	}
+	if body := decodeError(t, rec); body.Code != apierror.SessionEnded {
+		t.Errorf("body = %+v, want code session_ended", body)
+	}
+}
+
 func TestDocs(t *testing.T) {
 	logger := discardLogger()
 	handlers := stubHandlers(health.New(logger))

@@ -6,7 +6,7 @@ import { redirectForProblem } from "../auth/server";
 import type { Session } from "../auth/session";
 import { done, fromFailure, type ActionResult } from "./result";
 
-const SIGN_IN_AGAIN = new Set(["unauthenticated", "mfa_required", "account_disabled", "not_configured"]);
+const SIGN_IN_AGAIN = new Set(["unauthenticated", "mfa_required", "session_ended", "account_disabled", "not_configured"]);
 
 /**
  * Turns an API result into an action's result. A session the API no longer
