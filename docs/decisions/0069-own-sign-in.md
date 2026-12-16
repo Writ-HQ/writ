@@ -493,9 +493,33 @@ runs as a deployment with own sign-in would: introspection on and
 `OIDC_REQUIRE_MFA` with `mfa`. It runs on pull requests that touch the
 sign-in and auth packages, migrations, the local Zitadel or its image,
 every night (what is checked is Zitadel's behaviour, which a new image
-can change), and by hand. About five minutes a run. The seed's tokens and
+can change), and by hand. About eight minutes a run with the browser
+checks below. The seed's tokens and
 keys are of a throwaway instance and masked in the log anyway.
 
-Not yet in it: `sign-in-pages-check.py`, which needs the web app and the
-worker, and `providers-check.py`, which needs the stand-in provider.
+Since the same day it also runs the browser checks. It builds the worker
+and the web app, starts the API again as a developer's computer has it
+(no MFA check of its own, so that a password alone may reach the app
+while Force MFA is off; `MAIL_FROM`, with the worker writing reset links
+and sign-up codes to `MAIL_DIR`), switches the web application to Writ's
+pages with `own-sign-in.py on`, and runs `sign-in-pages-check.py` and
+`providers-check.py`. Zitadel starts with `providers.compose.yml` from
+the beginning, so that it may call the stand-in Facebook on the runner.
+
+Its first runs found three things the checks had missed by hand:
+
+- Both checks predated the terms window before an account's first code
+  (decision 0074); they now agree to the terms.
+- A real fault: the home page frames the preview, whose links into the
+  app Next.js prefetches. Signed out, each prefetch reached
+  `/api/auth/login`, asked Zitadel for a sign-in and replaced the
+  attempt cookie, so a sign-in in another tab of the same browser failed
+  its state check ("sign-in failed"). `/api/auth/login` now answers a
+  prefetch, a router fetch or a frame with 204 and no cookie; when a
+  person really goes there, Next.js loads it as a page, which starts the
+  sign-in. A failed code exchange now logs which check it did not pass
+  (oauth4webapi's fixed message, never the token's claims).
+- Once, Zitadel did not yet know a user it had just created when the
+  session check asked for a session; that check now reports such a
+  refusal instead of crashing, and passed on the next run.
 

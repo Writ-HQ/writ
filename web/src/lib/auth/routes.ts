@@ -24,8 +24,24 @@ export type RouteDeps = {
 /** How long to wait for Zitadel to revoke a refresh token (sign-out, or a refused sign-in). */
 const REVOKE_TIMEOUT_MS = 3000;
 
+/**
+ * Whether the browser asked in the background: Next.js prefetching or
+ * fetching a page whose sign-in check sends here (the framed preview's
+ * links into the app do), or a frame. Such a request must not start a
+ * sign-in: each would ask Zitadel for one and replace the attempt of the
+ * visitor's real sign-in in another tab, whose callback then fails. Next.js
+ * loads the address as a page itself when the answer is not one of its own.
+ */
+function backgroundRequest(request: NextRequest): boolean {
+  const h = request.headers;
+  if (h.has("rsc") || h.has("next-router-prefetch") || h.get("purpose") === "prefetch") return true;
+  const dest = h.get("sec-fetch-dest");
+  return dest !== null && dest !== "document";
+}
+
 /** GET /api/auth/login: start a sign-in at Zitadel. */
 export async function startSignIn(request: NextRequest, deps: RouteDeps): Promise<NextResponse> {
+  if (backgroundRequest(request)) return noStore(new NextResponse(null, { status: 204 }));
   const params = request.nextUrl.searchParams;
   const rawReturnTo = params.get("returnTo");
   const requested = params.get("locale");
@@ -215,7 +231,10 @@ function summarize(error: unknown): Record<string, unknown> {
   if (error instanceof client.AuthorizationResponseError) return { kind: "authorization", error: error.error };
   if (error instanceof Error) {
     const status = error.cause instanceof Response ? error.cause.status : undefined;
-    return { kind: error.name, message: error.message, code: (error as { code?: unknown }).code, status };
+    // openid-client wraps oauth4webapi's error, whose message says which
+    // check failed; a fixed text, never the token's claims (its own cause).
+    const reason = error.cause instanceof Error ? error.cause.message : undefined;
+    return { kind: error.name, message: error.message, reason, code: (error as { code?: unknown }).code, status };
   }
   return { kind: typeof error };
 }

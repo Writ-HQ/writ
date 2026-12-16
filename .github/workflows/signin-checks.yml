@@ -1,8 +1,10 @@
 name: Sign-in checks
 
 # Writ's own sign-in against a real Zitadel (decision 0069): the local
-# Zitadel of docker-compose, the API built from this commit, and the check
-# scripts in infra/zitadel/local, which otherwise only run by hand. On pull
+# Zitadel of docker-compose, the API, worker and web app built from this
+# commit, and the check scripts in infra/zitadel/local, which otherwise
+# only run by hand: first the API's steps, then the pages in a browser,
+# with a stand-in Facebook for the providers. On pull
 # requests that touch sign-in, every night (Zitadel's behaviour is what
 # they check, and an image or policy can change under Writ), and by hand.
 # Everything here is local to the runner and fictional: the instance is
@@ -14,6 +16,10 @@ on:
       - api/internal/signin/**
       - api/internal/auth/**
       - api/internal/httpserver/authenticate.go
+      - web/src/lib/auth/**
+      - web/src/components/auth/**
+      - web/src/app/*/login/**
+      - web/src/app/*/signup/**
       - api/db/migrations/**
       - infra/zitadel/local/**
       - infra/zitadel/release.json
@@ -35,20 +41,36 @@ jobs:
   checks:
     name: Sign-in against a real Zitadel
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       API_URL: http://localhost:8080
+      APP_URL: http://localhost:3000
+      DATABASE_URL: postgres://writ_app:writ_app_dev@localhost:54320/writ?sslmode=disable
+      ENVIRONMENT: local
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
       - name: Start Zitadel and the database
+        # With providers.compose.yml from the start, so that Zitadel may
+        # call providers-check.py's stand-in on the runner. Throwaway.
         run: |
-          make zitadel-up
+          docker compose -f docker-compose.yml -f infra/zitadel/local/providers.compose.yml \
+            --profile zitadel up -d --wait zitadel-db zitadel zitadel-login
           make db-up
+
+      - name: Build the web app
+        run: |
+          npm --prefix web ci
+          npm --prefix web run build
 
       - name: Browser for the passkey checks
         run: |
@@ -63,7 +85,12 @@ jobs:
         run: |
           make zitadel-seed > "$RUNNER_TEMP/seed.out"
           awk '/In web\/.env.local/{exit} /^[A-Z_]+=/{print}' "$RUNNER_TEMP/seed.out" | sed 's/ *#.*//' > "$RUNNER_TEMP/api.env"
+          # The web application's client ID, from the web app's lines.
+          awk '/In web\/.env.local/{w=1} w && /^OIDC_CLIENT_ID=/{sub(/^OIDC_CLIENT_ID=/, "WEB_OIDC_CLIENT_ID="); print}' "$RUNNER_TEMP/seed.out" >> "$RUNNER_TEMP/api.env"
           rm "$RUNNER_TEMP/seed.out"
+          for key in ERASURE_KEY SESSION_SECRET; do
+            echo "$key=$(openssl rand -base64 32)" >> "$RUNNER_TEMP/api.env"
+          done
           # Split by hand: read with IFS='=' drops a key's trailing "=".
           while IFS= read -r line; do
             name=${line%%=*}
@@ -76,28 +103,35 @@ jobs:
       - name: Migrate
         run: make migrate
 
-      - name: Start the API
-        # As a deployment with own sign-in on: introspection, and the API's
-        # own MFA check (decision 0069).
-        env:
-          DATABASE_URL: postgres://writ_app:writ_app_dev@localhost:54320/writ?sslmode=disable
-          ENVIRONMENT: local
-          OIDC_REQUIRE_MFA: "true"
-          OIDC_MFA_METHODS: mfa
+      - name: Build the API and the worker
         run: |
-          mkdir -p "$RUNNER_TEMP/files"
-          export FILES_DIR="$RUNNER_TEMP/files"
-          ERASURE_KEY=$(openssl rand -base64 32)
-          echo "::add-mask::$ERASURE_KEY"
-          export ERASURE_KEY
-          (cd api && go build -o "$RUNNER_TEMP/server" ./cmd/server)
-          nohup "$RUNNER_TEMP/server" > "$RUNNER_TEMP/api.log" 2>&1 &
+          mkdir -p "$RUNNER_TEMP/files" "$RUNNER_TEMP/mail"
+          echo "FILES_DIR=$RUNNER_TEMP/files" >> "$GITHUB_ENV"
+          echo "MAIL_DIR=$RUNNER_TEMP/mail" >> "$GITHUB_ENV"
+          cd api
+          go build -o "$RUNNER_TEMP/server" ./cmd/server
+          go build -o "$RUNNER_TEMP/worker" ./cmd/worker
+          cat > "$RUNNER_TEMP/start-api.sh" <<'EOS'
+          # Starts the API in the background (stopping one already running)
+          # and waits until it is ready.
+          if [ -f "$RUNNER_TEMP/api.pid" ]; then kill "$(cat "$RUNNER_TEMP/api.pid")"; sleep 2; fi
+          nohup "$RUNNER_TEMP/server" >> "$RUNNER_TEMP/api.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/api.pid"
           for _ in $(seq 60); do
             curl -sf "$API_URL/readyz" > /dev/null && exit 0
             sleep 1
           done
           echo "The API did not become ready." >&2
           exit 1
+          EOS
+
+      - name: Start the API
+        # As a deployment with own sign-in on: introspection, and the API's
+        # own MFA check (decision 0069).
+        env:
+          OIDC_REQUIRE_MFA: "true"
+          OIDC_MFA_METHODS: mfa
+        run: bash "$RUNNER_TEMP/start-api.sh"
 
       - name: Zitadel's Session API (session-check.py)
         run: $CHECKS_PYTHON infra/zitadel/local/session-check.py
@@ -111,10 +145,39 @@ jobs:
       - name: Introspection, MFA and ended logins (sessions-check.py)
         run: $CHECKS_PYTHON infra/zitadel/local/sessions-check.py
 
+      - name: Start the API again, the worker and the web app
+        # The page checks start with a password alone, against Zitadel
+        # without Force MFA, as a developer's computer has it: the API
+        # without its own MFA check, with MAIL_FROM for reset links and
+        # sign-up codes, which the worker writes to MAIL_DIR. The web
+        # application then sends its sign-ins to Writ's pages.
+        env:
+          MAIL_FROM: no-reply@example.test
+          PUBLIC_API_URL: http://localhost:8080
+        run: |
+          bash "$RUNNER_TEMP/start-api.sh"
+          nohup "$RUNNER_TEMP/worker" > "$RUNNER_TEMP/worker.log" 2>&1 &
+          OIDC_CLIENT_ID="$WEB_OIDC_CLIENT_ID" SIGNIN_REQUIRE_MFA=false \
+            nohup npm --prefix web run start > "$RUNNER_TEMP/web.log" 2>&1 &
+          for _ in $(seq 60); do
+            curl -sf -o /dev/null "$APP_URL/en" && break
+            sleep 1
+          done
+          curl -sf -o /dev/null "$APP_URL/en" || { echo "The web app did not start." >&2; exit 1; }
+          python3 infra/zitadel/local/own-sign-in.py on
+
+      - name: The sign-in pages in a browser (sign-in-pages-check.py)
+        run: $CHECKS_PYTHON infra/zitadel/local/sign-in-pages-check.py
+
+      - name: Google, Microsoft and Facebook (providers-check.py)
+        run: $CHECKS_PYTHON infra/zitadel/local/providers-check.py
+
       - name: Logs, on failure
         if: failure()
         # The API logs no personal data; Zitadel's log is of fictional
         # users on a throwaway instance.
         run: |
           tail -n 100 "$RUNNER_TEMP/api.log" || true
+          tail -n 50 "$RUNNER_TEMP/worker.log" || true
+          tail -n 50 "$RUNNER_TEMP/web.log" || true
           docker compose --profile zitadel logs --tail 100 zitadel zitadel-login || true
