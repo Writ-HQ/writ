@@ -59,6 +59,20 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
+      # Docker Hub limits downloads by address, and GitHub's runners share
+      # theirs; logged in, they count against Writ's account. Read-only token,
+      # organisation secrets; skipped where they are not given (Dependabot).
+      - name: Log in to Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          else
+            echo "No Docker Hub secrets: pulling without logging in."
+          fi
+
       - name: Start Zitadel and the database
         # With providers.compose.yml from the start, so that Zitadel may
         # call providers-check.py's stand-in on the runner. Throwaway.
