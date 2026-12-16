@@ -3239,6 +3239,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/sign-out-everywhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End every login of the signed-in user
+         * @description Ends every login of the user's that started before now, this one included, as a password reset does (decision 0069): their tokens, refreshed ones too, then return `401 session_ended`. Signing in again works at once. Recorded as a security event. `503 provider_not_configured` on a server that does not ask the identity provider about tokens, where it would end nothing.
+         */
+        post: operations["signOutEverywhere"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/avatar": {
         parameters: {
             query?: never;
@@ -10698,7 +10718,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Authentication is missing or invalid (code `unauthenticated`), or the token is valid but multi-factor authentication is required and was not used (code `mfa_required`), or the token is valid but the account has been disabled (code `account_disabled`), or the token is valid but its sign-in started before the account's logins were ended, by a password reset (code `session_ended`). */
+        /** @description Authentication is missing or invalid (code `unauthenticated`), or the token is valid but multi-factor authentication is required and was not used (code `mfa_required`), or the token is valid but the account has been disabled (code `account_disabled`), or the token is valid but its sign-in started before the account's logins were ended, by a password reset or by signing out everywhere (code `session_ended`). */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;
@@ -17419,6 +17439,28 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    signOutEverywhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every login, this one included, has ended. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

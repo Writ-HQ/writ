@@ -10885,6 +10885,9 @@ type ServerInterface interface {
 	// RemoveSignInMethod Remove a sign-in method
 	// (POST /v1/me/sign-in-methods/remove)
 	RemoveSignInMethod(w http.ResponseWriter, r *http.Request)
+	// SignOutEverywhere End every login of the signed-in user
+	// (POST /v1/me/sign-out-everywhere)
+	SignOutEverywhere(w http.ResponseWriter, r *http.Request)
 	// MarkMyTourSeen Record that the signed-in user saw the welcome tour
 	// (POST /v1/me/tour)
 	MarkMyTourSeen(w http.ResponseWriter, r *http.Request)
@@ -12034,6 +12037,12 @@ func (_ Unimplemented) ConfirmSignInMethods(w http.ResponseWriter, r *http.Reque
 // RemoveSignInMethod Remove a sign-in method
 // (POST /v1/me/sign-in-methods/remove)
 func (_ Unimplemented) RemoveSignInMethod(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignOutEverywhere End every login of the signed-in user
+// (POST /v1/me/sign-out-everywhere)
+func (_ Unimplemented) SignOutEverywhere(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -15018,6 +15027,20 @@ func (siw *ServerInterfaceWrapper) RemoveSignInMethod(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveSignInMethod(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignOutEverywhere operation middleware
+func (siw *ServerInterfaceWrapper) SignOutEverywhere(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignOutEverywhere(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -27201,6 +27224,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/v1/me/profile", wrapper.UpdateMyProfile)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/sign-out-everywhere", wrapper.SignOutEverywhere)
+	})
+	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/me/avatar", wrapper.SetMyAvatar)
 	})
 	r.Group(func(r chi.Router) {
@@ -32528,6 +32554,80 @@ func (response RemoveSignInMethod500JSONResponse) VisitRemoveSignInMethodRespons
 type RemoveSignInMethod503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response RemoveSignInMethod503JSONResponse) VisitRemoveSignInMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignOutEverywhereRequestObject struct {
+}
+
+type SignOutEverywhereResponseObject interface {
+	VisitSignOutEverywhereResponse(w http.ResponseWriter) error
+}
+
+type SignOutEverywhere204Response struct {
+}
+
+func (response SignOutEverywhere204Response) VisitSignOutEverywhereResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SignOutEverywhere401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SignOutEverywhere401JSONResponse) VisitSignOutEverywhereResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignOutEverywhere429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response SignOutEverywhere429JSONResponse) VisitSignOutEverywhereResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignOutEverywhere500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SignOutEverywhere500JSONResponse) VisitSignOutEverywhereResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignOutEverywhere503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SignOutEverywhere503JSONResponse) VisitSignOutEverywhereResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -64356,6 +64456,9 @@ type StrictServerInterface interface {
 	// RemoveSignInMethod Remove a sign-in method
 	// (POST /v1/me/sign-in-methods/remove)
 	RemoveSignInMethod(ctx context.Context, request RemoveSignInMethodRequestObject) (RemoveSignInMethodResponseObject, error)
+	// SignOutEverywhere End every login of the signed-in user
+	// (POST /v1/me/sign-out-everywhere)
+	SignOutEverywhere(ctx context.Context, request SignOutEverywhereRequestObject) (SignOutEverywhereResponseObject, error)
 	// MarkMyTourSeen Record that the signed-in user saw the welcome tour
 	// (POST /v1/me/tour)
 	MarkMyTourSeen(ctx context.Context, request MarkMyTourSeenRequestObject) (MarkMyTourSeenResponseObject, error)
@@ -66631,6 +66734,30 @@ func (sh *strictHandler) RemoveSignInMethod(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveSignInMethodResponseObject); ok {
 		if err := validResponse.VisitRemoveSignInMethodResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SignOutEverywhere operation middleware
+func (sh *strictHandler) SignOutEverywhere(w http.ResponseWriter, r *http.Request) {
+	var request SignOutEverywhereRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SignOutEverywhere(ctx, request.(SignOutEverywhereRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SignOutEverywhere")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SignOutEverywhereResponseObject); ok {
+		if err := validResponse.VisitSignOutEverywhereResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

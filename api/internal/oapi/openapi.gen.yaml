@@ -38,8 +38,8 @@ info:
     code `mfa_required`; the client should send the user to sign in again
     with a second factor.
 
-    A password reset ends every login that started before it, refreshed
-    tokens included. A token from such a login returns `401` with code
+    A password reset, or signing out everywhere, ends every login that
+    started before it, refreshed tokens included. A token from such a login returns `401` with code
     `session_ended`; the client should send the user to sign in again.
 
     An account can be disabled in Writ itself. A valid token for a disabled
@@ -6789,6 +6789,29 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/sign-out-everywhere:
+    post:
+      operationId: signOutEverywhere
+      summary: End every login of the signed-in user
+      description: >-
+        Ends every login of the user's that started before now, this one
+        included, as a password reset does (decision 0069): their tokens,
+        refreshed ones too, then return `401 session_ended`. Signing in
+        again works at once. Recorded as a security event. `503
+        provider_not_configured` on a server that does not ask the
+        identity provider about tokens, where it would end nothing.
+      tags: [account]
+      responses:
+        "204":
+          description: Every login, this one included, has ended.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/me/avatar:
     put:
       operationId: setMyAvatar
@@ -12590,7 +12613,8 @@ components:
         not used (code `mfa_required`), or the token is valid but the
         account has been disabled (code `account_disabled`), or the token
         is valid but its sign-in started before the account's logins were
-        ended, by a password reset (code `session_ended`).
+        ended, by a password reset or by signing out everywhere (code
+        `session_ended`).
       content:
         application/json:
           schema:

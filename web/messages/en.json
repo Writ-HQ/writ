@@ -4944,6 +4944,16 @@
         "title": "Connected accounts",
         "body": "Accounts that log you in to Writ, followed by your second step. To connect another, log out and choose it on the log-in page.",
         "one": "{provider} ({name})"
+      },
+      "signOutEverywhere": {
+        "title": "Sign out everywhere",
+        "body": "Lost a phone, or used a shared computer? This signs you out of Writ on every device and browser, this one too.",
+        "button": "Sign out everywhere",
+        "confirmTitle": "Sign out everywhere?",
+        "confirmBody": "Every device and browser signed in to your account, this one included, will have to sign in again. Your workspaces and data stay as they are.",
+        "confirm": "Sign out everywhere",
+        "notSetUp": "This site can’t sign you out everywhere yet.",
+        "failed": "Couldn’t sign you out everywhere. Try again in a moment."
       }
     },
     "webhooks": {
@@ -6403,7 +6413,8 @@
           "sign_in_method__added": "Sign-in method added",
           "sign_in_method__removed": "Sign-in method removed",
           "password__reset": "Password reset",
-          "account__closed": "Account closed"
+          "account__closed": "Account closed",
+          "sessions__ended": "Signed out everywhere"
         },
         "report": "Access report",
         "reportIntro": "Everything Writ holds about this account, to answer the person’s request to see it: a page to print or save as a PDF. Opening it is recorded in the admin panel’s activity. What workspaces hold about the person is each workspace’s to answer.",

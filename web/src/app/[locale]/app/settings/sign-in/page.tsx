@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { EmptyState, LoadError } from "@/components/app/states";
 import { PageTitle } from "@/components/dashboard/kit";
 import { SignInMethods } from "@/components/settings/sign-in-methods";
+import { SignOutEverywhere } from "@/components/settings/sign-out-everywhere";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
@@ -13,7 +14,7 @@ import { apiFor } from "@/lib/api/server";
 import { ownSignInConfigured } from "@/lib/auth/own-sign-in";
 import { redirectForProblem, requireSession } from "@/lib/auth/server";
 
-import { changeSignInMethods } from "./actions";
+import { changeSignInMethods, signOutEverywhere } from "./actions";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -52,7 +53,10 @@ export default async function SignInMethodsPage({ params }: Props) {
         ) : !methods.ok ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : (
-          <SignInMethods methods={methods.data} change={changeSignInMethods} />
+          <div className="space-y-4">
+            <SignInMethods methods={methods.data} change={changeSignInMethods} />
+            <SignOutEverywhere end={signOutEverywhere} />
+          </div>
         )}
       </div>
     </div>

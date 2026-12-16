@@ -464,8 +464,15 @@ give both, for refreshed tokens the first sign-in's.
 - Locally, `make zitadel-seed` makes the application `Writ API (local)`
   and prints its settings (a new secret on each run). The local Zitadel
   does not force a second step, so `OIDC_REQUIRE_MFA` stays off there.
-- Not done: a "sign out everywhere" button in Settings, which would set
-  the same column.
+- Signing out everywhere (2026-12-16): Settings -> Your sign-in has a
+  button, after a confirmation, that sets the same column through POST
+  /v1/me/sign-out-everywhere, for a lost phone or a shared computer. It
+  ends this login too, records `sessions.ended` as a security event, and
+  the browser then signs out at Zitadel as the log-out button does. It
+  asks nothing more of the person: ending logins harms no one, and a
+  thief holding the session would end their own. On a server without
+  introspection it is 503 provider_not_configured, since it would end
+  nothing there.
 - On staging since 2026-12-16: the application `Writ API` (Basic) in the
   Writ project, its two secrets filled through a script that checked them
   with Zitadel first, and the API started with `token_introspection` and
