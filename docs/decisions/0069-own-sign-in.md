@@ -466,6 +466,14 @@ give both, for refreshed tokens the first sign-in's.
   does not force a second step, so `OIDC_REQUIRE_MFA` stays off there.
 - Not done: a "sign out everywhere" button in Settings, which would set
   the same column.
+- On staging since 2026-12-16: the application `Writ API` (Basic) in the
+  Writ project, its two secrets filled through a script that checked them
+  with Zitadel first, and the API started with `token_introspection` and
+  `mfa_required` true. A real sign-in with a passkey reached the app and
+  no token was refused. Everyone signed in before had to sign in again
+  once: tokens made before the application existed do not name it, so
+  Zitadel does not answer for them. The reset itself was not tried on
+  staging (the test account has no inbox); CI's sessions-check covers it.
 
 ## Checked in CI (2026-12-16)
 
