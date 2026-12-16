@@ -84,10 +84,20 @@ def user(admin, login, given, family):
         {"userNameQuery": {"userName": login, "method": "TEXT_QUERY_METHOD_EQUALS"}}]})
     if found.get("result"):
         return found["result"][0]["userId"]
-    return admin.call("POST", "/v2/users/human", {
+    user_id = admin.call("POST", "/v2/users/human", {
         "username": login, "profile": {"givenName": given, "familyName": family},
         "email": {"email": login, "isVerified": True},
         "password": {"password": PASSWORD, "changeRequired": False}})["userId"]
+    # Zitadel finds users by login name through a projection, which may lag
+    # the creation on a fresh instance: a session asked for at once can be
+    # told the user does not exist. Wait until it is found (ten seconds).
+    import time
+    by_login = {"queries": [{"loginNameQuery": {"loginName": login}}]}
+    for _ in range(40):
+        if admin.call("POST", "/v2/users", by_login).get("result"):
+            break
+        time.sleep(0.25)
+    return user_id
 
 
 LOGIN_POLICY_FIELDS = [
