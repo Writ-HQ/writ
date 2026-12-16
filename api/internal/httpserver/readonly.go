@@ -37,9 +37,13 @@ var readOnlyAllowed = map[string]bool{
 	"PATCH /v1/tenants/{tenant_id}/breaches/{breach_id}":       true,
 	"POST /v1/tenants/{tenant_id}/breaches/{breach_id}/close":  true,
 	"POST /v1/tenants/{tenant_id}/breaches/{breach_id}/reopen": true,
-	// Paying, which ends being read-only.
-	"POST /v1/tenants/{tenant_id}/billing/checkout": true,
-	"POST /v1/tenants/{tenant_id}/billing/portal":   true,
+	// Paying, which ends being read-only, and changing or ending what
+	// is paid (decision 0087).
+	"POST /v1/tenants/{tenant_id}/billing/checkout":                       true,
+	"POST /v1/tenants/{tenant_id}/billing/card":                           true,
+	"POST /v1/tenants/{tenant_id}/billing/checkouts/{checkout_id}/finish": true,
+	"POST /v1/tenants/{tenant_id}/billing/plan":                           true,
+	"POST /v1/tenants/{tenant_id}/billing/cancel":                         true,
 }
 
 // refusedReadOnly reports whether the operation must be refused because

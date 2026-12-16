@@ -6910,10 +6910,10 @@ paths:
       operationId: getBilling
       summary: The workspace's subscription to Writ
       description: >-
-        The workspace's billing status, its subscription as Stripe last
-        said it was, and the plans this server offers (decision 0065).
-        `plans` is empty when this server takes no payments for Writ.
-        Owners only.
+        The workspace's billing status, its latest subscription, the card
+        on file, and the plans this server offers (decisions 0065 and
+        0087). `plans` is empty when this server takes no payments for
+        Writ. Owners only.
       tags: [billing]
       responses:
         "200":
@@ -6935,16 +6935,15 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     post:
       operationId: startBillingCheckout
-      summary: Subscribe to Writ
+      summary: Start subscribing to Writ
       description: >-
-        Returns a link to Stripe Checkout for the plan, where the owner
-        gives a card and a billing address; Stripe Tax adds GST, HST or QST.
-        On a trial with more than two days left, the first charge waits
-        until the trial ends. Stripe sends the owner back to the web app's
-        billing settings, and its events change the workspace's status.
-        Allowed in a read-only workspace. `409 already_subscribed` while a
-        subscription is live or paused (change it in Stripe's portal), `409
-        billing_not_needed` for a comped workspace, `503
+        Starts a card check in Helcim's card form for the plan, with no
+        charge, and returns what the web page needs to show the form
+        (decision 0087). The first time, it makes the workspace's Helcim
+        customer, with the workspace's name only. Finish it with
+        `finishBillingCheckout` within an hour. Allowed in a read-only
+        workspace. `409 already_subscribed` while a subscription is live
+        or paused, `409 billing_not_needed` for a comped workspace, `503
         provider_not_configured` when this server takes no payments for
         Writ. Owners only. Recorded in the audit log.
       tags: [billing]
@@ -6956,11 +6955,11 @@ paths:
               $ref: "#/components/schemas/BillingCheckoutRequest"
       responses:
         "200":
-          description: Where to send the owner.
+          description: The card form to show.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BillingLink"
+                $ref: "#/components/schemas/BillingCheckout"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -6977,34 +6976,167 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
-  /v1/tenants/{tenant_id}/billing/portal:
+  /v1/tenants/{tenant_id}/billing/card:
     parameters:
       - $ref: "#/components/parameters/TenantId"
     post:
-      operationId: openBillingPortal
-      summary: Manage the subscription in Stripe
+      operationId: startBillingCardChange
+      summary: Change the card Writ charges
       description: >-
-        Returns a link to Stripe's customer portal, where the owner changes
-        the card or the plan, reads invoices and receipts, or cancels.
-        Allowed in a read-only workspace. `409 no_billing_customer` before
-        the workspace has ever subscribed, `503 provider_not_configured`
-        when this server takes no payments for Writ. Owners only.
+        Starts a card check in Helcim's card form, with no charge, whose
+        card becomes the one Writ charges once finished with
+        `finishBillingCheckout`. If the latest payment failed, finishing
+        also tries it again on the new card. Allowed in a read-only
+        workspace. `409 no_billing_customer` before the workspace has
+        ever subscribed, `503 provider_not_configured` when this server
+        takes no payments for Writ. Owners only. Recorded in the audit
+        log.
       tags: [billing]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BillingPortalRequest"
+              $ref: "#/components/schemas/BillingCardRequest"
       responses:
         "200":
-          description: Where to send the owner.
+          description: The card form to show.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BillingLink"
+                $ref: "#/components/schemas/BillingCheckout"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/billing/checkouts/{checkout_id}/finish:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: checkout_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: finishBillingCheckout
+      summary: Finish a card check
+      description: >-
+        Takes the transaction id Helcim's card form gave the page. Writ
+        reads the transaction back from Helcim: it must be an approved
+        card check for this workspace, made after the checkout started,
+        and not used before. Then it subscribes the workspace, or makes
+        the card the one Writ charges. Allowed in a read-only workspace.
+        `404` for a checkout this workspace does not have, `409
+        checkout_failed` for one that ended, was finished, or whose
+        transaction does not hold up, `409 already_subscribed` if another
+        subscription started meanwhile, `503 service_unavailable` when
+        Helcim does not answer. Owners only. Recorded in the audit log.
+      tags: [billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillingFinishRequest"
+      responses:
+        "200":
+          description: The workspace's billing now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingAccount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/billing/plan:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: switchBillingPlan
+      summary: Switch to the other plan
+      description: >-
+        Ends the current subscription and starts one on the plan from the
+        next billing date, on the card on file; nothing is charged or
+        prorated until then. Allowed in a read-only workspace. `409
+        not_subscribed` without a live subscription, `422` for the plan
+        it is already on, `503 service_unavailable` when Helcim does not
+        answer. Owners only. Recorded in the audit log.
+      tags: [billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillingPlanRequest"
+      responses:
+        "200":
+          description: The workspace's billing now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingAccount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/billing/cancel:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: cancelBilling
+      summary: Cancel the subscription
+      description: >-
+        Cancels the subscription at Helcim, so nothing more is charged.
+        The workspace stays active until the time paid for ends; until
+        then the owner can subscribe again, starting when it ends.
+        Cancelling twice changes nothing. Allowed in a read-only
+        workspace. `409 not_subscribed` without a live subscription, `503
+        service_unavailable` when Helcim does not answer. Owners only.
+        Recorded in the audit log.
+      tags: [billing]
+      responses:
+        "200":
+          description: The workspace's billing now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingAccount"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -10765,22 +10897,34 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
-  /v1/webhooks/stripe-billing:
+  /v1/webhooks/billing:
     post:
-      operationId: receiveStripeBillingWebhook
-      summary: Events from Stripe about subscriptions to Writ
+      operationId: receiveHelcimBillingWebhook
+      summary: Card transactions on Writ's Helcim account
       description: >-
-        Public. Stripe sends events on Writ's own account about the
-        workspaces' subscriptions: started, changed, paid late, ended. The
-        body must be signed with this endpoint's own secret
-        (`Stripe-Signature`, at most five minutes old), or `403`. Events
-        for customers no workspace has, and kinds Writ does not use, are
-        ignored. `200` once the event is kept to be worked through; Stripe
-        sends it again otherwise. Not rate limited.
+        Public. Helcim sends the id of each card transaction on Writ's
+        own account, renewals included (decision 0087). The body must be
+        signed with the webhook's verifier token (`webhook-id`,
+        `webhook-timestamp` at most five minutes old, `webhook-signature`),
+        or `403`. `200` once a check of that transaction's customer is
+        queued; transactions of customers no workspace has change
+        nothing. Helcim sends it again otherwise. Not rate limited.
       tags: [webhooks]
       security: []
       parameters:
-        - name: Stripe-Signature
+        - name: webhook-id
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: webhook-timestamp
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 20
+        - name: webhook-signature
           in: header
           required: false
           schema:
@@ -10791,10 +10935,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/StripeWebhook"
+              $ref: "#/components/schemas/HelcimWebhook"
       responses:
         "200":
-          description: Kept.
+          description: Queued.
         "400":
           $ref: "#/components/responses/BadRequest"
         "403":
@@ -15291,6 +15435,8 @@ components:
         - already_subscribed
         - billing_not_needed
         - no_billing_customer
+        - not_subscribed
+        - checkout_failed
         - workspace_limit
         - email_not_verified
         - sign_in_failed
@@ -15600,12 +15746,12 @@ components:
           type: boolean
     BillingPlan:
       type: string
-      description: "`monthly` or `yearly`, at the prices Stripe shows at checkout."
+      description: "`monthly` or `yearly`, at the prices of Writ's Helcim payment plans."
       enum: [monthly, yearly]
       x-enum-varnames: [BillingPlanMonthly, BillingPlanYearly]
     BillingAccount:
       type: object
-      required: [billing, subscription, plans, customer, can_subscribe]
+      required: [billing, subscription, plans, card, can_subscribe]
       properties:
         billing:
           $ref: "#/components/schemas/TenantBilling"
@@ -15619,15 +15765,29 @@ components:
           description: The plans this server offers; empty when it takes no payments for Writ.
           items:
             $ref: "#/components/schemas/BillingPlan"
-        customer:
-          type: boolean
-          description: Whether the workspace has subscribed before, so Stripe's portal has something to show.
+        card:
+          oneOf:
+            - $ref: "#/components/schemas/BillingCard"
+            - type: "null"
+          description: The card Writ charges, from the last card check; null before the first.
         can_subscribe:
           type: boolean
           description: >-
             Whether the owner can start a subscription now: plans are on
             offer, the workspace is not comped, and no subscription is
-            active, past due or paused in Stripe.
+            active, past due or paused, except one cancelled whose paid
+            time has not ended.
+    BillingCard:
+      type: object
+      required: [brand, last4]
+      properties:
+        brand:
+          type: string
+          description: Helcim's code for the card's brand, such as `VI` or `MC`.
+          maxLength: 10
+        last4:
+          type: string
+          pattern: "^[0-9]{4}$"
     BillingSubscription:
       type: object
       required: [status, plan, current_period_end, cancel_at_period_end]
@@ -15635,17 +15795,19 @@ components:
         status:
           type: string
           description: >-
-            `pending` (not yet paid), `active`, `past_due` or `ended`.
+            `pending` (not yet started), `active`, `past_due` or `ended`.
           enum: [pending, active, past_due, ended]
         plan:
           oneOf:
             - $ref: "#/components/schemas/BillingPlan"
             - type: "null"
-          description: Null for a price this server no longer offers.
+          description: Null for a plan this server no longer offers.
         current_period_end:
           type: [string, "null"]
           format: date-time
-          description: When the period paid for ends (the next charge, or the end if cancelled).
+          description: >-
+            Noon, Mountain time, on Helcim's next billing date: the next
+            charge, or when the paid time ends if cancelled.
         cancel_at_period_end:
           type: boolean
     BillingCheckoutRequest:
@@ -15657,21 +15819,59 @@ components:
           $ref: "#/components/schemas/BillingPlan"
         locale:
           $ref: "#/components/schemas/Locale"
-    BillingPortalRequest:
+    BillingCardRequest:
       type: object
       required: [locale]
       additionalProperties: false
       properties:
         locale:
           $ref: "#/components/schemas/Locale"
-    BillingLink:
+    BillingCheckout:
       type: object
-      required: [url]
+      required: [checkout_id, checkout_token, stand_in, expires_at]
       properties:
-        url:
+        checkout_id:
           type: string
-          format: uri
-          description: Stripe's page, for a short while only.
+          format: uuid
+        checkout_token:
+          type: string
+          description: Helcim's checkout token, for `appendHelcimPayIframe`.
+        stand_in:
+          type: boolean
+          description: >-
+            True when this server uses the stand-in: there is no Helcim
+            form to show, and the checkout token is the transaction id
+            to finish with.
+        expires_at:
+          type: string
+          format: date-time
+    BillingFinishRequest:
+      type: object
+      required: [transaction_id]
+      additionalProperties: false
+      properties:
+        transaction_id:
+          type: string
+          description: The `transactionId` from Helcim's form.
+          pattern: "^[A-Za-z0-9_-]{1,64}$"
+    BillingPlanRequest:
+      type: object
+      required: [plan]
+      additionalProperties: false
+      properties:
+        plan:
+          $ref: "#/components/schemas/BillingPlan"
+    HelcimWebhook:
+      type: object
+      description: "Helcim's notice: an id and a type, such as `cardTransaction`."
+      required: [type]
+      properties:
+        id:
+          type: string
+          maxLength: 64
+        type:
+          type: string
+          maxLength: 100
     TenantList:
       type: object
       required: [data, page]
