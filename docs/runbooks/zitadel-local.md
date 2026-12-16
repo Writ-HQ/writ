@@ -114,6 +114,13 @@ SIGNIN_CLIENT_KEY=<the API's value> /tmp/writ-passkey/bin/python \
     infra/zitadel/local/signin-api-check.py
 ```
 
+CI runs these checks too ("Sign-in checks",
+`.github/workflows/signin-checks.yml`): on pull requests that touch
+sign-in, every night, and by hand from the Actions tab, with the API
+started as a deployment with own sign-in would be (introspection and
+`OIDC_REQUIRE_MFA`). The browser page and provider checks still run by
+hand.
+
 To use Writ's own sign-in pages, give the web app `SIGNIN_CLIENT_KEY`
 too and run `python3 infra/zitadel/local/own-sign-in.py on`: it turns the
 instance's "Login V2 required" off (while on, Zitadel ignores each

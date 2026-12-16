@@ -115,7 +115,8 @@ provider_not_configured), carries a sealed state between steps
 address as a password account, limits per forwarded address and login
 name, and decides itself when a session may finish (policy.go: Force
 MFA is applied here). infra/zitadel/local/signin-api-check.py checks
-it; Terraform's own_sign_in_enabled makes its secrets. The web pages are
+it, with the other API-level checks, in CI ("Sign-in checks", on
+sign-in PRs and nightly); Terraform's own_sign_in_enabled makes its secrets. The web pages are
 in: /[locale]/login?authRequest=... (where Zitadel sends the web
 application's sign-ins once switched) runs each step as a server action
 (/web/src/lib/auth/sign-in-flow.ts; SIGNIN_CLIENT_KEY, state cookie
