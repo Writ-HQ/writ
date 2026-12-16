@@ -66,6 +66,22 @@ describe("GET /api/auth/login", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
+  it("starts nothing for a prefetch, a router fetch or a frame, so another tab's sign-in is kept", async () => {
+    const background: Record<string, string>[] = [{ rsc: "1" }, { "next-router-prefetch": "1" }, { purpose: "prefetch" }, { "sec-fetch-dest": "empty" }, { "sec-fetch-dest": "iframe" }];
+    for (const headers of background) {
+      const request = new NextRequest(new URL("/api/auth/login?locale=en", APP_URL), { headers });
+      const response = await startSignIn(request, deps);
+      expect(response.status, JSON.stringify(headers)).toBe(204);
+      expect(response.headers.get("set-cookie")).toBeNull();
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+    // A page load, as when the browser goes there itself, starts one.
+    const page = new NextRequest(new URL("/api/auth/login?locale=en", APP_URL), { headers: { "sec-fetch-dest": "document" } });
+    const response = await startSignIn(page, deps);
+    expect(response.status).toBe(307);
+    expect(response.headers.get("set-cookie")).toContain(`${names().signIn.name}=`);
+  });
+
   it("keeps the attempt in a short-lived cookie only the sign-in routes receive", async () => {
     const response = await startSignIn(get("/api/auth/login?locale=en"), deps);
     const header = response.headers.get("set-cookie") ?? "";
