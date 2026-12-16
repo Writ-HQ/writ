@@ -10,8 +10,11 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -263,6 +266,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	caseService.WithInbound(inbound.Domain)
 	mailService := messaging.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService).WithClicks(cfg.ClicksCounted())
+	// Workspaces' own sending domains (decision 0091), only with
+	// SENDING_DOMAINS: the worker must be allowed to make SES identities.
+	// No workspace may send from Writ's own domains.
+	domainsOn, err := boolSetting(getenv, "SENDING_DOMAINS")
+	if err != nil {
+		return err
+	}
+	mailService.WithReservedDomains(reservedDomains(cfg.MailFrom, cfg.WebOrigin, inbound.Domain)...).WithSendingDomains(domainsOn)
 	formService := forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(pool, inserter, socialOpts)
 	paymentService := payments.NewService(pool, inserter, payments.Options{
@@ -428,4 +439,33 @@ func onOff(on bool) string {
 		return "on"
 	}
 	return "off"
+}
+
+// boolSetting reads a true or false setting; unset is false.
+func boolSetting(getenv func(string) string, name string) (bool, error) {
+	v := strings.TrimSpace(getenv(name))
+	if v == "" {
+		return false, nil
+	}
+	on, err := strconv.ParseBool(v)
+	if err != nil {
+		return false, fmt.Errorf("%s: %q is not true or false", name, v)
+	}
+	return on, nil
+}
+
+// reservedDomains are the domains of Writ's own addresses: the sending
+// address's, the web app's and the inbound mail domain's.
+func reservedDomains(mailFrom, webOrigin, inbound string) []string {
+	var out []string
+	if _, d, ok := strings.Cut(mailFrom, "@"); ok {
+		out = append(out, d)
+	}
+	if u, err := url.Parse(webOrigin); err == nil && u.Hostname() != "" && net.ParseIP(u.Hostname()) == nil && u.Hostname() != "localhost" {
+		out = append(out, u.Hostname())
+	}
+	if inbound != "" {
+		out = append(out, inbound)
+	}
+	return out
 }

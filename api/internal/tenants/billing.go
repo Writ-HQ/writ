@@ -282,3 +282,13 @@ func ActiveOwners(ctx context.Context, tx pgx.Tx) ([]uuid.UUID, error) {
 	}
 	return ids, nil
 }
+
+// ActiveManagers lists the users who are active owners or admins of the
+// tenant of tx.
+func ActiveManagers(ctx context.Context, tx pgx.Tx) ([]uuid.UUID, error) {
+	ids, err := tenantsdb.New(tx).ActiveManagers(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("tenants: listing owners and admins: %w", err)
+	}
+	return ids, nil
+}

@@ -80,6 +80,9 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.ReviewNoticeWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.WelcomeWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &messaging.DomainPrepareWorker{DomainWorkers: domainWorkers()})
+	river.AddWorker(workers, &messaging.DomainDeleteWorker{DomainWorkers: domainWorkers()})
+	river.AddWorker(workers, &messaging.DomainBrokenWorker{DB: db.App, Mailer: box.mailer()})
 	// As the worker: a paid membership link adds a term (decision 0062).
 	members := memberships.NewService(db.App, nil, webhooks.NewService(db.App, inserter(t), testWebhookSealer(t), true))
 	paymentService := payments.NewService(db.App, inserter(t), payments.Options{Provider: testPayments, Sealer: testPaymentSealer})

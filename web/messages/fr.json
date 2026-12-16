@@ -1913,7 +1913,8 @@
       "timeout": "Le serveur de courriel a mis trop de temps à répondre.",
       "address_not_allowed": "Ce serveur n’est pas sur Internet.",
       "mailbox_required": "Connectez d’abord votre propre boîte courriel, dans Paramètres, Votre courriel.",
-      "mailbox_needs_reconnect": "Votre boîte courriel doit être connectée de nouveau, dans Paramètres, Votre courriel."
+      "mailbox_needs_reconnect": "Votre boîte courriel doit être connectée de nouveau, dans Paramètres, Votre courriel.",
+      "domain_unavailable": "Ce domaine ne peut pas être utilisé."
     },
     "pager": {
       "label": "Pagination",
@@ -3532,6 +3533,88 @@
           "what": "Envoyé à un membre 30 jours avant le dernier jour de son adhésion et ce jour-là, entre 9 h et 20 h, s’il a consenti aux courriels.",
           "bodyHint": "'{first_name}' devient le prénom du membre, '{membership}' le nom de l’adhésion et '{end_date}' son dernier jour. Writ ajoute vos coordonnées d’expéditeur et un lien de désabonnement."
         }
+      },
+      "sendingDomain": {
+        "title": "Domaine d’envoi",
+        "intro": "Envoyez vos envois et vos courriels automatiques depuis votre propre domaine, comme nouvelles@votre-bureau.ca, plutôt que depuis l’adresse de Writ.",
+        "back": "Retour à Courriel",
+        "loadError": "Le domaine d’envoi n’a pas pu être chargé.",
+        "loadErrorBody": "Réessayez dans un moment.",
+        "fromWrit": "Vos envois et vos courriels automatiques partent de l’adresse de Writ, avec votre nom et votre adresse de réponse.",
+        "askManager": "Un propriétaire ou un administrateur peut configurer un domaine d’envoi.",
+        "localPart": "Avant le @",
+        "localPartHint": "Comme nouvelles ou info.",
+        "domain": "Votre domaine",
+        "domainHint": "Un domaine que votre organisation contrôle, où vous pouvez ajouter des enregistrements DNS.",
+        "domainExample": "votre-bureau.ca",
+        "preview": "Les courriels partiront de {address}",
+        "add": "Ajouter le domaine",
+        "added": "Domaine ajouté. Ses enregistrements DNS apparaîtront ici dans un moment.",
+        "changeHint": "L’adresse à {domain}. Aucun nouvel enregistrement DNS n’est nécessaire.",
+        "change": "Modifier",
+        "changed": "Adresse modifiée.",
+        "remove": "Retirer le domaine",
+        "removeToRetry": "Le retirer et réessayer",
+        "removeTitle": "Retirer {domain}?",
+        "removeBody": "Les envois et les courriels automatiques partiront de nouveau de l’adresse de Writ, dès maintenant. Vous pourrez ajouter un domaine plus tard, ce qui demande d’ajouter de nouveau ses enregistrements DNS.",
+        "removed": "Domaine retiré. Les courriels partent de l’adresse de Writ.",
+        "expires": "En attente jusqu’au {when}. Ensuite, retirez-le et réessayez.",
+        "lastChecked": "Dernière vérification : {when}.",
+        "dmarcFound": "Enregistrement DMARC trouvé :",
+        "dmarcNone": "Aucun enregistrement DMARC trouvé. Ajouter celui qui est suggéré vous permet de recevoir des rapports sur les courriels envoyés au nom de votre domaine.",
+        "status": {
+          "preparing": "En préparation",
+          "pending": "En attente du DNS",
+          "verified": "En service",
+          "broken": "Enregistrements manquants",
+          "failed": "Non configuré"
+        },
+        "explain": {
+          "preparing": "Writ configure {address}. Les enregistrements DNS à ajouter apparaîtront ici dans un moment.",
+          "pending": "Ajoutez les enregistrements ci-dessous là où le DNS de votre domaine est géré. Dès que les trois enregistrements DKIM sont trouvés, les courriels partent de {address}. D’ici là, ils partent de l’adresse de Writ.",
+          "verified": "Les envois, les courriels automatiques et les confirmations partent de {address}.",
+          "broken": "Les enregistrements DKIM de {address} sont introuvables : les courriels partent de l’adresse de Writ jusqu’à leur retour. Vérifiez les enregistrements ci-dessous.",
+          "failed": {
+            "expired": "Les enregistrements DKIM n’ont pas été trouvés en 72 heures. Retirez le domaine et ajoutez-le de nouveau pour réessayer.",
+            "unavailable": "Ce domaine ne peut pas être utilisé dans Writ. Retirez-le pour en choisir un autre.",
+            "rejected": "Ce domaine n’a pas pu être configuré. Retirez-le et réessayez, ou choisissez-en un autre."
+          }
+        },
+        "records": {
+          "title": "Enregistrements DNS",
+          "intro": "Ajoutez chaque enregistrement exactement tel qu’il est affiché. Les changements DNS peuvent prendre quelques heures à être vus; Writ vérifie toutes les 15 minutes.",
+          "purpose": {
+            "dkim": "Signature DKIM",
+            "mail_from": "Retours (MAIL FROM)",
+            "dmarc": "Politique DMARC"
+          },
+          "required": "Obligatoire",
+          "recommended": "Recommandé",
+          "suggested": "Suggéré",
+          "found": "Trouvé",
+          "notFound": "Introuvable",
+          "name": "Nom",
+          "value": "Valeur",
+          "copy": "Copier",
+          "copied": "Copié",
+          "copyLabel": "Copier : {what}"
+        },
+        "errors": {
+          "domain": "Entrez un nom de domaine comme votre-bureau.ca.",
+          "localPart": "Utilisez des lettres, des chiffres, des points, des traits d’union ou des traits de soulignement, comme nouvelles.",
+          "unavailable": "Ce domaine ne peut pas être utilisé. Choisissez-en un autre.",
+          "hasDomain": "L’espace de travail a déjà un domaine d’envoi. Retirez-le d’abord.",
+          "noMail": "Le courriel n’est pas configuré sur ce serveur : un domaine d’envoi ne peut donc pas être utilisé."
+        },
+        "about": {
+          "title": "Fonctionnement",
+          "what": "Une fois le domaine en service, les envois, les courriels automatiques et les confirmations (formulaires d’inscription, pétitions, quarts, événements) partent de votre adresse.",
+          "notWhat": "Les messages de Writ à votre équipe, comme les courriels de connexion et les avis, viennent toujours de Writ.",
+          "replies": "Les réponses vont à l’adresse de réponse de vos paramètres de courriel, qui peut être à n’importe quel domaine.",
+          "dmarc": "Writ signe les courriels avec la clé DKIM de votre domaine : ils passent donc DMARC, même avec une politique stricte. Si les enregistrements cessent de fonctionner, les courriels partent de l’adresse de Writ et les propriétaires et administrateurs en sont avisés."
+        },
+        "cardHint": "Envoyez depuis votre propre domaine plutôt que depuis l’adresse de Writ.",
+        "open": "Domaine d’envoi"
       }
     },
     "posts": {
@@ -4629,7 +4712,13 @@
         "event_rsvp__status_changed": "a modifié une réponse à un événement",
         "riding__chosen": "a choisi la circonscription de l’espace",
         "riding__cleared": "a retiré la circonscription de l’espace",
-        "email__sent": "a envoyé un courriel depuis sa propre boîte"
+        "email__sent": "a envoyé un courriel depuis sa propre boîte",
+        "sending_domain__added": "a ajouté un domaine d’envoi",
+        "sending_domain__changed": "a modifié l’adresse d’envoi",
+        "sending_domain__verified": "a trouvé les enregistrements du domaine d’envoi",
+        "sending_domain__failed": "n’a pas pu configurer le domaine d’envoi",
+        "sending_domain__broken": "a constaté que les enregistrements du domaine d’envoi sont introuvables",
+        "sending_domain__removed": "a retiré le domaine d’envoi"
       }
     },
     "tasks": {

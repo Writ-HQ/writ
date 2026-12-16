@@ -397,6 +397,10 @@ variable "mail" {
     track_clicks: count clicks on the links in mailings (decision 0044).
     Off by default; turn it on only with the configuration set reporting
     Click events and the privacy policy saying so. Opens are never counted.
+    workspace_domains: let workspaces send from their own domains (decision
+    0091): the worker makes SES identities tagged with this environment.
+    Off by default; first tag Writ's own identities writ-environment =
+    platform (docs/runbooks/staging.md, "Workspaces' sending domains").
   EOT
   type = object({
     from              = string
@@ -406,6 +410,7 @@ variable "mail" {
     events_queue_url  = string
     events_queue_arn  = string
     track_clicks      = optional(bool, false)
+    workspace_domains = optional(bool, false)
   })
   default = null
 

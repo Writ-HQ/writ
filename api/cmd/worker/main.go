@@ -115,6 +115,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// (the task role in ECS); Writ keeps no AWS keys.
 	var sender messaging.Sender
 	var queue ses.QueueAPI
+	// Workspaces' own sending domains (decision 0091): SES identities
+	// tagged with this environment, or a stand-in beside the files.
+	var identities messaging.Identities
 	switch {
 	case sesOn:
 		sesClient, sqsClient, err := ses.Clients(ctx, sesCfg)
@@ -122,8 +125,19 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 			return err
 		}
 		sender, queue = ses.NewSender(sesClient, sesCfg.ConfigurationSet), sqsClient
+		// Only with SENDING_DOMAINS: the task role must allow it.
+		if v := strings.TrimSpace(getenv("SENDING_DOMAINS")); v != "" {
+			on, err := strconv.ParseBool(v)
+			if err != nil {
+				return fmt.Errorf("SENDING_DOMAINS: %q is not true or false", v)
+			}
+			if on {
+				identities = ses.NewIdentities(sesClient, sesCfg.Region, sesCfg.ConfigurationSet, environment(getenv))
+			}
+		}
 	case dir != "":
 		sender = messaging.FileSender{Dir: dir}
+		identities = &messaging.StandInIdentities{}
 	}
 	if from != "" {
 		if mailer, err = messaging.NewMailer(from, sender,
@@ -269,6 +283,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	invitations := &messaging.InvitationWorker{DB: pool, Mailer: mailer}
 	river.AddWorker(workers, invitations)
 	river.AddWorker(workers, &messaging.MailboxNoticeWorker{DB: pool, Mailer: mailer})
+	domains := &messaging.DomainWorkers{DB: pool, Identities: identities}
+	river.AddWorker(workers, &messaging.DomainPrepareWorker{DomainWorkers: domains})
+	river.AddWorker(workers, &messaging.DomainDeleteWorker{DomainWorkers: domains})
+	river.AddWorker(workers, &messaging.DomainScanWorker{DomainWorkers: domains})
+	river.AddWorker(workers, &messaging.DomainBrokenWorker{DB: pool, Mailer: mailer})
 	resets := auth.NewPasswordResets(pool)
 	resetLinks, err := signin.NewResetLinkWorker(resets, mailer, signInKey)
 	if err != nil {
@@ -340,6 +359,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	if paymentProvider != nil {
 		periodic = append(periodic, payments.RenewalsScanJob())
+	}
+	if identities != nil {
+		periodic = append(periodic, messaging.DomainScanJob())
 	}
 	if mailer.Sender != nil {
 		// Trial notices (decision 0064) only where email is set up: a

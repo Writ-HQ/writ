@@ -7672,6 +7672,141 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/sending-domain:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getSendingDomain
+      summary: The workspace's sending domain
+      description: >-
+        The domain the workspace's mailings, automatic emails and
+        confirmations are sent from once verified (decision 0091), with the
+        DNS records to add, or `null`. `available` says whether this server
+        sends email at all. Owners, admins and staff
+        (`mailing.write`); changing it is owners and admins.
+      tags: [messaging]
+      responses:
+        "200":
+          description: The sending domain, if any.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendingDomainState"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: addSendingDomain
+      summary: Add a sending domain
+      description: >-
+        Starts verifying a domain the workspace controls: Writ creates the
+        SES identity in the background (`status` preparing, then pending
+        with the records to add). Until it is verified, and whenever it
+        stops being, email goes from Writ's address as before. A pending
+        domain lapses after 72 hours. `409 domain_unavailable` when the
+        domain cannot be used (another workspace has it, or it is Writ's
+        own), never saying why; `409 conflict` when the workspace already
+        has one (remove it first). Owners and admins
+        (`mail_settings.manage`). Recorded in the audit log
+        (`sending_domain.added`).
+      tags: [messaging]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddSendingDomainRequest"
+      responses:
+        "201":
+          description: The domain, being prepared.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendingDomain"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: changeSendingDomain
+      summary: Change the address at the sending domain
+      description: >-
+        Changes the part before the @; no new DNS records are needed.
+        Owners and admins (`mail_settings.manage`). Recorded in the audit
+        log (`sending_domain.changed`).
+      tags: [messaging]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeSendingDomainRequest"
+      responses:
+        "200":
+          description: The domain, changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendingDomain"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: removeSendingDomain
+      summary: Remove the sending domain
+      description: >-
+        Email goes from Writ's address again at once, and the SES identity
+        is deleted in the background. Works in a read-only workspace.
+        Owners and admins (`mail_settings.manage`). Recorded in the audit
+        log (`sending_domain.removed`).
+      tags: [messaging]
+      responses:
+        "204":
+          description: The workspace has no sending domain now.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/mail-settings:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -13233,6 +13368,123 @@ components:
           format: uuid
         locked:
           type: boolean
+    SendingDomainState:
+      type: object
+      required: [available, domain]
+      properties:
+        available:
+          type: boolean
+          description: Whether this server sends email, so a domain can be used.
+        domain:
+          oneOf:
+            - $ref: "#/components/schemas/SendingDomain"
+            - type: "null"
+    SendingDomain:
+      type: object
+      description: >-
+        A workspace's sending domain (decision 0091). `status` is
+        `preparing` (the identity is being made), `pending` (waiting for
+        the DKIM records, until `expires_at`), `verified` (email goes from
+        `address`), `broken` (it was verified, and its DKIM records are no
+        longer found: email goes from Writ's address until they are), or
+        `failed` (with `failure`: `expired` after 72 hours, `unavailable`
+        when the domain cannot be used, or `rejected` when SES refused
+        it). A failed domain is removed and added again to try again.
+      required: [id, domain, local_part, address, status, failure, dkim_status, mail_from_status, records, dmarc, verified_at, expires_at, last_checked_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        domain:
+          type: string
+        local_part:
+          type: string
+        address:
+          type: string
+          description: The address email goes from once verified.
+        status:
+          type: string
+          enum: [preparing, pending, verified, broken, failed]
+        failure:
+          oneOf:
+            - type: string
+              enum: [expired, unavailable, rejected]
+            - type: "null"
+        dkim_status:
+          description: What SES last reported of the DKIM records.
+          oneOf:
+            - type: string
+              enum: [pending, success, failed, temporary_failure, not_started]
+            - type: "null"
+        mail_from_status:
+          description: What SES last reported of the MAIL FROM records (recommended, not required).
+          oneOf:
+            - type: string
+              enum: [pending, success, failed, temporary_failure]
+            - type: "null"
+        records:
+          type: array
+          description: The DNS records to add; empty while preparing.
+          items:
+            $ref: "#/components/schemas/DnsRecord"
+        dmarc:
+          description: >-
+            The DMARC record found for the domain (or the domain it is part
+            of), or null when none was found or it was not looked up yet.
+          type: [string, "null"]
+        verified_at:
+          type: [string, "null"]
+          format: date-time
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+        last_checked_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    DnsRecord:
+      type: object
+      required: [purpose, type, name, value, required]
+      properties:
+        purpose:
+          type: string
+          enum: [dkim, mail_from, dmarc]
+        type:
+          type: string
+          enum: [CNAME, MX, TXT]
+        name:
+          type: string
+        value:
+          type: string
+        required:
+          type: boolean
+          description: DKIM is required; the MAIL FROM records are recommended; DMARC is a suggestion, shown only when the domain has none.
+    AddSendingDomainRequest:
+      type: object
+      additionalProperties: false
+      required: [domain, local_part]
+      properties:
+        domain:
+          type: string
+          maxLength: 253
+          description: A domain the workspace controls, such as riverside-office.ca.
+        local_part:
+          type: string
+          maxLength: 64
+          description: The part before the @, such as news.
+    ChangeSendingDomainRequest:
+      type: object
+      additionalProperties: false
+      required: [local_part]
+      properties:
+        local_part:
+          type: string
+          maxLength: 64
     MailSettings:
       type: object
       required: [configured, from_name, reply_to, postal_address, updated_at, clicks_counted]
@@ -15836,6 +16088,7 @@ components:
         - address_not_allowed
         - mailbox_required
         - mailbox_needs_reconnect
+        - domain_unavailable
     ErrorDetailCode:
       type: string
       description: >-

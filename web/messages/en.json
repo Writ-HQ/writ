@@ -1913,7 +1913,8 @@
       "timeout": "The mail server took too long to answer.",
       "address_not_allowed": "That server isn’t on the internet.",
       "mailbox_required": "Connect your own mailbox first, in Settings, Your email.",
-      "mailbox_needs_reconnect": "Your mailbox needs connecting again, in Settings, Your email."
+      "mailbox_needs_reconnect": "Your mailbox needs connecting again, in Settings, Your email.",
+      "domain_unavailable": "This domain cannot be used."
     },
     "pager": {
       "label": "Pages",
@@ -3532,6 +3533,88 @@
           "what": "Sent to a member 30 days before their membership’s last day and on that day, between 9 a.m. and 8 p.m., if they opted in to email.",
           "bodyHint": "'{first_name}' becomes the member’s first name, '{membership}' the membership’s name and '{end_date}' its last day. Writ adds your sender details and an unsubscribe link."
         }
+      },
+      "sendingDomain": {
+        "title": "Sending domain",
+        "intro": "Send your mailings and automatic emails from your own domain, such as news@your-office.ca, instead of Writ's address.",
+        "back": "Back to Email",
+        "loadError": "The sending domain could not be loaded.",
+        "loadErrorBody": "Try again in a moment.",
+        "fromWrit": "Your mailings and automatic emails go from Writ's address, with your name and your reply-to address.",
+        "askManager": "An owner or admin can set up a sending domain.",
+        "localPart": "Before the @",
+        "localPartHint": "Such as news or info.",
+        "domain": "Your domain",
+        "domainHint": "A domain your organisation controls, where you can add DNS records.",
+        "domainExample": "your-office.ca",
+        "preview": "Email will go from {address}",
+        "add": "Add the domain",
+        "added": "Domain added. Its DNS records appear here in a moment.",
+        "changeHint": "The address at {domain}. No new DNS records are needed.",
+        "change": "Change",
+        "changed": "Address changed.",
+        "remove": "Remove the domain",
+        "removeToRetry": "Remove it and try again",
+        "removeTitle": "Remove {domain}?",
+        "removeBody": "Mailings and automatic emails will go from Writ's address again at once. You can add a domain again later, which means adding its DNS records again.",
+        "removed": "Domain removed. Email goes from Writ's address.",
+        "expires": "Waiting until {when}. After that, remove it and try again.",
+        "lastChecked": "Last checked {when}.",
+        "dmarcFound": "DMARC record found:",
+        "dmarcNone": "No DMARC record found. Adding the suggested one lets you get reports on mail sent as your domain.",
+        "status": {
+          "preparing": "Preparing",
+          "pending": "Waiting for DNS",
+          "verified": "In use",
+          "broken": "Records missing",
+          "failed": "Not set up"
+        },
+        "explain": {
+          "preparing": "Writ is setting up {address}. The DNS records to add appear here in a moment.",
+          "pending": "Add the records below where your domain's DNS is managed. Once the three DKIM records are found, email goes from {address}. Until then, it goes from Writ's address.",
+          "verified": "Mailings, automatic emails and confirmations go from {address}.",
+          "broken": "The DKIM records for {address} are no longer found, so email goes from Writ's address until they are back. Check the records below.",
+          "failed": {
+            "expired": "The DKIM records were not found within 72 hours. Remove the domain and add it again to try again.",
+            "unavailable": "This domain cannot be used in Writ. Remove it to choose another.",
+            "rejected": "This domain could not be set up. Remove it and try again, or choose another."
+          }
+        },
+        "records": {
+          "title": "DNS records",
+          "intro": "Add each record exactly as shown. DNS changes can take a few hours to be seen; Writ checks every 15 minutes.",
+          "purpose": {
+            "dkim": "DKIM signature",
+            "mail_from": "Bounces (MAIL FROM)",
+            "dmarc": "DMARC policy"
+          },
+          "required": "Required",
+          "recommended": "Recommended",
+          "suggested": "Suggested",
+          "found": "Found",
+          "notFound": "Not found",
+          "name": "Name",
+          "value": "Value",
+          "copy": "Copy",
+          "copied": "Copied",
+          "copyLabel": "Copy the {what}"
+        },
+        "errors": {
+          "domain": "Enter a domain name such as your-office.ca.",
+          "localPart": "Use letters, digits, dots, hyphens or underscores, such as news.",
+          "unavailable": "This domain cannot be used. Choose another.",
+          "hasDomain": "The workspace has a sending domain already. Remove it first.",
+          "noMail": "Email is not set up on this server, so a sending domain cannot be used."
+        },
+        "about": {
+          "title": "How it works",
+          "what": "Once the domain is in use, mailings, automatic emails and confirmations (signup forms, petitions, shifts, events) go from your address.",
+          "notWhat": "Messages from Writ to your team, such as sign-in emails and notices, still come from Writ.",
+          "replies": "Replies go to the reply-to address in your mail settings, which can be at any domain.",
+          "dmarc": "Writ signs mail with your domain's DKIM key, so it passes DMARC even with a strict policy. If the records stop working, mail goes from Writ's address and owners and admins are told."
+        },
+        "cardHint": "Send from your own domain instead of Writ's address.",
+        "open": "Sending domain"
       }
     },
     "posts": {
@@ -4629,7 +4712,13 @@
         "event_rsvp__status_changed": "changed an answer to an event",
         "riding__chosen": "chose the workspace’s riding",
         "riding__cleared": "cleared the workspace’s riding",
-        "email__sent": "sent an email from their own mailbox"
+        "email__sent": "sent an email from their own mailbox",
+        "sending_domain__added": "added a sending domain",
+        "sending_domain__changed": "changed the sending address",
+        "sending_domain__verified": "found the sending domain’s records",
+        "sending_domain__failed": "could not set up the sending domain",
+        "sending_domain__broken": "found the sending domain’s records missing",
+        "sending_domain__removed": "removed the sending domain"
       }
     },
     "tasks": {

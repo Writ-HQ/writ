@@ -20,3 +20,11 @@ ORDER BY id;
 -- jobs that visit each one.
 -- name: LiveTenants :many
 SELECT tenant_id::uuid AS tenant_id FROM live_tenants();
+
+-- name: ActiveManagers :many
+SELECT user_id FROM memberships
+WHERE tenant_id = current_tenant_id()
+  AND role IN ('owner', 'admin')
+  AND status = 'active'
+  AND deleted_at IS NULL
+ORDER BY id;

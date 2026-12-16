@@ -94,6 +94,10 @@ type Settings struct {
 	ReplyTo       string
 	PostalAddress string
 	UpdatedAt     time.Time
+	// SendFrom is the address the tenant's own email goes from: its
+	// verified sending domain's (decision 0091), or "" for Writ's. Only
+	// filled where email is sent.
+	SendFrom string
 }
 
 // Status is where a mailing is.
@@ -217,6 +221,13 @@ type Service struct {
 	// chosen by clicks (decision 0061). Only reported; nothing here
 	// decides by it.
 	clicks bool
+	// reserved are Writ's own domains, which no workspace may send from
+	// (decision 0091).
+	reserved []string
+	// domainsOn says whether workspaces may add sending domains
+	// (SENDING_DOMAINS): the worker must be allowed to make SES
+	// identities.
+	domainsOn bool
 }
 
 // WithClicks records whether this deployment counts clicks on links

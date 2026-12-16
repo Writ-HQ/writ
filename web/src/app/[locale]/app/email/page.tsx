@@ -110,6 +110,14 @@ export default async function EmailPage({ params, searchParams }: Props) {
         </div>
       )}
 
+      <div className="mt-8">
+        <Card title={t("sendingDomain.title")} hint={t("sendingDomain.cardHint")}>
+          <Link href="/app/email/sending-domain" className={buttonStyles({ variant: "secondary" })}>
+            {t("sendingDomain.open")}
+          </Link>
+        </Card>
+      </div>
+
       <div id="sender" className="mt-8 scroll-mt-6">
         <Card title={t("settings.title")} hint={t("settings.hint")}>
           <MailSettingsPanel settings={settings} canManage={manage} save={saveMailSettings} />
