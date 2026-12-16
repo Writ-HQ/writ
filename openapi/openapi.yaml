@@ -4921,8 +4921,8 @@ paths:
       description: >-
         It stops: no reminders, and it no longer counts as active, though
         its terms stay. A renewal by hand or a payment link paid takes it
-        back. Monthly payments through Stripe (`monthly_payments`) go on
-        until cancelled in Stripe's Dashboard: each still adds a month,
+        back. Monthly payments (`monthly_payments`) go on until cancelled
+        where they were set up: each still adds a month,
         but leaves the membership cancelled. `409 conflict` when already
         cancelled. Owners, admins and staff. Recorded in the audit log.
       tags: [memberships]
@@ -4954,13 +4954,12 @@ paths:
       operationId: requestMembershipPayment
       summary: Ask for a membership's payment
       description: >-
-        Makes a 24-hour Stripe payment link for the type's price, for the
-        member: monthly for a one-month type, once otherwise (decision
-        0057). When it is paid, a term is added, as a renewal by hand
+        Makes a 24-hour payment link for the type's price, for the member
+        (decisions 0057 and 0088). A one-month type's link would be
+        monthly, which is `422` until monthly payment links are back. When it is paid, a term is added, as a renewal by hand
         would (decision 0062), and each later monthly payment adds a month.
         `409 conflict` for a free type or a membership for life, `409
-        payment_account_required` until the Stripe account can take
-        payments, `503 provider_not_configured` when this server takes
+        payment_account_required` until a Helcim account is connected, `503 provider_not_configured` when this server takes
         none. Owners, admins and staff. Recorded in the audit log as a
         payment asked for.
       tags: [memberships]
@@ -6914,10 +6913,10 @@ paths:
       operationId: getBilling
       summary: The workspace's subscription to Writ
       description: >-
-        The workspace's billing status, its subscription as Stripe last
-        said it was, and the plans this server offers (decision 0065).
-        `plans` is empty when this server takes no payments for Writ.
-        Owners only.
+        The workspace's billing status, its latest subscription, the card
+        on file, and the plans this server offers (decisions 0065 and
+        0087). `plans` is empty when this server takes no payments for
+        Writ. Owners only.
       tags: [billing]
       responses:
         "200":
@@ -6939,16 +6938,15 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     post:
       operationId: startBillingCheckout
-      summary: Subscribe to Writ
+      summary: Start subscribing to Writ
       description: >-
-        Returns a link to Stripe Checkout for the plan, where the owner
-        gives a card and a billing address; Stripe Tax adds GST, HST or QST.
-        On a trial with more than two days left, the first charge waits
-        until the trial ends. Stripe sends the owner back to the web app's
-        billing settings, and its events change the workspace's status.
-        Allowed in a read-only workspace. `409 already_subscribed` while a
-        subscription is live or paused (change it in Stripe's portal), `409
-        billing_not_needed` for a comped workspace, `503
+        Starts a card check in Helcim's card form for the plan, with no
+        charge, and returns what the web page needs to show the form
+        (decision 0087). The first time, it makes the workspace's Helcim
+        customer, with the workspace's name only. Finish it with
+        `finishBillingCheckout` within an hour. Allowed in a read-only
+        workspace. `409 already_subscribed` while a subscription is live
+        or paused, `409 billing_not_needed` for a comped workspace, `503
         provider_not_configured` when this server takes no payments for
         Writ. Owners only. Recorded in the audit log.
       tags: [billing]
@@ -6960,11 +6958,11 @@ paths:
               $ref: "#/components/schemas/BillingCheckoutRequest"
       responses:
         "200":
-          description: Where to send the owner.
+          description: The card form to show.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BillingLink"
+                $ref: "#/components/schemas/BillingCheckout"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -6981,34 +6979,167 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
-  /v1/tenants/{tenant_id}/billing/portal:
+  /v1/tenants/{tenant_id}/billing/card:
     parameters:
       - $ref: "#/components/parameters/TenantId"
     post:
-      operationId: openBillingPortal
-      summary: Manage the subscription in Stripe
+      operationId: startBillingCardChange
+      summary: Change the card Writ charges
       description: >-
-        Returns a link to Stripe's customer portal, where the owner changes
-        the card or the plan, reads invoices and receipts, or cancels.
-        Allowed in a read-only workspace. `409 no_billing_customer` before
-        the workspace has ever subscribed, `503 provider_not_configured`
-        when this server takes no payments for Writ. Owners only.
+        Starts a card check in Helcim's card form, with no charge, whose
+        card becomes the one Writ charges once finished with
+        `finishBillingCheckout`. If the latest payment failed, finishing
+        also tries it again on the new card. Allowed in a read-only
+        workspace. `409 no_billing_customer` before the workspace has
+        ever subscribed, `503 provider_not_configured` when this server
+        takes no payments for Writ. Owners only. Recorded in the audit
+        log.
       tags: [billing]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BillingPortalRequest"
+              $ref: "#/components/schemas/BillingCardRequest"
       responses:
         "200":
-          description: Where to send the owner.
+          description: The card form to show.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BillingLink"
+                $ref: "#/components/schemas/BillingCheckout"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/billing/checkouts/{checkout_id}/finish:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: checkout_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: finishBillingCheckout
+      summary: Finish a card check
+      description: >-
+        Takes the transaction id Helcim's card form gave the page. Writ
+        reads the transaction back from Helcim: it must be an approved
+        card check for this workspace, made after the checkout started,
+        and not used before. Then it subscribes the workspace, or makes
+        the card the one Writ charges. Allowed in a read-only workspace.
+        `404` for a checkout this workspace does not have, `409
+        checkout_failed` for one that ended, was finished, or whose
+        transaction does not hold up, `409 already_subscribed` if another
+        subscription started meanwhile, `503 service_unavailable` when
+        Helcim does not answer. Owners only. Recorded in the audit log.
+      tags: [billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillingFinishRequest"
+      responses:
+        "200":
+          description: The workspace's billing now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingAccount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/billing/plan:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: switchBillingPlan
+      summary: Switch to the other plan
+      description: >-
+        Ends the current subscription and starts one on the plan from the
+        next billing date, on the card on file; nothing is charged or
+        prorated until then. Allowed in a read-only workspace. `409
+        not_subscribed` without a live subscription, `422` for the plan
+        it is already on, `503 service_unavailable` when Helcim does not
+        answer. Owners only. Recorded in the audit log.
+      tags: [billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillingPlanRequest"
+      responses:
+        "200":
+          description: The workspace's billing now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingAccount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/billing/cancel:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: cancelBilling
+      summary: Cancel the subscription
+      description: >-
+        Cancels the subscription at Helcim, so nothing more is charged.
+        The workspace stays active until the time paid for ends; until
+        then the owner can subscribe again, starting when it ends.
+        Cancelling twice changes nothing. Allowed in a read-only
+        workspace. `409 not_subscribed` without a live subscription, `503
+        service_unavailable` when Helcim does not answer. Owners only.
+        Recorded in the audit log.
+      tags: [billing]
+      responses:
+        "200":
+          description: The workspace's billing now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingAccount"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -7026,11 +7157,11 @@ paths:
       - $ref: "#/components/parameters/TenantId"
     get:
       operationId: getPaymentAccount
-      summary: The workspace's Stripe account
+      summary: The workspace's Helcim account
       description: >-
-        Whether the workspace has connected a Stripe account, and whether it
-        can take payments yet. Money goes straight to that account: Writ
-        never holds it (decision 0057). Owners, admins and staff.
+        Whether the workspace has connected its Helcim account, through an
+        API token made in that account. Money goes straight to it: Writ
+        never holds it (decisions 0057 and 0088). Owners, admins and staff.
       tags: [payments]
       x-writ-pack: payments
       responses:
@@ -7048,13 +7179,52 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+    put:
+      operationId: connectPaymentAccount
+      summary: Connect the workspace's Helcim account
+      description: >-
+        Keeps an API token made in the workspace's own Helcim account,
+        once Helcim accepts it, sealed so that the database alone cannot
+        use it. Only its last four characters are shown again. Replaces an
+        account already connected. `422` with `token` when Helcim refuses
+        the token. Owners only. Recorded in the audit log. Without
+        payments on this server, `503 provider_not_configured`.
+      tags: [payments]
+      x-writ-pack: payments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentAccountRequest"
+      responses:
+        "200":
+          description: Connected.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentAccount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     delete:
       operationId: disconnectPaymentAccount
-      summary: Stop taking payments through the Stripe account
+      summary: Stop taking payments through the Helcim account
       description: >-
-        Writ stops making payment links for the account. The Stripe account
-        itself is the workspace's and stays as it is, with its payments.
-        Owners only. Recorded in the audit log.
+        Writ stops making payment links for the account and forgets its
+        token. The Helcim account itself is the workspace's and stays as
+        it is, with its payments. Owners only. Recorded in the audit log.
       tags: [payments]
       x-writ-pack: payments
       responses:
@@ -7068,76 +7238,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
-  /v1/tenants/{tenant_id}/payment-account/onboarding:
-    parameters:
-      - $ref: "#/components/parameters/TenantId"
-    post:
-      operationId: startPaymentOnboarding
-      summary: Connect a Stripe account, or finish setting it up
-      description: >-
-        Makes the workspace's Stripe account the first time, then returns
-        a single-use link to Stripe's own pages, where the owner gives
-        Stripe what it needs. Stripe sends them back to the web app's
-        payment settings. Owners only. Without payments on this server,
-        503 `provider_not_configured`.
-      tags: [payments]
-      x-writ-pack: payments
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PaymentOnboardingRequest"
-      responses:
-        "200":
-          description: Where to send the owner.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PaymentOnboarding"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
-  /v1/tenants/{tenant_id}/payment-account/refresh:
-    parameters:
-      - $ref: "#/components/parameters/TenantId"
-    post:
-      operationId: refreshPaymentAccount
-      summary: Ask Stripe whether the account can take payments now
-      description: >-
-        Reads the account from Stripe, as the web app does when Stripe
-        sends the owner back. Stripe's webhook keeps it current otherwise.
-        Owners only.
-      tags: [payments]
-      x-writ-pack: payments
-      responses:
-        "200":
-          description: The account.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PaymentAccount"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "500":
-          $ref: "#/components/responses/InternalError"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/payments:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -7179,13 +7279,15 @@ paths:
       operationId: createPayment
       summary: Ask for a payment
       description: >-
-        Makes a Stripe Checkout link for an amount in Canadian dollars,
-        once or every month, to send to someone or to open while they are
-        on the phone. Card details go to Stripe, never to Writ. The link
-        lasts 24 hours. When it is paid, the payment is the named person's,
-        or the earliest person with the address the payer gave, or a person
-        added with it (without consent to email). Needs a connected account
-        that can take payments (409 `payment_account_required`). Owners,
+        Makes a link to Writ's pay page for an amount in Canadian dollars,
+        to send to someone or to open while they are on the phone. They pay
+        on Helcim's card form, on the workspace's own Helcim account; card
+        details never reach Writ (decision 0088). The link lasts 24 hours.
+        Links are made once only for now: `monthly` is `422`. When it is
+        paid, the payment is the named person's, or the earliest person
+        with the address the payer gave, or a person added with it
+        (without consent to email). Needs a connected Helcim account (409
+        `payment_account_required`). Owners,
         admins and staff. Recorded in the audit log.
       tags: [payments]
       x-writ-pack: payments
@@ -10731,6 +10833,114 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/payment/preview:
+    post:
+      operationId: previewPaymentLink
+      summary: What a payment link is for
+      description: >-
+        Public. The workspace, what the payment is for and its amount, for
+        Writ's pay page (decision 0088). `404` for a token that is not a
+        payment link. Changes nothing. Limited per caller address.
+      tags: [payments]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentLinkRequest"
+      responses:
+        "200":
+          description: The payment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentLink"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/payment/checkout:
+    post:
+      operationId: startPaymentCheckout
+      summary: Start paying a payment link
+      description: >-
+        Public. Starts a HelcimPay.js purchase on the workspace's Helcim
+        account and answers its checkout token, valid for an hour. A link
+        not for a known person needs the payer's email (and takes a name).
+        `409 payment_closed` for a link paid, expired, or whose account
+        was disconnected. Limited per caller address.
+      tags: [payments]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentCheckoutRequest"
+      responses:
+        "200":
+          description: The card form to show.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentCheckout"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/payment/finish:
+    post:
+      operationId: finishPaymentCheckout
+      summary: Finish paying a payment link
+      description: >-
+        Public. Hands over the transaction id Helcim's form posted. Writ
+        reads the transaction back from Helcim, and records the payment as
+        paid only if it is an approved purchase in CAD for the amount and
+        the attempt's invoice, made after the attempt started, and used
+        for no other payment; otherwise `409 checkout_failed`. Answering
+        again for a paid link changes nothing. Limited per caller address.
+      tags: [payments]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentFinishRequest"
+      responses:
+        "200":
+          description: The payment, now paid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentLink"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/webhooks/stripe:
     post:
       operationId: receiveStripeWebhook
@@ -10769,22 +10979,34 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
-  /v1/webhooks/stripe-billing:
+  /v1/webhooks/billing:
     post:
-      operationId: receiveStripeBillingWebhook
-      summary: Events from Stripe about subscriptions to Writ
+      operationId: receiveHelcimBillingWebhook
+      summary: Card transactions on Writ's Helcim account
       description: >-
-        Public. Stripe sends events on Writ's own account about the
-        workspaces' subscriptions: started, changed, paid late, ended. The
-        body must be signed with this endpoint's own secret
-        (`Stripe-Signature`, at most five minutes old), or `403`. Events
-        for customers no workspace has, and kinds Writ does not use, are
-        ignored. `200` once the event is kept to be worked through; Stripe
-        sends it again otherwise. Not rate limited.
+        Public. Helcim sends the id of each card transaction on Writ's
+        own account, renewals included (decision 0087). The body must be
+        signed with the webhook's verifier token (`webhook-id`,
+        `webhook-timestamp` at most five minutes old, `webhook-signature`),
+        or `403`. `200` once a check of that transaction's customer is
+        queued; transactions of customers no workspace has change
+        nothing. Helcim sends it again otherwise. Not rate limited.
       tags: [webhooks]
       security: []
       parameters:
-        - name: Stripe-Signature
+        - name: webhook-id
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: webhook-timestamp
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 20
+        - name: webhook-signature
           in: header
           required: false
           schema:
@@ -10795,10 +11017,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/StripeWebhook"
+              $ref: "#/components/schemas/HelcimWebhook"
       responses:
         "200":
-          description: Kept.
+          description: Queued.
         "400":
           $ref: "#/components/responses/BadRequest"
         "403":
@@ -14525,47 +14747,40 @@ components:
       additionalProperties: true
     PaymentAccountStatus:
       type: string
-      description: >-
-        `not_connected`: no account, or disconnected; `onboarding`: Stripe
-        still needs something from the owner; `active`: it can take
-        payments.
-      enum: [not_connected, onboarding, active]
+      description: "`not_connected`: no account, or disconnected; `active`: it can take payments."
+      enum: [not_connected, active]
     PaymentAccount:
       type: object
-      required: [status, details_submitted, charges_enabled, connected_at, connected_by]
+      required: [status, token_hint, connected_at, connected_by]
       properties:
         status:
           $ref: "#/components/schemas/PaymentAccountStatus"
-        details_submitted:
-          type: boolean
-          description: The owner has given Stripe what it asked for.
-        charges_enabled:
-          type: boolean
-          description: Stripe lets the account take payments.
+        token_hint:
+          type: [string, "null"]
+          description: The last four characters of the Helcim API token, to tell tokens apart.
         connected_at:
           type: [string, "null"]
           format: date-time
         connected_by:
           type: [string, "null"]
           format: uuid
-    PaymentOnboardingRequest:
+    PaymentAccountRequest:
       type: object
-      required: [locale]
+      required: [token]
       additionalProperties: false
       properties:
-        locale:
-          $ref: "#/components/schemas/Locale"
-    PaymentOnboarding:
-      type: object
-      required: [url]
-      properties:
-        url:
+        token:
           type: string
-          format: uri
-          description: Stripe's page. Single-use, and only for a few minutes.
+          minLength: 16
+          maxLength: 500
+          pattern: "^[A-Za-z0-9._~+/=-]{16,500}$"
+          description: An API token made in the workspace's own Helcim account. Never shown again.
     PaymentKind:
       type: string
-      description: "`one_off`, or `monthly`: the same amount every month until it is cancelled in Stripe."
+      description: >-
+        `one_off`, or `monthly`: the same amount every month. Payment links
+        are made once only for now (decision 0088): asking for `monthly`
+        is `422`.
       enum: [one_off, monthly]
     PaymentStatus:
       type: string
@@ -14573,7 +14788,8 @@ components:
         `open`: the link is waiting to be paid; `processing`: paid by a
         method that takes days to clear; `paid`; `failed`; `expired`: the
         link was not used in time; `refunded`: wholly refunded (a partial
-        refund stays `paid`, with `refunded_cents`).
+        refund stays `paid`, with `refunded_cents`). Payments taken through
+        Helcim are `open`, `paid` or `expired`.
       enum: [open, processing, paid, failed, expired, refunded]
     SubscriptionStatus:
       type: string
@@ -14597,7 +14813,7 @@ components:
           enum: [cad]
         description:
           type: string
-          description: What the payer sees on Stripe's page and receipt.
+          description: What the payer sees on Writ's pay page.
         status:
           $ref: "#/components/schemas/PaymentStatus"
         refunded_cents:
@@ -14608,14 +14824,14 @@ components:
           format: uuid
         payer_name:
           type: [string, "null"]
-          description: The name the payer gave Stripe.
+          description: The name the payer gave, or the name on their card.
         payer_email:
           type: [string, "null"]
-          description: The address the payer gave Stripe.
+          description: The address the payer gave on the pay page.
         checkout_url:
           type: [string, "null"]
           format: uri
-          description: The link to pay, while the payment is `open`.
+          description: Writ's pay page for it, while the payment is `open` and its 24 hours last.
         expires_at:
           type: [string, "null"]
           format: date-time
@@ -14671,9 +14887,90 @@ components:
         person_id:
           type: string
           format: uuid
-          description: Whose payment it is, if known; their first address is filled in on Stripe's page.
+          description: Whose payment it is, if known; the pay page then asks no name or address.
         language:
           $ref: "#/components/schemas/Locale"
+    PaymentLinkRequest:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          $ref: "#/components/schemas/PaymentLinkToken"
+    PaymentLinkToken:
+      type: string
+      description: The token after `#` in the payment link.
+      pattern: "^[A-Za-z0-9_-]{20,128}$"
+    PaymentLinkStatus:
+      type: string
+      description: "`open`: can be paid; `paid`; `expired`: its 24 hours are over, or it can no longer be paid."
+      enum: [open, paid, expired]
+    PaymentLink:
+      type: object
+      required: [workspace_name, description, amount_cents, currency, status, asks_payer, language]
+      properties:
+        workspace_name:
+          type: string
+        description:
+          type: string
+        amount_cents:
+          type: integer
+          format: int64
+        currency:
+          type: string
+          enum: [cad]
+        status:
+          $ref: "#/components/schemas/PaymentLinkStatus"
+        asks_payer:
+          type: boolean
+          description: Whether the page asks the payer's name and email (a link not for a known person).
+        language:
+          $ref: "#/components/schemas/Locale"
+    PaymentCheckoutRequest:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          $ref: "#/components/schemas/PaymentLinkToken"
+        payer_name:
+          type: string
+          maxLength: 300
+          description: With `asks_payer`; ignored otherwise.
+        payer_email:
+          type: string
+          maxLength: 320
+          description: With `asks_payer`, required; ignored otherwise.
+    PaymentCheckout:
+      type: object
+      required: [checkout_id, checkout_token, stand_in, expires_at]
+      properties:
+        checkout_id:
+          type: string
+          format: uuid
+        checkout_token:
+          type: string
+          description: Helcim's checkout token, for `appendHelcimPayIframe`.
+        stand_in:
+          type: boolean
+          description: True when this server uses the stand-in; the checkout token is then the transaction id to finish with.
+        expires_at:
+          type: string
+          format: date-time
+    PaymentFinishRequest:
+      type: object
+      required: [token, checkout_id, transaction_id]
+      additionalProperties: false
+      properties:
+        token:
+          $ref: "#/components/schemas/PaymentLinkToken"
+        checkout_id:
+          type: string
+          format: uuid
+        transaction_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{1,64}$"
+          description: The `transactionId` from Helcim's form.
     MetaWebhook:
       type: object
       description: >-
@@ -15298,6 +15595,9 @@ components:
         - already_subscribed
         - billing_not_needed
         - no_billing_customer
+        - not_subscribed
+        - checkout_failed
+        - payment_closed
         - workspace_limit
         - email_not_verified
         - sign_in_failed
@@ -15450,7 +15750,7 @@ components:
         every tenant has. `political` is for campaigns; `nonprofit` for
         advocacy groups and charities; `charity_receipts` (official
         donation receipts) for charities only; `business` for businesses;
-        `payments` (taking payments through Stripe) for advocacy groups,
+        `payments` (taking payments through Helcim) for advocacy groups,
         charities and businesses; `petitions` for campaigns, advocacy
         groups and charities (decision 0068). An office has none, and a campaign takes
         no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they
@@ -15567,7 +15867,7 @@ components:
         Where a workspace stands with paying for Writ. `comped`: it does not
         pay and is never read-only. `trial`: on its free trial, until
         `trial_ends_at`, then read-only. `active`: subscribed and paid (or
-        in a trial Stripe holds before the first charge). `past_due`: a
+        in a trial, with the first charge waiting for its end). `past_due`: a
         payment failed; read-only once `grace_ends_at` passes unless it is
         paid. `ended`: the subscription is over, and the workspace is
         read-only until an owner subscribes again. More statuses may be
@@ -15607,12 +15907,12 @@ components:
           type: boolean
     BillingPlan:
       type: string
-      description: "`monthly` or `yearly`, at the prices Stripe shows at checkout."
+      description: "`monthly` or `yearly`, at the prices of Writ's Helcim payment plans."
       enum: [monthly, yearly]
       x-enum-varnames: [BillingPlanMonthly, BillingPlanYearly]
     BillingAccount:
       type: object
-      required: [billing, subscription, plans, customer, can_subscribe]
+      required: [billing, subscription, plans, card, can_subscribe]
       properties:
         billing:
           $ref: "#/components/schemas/TenantBilling"
@@ -15626,15 +15926,29 @@ components:
           description: The plans this server offers; empty when it takes no payments for Writ.
           items:
             $ref: "#/components/schemas/BillingPlan"
-        customer:
-          type: boolean
-          description: Whether the workspace has subscribed before, so Stripe's portal has something to show.
+        card:
+          oneOf:
+            - $ref: "#/components/schemas/BillingCard"
+            - type: "null"
+          description: The card Writ charges, from the last card check; null before the first.
         can_subscribe:
           type: boolean
           description: >-
             Whether the owner can start a subscription now: plans are on
             offer, the workspace is not comped, and no subscription is
-            active, past due or paused in Stripe.
+            active, past due or paused, except one cancelled whose paid
+            time has not ended.
+    BillingCard:
+      type: object
+      required: [brand, last4]
+      properties:
+        brand:
+          type: string
+          description: Helcim's code for the card's brand, such as `VI` or `MC`.
+          maxLength: 10
+        last4:
+          type: string
+          pattern: "^[0-9]{4}$"
     BillingSubscription:
       type: object
       required: [status, plan, current_period_end, cancel_at_period_end]
@@ -15642,17 +15956,19 @@ components:
         status:
           type: string
           description: >-
-            `pending` (not yet paid), `active`, `past_due` or `ended`.
+            `pending` (not yet started), `active`, `past_due` or `ended`.
           enum: [pending, active, past_due, ended]
         plan:
           oneOf:
             - $ref: "#/components/schemas/BillingPlan"
             - type: "null"
-          description: Null for a price this server no longer offers.
+          description: Null for a plan this server no longer offers.
         current_period_end:
           type: [string, "null"]
           format: date-time
-          description: When the period paid for ends (the next charge, or the end if cancelled).
+          description: >-
+            Noon, Mountain time, on Helcim's next billing date: the next
+            charge, or when the paid time ends if cancelled.
         cancel_at_period_end:
           type: boolean
     BillingCheckoutRequest:
@@ -15664,21 +15980,59 @@ components:
           $ref: "#/components/schemas/BillingPlan"
         locale:
           $ref: "#/components/schemas/Locale"
-    BillingPortalRequest:
+    BillingCardRequest:
       type: object
       required: [locale]
       additionalProperties: false
       properties:
         locale:
           $ref: "#/components/schemas/Locale"
-    BillingLink:
+    BillingCheckout:
       type: object
-      required: [url]
+      required: [checkout_id, checkout_token, stand_in, expires_at]
       properties:
-        url:
+        checkout_id:
           type: string
-          format: uri
-          description: Stripe's page, for a short while only.
+          format: uuid
+        checkout_token:
+          type: string
+          description: Helcim's checkout token, for `appendHelcimPayIframe`.
+        stand_in:
+          type: boolean
+          description: >-
+            True when this server uses the stand-in: there is no Helcim
+            form to show, and the checkout token is the transaction id
+            to finish with.
+        expires_at:
+          type: string
+          format: date-time
+    BillingFinishRequest:
+      type: object
+      required: [transaction_id]
+      additionalProperties: false
+      properties:
+        transaction_id:
+          type: string
+          description: The `transactionId` from Helcim's form.
+          pattern: "^[A-Za-z0-9_-]{1,64}$"
+    BillingPlanRequest:
+      type: object
+      required: [plan]
+      additionalProperties: false
+      properties:
+        plan:
+          $ref: "#/components/schemas/BillingPlan"
+    HelcimWebhook:
+      type: object
+      description: "Helcim's notice: an id and a type, such as `cardTransaction`."
+      required: [type]
+      properties:
+        id:
+          type: string
+          maxLength: 64
+        type:
+          type: string
+          maxLength: 100
     TenantList:
       type: object
       required: [data, page]
@@ -18709,7 +19063,7 @@ components:
     MembershipPaidBy:
       type: string
       description: >-
-        How a term was paid: `payment` (a Stripe payment link), `cash`,
+        How a term was paid: `payment` (a payment link), `cash`,
         `cheque`, `etransfer`, `other`, or `free`.
       enum: [payment, cash, cheque, etransfer, other, free]
     MembershipTerm:
@@ -19899,9 +20253,9 @@ components:
         monthly_payments:
           type: [boolean, "null"]
           description: >-
-            Whether monthly payments through Stripe still pay for it, so
-            that cancelling it in Writ should go with cancelling them in
-            Stripe's Dashboard. Only on a single membership; null in a
+            Whether monthly payments still pay for it, so that cancelling
+            it in Writ should go with cancelling them where they were set
+            up. Only on a single membership; null in a
             list.
         created_at:
           type: string
@@ -20466,7 +20820,7 @@ components:
           type: string
           description: >-
             How it is set up, as a word: such as `ses`, `files`, `graph`,
-            `stand-in`, `stripe`, `s3`, `folder`, `guardduty`, `dir`,
+            `stand-in`, `stripe`, `helcim`, `s3`, `folder`, `guardduty`, `dir`,
             `on` or `off`. Never a key or a secret.
     AdminJobState:
       type: string

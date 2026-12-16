@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { siteOrigin } from "./origin";
+import { configuredOrigin, siteOrigin } from "./origin";
 
 describe("siteOrigin", () => {
   it("prefers APP_URL to the server's own address", () => {
@@ -15,5 +15,17 @@ describe("siteOrigin", () => {
     expect(siteOrigin("http://localhost:3000/en/app", undefined)).toBe("http://localhost:3000");
     expect(siteOrigin("http://localhost:3000/en/app", "")).toBe("http://localhost:3000");
     expect(siteOrigin("http://localhost:3000/en/app", "not a url")).toBe("http://localhost:3000");
+  });
+});
+
+describe("configuredOrigin", () => {
+  it("keeps only APP_URL's origin", () => {
+    expect(configuredOrigin(" https://app.example.test/some/path ")).toBe("https://app.example.test");
+  });
+
+  it("is null without a usable APP_URL", () => {
+    expect(configuredOrigin(undefined)).toBeNull();
+    expect(configuredOrigin("")).toBeNull();
+    expect(configuredOrigin("not a url")).toBeNull();
   });
 });

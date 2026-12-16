@@ -4,13 +4,13 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
@@ -21,13 +21,8 @@ import (
 )
 
 func toAccount(a paymentsdb.PaymentAccount) Account {
-	out := Account{Status: Onboarding, DetailsSubmitted: a.DetailsSubmitted, ChargesEnabled: a.ChargesEnabled}
-	if a.ChargesEnabled {
-		out.Status = Active
-	}
 	at, by := a.CreatedAt, a.ConnectedBy
-	out.ConnectedAt, out.ConnectedBy = &at, &by
-	return out
+	return Account{Status: Active, TokenHint: a.TokenHint, ConnectedAt: &at, ConnectedBy: &by}
 }
 
 func connected(ctx context.Context, tx pgx.Tx) (*paymentsdb.PaymentAccount, error) {
@@ -41,7 +36,7 @@ func connected(ctx context.Context, tx pgx.Tx) (*paymentsdb.PaymentAccount, erro
 	return &a, nil
 }
 
-// GetAccount returns the workspace's Stripe account, as Writ last heard.
+// GetAccount returns the workspace's Helcim account.
 func (s *Service) GetAccount(ctx context.Context, user auth.User, m tenants.Membership) (Account, error) {
 	if err := allowed(m, tenants.PaymentRead); err != nil {
 		return Account{}, err
@@ -57,107 +52,61 @@ func (s *Service) GetAccount(ctx context.Context, user auth.User, m tenants.Memb
 	return out, wrap("reading the account", err)
 }
 
-// returnURL is the web app's payment settings, where Stripe sends the
-// owner back (step "return") or for a new link (step "refresh").
-func (s *Service) returnURL(locale, step string) string {
-	return s.opts.WebURL + "/" + locale + "/app/settings/payments?stripe=" + step
-}
+// tokenShape is what an API token may look like: Helcim's are letters,
+// digits and a few signs.
+var tokenShape = regexp.MustCompile(`^[A-Za-z0-9._~+/=-]{16,500}$`)
 
-// StartOnboarding makes the workspace's Stripe account the first time,
-// and returns a link to Stripe's pages to set it up.
-func (s *Service) StartOnboarding(ctx context.Context, user auth.User, m tenants.Membership, locale string) (string, error) {
-	if err := allowed(m, tenants.PaymentManage); err != nil {
-		return "", err
-	}
-	if s.opts.Provider == nil {
-		return "", ErrOff
-	}
-	if locale != "en" && locale != "fr" {
-		return "", invalid("locale", "locale must be en or fr")
-	}
-	var account *paymentsdb.PaymentAccount
-	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		var err error
-		account, err = connected(ctx, tx)
-		return err
-	})
-	if err != nil {
-		return "", wrap("reading the account", err)
-	}
-	if account == nil {
-		// Stripe is called outside any transaction. Two owners at once
-		// make two accounts; the second is refused by the database and
-		// the first is used.
-		id, err := s.opts.Provider.CreateAccount(ctx, "")
-		if err != nil {
-			return "", err
-		}
-		err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-			a, err := paymentsdb.New(tx).CreateAccount(ctx, paymentsdb.CreateAccountParams{ProviderAccountID: id, ConnectedBy: user.ID})
-			if err != nil {
-				return err
-			}
-			account = &a
-			return audit.Record(ctx, tx, audit.Event{
-				TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "payment_account.connected",
-				EntityType: "payment_account", EntityID: a.ID,
-			})
-		})
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-				var err error
-				account, err = connected(ctx, tx)
-				return err
-			})
-		}
-		if err != nil {
-			return "", wrap("keeping the account", err)
-		}
-		if account == nil {
-			return "", wrap("keeping the account", errors.New("no account after making one"))
-		}
-	}
-	return s.opts.Provider.OnboardingLink(ctx, account.ProviderAccountID, s.returnURL(locale, "refresh"), s.returnURL(locale, "return"))
-}
-
-// RefreshAccount asks Stripe whether the account can take payments now.
-func (s *Service) RefreshAccount(ctx context.Context, user auth.User, m tenants.Membership) (Account, error) {
+// ConnectAccount checks a Helcim API token made in the workspace's own
+// account and keeps it sealed, in place of any token kept before.
+func (s *Service) ConnectAccount(ctx context.Context, user auth.User, m tenants.Membership, token string) (Account, error) {
 	if err := allowed(m, tenants.PaymentManage); err != nil {
 		return Account{}, err
 	}
-	if s.opts.Provider == nil {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return Account{}, &InvalidError{Field: "token", Message: "token is required", Required: true}
+	}
+	if !tokenShape.MatchString(token) {
+		return Account{}, invalid("token", "token must be a Helcim API token")
+	}
+	if s.opts.Provider == nil || s.opts.Sealer == nil {
 		return Account{}, ErrOff
 	}
-	var account *paymentsdb.PaymentAccount
-	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		var err error
-		account, err = connected(ctx, tx)
-		return err
-	})
-	if err != nil {
-		return Account{}, wrap("reading the account", err)
-	}
-	if account == nil {
-		return Account{}, ErrNotConnected
-	}
-	state, err := s.opts.Provider.Account(ctx, account.ProviderAccountID)
-	if err != nil {
+	if err := s.opts.Provider.Check(ctx, token); err != nil {
+		if errors.Is(err, ErrTokenRefused) {
+			return Account{}, invalid("token", "Helcim did not accept this token")
+		}
 		return Account{}, err
 	}
 	var out Account
-	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		a, err := paymentsdb.New(tx).SetAccountState(ctx, paymentsdb.SetAccountStateParams{
-			ID: account.ID, DetailsSubmitted: state.DetailsSubmitted, ChargesEnabled: state.ChargesEnabled,
-		})
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		q := paymentsdb.New(tx)
+		replaced, err := q.DisconnectAccount(ctx)
+		if err != nil {
+			return err
+		}
+		id := uuid.Must(uuid.NewV7())
+		sealed, err := s.opts.Sealer.Seal(token, m.Tenant.ID, id)
+		if err != nil {
+			return err
+		}
+		hint := token[len(token)-4:]
+		a, err := q.ConnectAccount(ctx, paymentsdb.ConnectAccountParams{ID: id, TokenSealed: sealed, TokenHint: &hint, ConnectedBy: user.ID})
+		if err != nil {
+			return err
+		}
 		out = toAccount(a)
-		return err
+		return audit.Record(ctx, tx, audit.Event{
+			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "payment_account.connected",
+			EntityType: "payment_account", EntityID: a.ID, Metadata: map[string]any{"replaced": replaced > 0},
+		})
 	})
-	return out, wrap("keeping the account's state", err)
+	return out, wrap("keeping the account", err)
 }
 
-// Disconnect stops making payment links for the account. The Stripe
-// account is the workspace's, and stays as it is.
+// Disconnect forgets the workspace's token: no payment link can be paid
+// until one is connected again. The Helcim account is the workspace's,
+// and stays as it is.
 func (s *Service) Disconnect(ctx context.Context, user auth.User, m tenants.Membership) error {
 	if err := allowed(m, tenants.PaymentManage); err != nil {
 		return err
@@ -186,7 +135,11 @@ func checkInput(in *PaymentInput) error {
 	if in.AmountCents < MinAmountCents || in.AmountCents > MaxAmountCents {
 		return invalid("amount_cents", "amount_cents must be from 100 to 10000000")
 	}
-	if in.Kind != OneOff && in.Kind != Monthly {
+	switch in.Kind {
+	case OneOff:
+	case Monthly:
+		return invalid("kind", "monthly payment links are not available yet")
+	default:
 		return invalid("kind", "kind must be one_off or monthly")
 	}
 	in.Description = strings.TrimSpace(in.Description)
@@ -207,7 +160,7 @@ func checkInput(in *PaymentInput) error {
 	return nil
 }
 
-// CreatePayment makes a payment link.
+// CreatePayment makes a payment link, open for LinkLifetime.
 func (s *Service) CreatePayment(ctx context.Context, user auth.User, m tenants.Membership, in PaymentInput) (Payment, error) {
 	if err := allowed(m, tenants.PaymentRequest); err != nil {
 		return Payment{}, err
@@ -215,57 +168,35 @@ func (s *Service) CreatePayment(ctx context.Context, user auth.User, m tenants.M
 	if err := checkInput(&in); err != nil {
 		return Payment{}, err
 	}
-	if s.opts.Provider == nil {
+	if s.opts.Provider == nil || s.opts.Sealer == nil {
 		return Payment{}, ErrOff
 	}
-	var account *paymentsdb.PaymentAccount
-	email := ""
+	var out Payment
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		var err error
-		if account, err = connected(ctx, tx); err != nil {
-			return err
-		}
-		if in.PersonID == nil {
-			return nil
-		}
-		found, err := contacts.EmailableByID(ctx, tx, []uuid.UUID{*in.PersonID})
+		account, err := connected(ctx, tx)
 		if err != nil {
 			return err
 		}
-		if len(found) != 1 {
-			return invalid("person_id", "person_id is not a person in this workspace")
+		if account == nil {
+			return ErrNotReady
 		}
-		email = found[0].Email
-		return nil
-	})
-	if err != nil {
-		return Payment{}, wrap("asking for a payment", err)
-	}
-	if account == nil || !account.ChargesEnabled {
-		return Payment{}, ErrNotReady
-	}
-	id := uuid.Must(uuid.NewV7())
-	expires := s.now().Add(CheckoutLifetime - 5*time.Minute) // a little inside Stripe's limit
-	session, err := s.opts.Provider.CreateCheckout(ctx, account.ProviderAccountID, Checkout{
-		PaymentID: id, Kind: in.Kind, AmountCents: in.AmountCents, Description: in.Description, Email: email,
-		Language:   in.Language,
-		SuccessURL: s.opts.WebURL + "/" + in.Language + "/payments/thanks?session_id={CHECKOUT_SESSION_ID}",
-		CancelURL:  s.opts.WebURL + "/" + in.Language + "/payments/cancelled",
-		ExpiresAt:  expires,
-	})
-	if err != nil {
-		return Payment{}, err
-	}
-	var out Payment
-	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		q := paymentsdb.New(tx)
 		person := uuid.NullUUID{}
 		if in.PersonID != nil {
+			found, err := contacts.Names(ctx, tx, []uuid.UUID{*in.PersonID})
+			if err != nil {
+				return err
+			}
+			if len(found) != 1 {
+				return invalid("person_id", "person_id is not a person in this workspace")
+			}
 			person = uuid.NullUUID{UUID: *in.PersonID, Valid: true}
 		}
+		id := uuid.Must(uuid.NewV7())
+		expires := s.now().Add(LinkLifetime).UTC().Truncate(time.Microsecond)
+		q := paymentsdb.New(tx)
 		if _, err := q.CreatePayment(ctx, paymentsdb.CreatePaymentParams{
 			ID: id, AccountID: account.ID, PersonID: person, Kind: string(in.Kind), AmountCents: in.AmountCents,
-			Description: in.Description, CheckoutSessionID: &session.ID, CheckoutUrl: &session.URL, ExpiresAt: &expires,
+			Description: in.Description, Language: in.Language, ExpiresAt: &expires,
 			RequestedBy: uuid.NullUUID{UUID: user.ID, Valid: true},
 			PurposeKind: purposeKind(in.Purpose), PurposeID: purposeID(in.Purpose),
 		}); err != nil {
@@ -275,16 +206,34 @@ func (s *Service) CreatePayment(ctx context.Context, user auth.User, m tenants.M
 		if err != nil {
 			return err
 		}
-		out = toPayment(paymentsdb.ListPaymentsRow(row))
+		out = s.toPayment(m.Tenant.ID, paymentsdb.ListPaymentsRow(row))
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "payment.requested", EntityType: "payment", EntityID: id,
 			Metadata: map[string]any{"kind": in.Kind, "amount_cents": in.AmountCents},
 		})
 	})
-	return out, wrap("keeping the payment", err)
+	return out, wrap("asking for a payment", err)
 }
 
-func toPayment(r paymentsdb.ListPaymentsRow) Payment {
+// LinkURL is a payment's link on the web app: the token after "#", so it
+// is not sent to any server with the page.
+func (s *Service) LinkURL(tenantID, paymentID uuid.UUID, language string) string {
+	return s.opts.WebURL + "/" + language + "/pay#" + s.opts.Sealer.LinkToken(tenantID, paymentID)
+}
+
+// expired reports whether an open Helcim payment's link has run out.
+// Stripe kept its own payments' status.
+func (s *Service) expired(provider, status string, expiresAt *time.Time) bool {
+	return provider == providerHelcim && status == string(Open) && expiresAt != nil && !s.now().Before(*expiresAt)
+}
+
+// providerHelcim is payments.provider for payments taken through Helcim.
+const providerHelcim = "helcim"
+
+// toPayment is a payment as the team sees it: an open Helcim payment
+// whose 24 hours are over is expired, and one still open carries its
+// link.
+func (s *Service) toPayment(tenantID uuid.UUID, r paymentsdb.ListPaymentsRow) Payment {
 	p := Payment{
 		ID: r.ID, Kind: Kind(r.Kind), AmountCents: r.AmountCents, Currency: r.Currency, Description: r.Description,
 		Status: Status(r.Status), RefundedCents: r.RefundedCents, PayerName: r.PayerName, PayerEmail: r.PayerEmail,
@@ -299,6 +248,16 @@ func toPayment(r paymentsdb.ListPaymentsRow) Payment {
 	}
 	if r.PurposeKind != nil && r.PurposeID.Valid {
 		p.Purpose = &Purpose{Kind: PurposeKind(*r.PurposeKind), ID: r.PurposeID.UUID}
+	}
+	if r.Provider == providerHelcim {
+		p.CheckoutURL = nil
+		switch {
+		case s.expired(r.Provider, r.Status, r.ExpiresAt):
+			p.Status = Expired
+		case r.Status == string(Open) && s.opts.Sealer != nil:
+			link := s.LinkURL(tenantID, r.ID, r.Language)
+			p.CheckoutURL = &link
+		}
 	}
 	return p
 }
@@ -329,7 +288,7 @@ func (s *Service) GetPayment(ctx context.Context, user auth.User, m tenants.Memb
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
-		out = toPayment(paymentsdb.ListPaymentsRow(row))
+		out = s.toPayment(m.Tenant.ID, paymentsdb.ListPaymentsRow(row))
 		return err
 	})
 	return out, wrap("reading a payment", err)
@@ -367,7 +326,7 @@ func (s *Service) ListPayments(ctx context.Context, user auth.User, m tenants.Me
 	}
 	out := make([]Payment, len(rows))
 	for i, r := range rows {
-		out[i] = toPayment(r)
+		out[i] = s.toPayment(m.Tenant.ID, r)
 	}
 	return out, next, nil
 }

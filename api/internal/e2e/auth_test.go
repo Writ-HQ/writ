@@ -81,6 +81,9 @@ func TestMain(m *testing.M) {
 	if testPayments, err = payments.NewStandIn(filepath.Join(dir, "payments")); err != nil {
 		panic(err)
 	}
+	if testPaymentSealer, err = payments.NewSealer([]byte("e2e-payments-key-0000000000000000")[:payments.KeySize]); err != nil {
+		panic(err)
+	}
 	code := dbtest.Run(m, &db)
 	_ = os.RemoveAll(dir)
 	os.Exit(code)
@@ -211,9 +214,10 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	formService := forms.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(db.App, inserter(t), socialOptionsWith(t, store))
 	paymentService := payments.NewService(db.App, inserter(t), payments.Options{
-		Provider: testPayments, WebhookSecret: testStripeSecret, WebURL: "https://app.example.test",
+		Provider: testPayments, Sealer: testPaymentSealer, WebhookSecret: testStripeSecret, WebURL: "https://app.example.test",
 	})
 	memberService := memberships.NewService(db.App, paymentService, webhookService).WithClock(api.CaseNow)
+	paymentService.WhenPaid(memberService.OnPaid)
 	api.Handler = httpserver.NewRouter(logger, authenticator, tenantService, httpserver.Handlers{
 		Health:   health.New(logger),
 		Account:  auth.NewHandler(auth.NewAccounts(db.App)).WithWorkspaceCreation(tenantService.Creation),
@@ -232,7 +236,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Social:   social.NewHandler(socialService),
 		Payments: payments.NewHandler(paymentService),
 		Billing: billing.NewHandler(billing.NewService(db.App, inserter(t), billing.Options{
-			Provider: testBilling, Prices: testBillingPrices, WebhookSecret: testBillingSecret, WebURL: "https://app.example.test",
+			Provider: testBilling, Plans: testBillingPlans, WebhookVerifier: testBillingVerifier,
 		})),
 		Activity:  activities.NewHandler(activities.NewService(db.App)),
 		Timeline:  timeline.NewHandler(timeline.NewService(db.App)),

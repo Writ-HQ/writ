@@ -15,7 +15,8 @@ import (
 )
 
 // Handler implements the payments operations of oapi.StrictServerInterface:
-// the workspace's, and Stripe's webhook, which no one signs in for.
+// the workspace's, and the payment page's and Stripe's webhook, which no
+// one signs in for.
 type Handler struct {
 	service *Service
 }
@@ -64,12 +65,13 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 	case errors.Is(err, ErrOff):
 		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "Payments are not set up on this server.")
 	case errors.Is(err, ErrProviderUnavailable):
-		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable, "Stripe did not answer. Try again in a few minutes.")
+		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable, "Helcim did not answer. Try again in a few minutes.")
 	case errors.Is(err, ErrNotReady):
-		return http.StatusConflict, apierror.New(ctx, apierror.PaymentAccountRequired,
-			"Connect a Stripe account that can take payments first.")
-	case errors.Is(err, ErrNotConnected):
-		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "No Stripe account is connected.")
+		return http.StatusConflict, apierror.New(ctx, apierror.PaymentAccountRequired, "Connect a Helcim account first.")
+	case errors.Is(err, ErrClosed):
+		return http.StatusConflict, apierror.New(ctx, apierror.PaymentClosed, "This payment link cannot be paid.")
+	case errors.Is(err, ErrCheckoutFailed):
+		return http.StatusConflict, apierror.New(ctx, apierror.CheckoutFailed, "The payment did not go through. Start again.")
 	case errors.Is(err, ErrWebhookOff):
 		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "Stripe's webhook is not set up on this server.")
 	case errors.Is(err, ErrBadSignature):
@@ -81,7 +83,7 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 }
 
 func toAPIAccount(a Account) oapi.PaymentAccount {
-	out := oapi.PaymentAccount{Status: oapi.PaymentAccountStatus(a.Status), DetailsSubmitted: a.DetailsSubmitted, ChargesEnabled: a.ChargesEnabled}
+	out := oapi.PaymentAccount{Status: oapi.PaymentAccountStatus(a.Status), TokenHint: a.TokenHint}
 	if a.ConnectedAt != nil {
 		at := a.ConnectedAt.UTC()
 		out.ConnectedAt = &at
@@ -127,7 +129,7 @@ func toAPIPayment(p Payment) oapi.Payment {
 	return out
 }
 
-// GetPaymentAccount returns the workspace's Stripe account.
+// GetPaymentAccount returns the workspace's Helcim account.
 func (h *Handler) GetPaymentAccount(ctx context.Context, _ oapi.GetPaymentAccountRequestObject) (oapi.GetPaymentAccountResponseObject, error) {
 	user, m, err := userAndMembership(ctx)
 	if err != nil {
@@ -164,52 +166,30 @@ func (h *Handler) DisconnectPaymentAccount(ctx context.Context, _ oapi.Disconnec
 	return oapi.DisconnectPaymentAccount204Response{}, nil
 }
 
-// StartPaymentOnboarding returns a link to Stripe's onboarding.
-func (h *Handler) StartPaymentOnboarding(ctx context.Context, req oapi.StartPaymentOnboardingRequestObject) (oapi.StartPaymentOnboardingResponseObject, error) {
+// ConnectPaymentAccount keeps the workspace's Helcim API token.
+func (h *Handler) ConnectPaymentAccount(ctx context.Context, req oapi.ConnectPaymentAccountRequestObject) (oapi.ConnectPaymentAccountResponseObject, error) {
 	user, m, err := userAndMembership(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if req.Body == nil {
-		return oapi.StartPaymentOnboarding400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
+		return oapi.ConnectPaymentAccount400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
 			apierror.New(ctx, apierror.BadRequest, "The request body is required."))}, nil
 	}
-	link, err := h.service.StartOnboarding(ctx, user, m, string(req.Body.Locale))
+	a, err := h.service.ConnectAccount(ctx, user, m, req.Body.Token)
 	if err != nil {
 		switch status, b := problem(ctx, err); status {
 		case http.StatusForbidden:
-			return oapi.StartPaymentOnboarding403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(b)}, nil
+			return oapi.ConnectPaymentAccount403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(b)}, nil
 		case http.StatusUnprocessableEntity:
-			return oapi.StartPaymentOnboarding400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(b)}, nil
+			return oapi.ConnectPaymentAccount422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(b)}, nil
 		case http.StatusServiceUnavailable:
-			return oapi.StartPaymentOnboarding503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(b)}, nil
+			return oapi.ConnectPaymentAccount503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(b)}, nil
 		default:
 			return nil, err
 		}
 	}
-	return oapi.StartPaymentOnboarding200JSONResponse{Url: link}, nil
-}
-
-// RefreshPaymentAccount asks Stripe about the account.
-func (h *Handler) RefreshPaymentAccount(ctx context.Context, _ oapi.RefreshPaymentAccountRequestObject) (oapi.RefreshPaymentAccountResponseObject, error) {
-	user, m, err := userAndMembership(ctx)
-	if err != nil {
-		return nil, err
-	}
-	a, err := h.service.RefreshAccount(ctx, user, m)
-	if err != nil {
-		switch status, b := problem(ctx, err); status {
-		case http.StatusForbidden:
-			return oapi.RefreshPaymentAccount403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(b)}, nil
-		case http.StatusConflict:
-			return oapi.RefreshPaymentAccount409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(b)}, nil
-		case http.StatusServiceUnavailable:
-			return oapi.RefreshPaymentAccount503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(b)}, nil
-		default:
-			return nil, err
-		}
-	}
-	return oapi.RefreshPaymentAccount200JSONResponse(toAPIAccount(a)), nil
+	return oapi.ConnectPaymentAccount200JSONResponse(toAPIAccount(a)), nil
 }
 
 // ListPayments lists payments.
@@ -335,4 +315,85 @@ func (h *Handler) ReceiveStripeWebhook(ctx context.Context, req oapi.ReceiveStri
 		}
 	}
 	return oapi.ReceiveStripeWebhook200Response{}, nil
+}
+
+func toAPILink(l Link) oapi.PaymentLink {
+	return oapi.PaymentLink{
+		WorkspaceName: l.WorkspaceName, Description: l.Description, AmountCents: l.AmountCents,
+		Currency: oapi.PaymentLinkCurrency(l.Currency), Status: oapi.PaymentLinkStatus(l.Status), AsksPayer: l.AsksPayer,
+		Language: oapi.Locale(l.Language),
+	}
+}
+
+// PreviewPaymentLink returns what a payment link is for.
+func (h *Handler) PreviewPaymentLink(ctx context.Context, req oapi.PreviewPaymentLinkRequestObject) (oapi.PreviewPaymentLinkResponseObject, error) {
+	if req.Body == nil {
+		return oapi.PreviewPaymentLink400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
+			apierror.New(ctx, apierror.BadRequest, "The request body is required."))}, nil
+	}
+	l, err := h.service.PreviewLink(ctx, req.Body.Token)
+	if err != nil {
+		switch status, b := problem(ctx, err); status {
+		case http.StatusNotFound:
+			return oapi.PreviewPaymentLink404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(b)}, nil
+		default:
+			return nil, err
+		}
+	}
+	return oapi.PreviewPaymentLink200JSONResponse(toAPILink(l)), nil
+}
+
+// StartPaymentCheckout starts an attempt to pay a link.
+func (h *Handler) StartPaymentCheckout(ctx context.Context, req oapi.StartPaymentCheckoutRequestObject) (oapi.StartPaymentCheckoutResponseObject, error) {
+	if req.Body == nil {
+		return oapi.StartPaymentCheckout400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
+			apierror.New(ctx, apierror.BadRequest, "The request body is required."))}, nil
+	}
+	var payer Payer
+	if req.Body.PayerName != nil {
+		payer.Name = *req.Body.PayerName
+	}
+	if req.Body.PayerEmail != nil {
+		payer.Email = *req.Body.PayerEmail
+	}
+	a, err := h.service.StartCheckout(ctx, req.Body.Token, payer)
+	if err != nil {
+		switch status, b := problem(ctx, err); status {
+		case http.StatusNotFound:
+			return oapi.StartPaymentCheckout404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(b)}, nil
+		case http.StatusConflict:
+			return oapi.StartPaymentCheckout409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(b)}, nil
+		case http.StatusUnprocessableEntity:
+			return oapi.StartPaymentCheckout422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(b)}, nil
+		case http.StatusServiceUnavailable:
+			return oapi.StartPaymentCheckout503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(b)}, nil
+		default:
+			return nil, err
+		}
+	}
+	return oapi.StartPaymentCheckout200JSONResponse{
+		CheckoutId: a.ID, CheckoutToken: a.CheckoutToken, StandIn: a.StandIn, ExpiresAt: a.ExpiresAt.UTC(),
+	}, nil
+}
+
+// FinishPaymentCheckout records the payment of an attempt.
+func (h *Handler) FinishPaymentCheckout(ctx context.Context, req oapi.FinishPaymentCheckoutRequestObject) (oapi.FinishPaymentCheckoutResponseObject, error) {
+	if req.Body == nil {
+		return oapi.FinishPaymentCheckout400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
+			apierror.New(ctx, apierror.BadRequest, "The request body is required."))}, nil
+	}
+	l, err := h.service.FinishCheckout(ctx, req.Body.Token, req.Body.CheckoutId, req.Body.TransactionId)
+	if err != nil {
+		switch status, b := problem(ctx, err); status {
+		case http.StatusNotFound:
+			return oapi.FinishPaymentCheckout404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(b)}, nil
+		case http.StatusConflict:
+			return oapi.FinishPaymentCheckout409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(b)}, nil
+		case http.StatusServiceUnavailable:
+			return oapi.FinishPaymentCheckout503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(b)}, nil
+		default:
+			return nil, err
+		}
+	}
+	return oapi.FinishPaymentCheckout200JSONResponse(toAPILink(l)), nil
 }

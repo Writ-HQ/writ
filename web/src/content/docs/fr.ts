@@ -306,17 +306,17 @@ Imprimez la feuille de signatures. Writ note dans le journal d’activité qui l
   },
   payments: {
     title: "Paiements",
-    description: "Demandez un paiement par un lien, au moyen de votre propre compte Stripe.",
+    description: "Demandez un paiement par un lien, au moyen de votre propre compte Helcim.",
     body: `
-Les paiements sont offerts aux groupes de défense d’intérêts, aux organismes de bienfaisance et aux entreprises. L’argent va directement dans votre compte Stripe.
-## Connecter Stripe
-Un propriétaire connecte le compte dans Paramètres, sous Paiements.
+Les paiements sont offerts aux groupes de défense d’intérêts, aux organismes de bienfaisance et aux entreprises. L’argent va directement dans votre compte Helcim, et Writ ne voit jamais les numéros de carte.
+## Connecter Helcim
+Un propriétaire crée un jeton d’API dans Helcim et le colle dans Paramètres, sous Paiements. Les étapes sont sur cette page.
 ## Demander un paiement
-1. **Créez un lien** Dans Paiements, indiquez le montant, et s’il est unique ou mensuel.
+1. **Créez un lien** Dans Paiements, indiquez le montant et l’objet.
 2. **Choisissez la personne** Facultatif. Le paiement est alors associé à sa fiche.
-3. **Envoyez le lien** Il fonctionne pendant 24 heures.
-## Remboursements et annulations
-Les deux se font dans votre tableau de bord Stripe. Writ se met à jour tout seul.
+3. **Envoyez le lien** Il fonctionne pendant 24 heures. On paie une fois, par carte, sur une page dans sa langue.
+## Remboursements
+Les remboursements se font dans votre compte Helcim. Writ ne les affiche pas encore.
 > **Ce n’est pas un reçu fiscal** Writ ne délivre pas de reçus officiels de dons.
 `,
   },

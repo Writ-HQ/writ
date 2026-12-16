@@ -35,12 +35,15 @@ type Payment struct {
 	UpdatedAt         time.Time
 	PurposeKind       *string
 	PurposeID         uuid.NullUUID
+	Provider          string
+	Language          string
+	TransactionID     *string
 }
 
 type PaymentAccount struct {
 	ID                uuid.UUID
 	TenantID          uuid.UUID
-	ProviderAccountID string
+	ProviderAccountID *string
 	DetailsSubmitted  bool
 	ChargesEnabled    bool
 	StateAt           time.Time
@@ -48,6 +51,25 @@ type PaymentAccount struct {
 	DisconnectedAt    *time.Time
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+	Provider          string
+	TokenSealed       []byte
+	TokenHint         *string
+}
+
+type PaymentCheckout struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	PaymentID     uuid.UUID
+	AccountID     uuid.UUID
+	InvoiceNumber string
+	PayerName     *string
+	PayerEmail    *string
+	ExpiresAt     time.Time
+	FinishedAt    *time.Time
+	TransactionID *string
+	ClosedAt      *time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type PaymentEvent struct {

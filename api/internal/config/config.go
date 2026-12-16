@@ -118,26 +118,29 @@ type Config struct {
 	// MetaGraphVersion is the Graph API version called, such as v27.0
 	// (META_GRAPH_VERSION; empty is the social module's default).
 	MetaGraphVersion string
-	// StripeSecretKey turns on payments through Stripe (STRIPE_SECRET_KEY,
-	// decision 0057), and PaymentsDir the stand-in for Stripe
-	// (PAYMENTS_DIR), for development: set one, not both. Either needs
-	// StripeWebhookSecret (STRIPE_WEBHOOK_SECRET, the endpoint's signing
-	// secret) and WEB_URL, where Stripe sends people back. Secrets: never
+	// PaymentsTokenKey turns on workspaces' payments through their own
+	// Helcim accounts (PAYMENTS_TOKEN_KEY, 32 bytes in base64, decision
+	// 0088): it seals their API tokens and signs payment links, and needs
+	// WEB_URL, where the links go. PaymentsDir (PAYMENTS_DIR) puts the
+	// stand-in in Helcim's place, for development. StripeWebhookSecret
+	// (STRIPE_WEBHOOK_SECRET) still takes Stripe's events for payments
+	// Stripe took before (until decision 0088's step 4). Secrets: never
 	// log them.
-	StripeSecretKey     string
-	StripeWebhookSecret string
+	PaymentsTokenKey    []byte
 	PaymentsDir         string
-	// BillingStripeKey turns on paying for Writ through Stripe Billing on
-	// Writ's own account (BILLING_STRIPE_KEY, decision 0065; a restricted
-	// key is enough), and BillingDir the stand-in for it (BILLING_DIR),
-	// for development: set one, not both. Either needs BillingPrices
-	// (BILLING_PRICES: plan=price id, comma-separated, for monthly and
-	// yearly), BillingWebhookSecret (BILLING_WEBHOOK_SECRET, the billing
-	// endpoint's own signing secret) and WEB_URL. Secrets: never log them.
-	BillingStripeKey     string
-	BillingWebhookSecret string
-	BillingDir           string
-	BillingPrices        billing.Prices
+	StripeWebhookSecret string
+	// BillingHelcimToken turns on paying for Writ through Helcim on
+	// Writ's own account (BILLING_HELCIM_TOKEN, decision 0087), and
+	// BillingDir the stand-in for it (BILLING_DIR), for development: set
+	// one, not both. Either needs BillingPlans (BILLING_PLANS:
+	// plan=Helcim payment plan id, comma-separated, for monthly and
+	// yearly). BillingWebhookVerifier (BILLING_WEBHOOK_VERIFIER, base64)
+	// checks Helcim's webhook; without it the hourly check alone keeps
+	// workspaces right. Secrets: never log them.
+	BillingHelcimToken     string
+	BillingWebhookVerifier string
+	BillingDir             string
+	BillingPlans           billing.Plans
 	// SocialDir is where the stand-in for Meta writes replies (SOCIAL_DIR,
 	// decision 0024), for development: it connects made-up accounts and
 	// takes replies. Empty, and without MetaAppID, both are off. It needs
@@ -405,25 +408,26 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with META_APP_ID"))
 		}
 	}
-	cfg.StripeSecretKey = strings.TrimSpace(getenv("STRIPE_SECRET_KEY"))
-	cfg.StripeWebhookSecret = strings.TrimSpace(getenv("STRIPE_WEBHOOK_SECRET"))
-	cfg.PaymentsDir = strings.TrimSpace(getenv("PAYMENTS_DIR"))
-	switch {
-	case cfg.StripeSecretKey != "" && cfg.PaymentsDir != "":
-		errs = append(errs, errors.New("STRIPE_SECRET_KEY and PAYMENTS_DIR: set one, not both (Stripe or the stand-in)"))
-	case cfg.StripeSecretKey != "" && !stripeKeyShape.MatchString(cfg.StripeSecretKey):
-		errs = append(errs, errors.New("STRIPE_SECRET_KEY: is not a Stripe secret or restricted key (sk_ or rk_)"))
+	if strings.TrimSpace(getenv("STRIPE_SECRET_KEY")) != "" {
+		errs = append(errs, errors.New("STRIPE_SECRET_KEY: is no longer read; workspaces connect their own Helcim accounts (PAYMENTS_TOKEN_KEY, decision 0088)"))
 	}
+	cfg.StripeWebhookSecret = strings.TrimSpace(getenv("STRIPE_WEBHOOK_SECRET"))
 	if cfg.StripeWebhookSecret != "" && !strings.HasPrefix(cfg.StripeWebhookSecret, "whsec_") {
 		errs = append(errs, errors.New("STRIPE_WEBHOOK_SECRET: is not a webhook signing secret (whsec_)"))
 	}
-	if cfg.StripeSecretKey != "" || cfg.PaymentsDir != "" {
-		if cfg.StripeWebhookSecret == "" {
-			errs = append(errs, errors.New("STRIPE_WEBHOOK_SECRET: is required with STRIPE_SECRET_KEY or PAYMENTS_DIR"))
+	cfg.PaymentsDir = strings.TrimSpace(getenv("PAYMENTS_DIR"))
+	if v := strings.TrimSpace(getenv("PAYMENTS_TOKEN_KEY")); v != "" {
+		key, err := base64.StdEncoding.DecodeString(v)
+		if err != nil || len(key) != 32 {
+			errs = append(errs, errors.New("PAYMENTS_TOKEN_KEY: must be 32 bytes in base64 (openssl rand -base64 32)"))
+		} else {
+			cfg.PaymentsTokenKey = key
 		}
 		if cfg.WebOrigin == "" {
-			errs = append(errs, errors.New("WEB_URL: is required with STRIPE_SECRET_KEY or PAYMENTS_DIR (Stripe sends people back to it)"))
+			errs = append(errs, errors.New("WEB_URL: is required with PAYMENTS_TOKEN_KEY (payment links go to it)"))
 		}
+	} else if cfg.PaymentsDir != "" {
+		errs = append(errs, errors.New("PAYMENTS_DIR: needs PAYMENTS_TOKEN_KEY"))
 	}
 
 	errs = append(errs, loadBilling(&cfg, getenv)...)
@@ -439,40 +443,36 @@ func Load(getenv func(string) string) (Config, error) {
 	return cfg, nil
 }
 
-// loadBilling reads the settings for paying for Writ (decision 0065).
+// loadBilling reads the settings for paying for Writ (decision 0087).
 func loadBilling(cfg *Config, getenv func(string) string) []error {
 	var errs []error
-	cfg.BillingStripeKey = strings.TrimSpace(getenv("BILLING_STRIPE_KEY"))
-	cfg.BillingWebhookSecret = strings.TrimSpace(getenv("BILLING_WEBHOOK_SECRET"))
+	cfg.BillingHelcimToken = strings.TrimSpace(getenv("BILLING_HELCIM_TOKEN"))
+	cfg.BillingWebhookVerifier = strings.TrimSpace(getenv("BILLING_WEBHOOK_VERIFIER"))
 	cfg.BillingDir = strings.TrimSpace(getenv("BILLING_DIR"))
 	switch {
-	case cfg.BillingStripeKey != "" && cfg.BillingDir != "":
-		errs = append(errs, errors.New("BILLING_STRIPE_KEY and BILLING_DIR: set one, not both (Stripe or the stand-in)"))
-	case cfg.BillingStripeKey != "" && !stripeKeyShape.MatchString(cfg.BillingStripeKey):
-		errs = append(errs, errors.New("BILLING_STRIPE_KEY: is not a Stripe secret or restricted key (sk_ or rk_)"))
+	case cfg.BillingHelcimToken != "" && cfg.BillingDir != "":
+		errs = append(errs, errors.New("BILLING_HELCIM_TOKEN and BILLING_DIR: set one, not both (Helcim or the stand-in)"))
+	case cfg.BillingHelcimToken != "" && (len(cfg.BillingHelcimToken) < 16 || strings.ContainsAny(cfg.BillingHelcimToken, " \t\r\n")):
+		errs = append(errs, errors.New("BILLING_HELCIM_TOKEN: is not a Helcim API token"))
 	}
-	if cfg.BillingWebhookSecret != "" && !strings.HasPrefix(cfg.BillingWebhookSecret, "whsec_") {
-		errs = append(errs, errors.New("BILLING_WEBHOOK_SECRET: is not a webhook signing secret (whsec_)"))
-	}
-	prices := strings.TrimSpace(getenv("BILLING_PRICES"))
+	plans := strings.TrimSpace(getenv("BILLING_PLANS"))
 	var err error
-	if cfg.BillingPrices, err = billing.ParsePrices(prices); err != nil {
+	if cfg.BillingPlans, err = billing.ParsePlans(plans); err != nil {
 		errs = append(errs, err)
 	}
-	on := cfg.BillingStripeKey != "" || cfg.BillingDir != ""
+	on := cfg.BillingHelcimToken != "" || cfg.BillingDir != ""
 	switch {
-	case on && prices == "":
-		errs = append(errs, errors.New("BILLING_PRICES: is required with BILLING_STRIPE_KEY or BILLING_DIR"))
-	case !on && prices != "":
-		errs = append(errs, errors.New("BILLING_PRICES: needs BILLING_STRIPE_KEY or BILLING_DIR"))
+	case on && plans == "":
+		errs = append(errs, errors.New("BILLING_PLANS: is required with BILLING_HELCIM_TOKEN or BILLING_DIR"))
+	case !on && plans != "":
+		errs = append(errs, errors.New("BILLING_PLANS: needs BILLING_HELCIM_TOKEN or BILLING_DIR"))
 	}
-	if on {
-		if cfg.BillingWebhookSecret == "" {
-			errs = append(errs, errors.New("BILLING_WEBHOOK_SECRET: is required with BILLING_STRIPE_KEY or BILLING_DIR"))
-		}
-		if cfg.WebOrigin == "" {
-			errs = append(errs, errors.New("WEB_URL: is required with BILLING_STRIPE_KEY or BILLING_DIR (Stripe sends owners back to it)"))
-		}
+	switch {
+	case cfg.BillingWebhookVerifier == "":
+	case !on:
+		errs = append(errs, errors.New("BILLING_WEBHOOK_VERIFIER: needs BILLING_HELCIM_TOKEN or BILLING_DIR"))
+	case len(billing.VerifierKey(cfg.BillingWebhookVerifier)) < 16:
+		errs = append(errs, errors.New("BILLING_WEBHOOK_VERIFIER: is not Helcim's verifier token (base64, 16 bytes or more)"))
 	}
 	return errs
 }
@@ -533,8 +533,6 @@ var (
 	// passkeyDomainShape is a host name: WebAuthn's relying party id.
 	passkeyDomainShape = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
 	graphVersionShape  = regexp.MustCompile(`^v[1-9][0-9]?\.[0-9]$`)
-	// stripeKeyShape is a Stripe secret or restricted key.
-	stripeKeyShape = regexp.MustCompile(`^(sk|rk)_(test|live)_[A-Za-z0-9]{10,}$`)
 )
 
 // webOrigin returns the origin of the web app's address: a scheme and a

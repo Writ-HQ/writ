@@ -596,16 +596,23 @@ the inbox and posts pages say which accounts need connecting again. The web app'
 AWS or Meta: the account setup, verification and App Review are in
 /docs/before-launch.md.
 Payments are in (module payments; /v1/tenants/{tenant_id}/payment-account
-and /payments; public POST /v1/webhooks/stripe; web /app/payments and
-/app/settings/payments): each workspace connects its own Stripe account
-(Connect, money straight to it; owners only, payment.manage), and
-owners, admins and staff make 24-hour Checkout links, once or monthly,
-optionally for a person (payment.request). Stripe's signed events are
-stored once and applied by a River job; refunds and cancelling happen in
-Stripe's Dashboard. The `payments` pack: advocacy, charity and business
-only. STRIPE_SECRET_KEY or PAYMENTS_DIR (stand-in), with
-STRIPE_WEBHOOK_SECRET and WEB_URL; off in deployed environments until
-#123 (before-launch.md). See /docs/decisions/0057.
+and /payments; public POST /v1/payment/preview, /checkout and /finish;
+web /app/payments, /app/settings/payments and the public /[locale]/pay):
+each workspace connects its own Helcim account (owners only,
+payment.manage) by pasting an API token, which the API checks with
+Helcim and seals (PAYMENTS_TOKEN_KEY; only its last four characters
+shown), and owners, admins and staff make 24-hour links to
+/<language>/pay#<token> (an HMAC, never stored), once only for now,
+optionally for a person (payment.request). The pay page opens
+HelcimPay.js; the API reads each transaction back from Helcim before
+recording it (table payment_checkouts, one Helcim invoice number per
+attempt), and the job payments.check finds payments whose payer closed
+the tab. Refunds happen in Helcim. The `payments` pack: advocacy,
+charity and business only. PAYMENTS_TOKEN_KEY with WEB_URL, or
+PAYMENTS_DIR too for the stand-in; off in deployed environments until
+#123 (before-launch.md). Stripe's webhook (STRIPE_WEBHOOK_SECRET) stays
+until step 4 of #239 for payments made through Stripe before. See
+/docs/decisions/0057 and 0088, and runbooks/helcim.md.
 Memberships are in (module memberships, nonprofit pack;
 /v1/tenants/{tenant_id}/membership-types and /memberships; tables
 membership_types, person_memberships, membership_terms and
@@ -616,7 +623,7 @@ status (pending, active, ending, lapsed, cancelled) worked out on the
 tenant's clock, never stored (a one-month type is never ending). A
 type's term is fixed once it has members; API keys only read. Terms are recorded by hand or added when a
 payment link asked for the membership is paid (payments' purpose
-columns and EventWorker.OnPaid, at most one term per payment).
+columns and the Service.WhenPaid hook, at most one term per payment).
 membership.read and .write are owners, admins and staff; .manage
 (types, deleting) owners and admins. The membership_ending switch
 reminds members 30 days before and on the last day; Today counts
@@ -753,23 +760,29 @@ Web: days left on Today, a banner in the app layout in the last week or
 once read-only, and a Plan section in Settings. See
 /docs/decisions/0064.
 Paying for Writ is in (module billing, apart from payments;
-/v1/tenants/{tenant_id}/billing, /billing/checkout and /billing/portal;
-public POST /v1/webhooks/stripe-billing; web /app/settings/billing):
-Stripe Billing on Writ's own account (BILLING_STRIPE_KEY, or
-BILLING_DIR for the stand-in; BILLING_PRICES names the monthly and
-yearly prices; BILLING_WEBHOOK_SECRET; WEB_URL). Owners only
-(billing.manage) subscribe through Checkout (Stripe Tax, CAD; during a
-trial the first charge waits for its end) and manage the card, plan,
-invoices and cancelling in Stripe's portal; both work in a read-only
-workspace. Subscription events, stored once (billing_events) and
-applied by a River job, set billing_status active, past_due (14 days'
-grace, tenants.grace_ends_at, then read-only) or ended (read-only)
-through set_tenant_subscription, which never touches a comped
-workspace; ending before a trial's end returns the workspace to its
-trial. Stripe's webhook code (signature, event, raw body) for both
-billing and payments is package stripehook. The API checks the prices
-are CAD and match their plans at start-up. Off in deployed environments
-until #123. See /docs/decisions/0065.
+/v1/tenants/{tenant_id}/billing, /billing/checkout, /billing/card,
+/billing/checkouts/{id}/finish, /billing/plan and /billing/cancel;
+public POST /v1/webhooks/billing; web /app/settings/billing): Helcim
+on Writ's own account (BILLING_HELCIM_TOKEN, or BILLING_DIR for the
+stand-in; BILLING_PLANS names the monthly and yearly payment plans'
+ids; BILLING_WEBHOOK_VERIFIER optional). Owners only (billing.manage)
+subscribe: Writ makes a Helcim customer with the workspace's name only,
+HelcimPay.js checks the card in an iframe ($0 verify; table
+billing_checkouts, 60 minutes), and the API reads the transaction back
+from Helcim before starting a subscription (from the day after a
+trial ends, or today). Writ's page changes the card (retrying a failed
+payment), switches plan and cancels (the workspace stays on for the
+time paid); all work in a read-only workspace. Helcim sends no
+subscription events, so an hourly job (billing.sync) reads every
+subscription back, and the cardTransaction webhook queues one
+customer's check (billing.transaction); they set billing_status
+active, past_due (14 days' grace, tenants.grace_ends_at, then
+read-only) or ended (read-only) through set_tenant_subscription, which
+never touches a comped workspace; ending before a trial's end returns
+the workspace to its trial. Helcim's tax table adds tax; Writ
+calculates none. The API checks the plans are CAD and match their
+names at start-up. Off in deployed environments until #123. See
+/docs/decisions/0065 and 0087, and /docs/runbooks/helcim.md.
 Setting up a workspace is in (package starter; POST
 /v1/workspace-setup/preview; `setup` on POST /v1/tenants; web
 /app/new-workspace): GET /v1/me's can_create_workspace (platform admins,

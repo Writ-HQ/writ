@@ -2302,7 +2302,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a membership
-         * @description It stops: no reminders, and it no longer counts as active, though its terms stay. A renewal by hand or a payment link paid takes it back. Monthly payments through Stripe (`monthly_payments`) go on until cancelled in Stripe's Dashboard: each still adds a month, but leaves the membership cancelled. `409 conflict` when already cancelled. Owners, admins and staff. Recorded in the audit log.
+         * @description It stops: no reminders, and it no longer counts as active, though its terms stay. A renewal by hand or a payment link paid takes it back. Monthly payments (`monthly_payments`) go on until cancelled where they were set up: each still adds a month, but leaves the membership cancelled. `409 conflict` when already cancelled. Owners, admins and staff. Recorded in the audit log.
          */
         post: operations["cancelMembership"];
         delete?: never;
@@ -2327,7 +2327,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for a membership's payment
-         * @description Makes a 24-hour Stripe payment link for the type's price, for the member: monthly for a one-month type, once otherwise (decision 0057). When it is paid, a term is added, as a renewal by hand would (decision 0062), and each later monthly payment adds a month. `409 conflict` for a free type or a membership for life, `409 payment_account_required` until the Stripe account can take payments, `503 provider_not_configured` when this server takes none. Owners, admins and staff. Recorded in the audit log as a payment asked for.
+         * @description Makes a 24-hour payment link for the type's price, for the member (decisions 0057 and 0088). A one-month type's link would be monthly, which is `422` until monthly payment links are back. When it is paid, a term is added, as a renewal by hand would (decision 0062), and each later monthly payment adds a month. `409 conflict` for a free type or a membership for life, `409 payment_account_required` until a Helcim account is connected, `503 provider_not_configured` when this server takes none. Owners, admins and staff. Recorded in the audit log as a payment asked for.
          */
         post: operations["requestMembershipPayment"];
         delete?: never;
@@ -3331,7 +3331,7 @@ export interface paths {
         };
         /**
          * The workspace's subscription to Writ
-         * @description The workspace's billing status, its subscription as Stripe last said it was, and the plans this server offers (decision 0065). `plans` is empty when this server takes no payments for Writ. Owners only.
+         * @description The workspace's billing status, its latest subscription, the card on file, and the plans this server offers (decisions 0065 and 0087). `plans` is empty when this server takes no payments for Writ. Owners only.
          */
         get: operations["getBilling"];
         put?: never;
@@ -3355,8 +3355,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Subscribe to Writ
-         * @description Returns a link to Stripe Checkout for the plan, where the owner gives a card and a billing address; Stripe Tax adds GST, HST or QST. On a trial with more than two days left, the first charge waits until the trial ends. Stripe sends the owner back to the web app's billing settings, and its events change the workspace's status. Allowed in a read-only workspace. `409 already_subscribed` while a subscription is live or paused (change it in Stripe's portal), `409 billing_not_needed` for a comped workspace, `503 provider_not_configured` when this server takes no payments for Writ. Owners only. Recorded in the audit log.
+         * Start subscribing to Writ
+         * @description Starts a card check in Helcim's card form for the plan, with no charge, and returns what the web page needs to show the form (decision 0087). The first time, it makes the workspace's Helcim customer, with the workspace's name only. Finish it with `finishBillingCheckout` within an hour. Allowed in a read-only workspace. `409 already_subscribed` while a subscription is live or paused, `409 billing_not_needed` for a comped workspace, `503 provider_not_configured` when this server takes no payments for Writ. Owners only. Recorded in the audit log.
          */
         post: operations["startBillingCheckout"];
         delete?: never;
@@ -3365,7 +3365,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/tenants/{tenant_id}/billing/portal": {
+    "/v1/tenants/{tenant_id}/billing/card": {
         parameters: {
             query?: never;
             header?: never;
@@ -3378,10 +3378,80 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Manage the subscription in Stripe
-         * @description Returns a link to Stripe's customer portal, where the owner changes the card or the plan, reads invoices and receipts, or cancels. Allowed in a read-only workspace. `409 no_billing_customer` before the workspace has ever subscribed, `503 provider_not_configured` when this server takes no payments for Writ. Owners only.
+         * Change the card Writ charges
+         * @description Starts a card check in Helcim's card form, with no charge, whose card becomes the one Writ charges once finished with `finishBillingCheckout`. If the latest payment failed, finishing also tries it again on the new card. Allowed in a read-only workspace. `409 no_billing_customer` before the workspace has ever subscribed, `503 provider_not_configured` when this server takes no payments for Writ. Owners only. Recorded in the audit log.
          */
-        post: operations["openBillingPortal"];
+        post: operations["startBillingCardChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/billing/checkouts/{checkout_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a card check
+         * @description Takes the transaction id Helcim's card form gave the page. Writ reads the transaction back from Helcim: it must be an approved card check for this workspace, made after the checkout started, and not used before. Then it subscribes the workspace, or makes the card the one Writ charges. Allowed in a read-only workspace. `404` for a checkout this workspace does not have, `409 checkout_failed` for one that ended, was finished, or whose transaction does not hold up, `409 already_subscribed` if another subscription started meanwhile, `503 service_unavailable` when Helcim does not answer. Owners only. Recorded in the audit log.
+         */
+        post: operations["finishBillingCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/billing/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch to the other plan
+         * @description Ends the current subscription and starts one on the plan from the next billing date, on the card on file; nothing is charged or prorated until then. Allowed in a read-only workspace. `409 not_subscribed` without a live subscription, `422` for the plan it is already on, `503 service_unavailable` when Helcim does not answer. Owners only. Recorded in the audit log.
+         */
+        post: operations["switchBillingPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/billing/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel the subscription
+         * @description Cancels the subscription at Helcim, so nothing more is charged. The workspace stays active until the time paid for ends; until then the owner can subscribe again, starting when it ends. Cancelling twice changes nothing. Allowed in a read-only workspace. `409 not_subscribed` without a live subscription, `503 service_unavailable` when Helcim does not answer. Owners only. Recorded in the audit log.
+         */
+        post: operations["cancelBilling"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3399,63 +3469,21 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The workspace's Stripe account
-         * @description Whether the workspace has connected a Stripe account, and whether it can take payments yet. Money goes straight to that account: Writ never holds it (decision 0057). Owners, admins and staff.
+         * The workspace's Helcim account
+         * @description Whether the workspace has connected its Helcim account, through an API token made in that account. Money goes straight to it: Writ never holds it (decisions 0057 and 0088). Owners, admins and staff.
          */
         get: operations["getPaymentAccount"];
-        put?: never;
+        /**
+         * Connect the workspace's Helcim account
+         * @description Keeps an API token made in the workspace's own Helcim account, once Helcim accepts it, sealed so that the database alone cannot use it. Only its last four characters are shown again. Replaces an account already connected. `422` with `token` when Helcim refuses the token. Owners only. Recorded in the audit log. Without payments on this server, `503 provider_not_configured`.
+         */
+        put: operations["connectPaymentAccount"];
         post?: never;
         /**
-         * Stop taking payments through the Stripe account
-         * @description Writ stops making payment links for the account. The Stripe account itself is the workspace's and stays as it is, with its payments. Owners only. Recorded in the audit log.
+         * Stop taking payments through the Helcim account
+         * @description Writ stops making payment links for the account and forgets its token. The Helcim account itself is the workspace's and stays as it is, with its payments. Owners only. Recorded in the audit log.
          */
         delete: operations["disconnectPaymentAccount"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tenants/{tenant_id}/payment-account/onboarding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
-                tenant_id: components["parameters"]["TenantId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Connect a Stripe account, or finish setting it up
-         * @description Makes the workspace's Stripe account the first time, then returns a single-use link to Stripe's own pages, where the owner gives Stripe what it needs. Stripe sends them back to the web app's payment settings. Owners only. Without payments on this server, 503 `provider_not_configured`.
-         */
-        post: operations["startPaymentOnboarding"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tenants/{tenant_id}/payment-account/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
-                tenant_id: components["parameters"]["TenantId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Ask Stripe whether the account can take payments now
-         * @description Reads the account from Stripe, as the web app does when Stripe sends the owner back. Stripe's webhook keeps it current otherwise. Owners only.
-         */
-        post: operations["refreshPaymentAccount"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3479,7 +3507,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for a payment
-         * @description Makes a Stripe Checkout link for an amount in Canadian dollars, once or every month, to send to someone or to open while they are on the phone. Card details go to Stripe, never to Writ. The link lasts 24 hours. When it is paid, the payment is the named person's, or the earliest person with the address the payer gave, or a person added with it (without consent to email). Needs a connected account that can take payments (409 `payment_account_required`). Owners, admins and staff. Recorded in the audit log.
+         * @description Makes a link to Writ's pay page for an amount in Canadian dollars, to send to someone or to open while they are on the phone. They pay on Helcim's card form, on the workspace's own Helcim account; card details never reach Writ (decision 0088). The link lasts 24 hours. Links are made once only for now: `monthly` is `422`. When it is paid, the payment is the named person's, or the earliest person with the address the payer gave, or a person added with it (without consent to email). Needs a connected Helcim account (409 `payment_account_required`). Owners, admins and staff. Recorded in the audit log.
          */
         post: operations["createPayment"];
         delete?: never;
@@ -5133,6 +5161,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/payment/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a payment link is for
+         * @description Public. The workspace, what the payment is for and its amount, for Writ's pay page (decision 0088). `404` for a token that is not a payment link. Changes nothing. Limited per caller address.
+         */
+        post: operations["previewPaymentLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payment/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start paying a payment link
+         * @description Public. Starts a HelcimPay.js purchase on the workspace's Helcim account and answers its checkout token, valid for an hour. A link not for a known person needs the payer's email (and takes a name). `409 payment_closed` for a link paid, expired, or whose account was disconnected. Limited per caller address.
+         */
+        post: operations["startPaymentCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payment/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish paying a payment link
+         * @description Public. Hands over the transaction id Helcim's form posted. Writ reads the transaction back from Helcim, and records the payment as paid only if it is an approved purchase in CAD for the amount and the attempt's invoice, made after the attempt started, and used for no other payment; otherwise `409 checkout_failed`. Answering again for a paid link changes nothing. Limited per caller address.
+         */
+        post: operations["finishPaymentCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/webhooks/stripe": {
         parameters: {
             query?: never;
@@ -5153,7 +5241,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/webhooks/stripe-billing": {
+    "/v1/webhooks/billing": {
         parameters: {
             query?: never;
             header?: never;
@@ -5163,10 +5251,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Events from Stripe about subscriptions to Writ
-         * @description Public. Stripe sends events on Writ's own account about the workspaces' subscriptions: started, changed, paid late, ended. The body must be signed with this endpoint's own secret (`Stripe-Signature`, at most five minutes old), or `403`. Events for customers no workspace has, and kinds Writ does not use, are ignored. `200` once the event is kept to be worked through; Stripe sends it again otherwise. Not rate limited.
+         * Card transactions on Writ's Helcim account
+         * @description Public. Helcim sends the id of each card transaction on Writ's own account, renewals included (decision 0087). The body must be signed with the webhook's verifier token (`webhook-id`, `webhook-timestamp` at most five minutes old, `webhook-signature`), or `403`. `200` once a check of that transaction's customer is queued; transactions of customers no workspace has change nothing. Helcim sends it again otherwise. Not rate limited.
          */
-        post: operations["receiveStripeBillingWebhook"];
+        post: operations["receiveHelcimBillingWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6981,38 +7069,30 @@ export interface components {
             [key: string]: unknown;
         };
         /**
-         * @description `not_connected`: no account, or disconnected; `onboarding`: Stripe still needs something from the owner; `active`: it can take payments.
+         * @description `not_connected`: no account, or disconnected; `active`: it can take payments.
          * @enum {string}
          */
-        PaymentAccountStatus: "not_connected" | "onboarding" | "active";
+        PaymentAccountStatus: "not_connected" | "active";
         PaymentAccount: {
             status: components["schemas"]["PaymentAccountStatus"];
-            /** @description The owner has given Stripe what it asked for. */
-            details_submitted: boolean;
-            /** @description Stripe lets the account take payments. */
-            charges_enabled: boolean;
+            /** @description The last four characters of the Helcim API token, to tell tokens apart. */
+            token_hint: string | null;
             /** Format: date-time */
             connected_at: string | null;
             /** Format: uuid */
             connected_by: string | null;
         };
-        PaymentOnboardingRequest: {
-            locale: components["schemas"]["Locale"];
-        };
-        PaymentOnboarding: {
-            /**
-             * Format: uri
-             * @description Stripe's page. Single-use, and only for a few minutes.
-             */
-            url: string;
+        PaymentAccountRequest: {
+            /** @description An API token made in the workspace's own Helcim account. Never shown again. */
+            token: string;
         };
         /**
-         * @description `one_off`, or `monthly`: the same amount every month until it is cancelled in Stripe.
+         * @description `one_off`, or `monthly`: the same amount every month. Payment links are made once only for now (decision 0088): asking for `monthly` is `422`.
          * @enum {string}
          */
         PaymentKind: "one_off" | "monthly";
         /**
-         * @description `open`: the link is waiting to be paid; `processing`: paid by a method that takes days to clear; `paid`; `failed`; `expired`: the link was not used in time; `refunded`: wholly refunded (a partial refund stays `paid`, with `refunded_cents`).
+         * @description `open`: the link is waiting to be paid; `processing`: paid by a method that takes days to clear; `paid`; `failed`; `expired`: the link was not used in time; `refunded`: wholly refunded (a partial refund stays `paid`, with `refunded_cents`). Payments taken through Helcim are `open`, `paid` or `expired`.
          * @enum {string}
          */
         PaymentStatus: "open" | "processing" | "paid" | "failed" | "expired" | "refunded";
@@ -7029,20 +7109,20 @@ export interface components {
             amount_cents: number;
             /** @enum {string} */
             currency: "cad";
-            /** @description What the payer sees on Stripe's page and receipt. */
+            /** @description What the payer sees on Writ's pay page. */
             description: string;
             status: components["schemas"]["PaymentStatus"];
             /** Format: int64 */
             refunded_cents: number;
             /** Format: uuid */
             person_id: string | null;
-            /** @description The name the payer gave Stripe. */
+            /** @description The name the payer gave, or the name on their card. */
             payer_name: string | null;
-            /** @description The address the payer gave Stripe. */
+            /** @description The address the payer gave on the pay page. */
             payer_email: string | null;
             /**
              * Format: uri
-             * @description The link to pay, while the payment is `open`.
+             * @description Writ's pay page for it, while the payment is `open` and its 24 hours last.
              */
             checkout_url: string | null;
             /** Format: date-time */
@@ -7080,10 +7160,56 @@ export interface components {
             description: string;
             /**
              * Format: uuid
-             * @description Whose payment it is, if known; their first address is filled in on Stripe's page.
+             * @description Whose payment it is, if known; the pay page then asks no name or address.
              */
             person_id?: string;
             language?: components["schemas"]["Locale"];
+        };
+        PaymentLinkRequest: {
+            token: components["schemas"]["PaymentLinkToken"];
+        };
+        /** @description The token after `#` in the payment link. */
+        PaymentLinkToken: string;
+        /**
+         * @description `open`: can be paid; `paid`; `expired`: its 24 hours are over, or it can no longer be paid.
+         * @enum {string}
+         */
+        PaymentLinkStatus: "open" | "paid" | "expired";
+        PaymentLink: {
+            workspace_name: string;
+            description: string;
+            /** Format: int64 */
+            amount_cents: number;
+            /** @enum {string} */
+            currency: "cad";
+            status: components["schemas"]["PaymentLinkStatus"];
+            /** @description Whether the page asks the payer's name and email (a link not for a known person). */
+            asks_payer: boolean;
+            language: components["schemas"]["Locale"];
+        };
+        PaymentCheckoutRequest: {
+            token: components["schemas"]["PaymentLinkToken"];
+            /** @description With `asks_payer`; ignored otherwise. */
+            payer_name?: string;
+            /** @description With `asks_payer`, required; ignored otherwise. */
+            payer_email?: string;
+        };
+        PaymentCheckout: {
+            /** Format: uuid */
+            checkout_id: string;
+            /** @description Helcim's checkout token, for `appendHelcimPayIframe`. */
+            checkout_token: string;
+            /** @description True when this server uses the stand-in; the checkout token is then the transaction id to finish with. */
+            stand_in: boolean;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        PaymentFinishRequest: {
+            token: components["schemas"]["PaymentLinkToken"];
+            /** Format: uuid */
+            checkout_id: string;
+            /** @description The `transactionId` from Helcim's form. */
+            transaction_id: string;
         };
         /** @description What Meta sends: see Meta's documentation for the Messenger Platform and Instagram messaging webhooks, the Page webhook's `feed` field and the Instagram `comments` field. Messages (`messaging`, `standby`) and comments (`changes`) are used. */
         MetaWebhook: {
@@ -7345,7 +7471,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -7419,7 +7545,7 @@ export interface components {
             name_fr: string;
         };
         /**
-         * @description A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses; `payments` (taking payments through Stripe) for advocacy groups, charities and businesses; `petitions` for campaigns, advocacy groups and charities (decision 0068). An office has none, and a campaign takes no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
+         * @description A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses; `payments` (taking payments through Helcim) for advocacy groups, charities and businesses; `petitions` for campaigns, advocacy groups and charities (decision 0068). An office has none, and a campaign takes no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
          * @enum {string}
          */
         Pack: "political" | "nonprofit" | "charity_receipts" | "business" | "payments" | "petitions";
@@ -7479,7 +7605,7 @@ export interface components {
             updated_at: string;
         };
         /**
-         * @description Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`, then read-only. `active`: subscribed and paid (or in a trial Stripe holds before the first charge). `past_due`: a payment failed; read-only once `grace_ends_at` passes unless it is paid. `ended`: the subscription is over, and the workspace is read-only until an owner subscribes again. More statuses may be added.
+         * @description Where a workspace stands with paying for Writ. `comped`: it does not pay and is never read-only. `trial`: on its free trial, until `trial_ends_at`, then read-only. `active`: subscribed and paid (or in a trial, with the first charge waiting for its end). `past_due`: a payment failed; read-only once `grace_ends_at` passes unless it is paid. `ended`: the subscription is over, and the workspace is read-only until an owner subscribes again. More statuses may be added.
          * @enum {string}
          */
         BillingStatus: "comped" | "trial" | "active" | "past_due" | "ended";
@@ -7504,7 +7630,7 @@ export interface components {
             read_only: boolean;
         };
         /**
-         * @description `monthly` or `yearly`, at the prices Stripe shows at checkout.
+         * @description `monthly` or `yearly`, at the prices of Writ's Helcim payment plans.
          * @enum {string}
          */
         BillingPlan: "monthly" | "yearly";
@@ -7514,22 +7640,27 @@ export interface components {
             subscription: components["schemas"]["BillingSubscription"] | null;
             /** @description The plans this server offers; empty when it takes no payments for Writ. */
             plans: components["schemas"]["BillingPlan"][];
-            /** @description Whether the workspace has subscribed before, so Stripe's portal has something to show. */
-            customer: boolean;
-            /** @description Whether the owner can start a subscription now: plans are on offer, the workspace is not comped, and no subscription is active, past due or paused in Stripe. */
+            /** @description The card Writ charges, from the last card check; null before the first. */
+            card: components["schemas"]["BillingCard"] | null;
+            /** @description Whether the owner can start a subscription now: plans are on offer, the workspace is not comped, and no subscription is active, past due or paused, except one cancelled whose paid time has not ended. */
             can_subscribe: boolean;
+        };
+        BillingCard: {
+            /** @description Helcim's code for the card's brand, such as `VI` or `MC`. */
+            brand: string;
+            last4: string;
         };
         BillingSubscription: {
             /**
-             * @description `pending` (not yet paid), `active`, `past_due` or `ended`.
+             * @description `pending` (not yet started), `active`, `past_due` or `ended`.
              * @enum {string}
              */
             status: "pending" | "active" | "past_due" | "ended";
-            /** @description Null for a price this server no longer offers. */
+            /** @description Null for a plan this server no longer offers. */
             plan: components["schemas"]["BillingPlan"] | null;
             /**
              * Format: date-time
-             * @description When the period paid for ends (the next charge, or the end if cancelled).
+             * @description Noon, Mountain time, on Helcim's next billing date: the next charge, or when the paid time ends if cancelled.
              */
             current_period_end: string | null;
             cancel_at_period_end: boolean;
@@ -7538,15 +7669,30 @@ export interface components {
             plan: components["schemas"]["BillingPlan"];
             locale: components["schemas"]["Locale"];
         };
-        BillingPortalRequest: {
+        BillingCardRequest: {
             locale: components["schemas"]["Locale"];
         };
-        BillingLink: {
-            /**
-             * Format: uri
-             * @description Stripe's page, for a short while only.
-             */
-            url: string;
+        BillingCheckout: {
+            /** Format: uuid */
+            checkout_id: string;
+            /** @description Helcim's checkout token, for `appendHelcimPayIframe`. */
+            checkout_token: string;
+            /** @description True when this server uses the stand-in: there is no Helcim form to show, and the checkout token is the transaction id to finish with. */
+            stand_in: boolean;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        BillingFinishRequest: {
+            /** @description The `transactionId` from Helcim's form. */
+            transaction_id: string;
+        };
+        BillingPlanRequest: {
+            plan: components["schemas"]["BillingPlan"];
+        };
+        /** @description Helcim's notice: an id and a type, such as `cardTransaction`. */
+        HelcimWebhook: {
+            id?: string;
+            type: string;
         };
         TenantList: {
             data: components["schemas"]["Tenant"][];
@@ -9323,7 +9469,7 @@ export interface components {
          */
         MembershipStatus: "pending" | "active" | "ending" | "lapsed" | "cancelled";
         /**
-         * @description How a term was paid: `payment` (a Stripe payment link), `cash`, `cheque`, `etransfer`, `other`, or `free`.
+         * @description How a term was paid: `payment` (a payment link), `cash`, `cheque`, `etransfer`, `other`, or `free`.
          * @enum {string}
          */
         MembershipPaidBy: "payment" | "cash" | "cheque" | "etransfer" | "other" | "free";
@@ -9996,7 +10142,7 @@ export interface components {
             cancelled_by: components["schemas"]["Teammate"] | null;
             /** @description Latest first. Only on a single membership; empty in a list. */
             terms: components["schemas"]["MembershipTerm"][];
-            /** @description Whether monthly payments through Stripe still pay for it, so that cancelling it in Writ should go with cancelling them in Stripe's Dashboard. Only on a single membership; null in a list. */
+            /** @description Whether monthly payments still pay for it, so that cancelling it in Writ should go with cancelling them where they were set up. Only on a single membership; null in a list. */
             monthly_payments: boolean | null;
             /** Format: date-time */
             created_at: string;
@@ -10324,7 +10470,7 @@ export interface components {
              * @enum {string}
              */
             source: "api" | "worker";
-            /** @description How it is set up, as a word: such as `ses`, `files`, `graph`, `stand-in`, `stripe`, `s3`, `folder`, `guardduty`, `dir`, `on` or `off`. Never a key or a secret. */
+            /** @description How it is set up, as a word: such as `ses`, `files`, `graph`, `stand-in`, `stripe`, `helcim`, `s3`, `folder`, `guardduty`, `dir`, `on` or `off`. Never a key or a secret. */
             mode: string;
         };
         /**
@@ -17421,13 +17567,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Where to send the owner. */
+            /** @description The card form to show. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BillingLink"];
+                    "application/json": components["schemas"]["BillingCheckout"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -17440,7 +17586,7 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    openBillingPortal: {
+    startBillingCardChange: {
         parameters: {
             query?: never;
             header?: never;
@@ -17452,20 +17598,120 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BillingPortalRequest"];
+                "application/json": components["schemas"]["BillingCardRequest"];
             };
         };
         responses: {
-            /** @description Where to send the owner. */
+            /** @description The card form to show. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BillingLink"];
+                    "application/json": components["schemas"]["BillingCheckout"];
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    finishBillingCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingFinishRequest"];
+            };
+        };
+        responses: {
+            /** @description The workspace's billing now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingAccount"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    switchBillingPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description The workspace's billing now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingAccount"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    cancelBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace's billing now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingAccount"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -17501,6 +17747,40 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    connectPaymentAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Connected. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAccount"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     disconnectPaymentAccount: {
         parameters: {
             query?: never;
@@ -17524,68 +17804,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
-        };
-    };
-    startPaymentOnboarding: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
-                tenant_id: components["parameters"]["TenantId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentOnboardingRequest"];
-            };
-        };
-        responses: {
-            /** @description Where to send the owner. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentOnboarding"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
-        };
-    };
-    refreshPaymentAccount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
-                tenant_id: components["parameters"]["TenantId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The account. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentAccount"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
         };
     };
     listPayments: {
@@ -20823,6 +21041,95 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    previewPaymentLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description The payment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLink"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    startPaymentCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description The card form to show. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCheckout"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    finishPaymentCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentFinishRequest"];
+            };
+        };
+        responses: {
+            /** @description The payment, now paid. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLink"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     receiveStripeWebhook: {
         parameters: {
             query?: never;
@@ -20851,22 +21158,24 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    receiveStripeBillingWebhook: {
+    receiveHelcimBillingWebhook: {
         parameters: {
             query?: never;
             header?: {
-                "Stripe-Signature"?: string;
+                "webhook-id"?: string;
+                "webhook-timestamp"?: string;
+                "webhook-signature"?: string;
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StripeWebhook"];
+                "application/json": components["schemas"]["HelcimWebhook"];
             };
         };
         responses: {
-            /** @description Kept. */
+            /** @description Queued. */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -185,7 +185,7 @@ export const canRetryJob = (state: JobState) => state === "failed" || state === 
 export const canCancelJob = (state: JobState) => state === "waiting" || state === "scheduled" || state === "retrying" || state === "pending";
 
 /** The words providers' modes may be, each worded in the messages; any other shows as it is. */
-export const PROVIDER_MODES = ["off", "on", "ses", "files", "graph", "stand-in", "stripe", "s3", "folder", "guardduty", "dir"] as const;
+export const PROVIDER_MODES = ["off", "on", "ses", "files", "graph", "stand-in", "helcim", "s3", "folder", "guardduty", "dir"] as const;
 
 /** The message key for a mode, or null for one this version does not word. */
 export function providerModeKey(mode: string): string | null {

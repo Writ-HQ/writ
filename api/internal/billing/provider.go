@@ -2,89 +2,199 @@ package billing
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
-	"github.com/Writ-HQ/writ/api/internal/stripehook"
+	"github.com/Writ-HQ/writ/api/internal/helcim"
 )
 
-// Provider is what Writ asks of Stripe Billing, on Writ's own Stripe
-// account. Everything else Stripe tells Writ through the billing webhook.
-// It is apart from the payments module's Provider, which works on the
+// Provider is what Writ asks of Helcim, on Writ's own Helcim account
+// (decision 0087). Helcim tells Writ nothing on its own but a card
+// transaction's id, so Writ reads subscriptions back (SyncWorker). It is
+// apart from the payments module's Provider, which works on the
 // workspaces' own accounts (decision 0057).
 type Provider interface {
-	// CreateCustomer makes the workspace's customer and returns its id.
+	// CreateCustomer makes the workspace's customer and returns its code.
 	CreateCustomer(ctx context.Context, c Customer) (string, error)
-	// CreateCheckout makes a Checkout Session that subscribes the
-	// customer to a price, and returns its link.
-	CreateCheckout(ctx context.Context, c Checkout) (string, error)
-	// PortalLink returns a link to Stripe's customer portal.
-	PortalLink(ctx context.Context, customerID, returnURL, language string) (string, error)
-	// CheckPrices checks the plans' prices, at start-up: each must exist,
-	// be in Canadian dollars and recur every month or every year as its
-	// plan says. A price that is wrong is ErrPriceMismatch; Stripe not
-	// answering is ErrProviderUnavailable.
-	CheckPrices(ctx context.Context, prices Prices) error
+	// StartCheck starts a card check on Helcim's form (a HelcimPay.js
+	// verify, no charge) for the customer, which saves the card as the
+	// customer's default, and returns Helcim's checkout token.
+	StartCheck(ctx context.Context, customerCode, language string) (string, error)
+	// Transaction reads a card transaction back: ErrNotFound if Helcim
+	// has none with that id.
+	Transaction(ctx context.Context, id string) (Transaction, error)
+	// Plan reads a payment plan: ErrNotFound if there is none.
+	Plan(ctx context.Context, id string) (PaymentPlan, error)
+	// Subscribe starts a subscription that charges the customer's default
+	// card. key is Helcim's idempotency key (idempotencyKey).
+	Subscribe(ctx context.Context, s NewSubscription, key string) (ProviderSubscription, error)
+	// Cancel cancels a subscription: Helcim charges nothing more.
+	Cancel(ctx context.Context, subscriptionID string) error
+	// Subscriptions lists the customer's subscriptions; for customerCode
+	// "", every subscription on the account.
+	Subscriptions(ctx context.Context, customerCode string) ([]ProviderSubscription, error)
+	// LatestPayment returns the subscription's latest payment Helcim has
+	// tried, if any.
+	LatestPayment(ctx context.Context, subscriptionID string) (Payment, bool, error)
+	// RetryPayment asks Helcim to try a declined payment again. key is
+	// Helcim's idempotency key.
+	RetryPayment(ctx context.Context, subscriptionID string, paymentNumber int, key string) error
 }
 
-// ErrPriceMismatch is a price in BILLING_PRICES that Writ cannot charge
-// for its plan.
-var ErrPriceMismatch = errors.New("billing: a price in BILLING_PRICES does not suit its plan")
+// Errors from a provider.
+var (
+	// ErrNotFound: Helcim has no such thing.
+	ErrNotFound = errors.New("billing: Helcim has no such record")
+	// ErrPlanMismatch is a plan in BILLING_PLANS that Writ cannot sell as
+	// its plan.
+	ErrPlanMismatch = errors.New("billing: a plan in BILLING_PLANS does not suit its plan")
+)
 
-// Customer is a workspace's customer to make. Email is the subscribing
-// owner's verified address, for Stripe's receipts; empty leaves it to
-// Checkout. Name is the workspace's.
+// Customer is a workspace's customer to make. Name is the workspace's:
+// nothing about a person is sent.
 type Customer struct {
 	TenantID uuid.UUID
 	Name     string
-	Email    string
-	Language string
 }
 
-// Checkout is a subscription to start.
-type Checkout struct {
-	TenantID   uuid.UUID
-	CustomerID string
-	PriceID    string
-	Language   string
-	SuccessURL string
-	CancelURL  string
-	// TrialEnd, if set, is when Stripe makes the first charge: the end of
-	// the workspace's own trial.
-	TrialEnd *time.Time
+// Transaction is the part of a card transaction Writ checks.
+type Transaction struct {
+	ID           string
+	Status       string
+	Type         string
+	CustomerCode string
+	// CardType is Helcim's brand code (VI, MC, ...).
+	CardType string
+	// CardNumber is the first six and last four digits.
+	CardNumber string
+	Created    time.Time
+}
+
+// approvedCheck reports whether the transaction is an approved card
+// check. Helcim's documentation spells approval both ways.
+func (t Transaction) approvedCheck() bool {
+	status := strings.ToUpper(t.Status)
+	return (status == "APPROVED" || status == "APPROVAL") && strings.EqualFold(t.Type, "verify")
+}
+
+// card returns the brand and last four digits to keep, if the
+// transaction has them in the shapes the database takes.
+func (t Transaction) card() (brand, last4 *string) {
+	if b := strings.TrimSpace(t.CardType); cardBrandShape.MatchString(b) {
+		brand = &b
+	}
+	if n := strings.TrimSpace(t.CardNumber); len(n) >= 4 && last4Shape.MatchString(n[len(n)-4:]) {
+		l := n[len(n)-4:]
+		last4 = &l
+	}
+	return brand, last4
+}
+
+// PaymentPlan is the part of a Helcim payment plan Writ checks.
+type PaymentPlan struct {
+	ID              string
+	Type            string
+	Status          string
+	Currency        string
+	BillingPeriod   string
+	Increments      int
+	PaymentMethod   string
+	RecurringAmount json.Number
+}
+
+// NewSubscription is a subscription to start.
+type NewSubscription struct {
+	PlanID       string
+	CustomerCode string
+	// Start is the day of the first charge, in Helcim's time zone.
+	Start  time.Time
+	Amount json.Number
+}
+
+// ProviderSubscription is a subscription as Helcim says it is.
+type ProviderSubscription struct {
+	ID           string
+	CustomerCode string
+	PlanID       string
+	// Status is Helcim's: active, paused, cancelled, term_ending or
+	// term_ended.
+	Status string
+	// NextBilling is noon, in Helcim's time zone, on the next billing
+	// date; nil if Helcim gives none.
+	NextBilling *time.Time
+	// FailedPayments is Helcim's hasFailedPayments, which may stay set
+	// once a payment is retried; LatestPayment says.
+	FailedPayments bool
+}
+
+// Payment is a subscription's payment.
+type Payment struct {
+	Number int
+	// Status is Helcim's: approved, declined, failed or waiting.
+	Status string
+}
+
+// failed reports whether the payment did not go through.
+func (p Payment) failed() bool {
+	return p.Status == "declined" || p.Status == "failed"
+}
+
+// helcimZone is Helcim's own time zone: its dates are Mountain time.
+var helcimZone = helcim.Zone
+
+// dayOf is the start of t's day in Helcim's time zone.
+func dayOf(t time.Time) time.Time {
+	y, m, d := t.In(helcimZone).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, helcimZone)
+}
+
+// parseDay reads Helcim's YYYY-MM-DD as noon that day in its time zone,
+// which falls on the same date across Canada; nil for an empty date.
+func parseDay(s string) *time.Time {
+	d, err := time.ParseInLocation(time.DateOnly, strings.TrimSpace(s), helcimZone)
+	if err != nil || d.Year() < 2000 {
+		return nil
+	}
+	noon := d.Add(12 * time.Hour)
+	return &noon
+}
+
+// parseTime reads Helcim's "YYYY-MM-DD HH:MM:SS", Mountain time.
+func parseTime(s string) (time.Time, bool) { return helcim.ParseTime(s) }
+
+// idempotencyKey is Helcim's Recurring API key for a request made once
+// for id: exactly 25 letters and digits.
+func idempotencyKey(id uuid.UUID) string {
+	return strings.ReplaceAll(id.String(), "-", "")[:25]
 }
 
 // Settings choose the provider.
 type Settings struct {
-	// Key is Stripe's (BILLING_STRIPE_KEY).
-	Key string
+	// Token is Writ's Helcim API token (BILLING_HELCIM_TOKEN).
+	Token string
 	// Dir is the stand-in's folder (BILLING_DIR).
 	Dir string
 }
 
-// Setup returns the provider the settings ask for: Stripe with a key, the
-// stand-in with a folder, or nil for neither. The configuration
+// Setup returns the provider the settings ask for: Helcim with a token,
+// the stand-in with a folder, or nil for neither. The configuration
 // (config.loadBilling) refuses both.
 func Setup(s Settings) (Provider, error) {
 	switch {
-	case s.Key != "":
-		return NewStripe(s.Key, ""), nil
+	case s.Token != "":
+		return NewHelcim(s.Token, ""), nil
 	case s.Dir != "":
 		return NewStandIn(s.Dir)
 	}
 	return nil, nil
 }
 
-// Mode names the provider for the start-up log.
+// Mode names the provider for the start-up log and the admin panel.
 func Mode(p Provider) string {
 	switch p.(type) {
 	case nil:
@@ -92,106 +202,46 @@ func Mode(p Provider) string {
 	case *StandIn:
 		return "stand-in"
 	default:
-		return "stripe"
+		return "helcim"
 	}
 }
 
-// StandIn takes the place of Stripe Billing in development and tests. It
-// writes what it is asked to a folder, one JSON file each, and its links
-// go straight back to the web app. With Deliver set, a checkout also
-// sends the billing webhook the event Stripe would, starting the
-// subscription; otherwise (in tests) subscriptions start, change and end
-// only by sending its webhook events, signed with the webhook secret
-// (stripehook.Sign).
-type StandIn struct {
-	dir string
-	// Deliver, if set, receives the events a checkout makes, signed with
-	// Secret: the billing service's Receive.
-	Deliver func(ctx context.Context, body []byte, signature string) error
-	// Secret is the billing webhook's (BILLING_WEBHOOK_SECRET).
-	Secret string
-	// Now is the clock; nil is time.Now.
-	Now func() time.Time
-}
-
-// NewStandIn returns a stand-in writing to dir, which it makes.
-func NewStandIn(dir string) (*StandIn, error) {
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		return nil, fmt.Errorf("billing: making BILLING_DIR: %w", err)
+// CheckPlans checks the plans at start-up: each must exist, be active, in
+// Canadian dollars, a subscription plan (billed from each subscription's
+// own start), charge cards, and bill every month or every year as its
+// name says. A plan that is wrong is ErrPlanMismatch; Helcim not
+// answering is ErrProviderUnavailable. The stand-in takes any plans.
+func CheckPlans(ctx context.Context, p Provider, plans Plans) error {
+	if _, ok := p.(*StandIn); ok || p == nil {
+		return nil
 	}
-	return &StandIn{dir: dir}, nil
-}
-
-func standInID(prefix string) string {
-	var b [12]byte
-	_, _ = rand.Read(b[:])
-	return prefix + "standin" + hex.EncodeToString(b[:])
-}
-
-func (s *StandIn) write(id string, what any) error {
-	data, err := json.MarshalIndent(what, "", "  ")
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(s.dir, id+".json"), data, 0o600)
-}
-
-// CreateCustomer makes a customer. It keeps no name or address.
-func (s *StandIn) CreateCustomer(_ context.Context, c Customer) (string, error) {
-	id := standInID("cus_")
-	return id, s.write(id, map[string]any{"customer": id, "tenant_id": c.TenantID, "language": c.Language})
-}
-
-// CreateCheckout writes the subscription asked for and returns the
-// success page, as Stripe would after paying. With Deliver set, it sends
-// the subscription's start first.
-func (s *StandIn) CreateCheckout(ctx context.Context, c Checkout) (string, error) {
-	id := standInID("cs_")
-	if err := s.write(id, map[string]any{
-		"customer": c.CustomerID, "tenant_id": c.TenantID, "price": c.PriceID, "language": c.Language, "trial_end": c.TrialEnd,
-	}); err != nil {
-		return "", err
-	}
-	if s.Deliver != nil {
-		if err := s.deliverStart(ctx, c); err != nil {
-			return "", err
+	for _, plan := range plans.Plans() {
+		pp, err := p.Plan(ctx, plans[plan])
+		if errors.Is(err, ErrNotFound) {
+			return fmt.Errorf("%w: %s is not a payment plan in Helcim", ErrPlanMismatch, plan)
+		}
+		if err != nil {
+			return err
+		}
+		period := "monthly"
+		if plan == Yearly {
+			period = "yearly"
+		}
+		amount, err := pp.RecurringAmount.Float64()
+		switch {
+		case pp.Status != "active":
+			return fmt.Errorf("%w: %s is not active", ErrPlanMismatch, plan)
+		case pp.Currency != "CAD":
+			return fmt.Errorf("%w: %s is not in CAD", ErrPlanMismatch, plan)
+		case pp.Type != "subscription":
+			return fmt.Errorf("%w: %s is not a subscription plan", ErrPlanMismatch, plan)
+		case pp.BillingPeriod != period || pp.Increments > 1:
+			return fmt.Errorf("%w: %s does not bill %s", ErrPlanMismatch, plan, period)
+		case pp.PaymentMethod != "card" && pp.PaymentMethod != "card_bank":
+			return fmt.Errorf("%w: %s does not take cards", ErrPlanMismatch, plan)
+		case err != nil || amount <= 0:
+			return fmt.Errorf("%w: %s has no recurring amount", ErrPlanMismatch, plan)
 		}
 	}
-	return strings.ReplaceAll(c.SuccessURL, "{CHECKOUT_SESSION_ID}", id), nil
+	return nil
 }
-
-// deliverStart sends customer.subscription.created for the checkout, as
-// Stripe would once it is paid: trialing until the trial's end if there
-// is one, else active for a month.
-func (s *StandIn) deliverStart(ctx context.Context, c Checkout) error {
-	now := time.Now()
-	if s.Now != nil {
-		now = s.Now()
-	}
-	status, periodEnd := "active", now.AddDate(0, 1, 0)
-	if c.TrialEnd != nil {
-		status, periodEnd = "trialing", *c.TrialEnd
-	}
-	body, err := json.Marshal(map[string]any{
-		"id": standInID("evt_"), "object": "event", "type": "customer.subscription.created", "created": now.Unix(),
-		"data": map[string]any{"object": map[string]any{
-			"id": standInID("sub_"), "object": "subscription", "customer": c.CustomerID, "status": status,
-			"cancel_at_period_end": false,
-			"items": map[string]any{"data": []any{map[string]any{
-				"price": map[string]any{"id": c.PriceID}, "current_period_end": periodEnd.Unix(),
-			}}},
-		}},
-	})
-	if err != nil {
-		return err
-	}
-	return s.Deliver(ctx, body, stripehook.Sign(body, s.Secret, now))
-}
-
-// PortalLink returns the return link: the stand-in has no portal.
-func (s *StandIn) PortalLink(_ context.Context, _, returnURL, _ string) (string, error) {
-	return returnURL, nil
-}
-
-// CheckPrices takes any prices: the stand-in has none of its own.
-func (s *StandIn) CheckPrices(context.Context, Prices) error { return nil }

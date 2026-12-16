@@ -88,21 +88,31 @@ const (
 	// ProviderNotConfigured: this server is not set up for the provider
 	// the request needs (email, or Meta); retrying does not help (503).
 	ProviderNotConfigured Code = oapi.ErrorCodeProviderNotConfigured
-	// PaymentAccountRequired: the workspace has no Stripe account that can
-	// take payments yet (409, decision 0057).
+	// PaymentAccountRequired: the workspace has no payment account that
+	// can take payments yet (409, decisions 0057 and 0088).
 	PaymentAccountRequired Code = oapi.ErrorCodePaymentAccountRequired
 	// WorkspaceReadOnly: the workspace's trial has ended, so it can be
 	// read and exported but not changed (403, decision 0064).
 	WorkspaceReadOnly Code = oapi.ErrorCodeWorkspaceReadOnly
 	// AlreadySubscribed: the workspace already has a live subscription to
-	// Writ; it is changed in Stripe's portal (409, decision 0065).
+	// Writ; it is changed on the billing page (409, decisions 0065 and
+	// 0087).
 	AlreadySubscribed Code = oapi.ErrorCodeAlreadySubscribed
 	// BillingNotNeeded: the workspace is comped and pays nothing (409,
 	// decision 0065).
 	BillingNotNeeded Code = oapi.ErrorCodeBillingNotNeeded
-	// NoBillingCustomer: the workspace has never subscribed, so Stripe's
-	// portal has nothing to show (409, decision 0065).
+	// NoBillingCustomer: the workspace has never subscribed, so it has no
+	// card to change (409, decisions 0065 and 0087).
 	NoBillingCustomer Code = oapi.ErrorCodeNoBillingCustomer
+	// NotSubscribed: the workspace has no live subscription to cancel or
+	// switch (409, decision 0087).
+	NotSubscribed Code = oapi.ErrorCodeNotSubscribed
+	// CheckoutFailed: a card check ended, was finished already, or its
+	// transaction did not hold up; start again (409, decision 0087).
+	CheckoutFailed Code = oapi.ErrorCodeCheckoutFailed
+	// PaymentClosed: a payment link that is paid, expired, or can no
+	// longer be paid (409, decision 0088).
+	PaymentClosed Code = oapi.ErrorCodePaymentClosed
 	// WorkspaceLimit: the caller has created as many workspaces as a
 	// person may in 24 hours (429, decision 0067).
 	WorkspaceLimit Code = oapi.ErrorCodeWorkspaceLimit
@@ -181,6 +191,9 @@ var Codes = []Code{
 	AlreadySubscribed,
 	BillingNotNeeded,
 	NoBillingCustomer,
+	NotSubscribed,
+	CheckoutFailed,
+	PaymentClosed,
 	WorkspaceLimit,
 	EmailNotVerified,
 	SignInFailed,

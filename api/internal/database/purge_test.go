@@ -218,7 +218,7 @@ func TestEraseRemovesOnePersonFromOneTenant(t *testing.T) {
 		"person_organisations": 1, "person_relationships": 1, "organisations": 0,
 		"activities":      2,
 		"automatic_sends": 1,
-		"payments":        0, "payment_subscriptions": 0, "payment_accounts": 0, "payment_events": 0,
+		"payments":        0, "payment_subscriptions": 0, "payment_accounts": 0, "payment_events": 0, "payment_checkouts": 0,
 		"tasks":              1,
 		"person_memberships": 1, "membership_terms": 1, "membership_cancellations": 1, "membership_types": 0,
 		"shift_signups": 1, "volunteer_hours": 1, "volunteer_profiles": 1, "shifts": 0, "volunteer_skills": 0,

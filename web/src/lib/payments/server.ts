@@ -14,7 +14,7 @@ export function takesPayments(ctx: InWorkspace): boolean {
   return ctx.current.packs.includes("payments");
 }
 
-/** The workspace's Stripe account; null if it could not be loaded. */
+/** The workspace's Helcim account; null if it could not be loaded. */
 export async function loadPaymentAccount(ctx: Ctx): Promise<PaymentAccount | null> {
   if (!takesPayments(ctx) || !can(ctx.current.role, "payment.read")) return null;
   const got = await callApi(() => ctx.api.GET("/v1/tenants/{tenant_id}/payment-account", { params: { path: { tenant_id: ctx.current.id } } }));

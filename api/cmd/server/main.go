@@ -193,30 +193,35 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}); err != nil {
 		return err
 	}
-	// Payments (decision 0057): Stripe with STRIPE_SECRET_KEY, the
-	// stand-in with PAYMENTS_DIR; with neither, no payment links are made.
-	paymentProvider, err := payments.Setup(payments.Settings{SecretKey: cfg.StripeSecretKey, Dir: cfg.PaymentsDir})
+	// Payments (decisions 0057 and 0088): each workspace's own Helcim
+	// account with PAYMENTS_TOKEN_KEY, the stand-in with PAYMENTS_DIR too;
+	// without the key, no payment links are made.
+	paymentSettings := payments.Settings{Dir: cfg.PaymentsDir}
+	if cfg.PaymentsTokenKey != nil {
+		paymentSettings.TokenKey = base64.StdEncoding.EncodeToString(cfg.PaymentsTokenKey)
+	}
+	paymentProvider, paymentSealer, err := payments.Setup(paymentSettings)
 	if err != nil {
 		return err
 	}
-	// Subscriptions to Writ (decision 0065): Stripe Billing with
-	// BILLING_STRIPE_KEY, the stand-in with BILLING_DIR; with neither, no
-	// workspace can subscribe.
-	billingProvider, err := billing.Setup(billing.Settings{Key: cfg.BillingStripeKey, Dir: cfg.BillingDir})
+	// Subscriptions to Writ (decision 0087): Helcim with
+	// BILLING_HELCIM_TOKEN, the stand-in with BILLING_DIR; with neither,
+	// no workspace can subscribe.
+	billingProvider, err := billing.Setup(billing.Settings{Token: cfg.BillingHelcimToken, Dir: cfg.BillingDir})
 	if err != nil {
 		return err
 	}
-	// Prices that do not suit their plans stop start-up; Stripe not
-	// answering only warns, so an outage at Stripe cannot keep Writ down.
+	// Plans that Writ cannot sell stop start-up; Helcim not answering
+	// only warns, so an outage at Helcim cannot keep Writ down.
 	if billingProvider != nil {
 		checkCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
-		err := billingProvider.CheckPrices(checkCtx, cfg.BillingPrices)
+		err := billing.CheckPlans(checkCtx, billingProvider, cfg.BillingPlans)
 		cancel()
 		switch {
-		case errors.Is(err, billing.ErrPriceMismatch):
+		case errors.Is(err, billing.ErrPlanMismatch):
 			return err
 		case err != nil:
-			logger.Warn("billing prices not checked", "error", err)
+			logger.Warn("billing plans not checked", "error", err)
 		}
 	}
 	// Import and export files (decision 0032) and pictures for posts
@@ -248,19 +253,17 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	formService := forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(pool, inserter, socialOpts)
 	paymentService := payments.NewService(pool, inserter, payments.Options{
-		Provider: paymentProvider, WebhookSecret: cfg.StripeWebhookSecret, WebURL: cfg.WebOrigin,
+		Provider: paymentProvider, Sealer: paymentSealer, WebhookSecret: cfg.StripeWebhookSecret, WebURL: cfg.WebOrigin,
 	})
 	billingService := billing.NewService(pool, inserter, billing.Options{
-		Provider: billingProvider, Prices: cfg.BillingPrices, WebhookSecret: cfg.BillingWebhookSecret, WebURL: cfg.WebOrigin,
+		Provider: billingProvider, Plans: cfg.BillingPlans, WebhookVerifier: cfg.BillingWebhookVerifier,
 	})
-	// In development the stand-in starts a subscription when an owner
-	// checks out, by sending the billing webhook's event itself.
-	if standIn, ok := billingProvider.(*billing.StandIn); ok && cfg.BillingWebhookSecret != "" {
-		standIn.Deliver, standIn.Secret = billingService.Receive, cfg.BillingWebhookSecret
-	}
 	// Memberships (decision 0062) ask the payments module for payment
 	// links; the worker adds a term when one is paid.
 	memberService := memberships.NewService(pool, paymentService, webhookService)
+	// A payment asked for a membership adds its term as it is paid, on
+	// the payment page or in the worker's check (decision 0088).
+	paymentService.WhenPaid(memberService.OnPaid)
 	// Changes to how people sign in are recorded as security events and,
 	// with email, told to their person (decision 0069).
 	signInMethods := auth.NewSignInMethods(pool)
@@ -381,7 +384,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		"tenant_self_serve", cfg.TenantSelfServe, "tenant_trials", cfg.TenantTrials, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
 		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "",
 		"payments", payments.Mode(paymentProvider), "stripe_webhook", cfg.StripeWebhookSecret != "",
-		"billing", billing.Mode(billingProvider), "billing_webhook", cfg.BillingWebhookSecret != "",
+		"billing", billing.Mode(billingProvider), "billing_webhook", cfg.BillingWebhookVerifier != "",
 		"error_reporting", reportCfg.DSN != "", "own_sign_in", signInService != nil)
 
 	select {
