@@ -139,6 +139,13 @@ on() {
       stopped)
         aws rds start-db-instance --db-instance-identifier "$db" >/dev/null
         say "  $db: starting" ;;
+      stopping)
+        # Turned off moments ago: RDS starts only a stopped instance, and
+        # waiting for "available" alone would wait for ever.
+        say "  $db: still stopping; starting it once stopped..."
+        aws rds wait db-instance-stopped --db-instance-identifier "$db"
+        aws rds start-db-instance --db-instance-identifier "$db" >/dev/null
+        say "  $db: starting" ;;
       missing) say "  $db: not there, skipped" ;;
       *) say "  $db: $(db_status "$db")" ;;
     esac
