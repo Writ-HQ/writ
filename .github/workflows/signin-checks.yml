@@ -1,0 +1,117 @@
+name: Sign-in checks
+
+# Writ's own sign-in against a real Zitadel (decision 0069): the local
+# Zitadel of docker-compose, the API built from this commit, and the check
+# scripts in infra/zitadel/local, which otherwise only run by hand. On pull
+# requests that touch sign-in, every night (Zitadel's behaviour is what
+# they check, and an image or policy can change under Writ), and by hand.
+# Everything here is local to the runner and fictional: the instance is
+# made afresh, and its tokens are masked anyway.
+
+on:
+  pull_request:
+    paths:
+      - api/internal/signin/**
+      - api/internal/auth/**
+      - api/internal/httpserver/authenticate.go
+      - api/db/migrations/**
+      - infra/zitadel/local/**
+      - infra/zitadel/release.json
+      - docker-compose.yml
+      - .github/workflows/signin-checks.yml
+  schedule:
+    # 07:30 UTC: the night in Canada.
+    - cron: "30 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signin-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Sign-in against a real Zitadel
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      API_URL: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+
+      - name: Start Zitadel and the database
+        run: |
+          make zitadel-up
+          make db-up
+
+      - name: Browser for the passkey checks
+        run: |
+          python3 -m venv "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks/bin/pip" install --quiet playwright
+          "$RUNNER_TEMP/checks/bin/python" -m playwright install --with-deps chromium
+          echo "CHECKS_PYTHON=$RUNNER_TEMP/checks/bin/python" >> "$GITHUB_ENV"
+
+      - name: Seed Zitadel
+        # The settings the seed prints go to the API's environment, each
+        # value masked first.
+        run: |
+          make zitadel-seed > "$RUNNER_TEMP/seed.out"
+          awk '/In web\/.env.local/{exit} /^[A-Z_]+=/{print}' "$RUNNER_TEMP/seed.out" | sed 's/ *#.*//' > "$RUNNER_TEMP/api.env"
+          rm "$RUNNER_TEMP/seed.out"
+          while IFS='=' read -r name value; do
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done < "$RUNNER_TEMP/api.env"
+          rm "$RUNNER_TEMP/api.env"
+
+      - name: Migrate
+        run: make migrate
+
+      - name: Start the API
+        # As a deployment with own sign-in on: introspection, and the API's
+        # own MFA check (decision 0069).
+        env:
+          DATABASE_URL: postgres://writ_app:writ_app_dev@localhost:54320/writ?sslmode=disable
+          ENVIRONMENT: local
+          OIDC_REQUIRE_MFA: "true"
+          OIDC_MFA_METHODS: mfa
+        run: |
+          mkdir -p "$RUNNER_TEMP/files"
+          export FILES_DIR="$RUNNER_TEMP/files"
+          ERASURE_KEY=$(openssl rand -base64 32)
+          echo "::add-mask::$ERASURE_KEY"
+          export ERASURE_KEY
+          (cd api && go build -o "$RUNNER_TEMP/server" ./cmd/server)
+          nohup "$RUNNER_TEMP/server" > "$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 60); do
+            curl -sf "$API_URL/readyz" > /dev/null && exit 0
+            sleep 1
+          done
+          echo "The API did not become ready." >&2
+          exit 1
+
+      - name: Zitadel's Session API (session-check.py)
+        run: $CHECKS_PYTHON infra/zitadel/local/session-check.py
+
+      - name: Passkeys and Force MFA (passkey-check.py)
+        run: $CHECKS_PYTHON infra/zitadel/local/passkey-check.py
+
+      - name: The API's sign-in steps (signin-api-check.py)
+        run: $CHECKS_PYTHON infra/zitadel/local/signin-api-check.py
+
+      - name: Introspection, MFA and ended logins (sessions-check.py)
+        run: $CHECKS_PYTHON infra/zitadel/local/sessions-check.py
+
+      - name: Logs, on failure
+        if: failure()
+        # The API logs no personal data; Zitadel's log is of fictional
+        # users on a throwaway instance.
+        run: |
+          tail -n 100 "$RUNNER_TEMP/api.log" || true
+          docker compose --profile zitadel logs --tail 100 zitadel zitadel-login || true
