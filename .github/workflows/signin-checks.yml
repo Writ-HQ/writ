@@ -64,10 +64,12 @@ jobs:
           make zitadel-seed > "$RUNNER_TEMP/seed.out"
           awk '/In web\/.env.local/{exit} /^[A-Z_]+=/{print}' "$RUNNER_TEMP/seed.out" | sed 's/ *#.*//' > "$RUNNER_TEMP/api.env"
           rm "$RUNNER_TEMP/seed.out"
-          while IFS='=' read -r name value; do
+          # Split by hand: read with IFS='=' drops a key's trailing "=".
+          while IFS= read -r line; do
+            name=${line%%=*}
+            value=${line#*=}
             echo "::add-mask::$value"
             echo "$name=$value" >> "$GITHUB_ENV"
-            echo "$name: ${#value} characters"
           done < "$RUNNER_TEMP/api.env"
           rm "$RUNNER_TEMP/api.env"
 
