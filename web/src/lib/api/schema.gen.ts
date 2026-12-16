@@ -3688,6 +3688,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/sending-domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's sending domain
+         * @description The domain the workspace's mailings, automatic emails and confirmations are sent from once verified (decision 0091), with the DNS records to add, or `null`. `available` says whether this server sends email at all. Owners, admins and staff (`mailing.write`); changing it is owners and admins.
+         */
+        get: operations["getSendingDomain"];
+        put?: never;
+        /**
+         * Add a sending domain
+         * @description Starts verifying a domain the workspace controls: Writ creates the SES identity in the background (`status` preparing, then pending with the records to add). Until it is verified, and whenever it stops being, email goes from Writ's address as before. A pending domain lapses after 72 hours. `409 domain_unavailable` when the domain cannot be used (another workspace has it, or it is Writ's own), never saying why; `409 conflict` when the workspace already has one (remove it first). Owners and admins (`mail_settings.manage`). Recorded in the audit log (`sending_domain.added`).
+         */
+        post: operations["addSendingDomain"];
+        /**
+         * Remove the sending domain
+         * @description Email goes from Writ's address again at once, and the SES identity is deleted in the background. Works in a read-only workspace. Owners and admins (`mail_settings.manage`). Recorded in the audit log (`sending_domain.removed`).
+         */
+        delete: operations["removeSendingDomain"];
+        options?: never;
+        head?: never;
+        /**
+         * Change the address at the sending domain
+         * @description Changes the part before the @; no new DNS records are needed. Owners and admins (`mail_settings.manage`). Recorded in the audit log (`sending_domain.changed`).
+         */
+        patch: operations["changeSendingDomain"];
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/mail-settings": {
         parameters: {
             query?: never;
@@ -6190,6 +6225,60 @@ export interface components {
             user_id: string;
             locked: boolean;
         };
+        SendingDomainState: {
+            /** @description Whether this server sends email, so a domain can be used. */
+            available: boolean;
+            domain: components["schemas"]["SendingDomain"] | null;
+        };
+        /** @description A workspace's sending domain (decision 0091). `status` is `preparing` (the identity is being made), `pending` (waiting for the DKIM records, until `expires_at`), `verified` (email goes from `address`), `broken` (it was verified, and its DKIM records are no longer found: email goes from Writ's address until they are), or `failed` (with `failure`: `expired` after 72 hours, `unavailable` when the domain cannot be used, or `rejected` when SES refused it). A failed domain is removed and added again to try again. */
+        SendingDomain: {
+            /** Format: uuid */
+            id: string;
+            domain: string;
+            local_part: string;
+            /** @description The address email goes from once verified. */
+            address: string;
+            /** @enum {string} */
+            status: "preparing" | "pending" | "verified" | "broken" | "failed";
+            failure: ("expired" | "unavailable" | "rejected") | null;
+            /** @description What SES last reported of the DKIM records. */
+            dkim_status: ("pending" | "success" | "failed" | "temporary_failure" | "not_started") | null;
+            /** @description What SES last reported of the MAIL FROM records (recommended, not required). */
+            mail_from_status: ("pending" | "success" | "failed" | "temporary_failure") | null;
+            /** @description The DNS records to add; empty while preparing. */
+            records: components["schemas"]["DnsRecord"][];
+            /** @description The DMARC record found for the domain (or the domain it is part of), or null when none was found or it was not looked up yet. */
+            dmarc: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** Format: date-time */
+            last_checked_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        DnsRecord: {
+            /** @enum {string} */
+            purpose: "dkim" | "mail_from" | "dmarc";
+            /** @enum {string} */
+            type: "CNAME" | "MX" | "TXT";
+            name: string;
+            value: string;
+            /** @description DKIM is required; the MAIL FROM records are recommended; DMARC is a suggestion, shown only when the domain has none. */
+            required: boolean;
+        };
+        AddSendingDomainRequest: {
+            /** @description A domain the workspace controls, such as riverside-office.ca. */
+            domain: string;
+            /** @description The part before the @, such as news. */
+            local_part: string;
+        };
+        ChangeSendingDomainRequest: {
+            local_part: string;
+        };
         MailSettings: {
             /** @description False until the settings are set; the other fields are then null. */
             configured: boolean;
@@ -7557,7 +7646,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed" | "connection_failed" | "tls_required" | "sign_in_refused" | "sender_refused" | "timeout" | "address_not_allowed" | "mailbox_required" | "mailbox_needs_reconnect";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed" | "connection_failed" | "tls_required" | "sign_in_refused" | "sender_refused" | "timeout" | "address_not_allowed" | "mailbox_required" | "mailbox_needs_reconnect" | "domain_unavailable";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -18348,6 +18437,131 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getSendingDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sending domain, if any. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingDomainState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    addSendingDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSendingDomainRequest"];
+            };
+        };
+        responses: {
+            /** @description The domain, being prepared. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingDomain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    removeSendingDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace has no sending domain now. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    changeSendingDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeSendingDomainRequest"];
+            };
+        };
+        responses: {
+            /** @description The domain, changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingDomain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

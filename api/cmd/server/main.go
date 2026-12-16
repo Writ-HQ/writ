@@ -10,8 +10,10 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -263,6 +265,8 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	caseService.WithInbound(inbound.Domain)
 	mailService := messaging.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService).WithClicks(cfg.ClicksCounted())
+	// No workspace may send from Writ's own domains (decision 0091).
+	mailService.WithReservedDomains(reservedDomains(cfg.MailFrom, cfg.WebOrigin, inbound.Domain)...)
 	formService := forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(pool, inserter, socialOpts)
 	paymentService := payments.NewService(pool, inserter, payments.Options{
@@ -428,4 +432,20 @@ func onOff(on bool) string {
 		return "on"
 	}
 	return "off"
+}
+
+// reservedDomains are the domains of Writ's own addresses: the sending
+// address's, the web app's and the inbound mail domain's.
+func reservedDomains(mailFrom, webOrigin, inbound string) []string {
+	var out []string
+	if _, d, ok := strings.Cut(mailFrom, "@"); ok {
+		out = append(out, d)
+	}
+	if u, err := url.Parse(webOrigin); err == nil && u.Hostname() != "" && net.ParseIP(u.Hostname()) == nil && u.Hostname() != "localhost" {
+		out = append(out, u.Hostname())
+	}
+	if inbound != "" {
+		out = append(out, inbound)
+	}
+	return out
 }

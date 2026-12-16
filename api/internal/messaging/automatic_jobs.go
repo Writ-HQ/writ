@@ -357,7 +357,7 @@ func (m Mailer) sendToPeople(ctx context.Context, db DB, tenantID uuid.UUID, kin
 		l := unsubscribeLinks(m.APIURL, m.WebURL, s.language, s.token)
 		msg := render(personalise(versions, s.firstName, s.fields), s.language, settings, l.Page, false, m.TrackClicks, nil)
 		providerID, sendErr := m.Sender.Send(ctx, Email{
-			From: m.From, FromName: settings.FromName, ReplyTo: settings.ReplyTo, To: s.to,
+			From: m.fromFor(settings), FromName: settings.FromName, ReplyTo: settings.ReplyTo, To: s.to,
 			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Unsubscribe: l.OneClick,
 			Tags: map[string]string{"tenant": tenantID.String(), "automatic": string(kind), "recipient": s.id.String()},
 		})

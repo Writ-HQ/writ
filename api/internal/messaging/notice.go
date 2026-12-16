@@ -28,7 +28,11 @@ func SettingsFor(ctx context.Context, tx pgx.Tx) (*Settings, error) {
 	if err != nil {
 		return nil, wrap("reading mail settings", err)
 	}
-	return ptr(toSettings(row)), nil
+	s := toSettings(row)
+	if s.SendFrom, err = sendingAddress(ctx, messagingdb.New(tx)); err != nil {
+		return nil, err
+	}
+	return &s, nil
 }
 
 // Notice is one message to one person who asked for it.
@@ -76,7 +80,7 @@ func (m Mailer) SendNotice(ctx context.Context, s Settings, n Notice) (string, e
 		"LinkText": n.LinkText, "After": n.After, "SentBy": sentBy,
 	})
 	return m.Sender.Send(ctx, Email{
-		From: m.From, FromName: s.FromName, ReplyTo: s.ReplyTo, To: n.To, Subject: n.Subject,
+		From: m.fromFor(s), FromName: s.FromName, ReplyTo: s.ReplyTo, To: n.To, Subject: n.Subject,
 		Text: text.String(), HTML: html.String(), Tags: n.Tags,
 	})
 }

@@ -21,6 +21,15 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
+// fromFor is the address a tenant's own email goes from: its verified
+// sending domain's, or the platform's.
+func (m Mailer) fromFor(s Settings) string {
+	if s.SendFrom != "" {
+		return s.SendFrom
+	}
+	return m.From
+}
+
 // Mailer is what the worker needs to send email.
 type Mailer struct {
 	Sender Sender
@@ -331,6 +340,9 @@ func (w *SendWorker) claim(ctx context.Context, a SendArgs) (batch, bool, error)
 			return err
 		}
 		b.settings = toSettings(settings)
+		if b.settings.SendFrom, err = sendingAddress(ctx, q); err != nil {
+			return err
+		}
 		mailing := toMailing(row, nil)
 		b.versions = map[string]map[string]Content{VariantA: versionsFor(mailing, VariantA), VariantB: versionsFor(mailing, VariantB)}
 		if mailing.Winner != nil {
@@ -374,7 +386,7 @@ func (w *SendWorker) deliver(ctx context.Context, a SendArgs, b batch) error {
 		}
 		msg := render(versions, r.Language, b.settings, l.Page, false, w.Mailer.TrackClicks, b.shown)
 		providerID, err := w.Mailer.Sender.Send(ctx, Email{
-			From: w.Mailer.From, FromName: b.settings.FromName, ReplyTo: b.settings.ReplyTo, To: r.Email,
+			From: w.Mailer.fromFor(b.settings), FromName: b.settings.FromName, ReplyTo: b.settings.ReplyTo, To: r.Email,
 			Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Unsubscribe: l.OneClick, Inline: b.inline,
 			Tags: map[string]string{"tenant": a.TenantID.String(), "mailing": a.MailingID.String(), "recipient": r.ID.String()},
 		})
@@ -460,7 +472,8 @@ func (w *TestWorker) Work(ctx context.Context, job *river.Job[TestArgs]) error {
 		}
 		mailing = toMailing(row, nil)
 		settings = toSettings(s)
-		return nil
+		settings.SendFrom, err = sendingAddress(ctx, q)
+		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && to == "") {
 		return nil
@@ -489,7 +502,7 @@ func (w *TestWorker) Work(ctx context.Context, job *river.Job[TestArgs]) error {
 			l := unsubscribeLinks(w.Mailer.APIURL, w.Mailer.WebURL, lang, "test")
 			msg := render(versions, lang, settings, l.Page, true, false, pictureOf(mailing))
 			_, err := w.Mailer.Sender.Send(ctx, Email{
-				From: w.Mailer.From, FromName: settings.FromName, ReplyTo: settings.ReplyTo, To: to,
+				From: w.Mailer.fromFor(settings), FromName: settings.FromName, ReplyTo: settings.ReplyTo, To: to,
 				Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML, Inline: inline,
 				Tags: map[string]string{"tenant": a.TenantID.String(), "mailing": a.MailingID.String()},
 			})

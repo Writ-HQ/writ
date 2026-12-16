@@ -173,6 +173,9 @@ const (
 	MailboxRequired Code = oapi.ErrorCodeMailboxRequired
 	// MailboxNeedsReconnect: the mailbox's provider refused its password.
 	MailboxNeedsReconnect Code = oapi.ErrorCodeMailboxNeedsReconnect
+	// DomainUnavailable: the sending domain cannot be used; it never says
+	// why (decision 0091).
+	DomainUnavailable Code = oapi.ErrorCodeDomainUnavailable
 )
 
 // Codes lists every error code.
@@ -235,6 +238,7 @@ var Codes = []Code{
 	AddressNotAllowed,
 	MailboxRequired,
 	MailboxNeedsReconnect,
+	DomainUnavailable,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

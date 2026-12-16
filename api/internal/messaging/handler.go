@@ -82,6 +82,10 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "File storage is not set up on this server.")
 	case errors.Is(err, ErrNoAddress):
 		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "Your account has no verified email address to send a test to.")
+	case errors.Is(err, ErrDomainUnavailable):
+		return http.StatusConflict, apierror.New(ctx, apierror.DomainUnavailable, "This domain cannot be used.")
+	case errors.Is(err, ErrHasDomain):
+		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "The workspace has a sending domain already; remove it first.")
 	case errors.Is(err, ErrCountTooSlow):
 		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ServiceUnavailable, "Counting the audience took too long; try again later.")
 	}

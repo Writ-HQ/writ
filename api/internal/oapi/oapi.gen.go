@@ -1320,6 +1320,48 @@ func (e DistrictShapeType) Valid() bool {
 	}
 }
 
+// Defines values for DnsRecordPurpose.
+const (
+	Dkim     DnsRecordPurpose = "dkim"
+	Dmarc    DnsRecordPurpose = "dmarc"
+	MailFrom DnsRecordPurpose = "mail_from"
+)
+
+// Valid indicates whether the value is a known member of the DnsRecordPurpose enum.
+func (e DnsRecordPurpose) Valid() bool {
+	switch e {
+	case Dkim:
+		return true
+	case Dmarc:
+		return true
+	case MailFrom:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsRecordType.
+const (
+	CNAME DnsRecordType = "CNAME"
+	MX    DnsRecordType = "MX"
+	TXT   DnsRecordType = "TXT"
+)
+
+// Valid indicates whether the value is a known member of the DnsRecordType enum.
+func (e DnsRecordType) Valid() bool {
+	switch e {
+	case CNAME:
+		return true
+	case MX:
+		return true
+	case TXT:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DuplicateReason.
 const (
 	DuplicateReasonEmail     DuplicateReason = "email"
@@ -1379,6 +1421,7 @@ const (
 	ErrorCodeCommentUnavailable     ErrorCode = "comment_unavailable"
 	ErrorCodeConflict               ErrorCode = "conflict"
 	ErrorCodeConnectionFailed       ErrorCode = "connection_failed"
+	ErrorCodeDomainUnavailable      ErrorCode = "domain_unavailable"
 	ErrorCodeEmailNotVerified       ErrorCode = "email_not_verified"
 	ErrorCodeEventFull              ErrorCode = "event_full"
 	ErrorCodeInternalError          ErrorCode = "internal_error"
@@ -1456,6 +1499,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeConflict:
 		return true
 	case ErrorCodeConnectionFailed:
+		return true
+	case ErrorCodeDomainUnavailable:
 		return true
 	case ErrorCodeEmailNotVerified:
 		return true
@@ -2904,6 +2949,105 @@ func (e Section) Valid() bool {
 	}
 }
 
+// Defines values for SendingDomainDkimStatus.
+const (
+	SendingDomainDkimStatusFailed           SendingDomainDkimStatus = "failed"
+	SendingDomainDkimStatusNotStarted       SendingDomainDkimStatus = "not_started"
+	SendingDomainDkimStatusPending          SendingDomainDkimStatus = "pending"
+	SendingDomainDkimStatusSuccess          SendingDomainDkimStatus = "success"
+	SendingDomainDkimStatusTemporaryFailure SendingDomainDkimStatus = "temporary_failure"
+)
+
+// Valid indicates whether the value is a known member of the SendingDomainDkimStatus enum.
+func (e SendingDomainDkimStatus) Valid() bool {
+	switch e {
+	case SendingDomainDkimStatusFailed:
+		return true
+	case SendingDomainDkimStatusNotStarted:
+		return true
+	case SendingDomainDkimStatusPending:
+		return true
+	case SendingDomainDkimStatusSuccess:
+		return true
+	case SendingDomainDkimStatusTemporaryFailure:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SendingDomainFailure.
+const (
+	SendingDomainFailureExpired     SendingDomainFailure = "expired"
+	SendingDomainFailureRejected    SendingDomainFailure = "rejected"
+	SendingDomainFailureUnavailable SendingDomainFailure = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the SendingDomainFailure enum.
+func (e SendingDomainFailure) Valid() bool {
+	switch e {
+	case SendingDomainFailureExpired:
+		return true
+	case SendingDomainFailureRejected:
+		return true
+	case SendingDomainFailureUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SendingDomainMailFromStatus.
+const (
+	SendingDomainMailFromStatusFailed           SendingDomainMailFromStatus = "failed"
+	SendingDomainMailFromStatusPending          SendingDomainMailFromStatus = "pending"
+	SendingDomainMailFromStatusSuccess          SendingDomainMailFromStatus = "success"
+	SendingDomainMailFromStatusTemporaryFailure SendingDomainMailFromStatus = "temporary_failure"
+)
+
+// Valid indicates whether the value is a known member of the SendingDomainMailFromStatus enum.
+func (e SendingDomainMailFromStatus) Valid() bool {
+	switch e {
+	case SendingDomainMailFromStatusFailed:
+		return true
+	case SendingDomainMailFromStatusPending:
+		return true
+	case SendingDomainMailFromStatusSuccess:
+		return true
+	case SendingDomainMailFromStatusTemporaryFailure:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SendingDomainStatus.
+const (
+	SendingDomainStatusBroken    SendingDomainStatus = "broken"
+	SendingDomainStatusFailed    SendingDomainStatus = "failed"
+	SendingDomainStatusPending   SendingDomainStatus = "pending"
+	SendingDomainStatusPreparing SendingDomainStatus = "preparing"
+	SendingDomainStatusVerified  SendingDomainStatus = "verified"
+)
+
+// Valid indicates whether the value is a known member of the SendingDomainStatus enum.
+func (e SendingDomainStatus) Valid() bool {
+	switch e {
+	case SendingDomainStatusBroken:
+		return true
+	case SendingDomainStatusFailed:
+		return true
+	case SendingDomainStatusPending:
+		return true
+	case SendingDomainStatusPreparing:
+		return true
+	case SendingDomainStatusVerified:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetupGoal.
 const (
 	SetupGoalNewsletters SetupGoal = "newsletters"
@@ -4044,6 +4188,15 @@ type AddRelationshipRequest struct {
 	Role RelationshipRole `json:"role"`
 }
 
+// AddSendingDomainRequest defines model for AddSendingDomainRequest.
+type AddSendingDomainRequest struct {
+	// Domain A domain the workspace controls, such as riverside-office.ca.
+	Domain string `json:"domain"`
+
+	// LocalPart The part before the @, such as news.
+	LocalPart string `json:"local_part"`
+}
+
 // Address A postal address.
 type Address struct {
 	City string `json:"city"`
@@ -5176,6 +5329,11 @@ type CaseTopicSummary struct {
 	Name string             `json:"name"`
 }
 
+// ChangeSendingDomainRequest defines model for ChangeSendingDomainRequest.
+type ChangeSendingDomainRequest struct {
+	LocalPart string `json:"local_part"`
+}
+
 // CheckImportRequest defines model for CheckImportRequest.
 type CheckImportRequest struct {
 	// Mapping What each column holds; columns left out are ignored.
@@ -5712,6 +5870,23 @@ type DistrictShape struct {
 
 // DistrictShapeType defines model for DistrictShape.Type.
 type DistrictShapeType string
+
+// DnsRecord defines model for DnsRecord.
+type DnsRecord struct {
+	Name    string           `json:"name"`
+	Purpose DnsRecordPurpose `json:"purpose"`
+
+	// Required DKIM is required; the MAIL FROM records are recommended; DMARC is a suggestion, shown only when the domain has none.
+	Required bool          `json:"required"`
+	Type     DnsRecordType `json:"type"`
+	Value    string        `json:"value"`
+}
+
+// DnsRecordPurpose defines model for DnsRecord.Purpose.
+type DnsRecordPurpose string
+
+// DnsRecordType defines model for DnsRecord.Type.
+type DnsRecordType string
 
 // Duplicate defines model for Duplicate.
 type Duplicate struct {
@@ -7797,6 +7972,53 @@ type SendEmailRequest struct {
 
 	// To One of the person's own addresses.
 	To string `json:"to"`
+}
+
+// SendingDomain A workspace's sending domain (decision 0091). `status` is `preparing` (the identity is being made), `pending` (waiting for the DKIM records, until `expires_at`), `verified` (email goes from `address`), `broken` (it was verified, and its DKIM records are no longer found: email goes from Writ's address until they are), or `failed` (with `failure`: `expired` after 72 hours, `unavailable` when the domain cannot be used, or `rejected` when SES refused it). A failed domain is removed and added again to try again.
+type SendingDomain struct {
+	// Address The address email goes from once verified.
+	Address   string    `json:"address"`
+	CreatedAt time.Time `json:"created_at"`
+
+	// DkimStatus What SES last reported of the DKIM records.
+	DkimStatus *SendingDomainDkimStatus `json:"dkim_status"`
+
+	// Dmarc The DMARC record found for the domain (or the domain it is part of), or null when none was found or it was not looked up yet.
+	Dmarc         *string               `json:"dmarc"`
+	Domain        string                `json:"domain"`
+	ExpiresAt     *time.Time            `json:"expires_at"`
+	Failure       *SendingDomainFailure `json:"failure"`
+	Id            openapi_types.UUID    `json:"id"`
+	LastCheckedAt *time.Time            `json:"last_checked_at"`
+	LocalPart     string                `json:"local_part"`
+
+	// MailFromStatus What SES last reported of the MAIL FROM records (recommended, not required).
+	MailFromStatus *SendingDomainMailFromStatus `json:"mail_from_status"`
+
+	// Records The DNS records to add; empty while preparing.
+	Records    []DnsRecord         `json:"records"`
+	Status     SendingDomainStatus `json:"status"`
+	UpdatedAt  time.Time           `json:"updated_at"`
+	VerifiedAt *time.Time          `json:"verified_at"`
+}
+
+// SendingDomainDkimStatus defines model for SendingDomain.DkimStatus.
+type SendingDomainDkimStatus string
+
+// SendingDomainFailure defines model for SendingDomain.Failure.
+type SendingDomainFailure string
+
+// SendingDomainMailFromStatus defines model for SendingDomain.MailFromStatus.
+type SendingDomainMailFromStatus string
+
+// SendingDomainStatus defines model for SendingDomain.Status.
+type SendingDomainStatus string
+
+// SendingDomainState defines model for SendingDomainState.
+type SendingDomainState struct {
+	// Available Whether this server sends email, so a domain can be used.
+	Available bool           `json:"available"`
+	Domain    *SendingDomain `json:"domain"`
 }
 
 // SetAutoRepliesRequest defines model for SetAutoRepliesRequest.
@@ -10897,6 +11119,12 @@ type UpdatePetitionJSONRequestBody = PetitionInput
 // PutRidingJSONRequestBody defines body for PutRiding for application/json ContentType.
 type PutRidingJSONRequestBody PutRidingJSONBody
 
+// ChangeSendingDomainJSONRequestBody defines body for ChangeSendingDomain for application/json ContentType.
+type ChangeSendingDomainJSONRequestBody = ChangeSendingDomainRequest
+
+// AddSendingDomainJSONRequestBody defines body for AddSendingDomain for application/json ContentType.
+type AddSendingDomainJSONRequestBody = AddSendingDomainRequest
+
 // CreateShiftJSONRequestBody defines body for CreateShift for application/json ContentType.
 type CreateShiftJSONRequestBody = ShiftInput
 
@@ -11784,6 +12012,18 @@ type ServerInterface interface {
 	// PutRiding Choose the workspace's riding
 	// (PUT /v1/tenants/{tenant_id}/riding)
 	PutRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// RemoveSendingDomain Remove the sending domain
+	// (DELETE /v1/tenants/{tenant_id}/sending-domain)
+	RemoveSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetSendingDomain The workspace's sending domain
+	// (GET /v1/tenants/{tenant_id}/sending-domain)
+	GetSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// ChangeSendingDomain Change the address at the sending domain
+	// (PATCH /v1/tenants/{tenant_id}/sending-domain)
+	ChangeSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// AddSendingDomain Add a sending domain
+	// (POST /v1/tenants/{tenant_id}/sending-domain)
+	AddSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListShifts The workspace's shifts
 	// (GET /v1/tenants/{tenant_id}/shifts)
 	ListShifts(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListShiftsParams)
@@ -13602,6 +13842,30 @@ func (_ Unimplemented) GetRiding(w http.ResponseWriter, r *http.Request, tenantI
 // PutRiding Choose the workspace's riding
 // (PUT /v1/tenants/{tenant_id}/riding)
 func (_ Unimplemented) PutRiding(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveSendingDomain Remove the sending domain
+// (DELETE /v1/tenants/{tenant_id}/sending-domain)
+func (_ Unimplemented) RemoveSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSendingDomain The workspace's sending domain
+// (GET /v1/tenants/{tenant_id}/sending-domain)
+func (_ Unimplemented) GetSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ChangeSendingDomain Change the address at the sending domain
+// (PATCH /v1/tenants/{tenant_id}/sending-domain)
+func (_ Unimplemented) ChangeSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddSendingDomain Add a sending domain
+// (POST /v1/tenants/{tenant_id}/sending-domain)
+func (_ Unimplemented) AddSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -24045,6 +24309,110 @@ func (siw *ServerInterfaceWrapper) PutRiding(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// RemoveSendingDomain operation middleware
+func (siw *ServerInterfaceWrapper) RemoveSendingDomain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveSendingDomain(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSendingDomain operation middleware
+func (siw *ServerInterfaceWrapper) GetSendingDomain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSendingDomain(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeSendingDomain operation middleware
+func (siw *ServerInterfaceWrapper) ChangeSendingDomain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeSendingDomain(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddSendingDomain operation middleware
+func (siw *ServerInterfaceWrapper) AddSendingDomain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddSendingDomain(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListShifts operation middleware
 func (siw *ServerInterfaceWrapper) ListShifts(w http.ResponseWriter, r *http.Request) {
 
@@ -27738,6 +28106,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/automatic-messages/{kind}", wrapper.PutAutomaticMessage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/sending-domain", wrapper.RemoveSendingDomain)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/sending-domain", wrapper.GetSendingDomain)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/sending-domain", wrapper.ChangeSendingDomain)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/sending-domain", wrapper.AddSendingDomain)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mail-settings", wrapper.GetMailSettings)
@@ -57284,6 +57664,468 @@ func (response PutRiding503JSONResponse) VisitPutRidingResponse(w http.ResponseW
 	return err
 }
 
+type RemoveSendingDomainRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type RemoveSendingDomainResponseObject interface {
+	VisitRemoveSendingDomainResponse(w http.ResponseWriter) error
+}
+
+type RemoveSendingDomain204Response struct {
+}
+
+func (response RemoveSendingDomain204Response) VisitRemoveSendingDomainResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveSendingDomain400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RemoveSendingDomain400JSONResponse) VisitRemoveSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSendingDomain401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RemoveSendingDomain401JSONResponse) VisitRemoveSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSendingDomain403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RemoveSendingDomain403JSONResponse) VisitRemoveSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSendingDomain404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RemoveSendingDomain404JSONResponse) VisitRemoveSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSendingDomain500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RemoveSendingDomain500JSONResponse) VisitRemoveSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveSendingDomain503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RemoveSendingDomain503JSONResponse) VisitRemoveSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSendingDomainRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type GetSendingDomainResponseObject interface {
+	VisitGetSendingDomainResponse(w http.ResponseWriter) error
+}
+
+type GetSendingDomain200JSONResponse SendingDomainState
+
+func (response GetSendingDomain200JSONResponse) VisitGetSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSendingDomain400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetSendingDomain400JSONResponse) VisitGetSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSendingDomain401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetSendingDomain401JSONResponse) VisitGetSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSendingDomain403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetSendingDomain403JSONResponse) VisitGetSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSendingDomain404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetSendingDomain404JSONResponse) VisitGetSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSendingDomain500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetSendingDomain500JSONResponse) VisitGetSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSendingDomain503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetSendingDomain503JSONResponse) VisitGetSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSendingDomainRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *ChangeSendingDomainJSONRequestBody
+}
+
+type ChangeSendingDomainResponseObject interface {
+	VisitChangeSendingDomainResponse(w http.ResponseWriter) error
+}
+
+type ChangeSendingDomain200JSONResponse SendingDomain
+
+func (response ChangeSendingDomain200JSONResponse) VisitChangeSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSendingDomain400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ChangeSendingDomain400JSONResponse) VisitChangeSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSendingDomain401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ChangeSendingDomain401JSONResponse) VisitChangeSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSendingDomain403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ChangeSendingDomain403JSONResponse) VisitChangeSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSendingDomain404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ChangeSendingDomain404JSONResponse) VisitChangeSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSendingDomain422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ChangeSendingDomain422JSONResponse) VisitChangeSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSendingDomain500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ChangeSendingDomain500JSONResponse) VisitChangeSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSendingDomain503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ChangeSendingDomain503JSONResponse) VisitChangeSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSendingDomainRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *AddSendingDomainJSONRequestBody
+}
+
+type AddSendingDomainResponseObject interface {
+	VisitAddSendingDomainResponse(w http.ResponseWriter) error
+}
+
+type AddSendingDomain201JSONResponse SendingDomain
+
+func (response AddSendingDomain201JSONResponse) VisitAddSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSendingDomain400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response AddSendingDomain400JSONResponse) VisitAddSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSendingDomain401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AddSendingDomain401JSONResponse) VisitAddSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSendingDomain403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response AddSendingDomain403JSONResponse) VisitAddSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSendingDomain404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AddSendingDomain404JSONResponse) VisitAddSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSendingDomain409JSONResponse struct{ ConflictJSONResponse }
+
+func (response AddSendingDomain409JSONResponse) VisitAddSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSendingDomain422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response AddSendingDomain422JSONResponse) VisitAddSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSendingDomain500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response AddSendingDomain500JSONResponse) VisitAddSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSendingDomain503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response AddSendingDomain503JSONResponse) VisitAddSendingDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListShiftsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListShiftsParams
@@ -66133,6 +66975,18 @@ type StrictServerInterface interface {
 	// PutRiding Choose the workspace's riding
 	// (PUT /v1/tenants/{tenant_id}/riding)
 	PutRiding(ctx context.Context, request PutRidingRequestObject) (PutRidingResponseObject, error)
+	// RemoveSendingDomain Remove the sending domain
+	// (DELETE /v1/tenants/{tenant_id}/sending-domain)
+	RemoveSendingDomain(ctx context.Context, request RemoveSendingDomainRequestObject) (RemoveSendingDomainResponseObject, error)
+	// GetSendingDomain The workspace's sending domain
+	// (GET /v1/tenants/{tenant_id}/sending-domain)
+	GetSendingDomain(ctx context.Context, request GetSendingDomainRequestObject) (GetSendingDomainResponseObject, error)
+	// ChangeSendingDomain Change the address at the sending domain
+	// (PATCH /v1/tenants/{tenant_id}/sending-domain)
+	ChangeSendingDomain(ctx context.Context, request ChangeSendingDomainRequestObject) (ChangeSendingDomainResponseObject, error)
+	// AddSendingDomain Add a sending domain
+	// (POST /v1/tenants/{tenant_id}/sending-domain)
+	AddSendingDomain(ctx context.Context, request AddSendingDomainRequestObject) (AddSendingDomainResponseObject, error)
 	// ListShifts The workspace's shifts
 	// (GET /v1/tenants/{tenant_id}/shifts)
 	ListShifts(ctx context.Context, request ListShiftsRequestObject) (ListShiftsResponseObject, error)
@@ -74192,6 +75046,124 @@ func (sh *strictHandler) PutRiding(w http.ResponseWriter, r *http.Request, tenan
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PutRidingResponseObject); ok {
 		if err := validResponse.VisitPutRidingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveSendingDomain operation middleware
+func (sh *strictHandler) RemoveSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request RemoveSendingDomainRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveSendingDomain(ctx, request.(RemoveSendingDomainRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveSendingDomain")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveSendingDomainResponseObject); ok {
+		if err := validResponse.VisitRemoveSendingDomainResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSendingDomain operation middleware
+func (sh *strictHandler) GetSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetSendingDomainRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSendingDomain(ctx, request.(GetSendingDomainRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSendingDomain")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSendingDomainResponseObject); ok {
+		if err := validResponse.VisitGetSendingDomainResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeSendingDomain operation middleware
+func (sh *strictHandler) ChangeSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ChangeSendingDomainRequestObject
+
+	request.TenantId = tenantId
+
+	var body ChangeSendingDomainJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ChangeSendingDomain(ctx, request.(ChangeSendingDomainRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeSendingDomain")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeSendingDomainResponseObject); ok {
+		if err := validResponse.VisitChangeSendingDomainResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddSendingDomain operation middleware
+func (sh *strictHandler) AddSendingDomain(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request AddSendingDomainRequestObject
+
+	request.TenantId = tenantId
+
+	var body AddSendingDomainJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AddSendingDomain(ctx, request.(AddSendingDomainRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddSendingDomain")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddSendingDomainResponseObject); ok {
+		if err := validResponse.VisitAddSendingDomainResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

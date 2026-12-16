@@ -137,3 +137,25 @@ type MailingRecipient struct {
 	UpdatedAt            time.Time
 	Variant              *string
 }
+
+type SendingDomain struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	Domain         string
+	LocalPart      string
+	Status         string
+	Failure        *string
+	IdentityMade   bool
+	DkimTokens     []string
+	MailFromMx     *string
+	DkimStatus     *string
+	MailFromStatus *string
+	Dmarc          *string
+	VerifiedAt     *time.Time
+	ExpiresAt      *time.Time
+	LastCheckedAt  *time.Time
+	CreatedBy      uuid.UUID
+	DeletedAt      *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}

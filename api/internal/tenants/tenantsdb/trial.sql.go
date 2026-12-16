@@ -12,6 +12,35 @@ import (
 	"github.com/google/uuid"
 )
 
+const activeManagers = `-- name: ActiveManagers :many
+SELECT user_id FROM memberships
+WHERE tenant_id = current_tenant_id()
+  AND role IN ('owner', 'admin')
+  AND status = 'active'
+  AND deleted_at IS NULL
+ORDER BY id
+`
+
+func (q *Queries) ActiveManagers(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, activeManagers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const activeOwners = `-- name: ActiveOwners :many
 SELECT user_id FROM memberships
 WHERE tenant_id = current_tenant_id()

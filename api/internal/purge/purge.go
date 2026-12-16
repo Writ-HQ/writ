@@ -519,6 +519,11 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if _, err = mailboxes.PurgeFinishedEmails(ctx, tx, now); err != nil {
 			return err
 		}
+		// Sending domains removed a month ago whose SES identity is gone
+		// (decision 0091).
+		if _, err = messaging.PurgeRemovedDomains(ctx, tx, now); err != nil {
+			return err
+		}
 		if out.APIKeyUses, err = apikeys.PurgeUses(ctx, tx, now); err != nil {
 			return err
 		}

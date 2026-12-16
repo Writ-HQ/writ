@@ -2,7 +2,7 @@
 
 Date: 2026-12-17
 
-Status: proposed. Nothing here is built yet (issue #233).
+Status: accepted (2026-12-17). Built in issue #233; see "As built" below.
 
 Today a workspace's mailings and automatic emails go through Writ's SES
 account from Writ's address (`MAIL_FROM`, such as
