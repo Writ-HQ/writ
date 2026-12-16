@@ -306,17 +306,17 @@ Print the signature sheet. Writ records who printed it in the activity log.
   },
   payments: {
     title: "Payments",
-    description: "Ask for a payment with a link, through your own Stripe account.",
+    description: "Ask for a payment with a link, through your own Helcim account.",
     body: `
-Payments are for advocacy groups, charities and businesses. The money goes straight to your Stripe account.
-## Connect Stripe
-An owner connects the account in Settings, under Payments.
+Payments are for advocacy groups, charities and businesses. The money goes straight to your Helcim account, and Writ never sees card numbers.
+## Connect Helcim
+An owner makes an API token in Helcim and pastes it in Settings, under Payments. The steps are on that page.
 ## Ask for a payment
-1. **Make a link** In Payments, set the amount, and whether it is once or every month.
+1. **Make a link** In Payments, set the amount and what it's for.
 2. **Choose the person** Optional. It links the payment to their record.
-3. **Send the link** It works for 24 hours.
-## Refunds and cancelling
-Both are done in your Stripe Dashboard. Writ updates by itself.
+3. **Send the link** It works for 24 hours. People pay once, by card, on a page in their language.
+## Refunds
+Refunds are made in your Helcim account. Writ doesn't show them yet.
 > **Not a tax receipt** Writ doesn't issue official donation receipts.
 `,
   },

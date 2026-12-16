@@ -1,9 +1,11 @@
 # Stripe (payments, decision 0057)
 
-Payments are off in every deployed environment until #123 says Stripe's
-data residency is acceptable. These are the steps for when it is. Use a
-test-mode key for staging; never paste a live key anywhere but Secrets
-Manager.
+Workspace payments moved to each workspace's own Helcim account
+(decision 0088): see "Workspace payments" in runbooks/helcim.md. These
+steps are kept until step 4 of issue #239 removes what is left of
+Stripe. `STRIPE_SECRET_KEY` is no longer read (the API refuses to start
+with it); `STRIPE_WEBHOOK_SECRET` and the webhook (step 3) only apply
+events for payments made through Stripe before.
 
 1. **Platform account.** In Stripe, create (or use) Writ's platform
    account. Turn on Connect: Settings → Connect, with Canada as a

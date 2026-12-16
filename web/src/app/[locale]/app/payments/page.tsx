@@ -24,8 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("payments")} | Writ` };
 }
 
-// Payments (decision 0057): links to the workspace's own Stripe page, and
-// what was paid through them. Advocacy groups, charities and businesses
+// Payments (decisions 0057 and 0088): links to Writ's pay page, paid
+// through the workspace's own Helcim account, and what was paid. Advocacy groups, charities and businesses
 // only (the payments pack); owners, admins and staff.
 export default async function PaymentsPage({ params, searchParams }: Props) {
   const { locale } = await params;
@@ -52,7 +52,7 @@ export default async function PaymentsPage({ params, searchParams }: Props) {
         description={tn("about.payments")}
         action={
           <Link href="/app/settings/payments" className={buttonStyles({})}>
-            {t("stripeAccount")}
+            {t("helcimAccount")}
           </Link>
         }
       />
@@ -80,7 +80,7 @@ export default async function PaymentsPage({ params, searchParams }: Props) {
           </h2>
           {payments === null ? <LoadError title={t("loadError")} body={t("loadErrorBody")} /> : <PaymentsTable payments={payments.data} />}
           {payments && <Pager path={`/${locale}/app/payments`} params={kept} nextCursor={payments.next} />}
-          <p className="text-[14px] leading-[1.5] text-muted">{t("inStripe")}</p>
+          <p className="text-[14px] leading-[1.5] text-muted">{t("inHelcim")}</p>
         </section>
       </div>
     </div>

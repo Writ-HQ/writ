@@ -10,14 +10,15 @@ import { MAX_CENTS, MAX_DESCRIPTION, MIN_CENTS } from "@/lib/payments/payments";
 import { can } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 
-// Asking for a payment (decision 0057): a link to Stripe's page, for
-// anyone, or for one person. Owners, admins and staff (payment.request);
+// Asking for a payment (decisions 0057 and 0088): a link to Writ's pay
+// page, where people pay once through the workspace's Helcim account, for
+// anyone or for one person. Owners, admins and staff (payment.request);
 // the API checks it again.
 
 const body = z
   .object({
     amount_cents: z.number().int().min(MIN_CENTS).max(MAX_CENTS),
-    kind: z.enum(["one_off", "monthly"]),
+    kind: z.literal("one_off"),
     description: z.string().min(1).max(MAX_DESCRIPTION),
     person_id: z.uuid().optional(),
     language: z.enum(["en", "fr"]).optional(),

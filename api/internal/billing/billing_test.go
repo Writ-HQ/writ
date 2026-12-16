@@ -186,7 +186,11 @@ func TestHelcimDates(t *testing.T) {
 	}
 	// Noon in Mountain time is the same date from Victoria to St. John's.
 	for _, zone := range []string{"America/Vancouver", "America/Toronto", "America/Halifax", "America/St_Johns"} {
-		if d := noon.In(mustLoad(zone)).Day(); d != 7 {
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d := noon.In(loc).Day(); d != 7 {
 			t.Errorf("in %s the date is the %d", zone, d)
 		}
 	}

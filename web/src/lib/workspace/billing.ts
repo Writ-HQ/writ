@@ -1,7 +1,7 @@
 import type { components } from "../api/schema.gen";
 
 // A workspace's billing (decisions 0064 and 0065): comped, on a free
-// trial until a time, or subscribed through Stripe: active, past due
+// trial until a time, or subscribed through Helcim: active, past due
 // (a payment failed; a grace period until a time) or ended. When a trial
 // or a subscription has ended, or the grace is up, the workspace is
 // read-only: its team can still read and export, but the API refuses

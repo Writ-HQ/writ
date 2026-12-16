@@ -111,13 +111,29 @@ here as its checks pass.
       update and deactivate a user but not delete one. Check this on
       the deployed instance, and that a closed account's providers'
       accounts can sign up again.
-- [ ] **Payments stay off until #123 answers data residency.** Stripe
-      stores payment data outside Canada. Set `STRIPE_SECRET_KEY` in no
-      deployed environment until #123 says it is acceptable, and for
-      which workspace kinds. Then follow runbooks/stripe.md (platform
-      account, Connect, restricted key, Connect webhook), and run its
-      step 5 against Stripe's test mode: nothing has run against real
-      Stripe yet, only the stand-in and a fake API. See decisions/0057.
+- [ ] **Workspace payments stay off until #123 answers data residency.**
+      Payment links now use each workspace's own Helcim account
+      (decision 0088). Set `PAYMENTS_TOKEN_KEY` in no deployed
+      environment until #123 says it is acceptable, and for which
+      workspace kinds; it is not in Terraform yet. Then follow
+      "Workspace payments" in runbooks/helcim.md on a Helcim developer
+      test account: nothing has run against real Helcim yet, only the
+      stand-in and a fake API. Still open:
+      - Ask Helcim whether their acceptable use policy allows a platform
+        to take payments with API tokens its customers paste, and for
+        which kinds of organisation (advocacy groups, charities,
+        businesses).
+      - Check on the test account that the token's access as Settings →
+        Payments lists it (General Read, Transaction Processing
+        "Positive Transaction") can start a purchase and read its
+        transaction back, by id and by invoice number, and that Helcim
+        takes invoice numbers like `WRIT-0123456789AB`.
+      - Refunds made in Helcim do not show in Writ; a refunded payment
+        stays paid. Decide whether Writ reads them back.
+      - Receipts: Writ sends Helcim no payer email, so Helcim sends no
+        receipt. Decide whether to send it, or have Writ email one.
+      - Monthly payments (step 3 of #239) and removing the rest of
+        Stripe (step 4) come before payments go on.
 - [ ] **Billing stays off until #123 settles Writ's tax registration**
       (GST/HST, and QST for Quebec). Set `BILLING_HELCIM_TOKEN` in no
       deployed environment until then; the `BILLING_*` settings are not
@@ -148,9 +164,9 @@ here as its checks pass.
       Data residency: Helcim stores data in Canada and the United
       States (PCI DSS Level 1); #123's answer must cover it. See
       decisions/0087.
-- [ ] **Stripe Connect platform terms.** Read Stripe's Connect platform
-      agreement and the controller-properties responsibilities (Stripe
-      takes losses, accounts pay fees) with whoever answers #123.
+- [x] **Stripe Connect platform terms.** No longer needed: workspace
+      payments moved to each workspace's own Helcim account (decision
+      0088), so Writ is not a Stripe Connect platform.
 - [x] **Pictures of deleted signup forms.** Done 2026-12-11: `purge
       retention` deletes the picture file of a form deleted more than 90
       days ago and clears it from the form (decision 0045).

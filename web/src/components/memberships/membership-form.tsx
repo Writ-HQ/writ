@@ -8,7 +8,7 @@ import { Field, Input, Select, Textarea } from "@/components/app/field";
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
-import { amountOf, byHand, NOTE_MAX, typeName, type AmountProblem, type ByHand, type MembershipType } from "@/lib/memberships/memberships";
+import { amountOf, byHand, canAskPayment, NOTE_MAX, typeName, type AmountProblem, type ByHand, type MembershipType } from "@/lib/memberships/memberships";
 import { formatCents } from "@/lib/payments/payments";
 
 type Create = (locale: string, input: unknown) => Promise<ActionResult<{ id: string }>>;
@@ -84,6 +84,9 @@ export function MembershipForm({ personId, types, today, create }: { personId: s
   const [problem, setProblem] = useState<AmountProblem | null>(null);
   const [startProblem, setStartProblem] = useState(false);
   const type = live.find((y) => y.id === typeId);
+  // A payment link to start it, where one can be asked for (not for a
+  // one-month type until monthly links are back: decision 0088).
+  const laterAllowed = (y: MembershipType | undefined) => !!y && canAskPayment({ joined_on: null }, y);
 
   if (live.length === 0) return <p className="text-[15px] text-muted">{t("form.noTypes")}</p>;
 
@@ -114,7 +117,14 @@ export function MembershipForm({ personId, types, today, create }: { personId: s
     >
       <Field label={t("form.type")} hint={type ? typeHint(t, type, locale) : undefined}>
         {(p) => (
-          <Select {...p} value={typeId} onChange={(e) => setTypeId(e.target.value)}>
+          <Select
+            {...p}
+            value={typeId}
+            onChange={(e) => {
+              setTypeId(e.target.value);
+              if (paidBy === "later" && !laterAllowed(live.find((y) => y.id === e.target.value))) setPaidBy("cash");
+            }}
+          >
             {live.map((y) => (
               <option key={y.id} value={y.id}>
                 {typeName(y, locale)}
@@ -128,7 +138,7 @@ export function MembershipForm({ personId, types, today, create }: { personId: s
           {(p) => <Input {...p} type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} required />}
         </Field>
       )}
-      <Payment paidBy={paidBy} setPaidBy={setPaidBy} amount={amount} setAmount={setAmount} note={note} setNote={setNote} problem={problem} later />
+      <Payment paidBy={paidBy} setPaidBy={setPaidBy} amount={amount} setAmount={setAmount} note={note} setNote={setNote} problem={problem} later={laterAllowed(type)} />
       <div className="flex justify-end sm:col-span-2">
         <Button type="submit" variant="primary" pending={run.pending}>
           {t("form.make")}

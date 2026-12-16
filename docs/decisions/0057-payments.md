@@ -2,6 +2,14 @@
 
 Date: 2026-12-10
 
+Superseded in part by decision 0088: workspaces connect their own
+Helcim accounts with an API token, and people pay once on Writ's own
+pay page through Helcim's card form. Who may connect and ask, the
+`payments` pack, linking payments to people and memberships, and Writ
+never holding money or seeing a card still hold. Stripe Connect,
+Checkout and its webhook are on their way out (issue #239, steps 3 and
+4).
+
 Issue #119. Advocacy groups, charities and businesses want to take
 donations, dues and fees, once or monthly, and see them beside the
 people who paid. Writ must never hold the money or see a card.
