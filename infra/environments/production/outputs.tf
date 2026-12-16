@@ -42,6 +42,10 @@ output "meta_secret_names" {
   value = module.production.meta_secret_names
 }
 
+output "mailbox_secret_key_secret_name" {
+  value = module.production.mailbox_secret_key_secret_name
+}
+
 output "webhook_secret_key_secret_name" {
   value = module.production.webhook_secret_key_secret_name
 }

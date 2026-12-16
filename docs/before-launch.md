@@ -715,6 +715,18 @@ here as its checks pass.
 
   See decision 0059.
 
+- **Own mailboxes: key, egress and CASL.** Before team members can send
+  invitations from their own mailboxes in a deployed environment:
+  - Set Terraform's `own_mailboxes_enabled` and fill
+    `MAILBOX_SECRET_KEY` (runbooks/staging.md, "Turning on own
+    mailboxes"; plan-tested only).
+  - Check that the tasks reach a real provider on 587 and 465 through the
+    NAT, by connecting a Gmail and a Microsoft 365 test mailbox.
+  - A lawyer to confirm that one-to-one email from a staff member's
+    mailbox needs no unsubscribe link under CASL.
+
+  See decision 0086.
+
 - **Public API changes.** The reference at /v1/openapi.json follows every
   release. Before integrations depend on it, decide how changes to the
   operations marked `x-writ-api-key: true` are announced, and that none is

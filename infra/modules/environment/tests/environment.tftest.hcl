@@ -1409,3 +1409,37 @@ run "web_redirect_hosts_are_host_names" {
 
   expect_failures = [var.web_redirect_hosts]
 }
+
+run "own_mailboxes_off" {
+  command = plan
+
+  assert {
+    condition = (length(aws_secretsmanager_secret.mailbox_secret_key) == 0 &&
+      length(aws_vpc_security_group_egress_rule.tasks_mail_submission) == 0 &&
+    !contains(keys(local.api_secrets), "MAILBOX_SECRET_KEY"))
+    error_message = "Without own_mailboxes_enabled there is no key, and the tasks reach only HTTPS."
+  }
+}
+
+run "own_mailboxes_on" {
+  command = plan
+
+  variables {
+    own_mailboxes_enabled = true
+    worker_enabled        = true
+  }
+
+  assert {
+    condition     = aws_secretsmanager_secret.mailbox_secret_key[0].name == "writ/staging/app/mailbox-secret-key"
+    error_message = "MAILBOX_SECRET_KEY has its own empty secret for a person to fill."
+  }
+  assert {
+    condition     = contains(keys(local.api_secrets), "MAILBOX_SECRET_KEY") && contains(keys(local.worker_secrets), "MAILBOX_SECRET_KEY")
+    error_message = "The API and the worker get the same key: the worker opens what the API sealed."
+  }
+  assert {
+    condition = (jsonencode(sort([for r in aws_vpc_security_group_egress_rule.tasks_mail_submission : tostring(r.from_port)])) == jsonencode(["465", "587"]) &&
+    alltrue([for r in aws_vpc_security_group_egress_rule.tasks_mail_submission : r.to_port == r.from_port && r.ip_protocol == "tcp"]))
+    error_message = "The tasks reach mail servers on 465 and 587 only, never 25."
+  }
+}

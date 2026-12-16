@@ -25,13 +25,13 @@ locals {
   api_secrets = merge({
     DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
     ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn
-  }, local.redis_on ? { REDIS_URL = aws_secretsmanager_secret.redis_url[0].arn } : {}, local.sentry_secrets, local.meta_secrets, local.webhooks_secrets, local.signin_api_secrets, local.error_reports_secrets)
+  }, local.redis_on ? { REDIS_URL = aws_secretsmanager_secret.redis_url[0].arn } : {}, local.sentry_secrets, local.meta_secrets, local.webhooks_secrets, local.mailboxes_secrets, local.signin_api_secrets, local.error_reports_secrets)
 
   # Imports check rows against erased people's fingerprints.
   worker_secrets = merge({
     DATABASE_URL = aws_secretsmanager_secret.db["app-url"].arn
     ERASURE_KEY  = aws_secretsmanager_secret.erasure_key.arn
-  }, local.sentry_secrets, local.meta_secrets, local.webhooks_secrets, local.signin_worker_secrets)
+  }, local.sentry_secrets, local.meta_secrets, local.webhooks_secrets, local.mailboxes_secrets, local.signin_worker_secrets)
 
   worker_environment = merge({
     LOG_LEVEL      = var.log_level
