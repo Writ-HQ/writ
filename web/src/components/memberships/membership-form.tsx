@@ -84,8 +84,8 @@ export function MembershipForm({ personId, types, today, create }: { personId: s
   const [problem, setProblem] = useState<AmountProblem | null>(null);
   const [startProblem, setStartProblem] = useState(false);
   const type = live.find((y) => y.id === typeId);
-  // A payment link to start it, where one can be asked for (not for a
-  // one-month type until monthly links are back: decision 0088).
+  // A payment link to start it, where one can be asked for (monthly for a
+  // one-month type: decision 0089).
   const laterAllowed = (y: MembershipType | undefined) => !!y && canAskPayment({ joined_on: null }, y);
 
   if (live.length === 0) return <p className="text-[15px] text-muted">{t("form.noTypes")}</p>;

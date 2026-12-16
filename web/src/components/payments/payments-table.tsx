@@ -2,18 +2,25 @@
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
+import { ConfirmButton } from "@/components/app/dialog";
 import { Link } from "@/i18n/navigation";
+import type { ActionResult } from "@/lib/actions/result";
+import { useAction } from "@/lib/actions/use-action";
 import { formatCents, type Payment } from "@/lib/payments/payments";
 
 import { PaymentLink } from "./request-payment";
+
+type Stop = (locale: string, paymentId: string) => Promise<ActionResult<null>>;
 
 /**
  * Payments, newest first: when, what for, how much, who paid and where it
  * stands. A link not yet paid can be copied again. Refunds happen in the
  * workspace's Helcim account; monthly payments made through Stripe before
- * Helcim show what Stripe reported (decision 0088).
+ * Helcim show what Stripe reported (decision 0088). With stop, monthly
+ * payments through Helcim can be stopped from any of their months
+ * (decision 0089).
  */
-export function PaymentsTable({ payments, showPerson = true }: { payments: Payment[]; showPerson?: boolean }) {
+export function PaymentsTable({ payments, showPerson = true, stop }: { payments: Payment[]; showPerson?: boolean; stop?: Stop }) {
   const t = useTranslations("App.payments.table");
   const ts = useTranslations("App.payments.status");
   const format = useFormatter();
@@ -40,7 +47,7 @@ export function PaymentsTable({ payments, showPerson = true }: { payments: Payme
                 <span className="font-medium">{p.description}</span>
                 <span className="block text-[14px] text-muted">
                   {t(`kind.${p.kind}`)}
-                  {p.subscription_status === "cancelled" && <> · {t("cancelled")}</>}
+                  {p.subscription_status && p.subscription_status !== "active" && <> · {t(`subscription.${p.subscription_status}`)}</>}
                 </span>
               </td>
               <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
@@ -61,11 +68,34 @@ export function PaymentsTable({ payments, showPerson = true }: { payments: Payme
                 </td>
               )}
               <td className="px-4 py-3 whitespace-nowrap">{ts(p.status)}</td>
-              <td className="px-4 py-3 text-right">{p.status === "open" && p.checkout_url && <PaymentLink url={p.checkout_url} compact />}</td>
+              <td className="px-4 py-3 text-right">
+                {p.status === "open" && p.checkout_url && <PaymentLink url={p.checkout_url} compact />}
+                {stop && p.subscription_stoppable && <StopMonthly paymentId={p.id} stop={stop} />}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Stops monthly payments, after asking: they can't be started again. */
+function StopMonthly({ paymentId, stop }: { paymentId: string; stop: Stop }) {
+  const t = useTranslations("App.payments.table");
+  const locale = useLocale();
+  const run = useAction(stop);
+  return (
+    <ConfirmButton
+      variant="danger-ghost"
+      title={t("stopTitle")}
+      description={t("stopBody")}
+      confirmLabel={t("stopConfirm")}
+      danger
+      disabled={run.pending}
+      onConfirm={async () => (await run.run([locale, paymentId], t("stopped"), { conflict: t("notStoppable") })).ok}
+    >
+      {t("stop")}
+    </ConfirmButton>
   );
 }

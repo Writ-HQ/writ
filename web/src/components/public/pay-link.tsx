@@ -80,8 +80,11 @@ function Ready({ token, initial }: { token: string; initial: PaymentLink }) {
   const [pay, setPay] = useState<Pay>({ status: "idle" });
   const amount = formatCents(link.amount_cents, link.language);
   const organisation = link.workspace_name;
+  // A monthly link takes the first month here; Helcim keeps the card for
+  // the next ones (decision 0089).
+  const monthly = link.kind === "monthly";
 
-  if (link.status === "paid") return <Notice done title={t("paid.title")} body={t("paid.body", { organisation, amount })} />;
+  if (link.status === "paid") return <Notice done title={t("paid.title")} body={t(monthly ? "paid.monthlyBody" : "paid.body", { organisation, amount })} />;
   if (link.status === "expired") return <Notice title={t("expired.title")} body={t("expired.body", { organisation })} />;
   if (pay.status === "unconfirmed") return <Notice title={t("unconfirmed.title")} body={t("unconfirmed.body", { organisation })} />;
 
@@ -165,7 +168,7 @@ function Ready({ token, initial }: { token: string; initial: PaymentLink }) {
       <p className="text-[13px] font-medium text-muted">{organisation}</p>
       <h1 className="mt-1 text-[28px] leading-[34px] font-medium tracking-[-0.03em] text-balance">{link.description}</h1>
       <p className="mt-3 text-[32px] leading-[38px] font-medium tracking-[-0.02em]">{amount}</p>
-      <p className="mt-1 text-[13px] text-muted">{t("once")}</p>
+      <p className="mt-1 text-[13px] text-muted">{monthly ? t("monthly", { organisation }) : t("once")}</p>
 
       {pay.status === "standIn" ? (
         <div className="mt-7 flex flex-col gap-3 rounded-[12px] bg-panel p-4" role="status">
@@ -200,7 +203,7 @@ function Ready({ token, initial }: { token: string; initial: PaymentLink }) {
           <button type="submit" className={buttonStyle} disabled={pay.status === "working"}>
             {pay.status === "working" ? t("working") : t("pay", { amount })}
           </button>
-          <p className="text-[13px] leading-5 text-muted">{t("helcim")}</p>
+          <p className="text-[13px] leading-5 text-muted">{t(monthly ? "helcimMonthly" : "helcim")}</p>
         </form>
       )}
     </>

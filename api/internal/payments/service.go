@@ -136,9 +136,7 @@ func checkInput(in *PaymentInput) error {
 		return invalid("amount_cents", "amount_cents must be from 100 to 10000000")
 	}
 	switch in.Kind {
-	case OneOff:
-	case Monthly:
-		return invalid("kind", "monthly payment links are not available yet")
+	case OneOff, Monthly:
 	default:
 		return invalid("kind", "kind must be one_off or monthly")
 	}
@@ -250,6 +248,7 @@ func (s *Service) toPayment(tenantID uuid.UUID, r paymentsdb.ListPaymentsRow) Pa
 		p.Purpose = &Purpose{Kind: PurposeKind(*r.PurposeKind), ID: r.PurposeID.UUID}
 	}
 	if r.Provider == providerHelcim {
+		p.Stoppable = r.SubscriptionStatus != nil && (*r.SubscriptionStatus == subStarting || *r.SubscriptionStatus == subActive)
 		p.CheckoutURL = nil
 		switch {
 		case s.expired(r.Provider, r.Status, r.ExpiresAt):

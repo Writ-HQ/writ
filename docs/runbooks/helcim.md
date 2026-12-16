@@ -85,7 +85,7 @@ payment; the worker's next hourly read-back applies it. The billing
 end-to-end tests do the same through `StandIn.SetSubscription`
 (api/internal/e2e/subscriptions_test.go).
 
-# Workspace payments (decision 0088)
+# Workspace payments (decisions 0088 and 0089)
 
 Payment links are off in every deployed environment until #123 and
 before-launch.md's payments item are done. Each workspace connects its
@@ -99,9 +99,10 @@ own Helcim account; Writ's operator sets up only the key.
    paste their tokens again.
 2. **A workspace's token.** On a Helcim developer test account, do what
    Settings → Payments tells an owner: an API Access Configuration named
-   "Writ" with General **Read**, Settings **No access**, Transaction
-   Processing **Positive Transaction**, and the web app's address on the
-   checkout list. Paste the token in Settings → Payments of an advocacy
+   "Writ" with General **Read & Write** (monthly payments make a plan
+   and subscriptions), Settings **No access**, Transaction Processing
+   **Positive Transaction**, and the web app's address on the checkout
+   list. Paste the token in Settings → Payments of an advocacy
    test workspace and see "Connected" with its last four characters.
    If paying later fails with Helcim refusing to show the transaction,
    the token needs more access to read transactions than Helcim's docs
@@ -119,6 +120,24 @@ own Helcim account; Writ's operator sets up only the key.
      nothing recorded.
    - Ask for a payment for a membership of a 12-month type and pay it:
      a term is added.
+   - Ask for a $15 monthly payment and pay it. See it as Paid in Writ,
+     with "monthly payments starting" and then (within a few minutes,
+     the worker's `payments.subscribe`) no note. In Helcim see a payment
+     plan "Writ monthly payments", a customer whose code is the
+     invoice number `WRIT-...`, and a subscription for $15 starting the
+     same day next month. If making the plan is refused, the token needs
+     Settings Read too: say so on the page's steps.
+   - Ask for a second monthly payment and pay it: Helcim has no second
+     plan.
+   - Use Helcim's test tools (or wait a month) to have the subscription
+     take a payment, then within the hour (`payments.renewals`) see a
+     second payment of $15 in Writ for the same payer.
+   - Select "Stop monthly payments" on it, and see the subscription
+     cancelled in Helcim. Cancel the other one in Helcim's dashboard and
+     see "monthly payments stopped" in Writ within the hour.
+   - A one-month membership type with a price: ask for its payment and
+     pay it (a month is added), then cancel the membership and see its
+     subscription cancelled in Helcim.
    - Disconnect, and see that the open link can no longer be paid.
    - The API logs `payments=helcim` at start-up, and the admin panel's
      System tab says Helcim for payments.
@@ -129,4 +148,8 @@ characters or more without "refused" in it. Its "card form" is a button
 on the pay page that finishes the payment at once. To play a payer who
 closed the tab, start a checkout, leave the page, and run `make worker`;
 the end-to-end tests (api/internal/e2e/payments_test.go) do the same
-with `StandIn.SetPaid` and `StandIn.Decline`.
+with `StandIn.SetPaid` and `StandIn.Decline`. The stand-in keeps plans
+and subscriptions in `recurring.json` in its folder;
+api/internal/e2e/monthly_payments_test.go plays later months with
+`StandIn.TakeMonth` and a cancellation in Helcim with
+`StandIn.CancelInHelcim`.

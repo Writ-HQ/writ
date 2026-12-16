@@ -199,7 +199,7 @@ func TestPayments(t *testing.T) {
 		"amount_cents": {"amount_cents": 99, "kind": "one_off", "description": "Donation"},
 		"description":  {"amount_cents": 2500, "kind": "one_off", "description": "Two\nlines"},
 		"person_id":    {"amount_cents": 2500, "kind": "one_off", "description": "Donation", "person_id": stranger.Id},
-		"kind":         {"amount_cents": 1000, "kind": "monthly", "description": "Monthly giving"},
+		"kind":         {"amount_cents": 1000, "kind": "weekly", "description": "Weekly giving"},
 	} {
 		got := requireError(t, call(t, api, staff, http.MethodPost, paymentsPath(tenant), body), http.StatusUnprocessableEntity, apierror.ValidationFailed)
 		if got.Details == nil || (*got.Details)[0].Field == nil || *(*got.Details)[0].Field != field {
@@ -545,7 +545,9 @@ func TestStripePaymentsBeforeHelcim(t *testing.T) {
 		"invoice": "in_first1", "customer_details": map[string]any{"email": "riley@example.test", "name": "Riley Example"},
 	}))
 	monthly := waitForPayment(t, api, staff, tenant, monthlyID, func(p oapi.Payment) bool { return p.Status == oapi.PaymentStatusPaid })
-	if monthly.SubscriptionStatus == nil || *monthly.SubscriptionStatus != oapi.SubscriptionStatusActive || monthly.PersonId == nil {
+	// Stripe's monthly payments are cancelled in Stripe, not from Writ.
+	if monthly.SubscriptionStatus == nil || *monthly.SubscriptionStatus != oapi.SubscriptionStatusActive || monthly.PersonId == nil ||
+		monthly.SubscriptionStoppable {
 		t.Fatalf("monthly = %+v", monthly)
 	}
 	stripeEvent(t, api, newEvent(account, "invoice.paid", map[string]any{

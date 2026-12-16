@@ -8,36 +8,38 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Payment struct {
-	ID                uuid.UUID
-	TenantID          uuid.UUID
-	AccountID         uuid.UUID
-	PersonID          uuid.NullUUID
-	Kind              string
-	AmountCents       int64
-	Currency          string
-	Description       string
-	Status            string
-	RefundedCents     int64
-	CheckoutSessionID *string
-	CheckoutUrl       *string
-	ExpiresAt         *time.Time
-	InvoiceID         *string
-	PaymentIntentID   *string
-	SubscriptionID    uuid.NullUUID
-	PayerName         *string
-	PayerEmail        *string
-	RequestedBy       uuid.NullUUID
-	PaidAt            *time.Time
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
-	PurposeKind       *string
-	PurposeID         uuid.NullUUID
-	Provider          string
-	Language          string
-	TransactionID     *string
+	ID                  uuid.UUID
+	TenantID            uuid.UUID
+	AccountID           uuid.UUID
+	PersonID            uuid.NullUUID
+	Kind                string
+	AmountCents         int64
+	Currency            string
+	Description         string
+	Status              string
+	RefundedCents       int64
+	CheckoutSessionID   *string
+	CheckoutUrl         *string
+	ExpiresAt           *time.Time
+	InvoiceID           *string
+	PaymentIntentID     *string
+	SubscriptionID      uuid.NullUUID
+	PayerName           *string
+	PayerEmail          *string
+	RequestedBy         uuid.NullUUID
+	PaidAt              *time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	PurposeKind         *string
+	PurposeID           uuid.NullUUID
+	Provider            string
+	Language            string
+	TransactionID       *string
+	SubscriptionPayment pgtype.Int4
 }
 
 type PaymentAccount struct {
@@ -54,6 +56,7 @@ type PaymentAccount struct {
 	Provider          string
 	TokenSealed       []byte
 	TokenHint         *string
+	PlanID            *string
 }
 
 type PaymentCheckout struct {
@@ -88,10 +91,15 @@ type PaymentSubscription struct {
 	TenantID               uuid.UUID
 	AccountID              uuid.UUID
 	PersonID               uuid.NullUUID
-	ProviderSubscriptionID string
+	ProviderSubscriptionID *string
 	AmountCents            int64
 	Status                 string
 	CancelledAt            *time.Time
 	CreatedAt              time.Time
 	UpdatedAt              time.Time
+	Provider               string
+	CustomerCode           *string
+	StartsOn               *time.Time
+	CancelledBy            uuid.NullUUID
+	StopPending            bool
 }

@@ -4575,6 +4575,9 @@
         "payment_account__connected": "a connecté un compte Helcim",
         "payment_account__disconnected": "a déconnecté le compte Helcim",
         "payment_subscription__cancelled": "a enregistré l’arrêt d’un paiement mensuel",
+        "payment_subscription__failed": "a enregistré des paiements mensuels qui n’ont pas pu commencer",
+        "payment_subscription__started": "a enregistré le début de paiements mensuels",
+        "payment_subscription__stopped": "a arrêté des paiements mensuels",
         "membership_type__created": "a ajouté un type d’adhésion",
         "membership_type__updated": "a modifié un type d’adhésion",
         "person_membership__started": "a commencé une adhésion",
@@ -5048,13 +5051,19 @@
       },
       "request": {
         "title": "Demander un paiement",
-        "hint": "Créez un lien vers une page où l’on paie par carte, et envoyez-le comme vous voulez. Il fonctionne pendant 24 heures.",
+        "hint": "Créez un lien vers une page où l’on paie par carte, une fois ou chaque mois, et envoyez-le comme vous voulez. Il fonctionne pendant 24 heures.",
         "amount": "Montant ($ CA)",
         "amountHint": "Entre 1 $ et 100 000 $.",
         "description": "Objet",
         "descriptionHint": "Affiché à la personne sur la page de paiement.",
         "language": "Langue de la page",
         "languageHint": "La langue de la page de paiement et du formulaire de carte.",
+        "kind": "Fréquence",
+        "kindHint": "Un lien mensuel prélève le premier mois tout de suite, puis le même montant chaque mois jusqu’à ce qu’on l’arrête ici.",
+        "kinds": {
+          "one_off": "Une fois",
+          "monthly": "Chaque mois"
+        },
         "make": "Créer le lien",
         "made": "Lien de paiement créé",
         "notReady": "Connectez d’abord un compte Helcim.",
@@ -5083,10 +5092,20 @@
           "one_off": "Une fois",
           "monthly": "Mensuel"
         },
-        "cancelled": "paiements mensuels arrêtés",
+        "subscription": {
+          "starting": "paiements mensuels en préparation",
+          "cancelled": "paiements mensuels arrêtés",
+          "failed": "les paiements mensuels n’ont pas pu commencer"
+        },
         "refunded": "{amount} remboursé",
         "person": "Contact",
-        "anyone": "Pas encore payé"
+        "anyone": "Pas encore payé",
+        "stop": "Arrêter les paiements mensuels",
+        "stopTitle": "Arrêter ces paiements mensuels?",
+        "stopBody": "Helcim ne prélève plus de paiements pour ceci. Les paiements déjà faits restent au dossier. Ils ne peuvent pas reprendre : créez plutôt un nouveau lien.",
+        "stopConfirm": "Les arrêter",
+        "stopped": "Paiements mensuels arrêtés",
+        "notStoppable": "Ces paiements mensuels sont déjà arrêtés."
       },
       "status": {
         "open": "En attente",
@@ -5121,14 +5140,14 @@
         "cancel": "Annuler",
         "disconnect": "Déconnecter",
         "disconnectTitle": "Déconnecter le compte Helcim?",
-        "disconnectBody": "Aucun nouveau lien de paiement ne pourra être créé, et les liens pas encore payés ne pourront plus l’être. Les paiements déjà faits restent au dossier. Le compte Helcim lui-même n’est pas fermé; supprimez aussi le jeton dans Helcim si vous n’en avez plus besoin.",
+        "disconnectBody": "Aucun nouveau lien de paiement ne pourra être créé, et les liens pas encore payés ne pourront plus l’être. Les paiements déjà faits restent au dossier. Les paiements mensuels déjà en place continuent dans Helcim, mais Writ cesse de les afficher jusqu’à ce qu’un jeton soit connecté de nouveau : arrêtez-les d’abord s’ils doivent prendre fin. Le compte Helcim lui-même n’est pas fermé; supprimez aussi le jeton dans Helcim si vous n’en avez plus besoin.",
         "disconnected": "Compte Helcim déconnecté",
         "askOwner": "Seul un propriétaire de l’espace de travail peut connecter ou déconnecter le compte Helcim.",
         "helcim": "Les remboursements, les versements et les frais se gèrent dans votre compte Helcim.",
         "howTo": {
           "title": "Comment créer le jeton dans Helcim",
           "s1": "Dans Helcim, ouvrez All Tools, puis Integrations, puis API Access Configurations, et ajoutez-en une nommée Writ.",
-          "s2": "Réglez ses accès : General : Read; Settings : No access; Transaction Processing : Positive Transaction.",
+          "s2": "Réglez ses accès : General : Read & Write (pour les paiements mensuels); Settings : No access; Transaction Processing : Positive Transaction.",
           "s3": "Cochez la case du paiement HelcimPay.js et entrez l’adresse de ce site.",
           "s4": "Créez-la, puis copiez le jeton d’API que Helcim affiche.",
           "s5": "Collez-le ci-dessus. Pour que Writ cesse de recevoir des paiements, déconnectez ici ou supprimez le jeton dans Helcim."
@@ -5187,8 +5206,8 @@
         "months": "{count, plural, one {# mois} other {# mois}}"
       },
       "monthly": {
-        "active": "Payée chaque mois par Stripe : chaque paiement ajoute un mois.",
-        "cancelled": "Stripe prélève encore des paiements mensuels pour cette adhésion annulée. Annulez-les aussi dans votre tableau de bord Stripe."
+        "active": "Payée chaque mois par carte : chaque paiement ajoute un mois.",
+        "cancelled": "Des paiements mensuels mis en place par Stripe paient encore cette adhésion annulée. Annulez-les aussi dans votre tableau de bord Stripe."
       },
       "table": {
         "label": "Adhésions",
@@ -5241,7 +5260,7 @@
       "payment": {
         "open": "Demander le paiement",
         "title": "Demander le paiement de cette adhésion",
-        "hint": "Un lien vers une page de paiement pour le prix de ce type d’adhésion. Une fois payé, une période est ajoutée.",
+        "hint": "Un lien vers une page de paiement pour le prix de ce type d’adhésion. Une fois payé, une période est ajoutée. Pour un type d’un mois, la carte est ensuite prélevée chaque mois, et chaque paiement ajoute un mois.",
         "language": "Langue de la page",
         "languageHint": "La langue de la page de paiement.",
         "make": "Créer le lien",
@@ -5252,7 +5271,7 @@
       "cancel": {
         "open": "Annuler l’adhésion",
         "title": "Annuler cette adhésion ?",
-        "body": "Ses périodes restent au dossier, et un renouvellement peut la rétablir. Les paiements mensuels par Stripe continuent jusqu’à ce que vous les annuliez dans Stripe.",
+        "body": "Ses périodes restent au dossier, et un renouvellement peut la rétablir. Ses paiements mensuels par carte s’arrêtent; ceux mis en place par Stripe auparavant continuent jusqu’à ce que vous les annuliez dans Stripe.",
         "confirm": "L’annuler",
         "done": "Adhésion annulée."
       },
@@ -6822,6 +6841,7 @@
     "metaTitle": "Faire un paiement",
     "loading": "Chargement du paiement…",
     "once": "Payé une fois, en dollars canadiens.",
+    "monthly": "Payé aujourd’hui, puis chaque mois, en dollars canadiens. Pour arrêter, communiquez avec {organisation}.",
     "name": "Votre nom",
     "optional": "Facultatif",
     "email": "Votre courriel",
@@ -6829,6 +6849,7 @@
     "pay": "Payer {amount}",
     "working": "Ouverture du formulaire de carte…",
     "helcim": "Vous payez dans le formulaire de carte sécurisé de Helcim. Les données de votre carte ne vont qu’à Helcim.",
+    "helcimMonthly": "Vous payez dans le formulaire de carte sécurisé de Helcim. Helcim conserve votre carte pour prélever chaque paiement mensuel; les données de votre carte ne vont qu’à Helcim.",
     "standIn": {
       "body": "Ce serveur ne reçoit pas de vrais paiements : il utilise un substitut de Helcim. Terminez pour enregistrer le paiement comme s’il avait été payé.",
       "finish": "Terminer avec le substitut",
@@ -6846,7 +6867,8 @@
     },
     "paid": {
       "title": "Merci",
-      "body": "Votre paiement de {amount} à {organisation} a été accepté."
+      "body": "Votre paiement de {amount} à {organisation} a été accepté.",
+      "monthlyBody": "Votre paiement de {amount} à {organisation} a été accepté. Le même montant sera prélevé chaque mois à partir de maintenant."
     },
     "expired": {
       "title": "Ce lien a expiré",

@@ -21,8 +21,8 @@ const (
 	// PackBusiness: features for businesses, such as pipelines and
 	// invoices.
 	PackBusiness Pack = "business"
-	// PackPayments: taking payments through the workspace's own Stripe
-	// account (decision 0057). Not an office, which must not raise money,
+	// PackPayments: taking payments through the workspace's own Helcim
+	// account (decisions 0057 and 0088). Not an office, which must not raise money,
 	// and not a campaign until contribution limits and receipts are in
 	// (#122).
 	PackPayments Pack = "payments"

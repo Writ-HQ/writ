@@ -14,8 +14,8 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/payments/paymentsdb"
 )
 
-// paymentTables are the payments module's tables (migrations 00055 and
-// 00095, decisions 0057 and 0088).
+// paymentTables are the payments module's tables (migrations 00055, 00095
+// and 00097, decisions 0057, 0088 and 0089).
 var paymentTables = []string{"payment_accounts", "payment_subscriptions", "payments", "payment_events", "payment_checkouts"}
 
 type seededPayments struct {
@@ -24,14 +24,15 @@ type seededPayments struct {
 	account, subscription, payment, event uuid.UUID
 	providerAccount                       string
 	// helcim is the connected Helcim account; open a payment link on it,
-	// with an attempt to pay it.
-	helcim, open, checkout uuid.UUID
+	// with an attempt to pay it; monthly a Helcim subscription, with its
+	// first month and the second Helcim took.
+	helcim, open, checkout, monthly, firstMonth, secondMonth uuid.UUID
 }
 
 // seedPayments gives a tenant a Stripe account (disconnected), a monthly
 // payment Stripe took from its person and an event, then a Helcim
-// account, a payment link and an attempt to pay it, written as the
-// superuser.
+// account, a payment link and an attempt to pay it, and monthly payments
+// through Helcim, written as the superuser.
 func seedPayments(t *testing.T, tenantID, personID, userID uuid.UUID, suffix string) seededPayments {
 	t.Helper()
 	ctx := t.Context()
@@ -44,8 +45,8 @@ func seedPayments(t *testing.T, tenantID, personID, userID uuid.UUID, suffix str
 	}
 	scan(&s.account, `INSERT INTO payment_accounts (tenant_id, provider, provider_account_id, connected_by, charges_enabled, disconnected_at)
 		VALUES ($1, 'stripe', $2, $3, true, now()) RETURNING id`, tenantID, s.providerAccount, userID)
-	scan(&s.subscription, `INSERT INTO payment_subscriptions (tenant_id, account_id, person_id, provider_subscription_id, amount_cents)
-		VALUES ($1, $2, $3, $4, 1000) RETURNING id`, tenantID, s.account, personID, "sub_test"+suffix)
+	scan(&s.subscription, `INSERT INTO payment_subscriptions (tenant_id, account_id, person_id, provider, provider_subscription_id, amount_cents)
+		VALUES ($1, $2, $3, 'stripe', $4, 1000) RETURNING id`, tenantID, s.account, personID, "sub_test"+suffix)
 	scan(&s.payment, `INSERT INTO payments (tenant_id, account_id, person_id, kind, amount_cents, description, status, provider, checkout_session_id,
 		subscription_id, payer_name, payer_email, payment_intent_id)
 		VALUES ($1, $2, $3, 'monthly', 1000, 'Monthly giving', 'paid', 'stripe', $4, $5, 'Alex Example', 'alex@example.test', $6) RETURNING id`,
@@ -59,6 +60,15 @@ func seedPayments(t *testing.T, tenantID, personID, userID uuid.UUID, suffix str
 	scan(&s.checkout, `INSERT INTO payment_checkouts (tenant_id, payment_id, account_id, invoice_number, payer_name, payer_email, expires_at)
 		VALUES ($1, $2, $3, $4, 'Riley Example', 'riley@example.test', now() + interval '1 hour') RETURNING id`,
 		tenantID, s.open, s.helcim, "WRIT-0000000000"+strings.ToUpper(hex.EncodeToString([]byte(suffix[:1]))))
+	scan(&s.monthly, `INSERT INTO payment_subscriptions (tenant_id, account_id, person_id, provider, provider_subscription_id, customer_code,
+		starts_on, amount_cents, status) VALUES ($1, $2, $3, 'helcim', '9001', $4, current_date + 30, 1500, 'active') RETURNING id`,
+		tenantID, s.helcim, personID, "WRIT-00000000000"+strings.ToUpper(suffix[:1]))
+	scan(&s.firstMonth, `INSERT INTO payments (tenant_id, account_id, person_id, kind, amount_cents, description, status, provider, transaction_id,
+		subscription_id, paid_at) VALUES ($1, $2, $3, 'monthly', 1500, 'Monthly giving', 'paid', 'helcim', $4, $5, now()) RETURNING id`,
+		tenantID, s.helcim, personID, "1770163"+hex.EncodeToString([]byte(suffix[:1])), s.monthly)
+	scan(&s.secondMonth, `INSERT INTO payments (tenant_id, account_id, person_id, kind, amount_cents, description, status, provider,
+		subscription_id, subscription_payment, paid_at) VALUES ($1, $2, $3, 'monthly', 1500, 'Monthly giving', 'paid', 'helcim', $4, 1, now())
+		RETURNING id`, tenantID, s.helcim, personID, s.monthly)
 	return s
 }
 
@@ -100,8 +110,14 @@ func TestTenantCannotReadOrWriteAnotherTenantsPayments(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if len(rows) != 2 || rows[0].ID != a.open || rows[1].ID != a.payment {
+			if len(rows) != 4 || rows[0].ID != a.secondMonth || rows[1].ID != a.firstMonth || rows[2].ID != a.open || rows[3].ID != a.payment {
 				t.Errorf("tenant A lists %d payments", len(rows))
+			}
+			if _, err := q.GetSubscription(ctx, b.monthly); !errors.Is(err, pgx.ErrNoRows) {
+				t.Errorf("tenant A reading tenant B's monthly payments: err = %v", err)
+			}
+			if live, err := q.LiveHelcimSubscriptions(ctx); err != nil || len(live) != 1 || live[0].ID != a.monthly {
+				t.Errorf("tenant A's live monthly payments = %+v, %v", live, err)
 			}
 			for _, table := range paymentTables {
 				var n int
@@ -165,8 +181,8 @@ func TestTenantCannotReadOrWriteAnotherTenantsPayments(t *testing.T) {
 		}{
 			"payment_accounts": {"INSERT INTO payment_accounts (tenant_id, provider, token_sealed, token_hint, connected_by, disconnected_at) VALUES ($1, 'helcim', $2, 'c2d3', $3, now())",
 				[]any{f.b.tenant.ID, make([]byte, 64), f.a.user.ID}},
-			"payment_subscriptions": {"INSERT INTO payment_subscriptions (tenant_id, account_id, provider_subscription_id, amount_cents) VALUES ($1, $2, 'sub_other', 100)",
-				[]any{f.b.tenant.ID, b.account}},
+			"payment_subscriptions": {"INSERT INTO payment_subscriptions (tenant_id, account_id, provider, customer_code, starts_on, amount_cents, status) VALUES ($1, $2, 'helcim', 'WRIT-0000000000EE', current_date, 100, 'starting')",
+				[]any{f.b.tenant.ID, b.helcim}},
 			"payments": {"INSERT INTO payments (tenant_id, account_id, kind, amount_cents, description, status, provider) VALUES ($1, $2, 'one_off', 100, 'x', 'open', 'helcim')",
 				[]any{f.b.tenant.ID, b.helcim}},
 			"payment_events": {"INSERT INTO payment_events (tenant_id, provider_event_id, type) VALUES ($1, 'evt_other', 'x')",
@@ -204,6 +220,10 @@ func TestTenantCannotReadOrWriteAnotherTenantsPayments(t *testing.T) {
 				[]any{f.a.tenant.ID, b.open, a.helcim}},
 			"an attempt on tenant B's account": {"INSERT INTO payment_checkouts (tenant_id, payment_id, account_id, invoice_number, expires_at) VALUES ($1, $2, $3, 'WRIT-0000000000F2', now())",
 				[]any{f.a.tenant.ID, a.open, b.helcim}},
+			"monthly payments on tenant B's account": {"INSERT INTO payment_subscriptions (tenant_id, account_id, provider, customer_code, starts_on, amount_cents, status) VALUES ($1, $2, 'helcim', 'WRIT-0000000000ED', current_date, 100, 'starting')",
+				[]any{f.a.tenant.ID, b.helcim}},
+			"a month of tenant B's monthly payments": {"INSERT INTO payments (tenant_id, account_id, subscription_id, subscription_payment, kind, amount_cents, description, status, provider) VALUES ($1, $2, $3, 7, 'monthly', 100, 'x', 'paid', 'helcim')",
+				[]any{f.a.tenant.ID, a.helcim, b.monthly}},
 		} {
 			t.Run(name, func(t *testing.T) {
 				requireSQLState(t, inA(t, link.sql, link.args...), foreignKeyViolation)
@@ -249,6 +269,31 @@ func TestTenantCannotReadOrWriteAnotherTenantsPayments(t *testing.T) {
 				[]any{f.a.tenant.ID, a.helcim}, uniqueViolation},
 			"an attempt's invoice number twice": {"INSERT INTO payment_checkouts (tenant_id, payment_id, account_id, invoice_number, expires_at) SELECT tenant_id, payment_id, account_id, invoice_number, expires_at FROM payment_checkouts WHERE id = $1",
 				[]any{a.checkout}, uniqueViolation},
+			// Monthly payments through Helcim (decision 0089).
+			"active monthly payments without Helcim's id": {"UPDATE payment_subscriptions SET provider_subscription_id = NULL WHERE id = $1",
+				[]any{a.monthly}, checkViolation},
+			"a Helcim subscription with a Stripe id": {"UPDATE payment_subscriptions SET provider_subscription_id = 'sub_mixed' WHERE id = $1",
+				[]any{a.monthly}, checkViolation},
+			"a Stripe subscription with a customer": {"UPDATE payment_subscriptions SET customer_code = 'WRIT-0000000000EF' WHERE id = $1",
+				[]any{a.subscription}, checkViolation},
+			"monthly payments without a first day": {"UPDATE payment_subscriptions SET starts_on = NULL WHERE id = $1",
+				[]any{a.monthly}, checkViolation},
+			"monthly payments starting without a customer": {"UPDATE payment_subscriptions SET customer_code = NULL, provider_subscription_id = NULL, status = 'starting' WHERE id = $1",
+				[]any{a.monthly}, checkViolation},
+			"a stop Helcim must hear of while active": {"UPDATE payment_subscriptions SET stop_pending = true WHERE id = $1",
+				[]any{a.monthly}, checkViolation},
+			"cancelled without when": {"UPDATE payment_subscriptions SET status = 'cancelled' WHERE id = $1",
+				[]any{a.monthly}, checkViolation},
+			"a customer for two monthly payments": {`INSERT INTO payment_subscriptions (tenant_id, account_id, provider, customer_code, starts_on, amount_cents, status)
+				SELECT tenant_id, account_id, provider, customer_code, starts_on, amount_cents, 'starting' FROM payment_subscriptions WHERE id = $1`,
+				[]any{a.monthly}, uniqueViolation},
+			"a month recorded twice": {`INSERT INTO payments (tenant_id, account_id, kind, amount_cents, description, status, provider, subscription_id, subscription_payment)
+				SELECT tenant_id, account_id, kind, amount_cents, description, status, provider, subscription_id, subscription_payment FROM payments WHERE id = $1`,
+				[]any{a.secondMonth}, uniqueViolation},
+			"a numbered month of a Stripe subscription": {"UPDATE payments SET subscription_payment = 2 WHERE id = $1",
+				[]any{a.payment}, checkViolation},
+			"a numbered month of a payment made once": {"UPDATE payments SET subscription_payment = 2 WHERE id = $1",
+				[]any{a.open}, checkViolation},
 		} {
 			t.Run(name, func(t *testing.T) {
 				requireSQLState(t, inA(t, c.sql, c.args...), c.state)

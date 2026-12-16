@@ -310,6 +310,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	paymentService := payments.NewService(pool, inserter, payments.Options{Provider: paymentProvider, Sealer: paymentSealer})
 	paymentService.WhenPaid(memberService.OnPaid)
 	river.AddWorker(workers, &payments.CheckWorker{Service: paymentService})
+	// Monthly payments (decision 0089): started and stopped in the
+	// workspace's Helcim account, and read back from it every hour.
+	river.AddWorker(workers, &payments.SubscribeWorker{Service: paymentService})
+	river.AddWorker(workers, &payments.StopWorker{Service: paymentService})
+	river.AddWorker(workers, &payments.RenewalsScanWorker{DB: pool})
+	river.AddWorker(workers, &payments.RenewalsWorker{Service: paymentService})
 	// Subscriptions to Writ (decision 0087): read back from Helcim every
 	// hour and after each card transaction, they set the workspace's
 	// billing status.
@@ -319,6 +325,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	periodic := []*river.PeriodicJob{messaging.AutomaticScanJob(), geo.ScanJob()}
 	if billingProvider != nil {
 		periodic = append(periodic, billing.SyncJob())
+	}
+	if paymentProvider != nil {
+		periodic = append(periodic, payments.RenewalsScanJob())
 	}
 	if mailer.Sender != nil {
 		// Trial notices (decision 0064) only where email is set up: a

@@ -603,17 +603,23 @@ each workspace connects its own Helcim account (owners only,
 payment.manage) by pasting an API token, which the API checks with
 Helcim and seals (PAYMENTS_TOKEN_KEY; only its last four characters
 shown), and owners, admins and staff make 24-hour links to
-/<language>/pay#<token> (an HMAC, never stored), once only for now,
+/<language>/pay#<token> (an HMAC, never stored), once or monthly,
 optionally for a person (payment.request). The pay page opens
 HelcimPay.js; the API reads each transaction back from Helcim before
 recording it (table payment_checkouts, one Helcim invoice number per
 attempt), and the job payments.check finds payments whose payer closed
-the tab. Refunds happen in Helcim. The `payments` pack: advocacy,
+the tab. A monthly link charges the first month and keeps the card on
+a Helcim customer; payments.subscribe starts a subscription from next
+month on the workspace's own plan (payment_accounts.plan_id, made
+once), the hourly payments.renewals records each month Helcim takes as
+a payment of its own and reads back cancellations made in Helcim, and
+the team stops them (POST .../payments/{id}/stop, or cancelling the
+membership; job payments.stop). Refunds happen in Helcim. The `payments` pack: advocacy,
 charity and business only. PAYMENTS_TOKEN_KEY with WEB_URL, or
 PAYMENTS_DIR too for the stand-in; off in deployed environments until
 #123 (before-launch.md). Stripe's webhook (STRIPE_WEBHOOK_SECRET) stays
 until step 4 of #239 for payments made through Stripe before. See
-/docs/decisions/0057 and 0088, and runbooks/helcim.md.
+/docs/decisions/0057, 0088 and 0089, and runbooks/helcim.md.
 Memberships are in (module memberships, nonprofit pack;
 /v1/tenants/{tenant_id}/membership-types and /memberships; tables
 membership_types, person_memberships, membership_terms and

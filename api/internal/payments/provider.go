@@ -33,6 +33,24 @@ type Provider interface {
 	// TransactionsByInvoice lists the card transactions made for an
 	// invoice number.
 	TransactionsByInvoice(ctx context.Context, token, invoiceNumber string) ([]helcim.Transaction, error)
+
+	// The rest are monthly payments (decision 0089).
+
+	// MonthlyPlan returns a payment plan to start monthly payments on:
+	// planID if Helcim still has it as one, or a new plan. An error
+	// matching errPlanUnusable means the account cannot have one.
+	MonthlyPlan(ctx context.Context, token, planID string) (string, error)
+	// Subscribe starts monthly payments on a customer's kept card; key
+	// makes a retry safe.
+	Subscribe(ctx context.Context, token string, s helcim.NewSubscription, key string) (helcim.Subscription, error)
+	// Subscription reads a subscription with its payments;
+	// errNoSubscription when Helcim has none by that id.
+	Subscription(ctx context.Context, token, id string) (helcim.Subscription, error)
+	// SubscriptionsOf lists a customer's subscriptions.
+	SubscriptionsOf(ctx context.Context, token, customerCode string) ([]helcim.Subscription, error)
+	// CancelSubscription stops a subscription; errNoSubscription when
+	// Helcim has none by that id.
+	CancelSubscription(ctx context.Context, token, id string) error
 }
 
 // Purchase is a payment to start on Helcim's form.
@@ -43,10 +61,23 @@ type Purchase struct {
 	InvoiceNumber string
 	// Language is the form's: "en" or "fr".
 	Language string
+	// CustomerCode, for a monthly payment, asks Helcim to keep the card
+	// on a new customer with this code, for the later months.
+	CustomerCode string
+	// PayerName names that customer, when the payer gave a name; the
+	// customer code does otherwise.
+	PayerName string
 }
 
 // errNoTransaction: Helcim has no transaction by the id given.
 var errNoTransaction = errors.New("payments: Helcim has no such transaction")
+
+// errNoSubscription: Helcim has no subscription by the id given.
+var errNoSubscription = errors.New("payments: Helcim has no such subscription")
+
+// errPlanUnusable: Helcim made a payment plan Writ cannot use (not in
+// Canadian dollars, say).
+var errPlanUnusable = errors.New("payments: Helcim's payment plan cannot take monthly payments")
 
 // Settings choose the provider.
 type Settings struct {
@@ -124,15 +155,15 @@ func (h *Helcim) Check(ctx context.Context, token string) error {
 }
 
 // dollars writes cents as Helcim's amount, a JSON number: 25.00.
-func dollars(cents int64) json.Number {
-	return json.Number(fmt.Sprintf("%d.%02d", cents/100, cents%100))
-}
+func dollars(cents int64) json.Number { return helcim.Dollars(cents) }
 
 // StartPurchase starts a purchase with an invoice of one line, numbered
-// for the attempt, so the transaction can be found by it later.
+// for the attempt, so the transaction can be found by it later. For a
+// monthly payment, Helcim keeps the card on a new customer as its
+// default, for the subscription Writ starts once it is paid.
 func (h *Helcim) StartPurchase(ctx context.Context, token string, p Purchase) (string, error) {
 	amount := dollars(p.AmountCents)
-	checkout, err := h.client.Initialize(ctx, token, map[string]any{
+	body := map[string]any{
 		"paymentType": "purchase", "amount": amount, "currency": "CAD", "language": p.Language,
 		"invoiceRequest": map[string]any{
 			"invoiceNumber": p.InvoiceNumber,
@@ -140,7 +171,16 @@ func (h *Helcim) StartPurchase(ctx context.Context, token string, p Purchase) (s
 				"description": p.Description, "quantity": 1, "price": amount, "total": amount,
 			}},
 		},
-	})
+	}
+	if p.CustomerCode != "" {
+		name := p.PayerName
+		if name == "" {
+			name = p.CustomerCode
+		}
+		body["customerRequest"] = map[string]any{"customerCode": p.CustomerCode, "contactName": name}
+		body["setAsDefaultPaymentMethod"] = 1
+	}
+	checkout, err := h.client.Initialize(ctx, token, body)
 	return checkout, providerError(err)
 }
 
@@ -161,7 +201,8 @@ func (h *Helcim) TransactionsByInvoice(ctx context.Context, token, invoiceNumber
 // keeps each purchase as a JSON file in its folder, so the API and the
 // worker see the same ones. A purchase's checkout token is also its
 // transaction id: reading the transaction pays it, as if the payer had
-// filled in Helcim's form, unless a test declined it first.
+// filled in Helcim's form, unless a test declined it first. Monthly
+// payments' plans and subscriptions are files too (provider_monthly.go).
 type StandIn struct {
 	dir string
 	mu  sync.Mutex
@@ -182,6 +223,7 @@ type standInPurchase struct {
 	Description   string    `json:"description"`
 	InvoiceNumber string    `json:"invoice_number"`
 	Language      string    `json:"language"`
+	CustomerCode  string    `json:"customer_code,omitempty"`
 	Created       time.Time `json:"created"`
 	Paid          bool      `json:"paid"`
 	Declined      bool      `json:"declined"`
@@ -236,7 +278,7 @@ func (s *StandIn) StartPurchase(ctx context.Context, token string, p Purchase) (
 	defer s.mu.Unlock()
 	return id, s.write(id, standInPurchase{
 		AmountCents: p.AmountCents, Description: p.Description, InvoiceNumber: p.InvoiceNumber, Language: p.Language,
-		Created: s.now(),
+		CustomerCode: p.CustomerCode, Created: s.now(),
 	})
 }
 
@@ -248,7 +290,7 @@ func (p standInPurchase) transaction(id string) helcim.Transaction {
 	return helcim.Transaction{
 		ID: id, Status: status, Type: "purchase", Amount: string(dollars(p.AmountCents)), Currency: "CAD",
 		CardType: "VI", CardNumber: "4111111111", CardHolderName: "Test Payer", InvoiceNumber: p.InvoiceNumber,
-		Created: p.Created.In(helcim.Zone).Truncate(time.Second),
+		CustomerCode: p.CustomerCode, Created: p.Created.In(helcim.Zone).Truncate(time.Second),
 	}
 }
 

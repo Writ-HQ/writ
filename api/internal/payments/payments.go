@@ -141,7 +141,10 @@ type Payment struct {
 	ExpiresAt          *time.Time
 	PaidAt             *time.Time
 	SubscriptionStatus *string
-	RequestedBy        *uuid.UUID
+	// Stoppable says whether the team can stop its monthly payments from
+	// Writ: Helcim's, while starting or active (decision 0089).
+	Stoppable   bool
+	RequestedBy *uuid.UUID
 	// Purpose is what another module asked for it for, if one did.
 	Purpose   *Purpose
 	CreatedAt time.Time

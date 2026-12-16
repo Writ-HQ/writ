@@ -75,7 +75,7 @@ describe("what a membership allows", () => {
     expect(canAskPayment({ joined_on: "2026-01-01" }, { price_cents: 2500, term_months: 12 })).toBe(true);
     expect(canAskPayment({ joined_on: null }, { price_cents: 2500, term_months: null })).toBe(true);
     expect(canAskPayment({ joined_on: "2026-01-01" }, { price_cents: 2500, term_months: null })).toBe(false);
-    expect(canAskPayment({ joined_on: null }, { price_cents: 500, term_months: 1 })).toBe(false);
+    expect(canAskPayment({ joined_on: "2026-01-01" }, { price_cents: 500, term_months: 1 })).toBe(true);
   });
 
   it("renews anything but a membership for life that has its term", () => {

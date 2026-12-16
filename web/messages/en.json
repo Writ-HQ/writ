@@ -4575,6 +4575,9 @@
         "payment_account__connected": "connected a Helcim account",
         "payment_account__disconnected": "disconnected the Helcim account",
         "payment_subscription__cancelled": "recorded a cancelled monthly payment",
+        "payment_subscription__failed": "recorded monthly payments that couldn’t start",
+        "payment_subscription__started": "recorded monthly payments started",
+        "payment_subscription__stopped": "stopped monthly payments",
         "membership_type__created": "added a membership type",
         "membership_type__updated": "changed a membership type",
         "person_membership__started": "started a membership",
@@ -5048,13 +5051,19 @@
       },
       "request": {
         "title": "Ask for a payment",
-        "hint": "Make a link to a page where people pay by card, and send it however you like. It works for 24 hours.",
+        "hint": "Make a link to a page where people pay by card, once or every month, and send it however you like. It works for 24 hours.",
         "amount": "Amount (CAD)",
         "amountHint": "Between $1 and $100,000.",
         "description": "What it’s for",
         "descriptionHint": "Shown to the person on the payment page.",
         "language": "Page language",
         "languageHint": "The language of the payment page and the card form.",
+        "kind": "How often",
+        "kindHint": "A monthly link takes the first month now, then the same amount each month until it is stopped here.",
+        "kinds": {
+          "one_off": "Once",
+          "monthly": "Every month"
+        },
         "make": "Make the link",
         "made": "Payment link made",
         "notReady": "Connect a Helcim account first.",
@@ -5083,10 +5092,20 @@
           "one_off": "Once",
           "monthly": "Monthly"
         },
-        "cancelled": "monthly payments stopped",
+        "subscription": {
+          "starting": "monthly payments starting",
+          "cancelled": "monthly payments stopped",
+          "failed": "monthly payments couldn’t start"
+        },
         "refunded": "{amount} refunded",
         "person": "Contact",
-        "anyone": "Not paid yet"
+        "anyone": "Not paid yet",
+        "stop": "Stop monthly payments",
+        "stopTitle": "Stop these monthly payments?",
+        "stopBody": "Helcim takes no more payments for this. Payments already made stay on record. They can’t be started again: make a new link instead.",
+        "stopConfirm": "Stop them",
+        "stopped": "Monthly payments stopped",
+        "notStoppable": "These monthly payments have already stopped."
       },
       "status": {
         "open": "Waiting",
@@ -5121,14 +5140,14 @@
         "cancel": "Cancel",
         "disconnect": "Disconnect",
         "disconnectTitle": "Disconnect the Helcim account?",
-        "disconnectBody": "No new payment links can be made, and links not yet paid can’t be paid. Payments already made stay on record. The Helcim account itself isn’t closed; delete the token in Helcim too if you no longer need it.",
+        "disconnectBody": "No new payment links can be made, and links not yet paid can’t be paid. Payments already made stay on record. Monthly payments already set up go on in Helcim, but Writ stops showing them until a token is connected again: stop them first if they should end. The Helcim account itself isn’t closed; delete the token in Helcim too if you no longer need it.",
         "disconnected": "Helcim account disconnected",
         "askOwner": "Only an owner of the workspace can connect or disconnect the Helcim account.",
         "helcim": "Refunds, payouts and fees are handled in your Helcim account.",
         "howTo": {
           "title": "How to make the token in Helcim",
           "s1": "In Helcim, open All Tools, then Integrations, then API Access Configurations, and add a new one named Writ.",
-          "s2": "Set its access: General: Read; Settings: No access; Transaction Processing: Positive Transaction.",
+          "s2": "Set its access: General: Read & Write (for monthly payments); Settings: No access; Transaction Processing: Positive Transaction.",
           "s3": "Tick the HelcimPay.js checkout box and enter this site’s address.",
           "s4": "Create it, then copy the API token Helcim shows.",
           "s5": "Paste it above. To stop Writ taking payments, disconnect here or delete the token in Helcim."
@@ -5187,8 +5206,8 @@
         "months": "{count, plural, one {# month} other {# months}}"
       },
       "monthly": {
-        "active": "Paid each month through Stripe: each payment adds a month.",
-        "cancelled": "Stripe is still taking monthly payments for this cancelled membership. Cancel them in your Stripe Dashboard too."
+        "active": "Paid each month by card: each payment adds a month.",
+        "cancelled": "Monthly payments set up through Stripe still pay for this cancelled membership. Cancel them in your Stripe Dashboard too."
       },
       "table": {
         "label": "Memberships",
@@ -5241,7 +5260,7 @@
       "payment": {
         "open": "Ask for payment",
         "title": "Ask for this membership’s payment",
-        "hint": "A link to a payment page for the price of this kind of membership. When it’s paid, a term is added.",
+        "hint": "A link to a payment page for the price of this kind of membership. When it’s paid, a term is added. For a one-month kind, the card is then charged each month, and each payment adds a month.",
         "language": "Language of the page",
         "languageHint": "The language of the payment page.",
         "make": "Create the link",
@@ -5252,7 +5271,7 @@
       "cancel": {
         "open": "Cancel membership",
         "title": "Cancel this membership?",
-        "body": "Its terms stay on record, and a renewal can take it back. Monthly payments through Stripe go on until you cancel them in Stripe.",
+        "body": "Its terms stay on record, and a renewal can take it back. Its monthly card payments stop; any set up through Stripe before go on until you cancel them in Stripe.",
         "confirm": "Cancel it",
         "done": "Membership cancelled."
       },
@@ -6822,6 +6841,7 @@
     "metaTitle": "Make a payment",
     "loading": "Loading the payment…",
     "once": "Paid once, in Canadian dollars.",
+    "monthly": "Paid today, then each month, in Canadian dollars. To stop, contact {organisation}.",
     "name": "Your name",
     "optional": "Optional",
     "email": "Your email",
@@ -6829,6 +6849,7 @@
     "pay": "Pay {amount}",
     "working": "Opening the card form…",
     "helcim": "You pay in Helcim’s secure card form. Your card details go to Helcim only.",
+    "helcimMonthly": "You pay in Helcim’s secure card form. Helcim keeps your card to take each month’s payment; your card details go to Helcim only.",
     "standIn": {
       "body": "This server takes no real payments: it uses a stand-in for Helcim. Finish to record the payment as if it had been paid.",
       "finish": "Finish with the stand-in",
@@ -6846,7 +6867,8 @@
     },
     "paid": {
       "title": "Thank you",
-      "body": "Your payment of {amount} to {organisation} went through."
+      "body": "Your payment of {amount} to {organisation} went through.",
+      "monthlyBody": "Your payment of {amount} to {organisation} went through. The same amount will be taken each month from now on."
     },
     "expired": {
       "title": "This link has expired",

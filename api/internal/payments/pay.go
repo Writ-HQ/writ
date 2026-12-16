@@ -47,7 +47,9 @@ type Link struct {
 	Description   string
 	AmountCents   int64
 	Currency      string
-	Status        LinkStatus
+	// Kind is OneOff or Monthly: a monthly link's first month.
+	Kind   Kind
+	Status LinkStatus
 	// AsksPayer is true for a link not for a known person: the page asks
 	// the payer's name and email.
 	AsksPayer bool
@@ -125,7 +127,7 @@ func (s *Service) readLink(ctx context.Context, tx pgx.Tx, paymentID uuid.UUID, 
 		return linkState{}, err
 	}
 	out := linkState{payment: p, account: account, link: Link{
-		WorkspaceName: name, Description: p.Description, AmountCents: p.AmountCents, Currency: p.Currency,
+		WorkspaceName: name, Description: p.Description, AmountCents: p.AmountCents, Currency: p.Currency, Kind: Kind(p.Kind),
 		AsksPayer: !p.PersonID.Valid, Language: p.Language, Status: LinkExpired,
 	}}
 	switch {
@@ -186,19 +188,26 @@ func invoiceNumber(id uuid.UUID) string {
 // (a token made again in the same Helcim account). Empty when the
 // workspace has none.
 func (s *Service) accountToken(ctx context.Context, tx pgx.Tx, tenantID, accountID uuid.UUID) (string, error) {
+	_, token, err := s.accountFor(ctx, tx, tenantID, accountID)
+	return token, err
+}
+
+// accountFor is accountToken with the account whose token it is.
+func (s *Service) accountFor(ctx context.Context, tx pgx.Tx, tenantID, accountID uuid.UUID) (paymentsdb.PaymentAccount, string, error) {
 	q := paymentsdb.New(tx)
 	a, err := q.GetAccount(ctx, accountID)
 	if err != nil {
-		return "", err
+		return a, "", err
 	}
 	if a.TokenSealed == nil {
 		now, err := connected(ctx, tx)
 		if err != nil || now == nil {
-			return "", err
+			return a, "", err
 		}
 		a = *now
 	}
-	return s.opts.Sealer.Open(a.TokenSealed, tenantID, a.ID)
+	token, err := s.opts.Sealer.Open(a.TokenSealed, tenantID, a.ID)
+	return a, token, err
 }
 
 // StartCheckout starts an attempt to pay a link: Writ keeps it, with the
@@ -244,10 +253,19 @@ func (s *Service) StartCheckout(ctx context.Context, token string, payer Payer) 
 	if err != nil {
 		return Attempt{}, wrap("starting a payment", err)
 	}
-	checkout, err := s.opts.Provider.StartPurchase(ctx, helcimToken, Purchase{
+	purchase := Purchase{
 		AmountCents: payment.AmountCents, Description: payment.Description, InvoiceNumber: attempt.InvoiceNumber,
 		Language: payment.Language,
-	})
+	}
+	if Kind(payment.Kind) == Monthly {
+		// Helcim keeps the card on a customer of the attempt's own, for
+		// the later months (decision 0089).
+		purchase.CustomerCode = attempt.InvoiceNumber
+		if attempt.PayerName != nil {
+			purchase.PayerName = *attempt.PayerName
+		}
+	}
+	checkout, err := s.opts.Provider.StartPurchase(ctx, helcimToken, purchase)
 	if err != nil {
 		closeErr := database.WithSystem(ctx, s.db, tenantID, func(tx pgx.Tx) error {
 			_, err := paymentsdb.New(tx).CloseCheckout(ctx, attempt.ID)
@@ -318,7 +336,7 @@ func (s *Service) FinishCheckout(ctx context.Context, token string, attemptID uu
 		return Link{}, ErrCheckoutFailed
 	}
 	err = database.WithSystem(ctx, s.db, tenantID, func(tx pgx.Tx) error {
-		if err := s.complete(ctx, tx, tenantID, attempt.ID, t.ID); err != nil {
+		if err := s.complete(ctx, tx, tenantID, attempt.ID, t); err != nil {
 			return err
 		}
 		st, err = s.readLink(ctx, tx, paymentID, false)
@@ -333,8 +351,10 @@ func (s *Service) FinishCheckout(ctx context.Context, token string, attemptID uu
 // complete records that an attempt was paid by a transaction, which must
 // already hold up: the payment is paid, the payer linked or added (with
 // no consent), the other attempts closed, and whoever asked for it told.
-// It is a no-op for an attempt finished or closed before.
-func (s *Service) complete(ctx context.Context, tx pgx.Tx, tenantID, attemptID uuid.UUID, transactionID string) error {
+// A monthly payment's later months start (startMonthly). It is a no-op
+// for an attempt finished or closed before.
+func (s *Service) complete(ctx context.Context, tx pgx.Tx, tenantID, attemptID uuid.UUID, t helcim.Transaction) error {
+	transactionID := t.ID
 	q := paymentsdb.New(tx)
 	attempt, err := q.GetCheckoutForUpdate(ctx, attemptID)
 	if err != nil {
@@ -372,8 +392,17 @@ func (s *Service) complete(ctx context.Context, tx pgx.Tx, tenantID, attemptID u
 			person = uuid.NullUUID{UUID: id, Valid: true}
 		}
 	}
+	subscription := uuid.NullUUID{}
+	if Kind(payment.Kind) == Monthly {
+		id, err := s.startMonthly(ctx, tx, tenantID, payment, person, t.CustomerCode)
+		if err != nil {
+			return err
+		}
+		subscription = uuid.NullUUID{UUID: id, Valid: true}
+	}
 	n, err := q.PayPayment(ctx, paymentsdb.PayPaymentParams{
-		TransactionID: &transactionID, PersonID: person, PayerName: name, PayerEmail: email, ID: payment.ID,
+		TransactionID: &transactionID, PersonID: person, PayerName: name, PayerEmail: email, SubscriptionID: subscription,
+		ID: payment.ID,
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {

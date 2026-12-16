@@ -15,7 +15,7 @@ import { loadPaymentAccount, loadPayments, takesPayments } from "@/lib/payments/
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-import { requestPayment } from "./actions";
+import { requestPayment, stopMonthly } from "./actions";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ after?: string | string[] }> };
 
@@ -24,9 +24,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("payments")} | Writ` };
 }
 
-// Payments (decisions 0057 and 0088): links to Writ's pay page, paid
-// through the workspace's own Helcim account, and what was paid. Advocacy groups, charities and businesses
-// only (the payments pack); owners, admins and staff.
+// Payments (decisions 0057, 0088 and 0089): links to Writ's pay page,
+// paid once or every month through the workspace's own Helcim account,
+// and what was paid; monthly payments can be stopped here. Advocacy
+// groups, charities and businesses only (the payments pack); owners,
+// admins and staff.
 export default async function PaymentsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
@@ -78,7 +80,7 @@ export default async function PaymentsPage({ params, searchParams }: Props) {
           <h2 id="payments-heading" className="text-[16.5px] font-semibold">
             {t("listTitle")}
           </h2>
-          {payments === null ? <LoadError title={t("loadError")} body={t("loadErrorBody")} /> : <PaymentsTable payments={payments.data} />}
+          {payments === null ? <LoadError title={t("loadError")} body={t("loadErrorBody")} /> : <PaymentsTable payments={payments.data} stop={can(ws.current.role, "payment.request") ? stopMonthly : undefined} />}
           {payments && <Pager path={`/${locale}/app/payments`} params={kept} nextCursor={payments.next} />}
           <p className="text-[14px] leading-[1.5] text-muted">{t("inHelcim")}</p>
         </section>

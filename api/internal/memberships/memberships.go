@@ -172,8 +172,8 @@ type Membership struct {
 	CancelledBy *Teammate
 	// Terms are latest first, and only filled for a single membership.
 	Terms []Term
-	// MonthlyPayments says whether monthly payments in Stripe still pay
-	// for it; only for a single membership, nil in a list.
+	// MonthlyPayments says whether monthly payments still pay for it, or
+	// are about to; only for a single membership, nil in a list.
 	MonthlyPayments *bool
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
@@ -203,9 +203,21 @@ type Filter struct {
 	PersonID *uuid.UUID
 }
 
-// PaymentRequester makes payment links: payments.Service.
+// PaymentRequester makes payment links, and stops the monthly payments
+// a membership no longer needs: payments.Service.
 type PaymentRequester interface {
 	CreatePayment(ctx context.Context, user auth.User, m tenants.Membership, in payments.PaymentInput) (payments.Payment, error)
+	StopForPurpose(ctx context.Context, tx pgx.Tx, tenantID, userID uuid.UUID, p payments.Purpose) error
+}
+
+// stopPayments stops the monthly payments asked for a membership, inside
+// tx (decision 0089). Without payments (the worker), there are none to
+// stop.
+func (s *Service) stopPayments(ctx context.Context, tx pgx.Tx, tenantID, userID, membershipID uuid.UUID) error {
+	if s.payments == nil {
+		return nil
+	}
+	return s.payments.StopForPurpose(ctx, tx, tenantID, userID, payments.Purpose{Kind: payments.PurposeMembership, ID: membershipID})
 }
 
 // Service implements the memberships module.
@@ -622,7 +634,8 @@ func (s *Service) Renew(ctx context.Context, user auth.User, m tenants.Membershi
 }
 
 // Cancel stops a membership; its terms stay, and the cancellation is
-// kept for the person's timeline even if a renewal takes it back.
+// kept for the person's timeline even if a renewal takes it back. Monthly
+// payments asked for it stop too.
 func (s *Service) Cancel(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) (Membership, error) {
 	if err := allowed(m, tenants.MembershipWrite); err != nil {
 		return Membership{}, err
@@ -645,6 +658,9 @@ func (s *Service) Cancel(ctx context.Context, user auth.User, m tenants.Membersh
 		}); err != nil {
 			return err
 		}
+		if err := s.stopPayments(ctx, tx, m.Tenant.ID, user.ID, id); err != nil {
+			return err
+		}
 		if err := audit.Record(ctx, tx, audit.Event{
 			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "person_membership.cancelled", EntityType: "person_membership", EntityID: id,
 		}); err != nil {
@@ -659,7 +675,8 @@ func (s *Service) Cancel(ctx context.Context, user auth.User, m tenants.Membersh
 	return out, wrap("cancelling a membership", err)
 }
 
-// Delete takes away a membership recorded by mistake.
+// Delete takes away a membership recorded by mistake, and stops the
+// monthly payments asked for it.
 func (s *Service) Delete(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID) error {
 	if err := allowed(m, tenants.MembershipManage); err != nil {
 		return err
@@ -667,6 +684,9 @@ func (s *Service) Delete(ctx context.Context, user auth.User, m tenants.Membersh
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		if _, err := membershipsdb.New(tx).DeleteMembership(ctx, id); err != nil {
 			return notFoundIfNoRows(err)
+		}
+		if err := s.stopPayments(ctx, tx, m.Tenant.ID, user.ID, id); err != nil {
+			return err
 		}
 		return audit.Record(ctx, tx, audit.Event{
 			TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "person_membership.deleted", EntityType: "person_membership", EntityID: id,
@@ -719,8 +739,8 @@ func (s *Service) RequestPayment(ctx context.Context, user auth.User, m tenants.
 	return s.payments.CreatePayment(ctx, user, m, in)
 }
 
-// describe is what the payer sees on Stripe's page: the type's name in
-// their language, or the other one.
+// describe is what the payer sees on Writ's pay page and Helcim's
+// receipt: the type's name in their language, or the other one.
 func describe(t membershipsdb.MembershipType, language string) string {
 	label := "Membership: "
 	if language == "fr" {
@@ -755,7 +775,7 @@ type termRecord struct {
 	// months overrides the type's term (a monthly payment is one month).
 	months *int
 	// takeBack takes back a cancellation: a renewal by hand or a payment
-	// asked for once does, a monthly payment Stripe keeps taking does not.
+	// asked for once does, a later month Helcim takes does not.
 	takeBack bool
 }
 
