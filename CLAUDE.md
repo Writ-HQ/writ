@@ -715,6 +715,22 @@ from Writ's address), waiting for the next day past the 200, sent at
 most once (status sending first), then an email activity on the
 timeline, an email_sent case event and email.sent audited in one
 transaction. See /docs/decisions/0086.
+Sending domains are in (GET, POST, PATCH and DELETE
+/v1/tenants/{tenant_id}/sending-domain, table sending_domains, web
+/app/email/sending-domain): owners and admins (mail_settings.manage)
+add one domain and the part before the @; the worker makes an SES
+identity tagged writ-environment and writ-workspace (Easy DKIM RSA
+2048, MAIL FROM bounce.<domain>, the configuration set), checks it
+every 15 minutes while pending or broken and every 6 hours once
+verified (sending_domains_due), and deletes it when removed or after
+72 hours unverified. Once DKIM is verified, mailings, automatic emails
+to people and confirmations go from it (Settings.SendFrom); Writ's own
+notices never do. A domain is in one workspace at a time (409
+domain_unavailable, never saying why; a failed claim holds nothing);
+Writ's own domains are refused; owners and admins are emailed once when
+a verified domain breaks. Off unless SENDING_DOMAINS (Terraform
+mail.workspace_domains, which also grants the tag-scoped SES
+permissions). See /docs/decisions/0091.
 Events are in (package gatherings, every kind of workspace;
 /v1/tenants/{tenant_id}/events; public GET /v1/event, POST
 /v1/event/rsvp, GET and POST /v1/event/confirm; find_event and

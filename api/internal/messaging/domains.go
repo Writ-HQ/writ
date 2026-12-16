@@ -222,8 +222,15 @@ func (s *Service) GetSendingDomain(ctx context.Context, user auth.User, m tenant
 	return out, err
 }
 
-// MailOn says whether this deployment sends email at all.
-func (s *Service) MailOn() bool { return s.mailOn }
+// WithSendingDomains turns sending domains on (SENDING_DOMAINS).
+func (s *Service) WithSendingDomains(on bool) *Service {
+	s.domainsOn = on
+	return s
+}
+
+// DomainsOn says whether workspaces may add a sending domain here: email
+// is set up and SENDING_DOMAINS is on.
+func (s *Service) DomainsOn() bool { return s.mailOn && s.domainsOn }
 
 // AddSendingDomain starts verifying a domain: it is stored as preparing,
 // and the worker makes its SES identity.
@@ -231,7 +238,7 @@ func (s *Service) AddSendingDomain(ctx context.Context, user auth.User, m tenant
 	if err := allowed(m, tenants.MailSettingsManage); err != nil {
 		return SendingDomain{}, err
 	}
-	if !s.mailOn {
+	if !s.DomainsOn() {
 		return SendingDomain{}, ErrMailOff
 	}
 	domain, err := CleanDomain(domain)

@@ -731,6 +731,21 @@ here as its checks pass.
 
   See decision 0086.
 
+- **Sending domains: tags, permission and a real domain.** Before
+  workspaces send from their own domains in a deployed environment:
+  - Tag Writ's own SES identities `writ-environment = platform`, then
+    set Terraform's `mail.workspace_domains` (runbooks/staging.md,
+    "Workspaces' sending domains"; plan-tested only).
+  - Check that SES lets the worker's role make a tagged identity, and
+    refuses it re-tagging one another environment made (the tag-scoped
+    policy has not run against real IAM).
+  - Check with a real domain: verified, a mailing that passes DKIM and
+    DMARC from it, broken when a DKIM record goes, removed.
+  - Decide whether a platform admin may release a domain one workspace
+    holds for another, and how the first is told (decision 0091).
+
+  See decision 0091.
+
 - **Public API changes.** The reference at /v1/openapi.json follows every
   release. Before integrations depend on it, decide how changes to the
   operations marked `x-writ-api-key: true` are announced, and that none is

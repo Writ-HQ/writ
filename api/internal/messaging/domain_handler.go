@@ -23,7 +23,7 @@ func (h *Handler) GetSendingDomain(ctx context.Context, _ oapi.GetSendingDomainR
 		}
 		return nil, err
 	}
-	out := oapi.SendingDomainState{Available: h.service.MailOn()}
+	out := oapi.SendingDomainState{Available: h.service.DomainsOn()}
 	if d != nil {
 		out.Domain = ptr(SendingDomainToAPI(*d))
 	}

@@ -754,6 +754,35 @@ check that the account is still out of the sandbox
 | `writ-staging-ses-complaint-rate` | the complaint rate is above 0.05% | the mailing's audience and consent |
 | `writ-staging-ses-events-dlq` | an SES event could not be handled | the worker's log group |
 
+### Workspaces' sending domains
+
+Workspaces may send from their own domains (decision 0091) once
+`mail.workspace_domains` is true in `terraform.tfvars`. Before turning it
+on, in each environment that shares the AWS account (staging and
+production share one):
+
+1. Tag Writ's own identities so no environment's worker can tag them:
+
+   ```bash
+   aws sesv2 tag-resource --region ca-central-1 \
+     --resource-arn arn:aws:ses:ca-central-1:<account>:identity/mail.staging.writhq.ca \
+     --tags Key=writ-environment,Value=platform
+   ```
+
+   and the same for `mail.writhq.ca`, and any other identity in the
+   account (`aws sesv2 list-email-identities --region ca-central-1`).
+   The worker may tag only identities with no `writ-environment` tag.
+2. Set `workspace_domains = true` in `mail`, run `terraform plan`, check
+   it adds `SENDING_DOMAINS` to the API and the worker and the
+   `MakeWorkspaceIdentities` and `WorkWorkspaceIdentities` statements,
+   and apply.
+3. Check with a domain you control: add it in Email -> Sending domain,
+   add its records, see it verified within 15 minutes of DNS showing
+   them, send a test mailing and check its From and that it passes DKIM
+   and DMARC, remove one DKIM record and see it broken (and the owners
+   and admins told), put it back, then remove the domain and see the
+   identity gone (`aws sesv2 get-email-identity` says NotFound).
+
 ## Rotating the Redis password
 
 Raise `redis_credentials_version` by one, plan and apply: the new

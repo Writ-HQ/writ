@@ -164,3 +164,65 @@ domain when the reply-to is at Writ's domain or empty.
   DKIM record and see the fallback and the notice, remove it.
 - Decide whether the platform admins' release needs more than an audit
   entry (a note to the workspace that loses it).
+
+## As built
+
+Built in issue #233, as above, with these differences and details:
+
+- **Where.** The page is Email -> Sending domain
+  (`/app/email/sending-domain`), beside the mail settings it goes with,
+  not under Settings. Staff see it read-only; owners and admins change
+  it. The notice to owners and admins links there.
+- **API.** `GET`, `POST`, `PATCH` (the part before the @) and `DELETE`
+  `/v1/tenants/{tenant_id}/sending-domain`. `409 domain_unavailable` for
+  a domain another workspace holds or Writ's own (MAIL_FROM's, WEB_URL's
+  host, the inbound mail domain, and any domain above or below them);
+  `409 conflict` when the workspace has one. Removing works in a
+  read-only workspace.
+- **Off unless switched on.** `SENDING_DOMAINS` on the API and the
+  worker (Terraform `mail.workspace_domains`, which also adds the SES
+  permissions). Without it, `available` is false and adding is `503
+  provider_not_configured`. With `MAIL_DIR`, the worker's stand-in
+  verifies a domain a minute after it is made.
+- **Table** `sending_domains` (tenant-scoped, forced row-level
+  security). Two unique indexes over every workspace: one live domain
+  per workspace, and a live domain that has not failed in one workspace
+  only. `identity_made` says Writ made the SES identity and so deletes
+  it; an identity SES already had is left alone.
+- **Jobs.** `sending_domain.prepare` (eight tries, then failed
+  `rejected`), `sending_domain.delete`, the periodic
+  `sending_domain.scan` (every 15 minutes; it reads due domains in every
+  workspace through `sending_domains_due`, ids only), and
+  `sending_domain.broken_notice` (each owner and admin with a verified
+  address, once per break, as an automatic send of kind
+  `sending_domain`). A domain removed while its identity is being made
+  has it deleted again. DMARC is read from `_dmarc.<domain>`, then from
+  the last two labels' (right for `.ca` names), and only shown.
+- **Verified** means SES's DKIM status is `SUCCESS`; broken means it is
+  `FAILED` (a temporary failure is not). An identity SES no longer has
+  makes the domain failed `rejected`.
+- **From.** `messaging.Settings.SendFrom` carries the verified address
+  wherever the tenant's own email is built: mailings and their tests,
+  automatic emails to people, and the notices other modules send
+  (signup forms, petitions, shifts, events). The name and reply-to are
+  unchanged.
+- **IAM** (`infra/modules/environment/mail.tf`). Sending from the
+  platform address keeps its `ses:FromAddress` condition; the
+  configuration set is now its own statement. With `workspace_domains`:
+  `ses:CreateEmailIdentity` and `ses:TagResource` on `identity/*` only
+  with `aws:RequestTag/writ-environment` equal to the environment, tag
+  keys `writ-environment` and `writ-workspace` only, and **no
+  `writ-environment` tag on the identity yet**, so no worker can re-tag
+  another environment's identity to take it over; and reading, deleting,
+  setting up and sending from `identity/*` only with
+  `aws:ResourceTag/writ-environment` equal to the environment. Writ's
+  own identities are made by hand without tags, so the runbook tags them
+  `writ-environment = platform` before this is turned on.
+- **Not built.** A platform admin's release of a domain (before-launch
+  item). Workspaces cannot be deleted yet, so nothing deletes an
+  identity for that.
+- **Not checked** against real SES or IAM: the tag conditions (in
+  particular whether SES checks `ses:TagResource` when tags are given to
+  `CreateEmailIdentity`, and whether it answers `AlreadyExists` or
+  `AccessDenied` for another environment's identity), and a real
+  domain. Plan-tested only; see docs/before-launch.md.

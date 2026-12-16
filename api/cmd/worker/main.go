@@ -125,7 +125,16 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 			return err
 		}
 		sender, queue = ses.NewSender(sesClient, sesCfg.ConfigurationSet), sqsClient
-		identities = ses.NewIdentities(sesClient, sesCfg.Region, sesCfg.ConfigurationSet, environment(getenv))
+		// Only with SENDING_DOMAINS: the task role must allow it.
+		if v := strings.TrimSpace(getenv("SENDING_DOMAINS")); v != "" {
+			on, err := strconv.ParseBool(v)
+			if err != nil {
+				return fmt.Errorf("SENDING_DOMAINS: %q is not true or false", v)
+			}
+			if on {
+				identities = ses.NewIdentities(sesClient, sesCfg.Region, sesCfg.ConfigurationSet, environment(getenv))
+			}
+		}
 	case dir != "":
 		sender = messaging.FileSender{Dir: dir}
 		identities = &messaging.StandInIdentities{}

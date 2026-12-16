@@ -224,6 +224,10 @@ type Service struct {
 	// reserved are Writ's own domains, which no workspace may send from
 	// (decision 0091).
 	reserved []string
+	// domainsOn says whether workspaces may add sending domains
+	// (SENDING_DOMAINS): the worker must be allowed to make SES
+	// identities.
+	domainsOn bool
 }
 
 // WithClicks records whether this deployment counts clicks on links

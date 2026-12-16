@@ -316,15 +316,24 @@ run "mail_on" {
     error_message = "With mail on, the worker may send and read SES's events."
   }
   assert {
-    condition = toset(data.aws_iam_policy_document.worker_mail[0].statement[0].resources) == toset([
+    condition = (toset(data.aws_iam_policy_document.worker_mail[0].statement[0].resources) == toset([
       "arn:aws:ses:ca-central-1:123456789012:identity/mail.staging.example.ca",
+      ]) && toset(data.aws_iam_policy_document.worker_mail[0].statement[1].resources) == toset([
       "arn:aws:ses:ca-central-1:123456789012:configuration-set/writ-staging",
-    ])
+    ]))
     error_message = "Sending is limited to the identity and the configuration set."
   }
   assert {
-    condition     = toset(data.aws_iam_policy_document.worker_mail[0].statement[1].actions) == toset(["sqs:ReceiveMessage", "sqs:DeleteMessage"])
+    condition     = toset(data.aws_iam_policy_document.worker_mail[0].statement[1].actions) == toset(["ses:SendEmail", "ses:SendRawEmail"])
+    error_message = "Without workspace domains, the configuration set is only sent through."
+  }
+  assert {
+    condition     = toset(data.aws_iam_policy_document.worker_mail[0].statement[2].actions) == toset(["sqs:ReceiveMessage", "sqs:DeleteMessage"])
     error_message = "The worker only reads and deletes SES's events."
+  }
+  assert {
+    condition     = length(data.aws_iam_policy_document.worker_mail[0].statement) == 3 && local.worker_mail_environment.SENDING_DOMAINS == "false" && local.api_mail_environment.SENDING_DOMAINS == "false"
+    error_message = "Workspaces' sending domains are off unless asked for."
   }
   assert {
     condition = (local.worker_mail_environment.SES_REGION == "ca-central-1" &&
@@ -358,6 +367,54 @@ run "mail_click_tracking_on" {
   assert {
     condition     = local.worker_mail_environment.MAIL_TRACK_CLICKS == "true" && local.api_mail_environment.MAIL_TRACK_CLICKS == "true"
     error_message = "track_clicks reaches the worker and the API."
+  }
+}
+
+run "mail_workspace_domains" {
+  command = plan
+
+  variables {
+    worker_enabled = true
+    web_url        = "https://app.staging.example.ca"
+    mail = {
+      from              = "mail@mail.staging.example.ca"
+      identity          = "mail.staging.example.ca"
+      configuration_set = "writ-staging"
+      events_topic_arn  = "arn:aws:sns:ca-central-1:123456789012:writ-staging-ses-events"
+      events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events"
+      events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-staging-ses-events"
+      workspace_domains = true
+    }
+  }
+
+  assert {
+    condition     = local.worker_mail_environment.SENDING_DOMAINS == "true" && local.api_mail_environment.SENDING_DOMAINS == "true"
+    error_message = "workspace_domains reaches the worker and the API."
+  }
+  assert {
+    condition     = length(data.aws_iam_policy_document.worker_mail[0].statement) == 5
+    error_message = "Workspace domains add making and working tagged identities."
+  }
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.worker_mail[0].statement : (
+        st.sid != "WorkWorkspaceIdentities" || anytrue([
+          for c in st.condition : c.variable == "aws:ResourceTag/writ-environment" && c.values == tolist([var.environment])
+        ])
+      )
+    ])
+    error_message = "Workspace identities are reached only when tagged with this environment."
+  }
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.worker_mail[0].statement : (
+        st.sid != "MakeWorkspaceIdentities" || (
+          anytrue([for c in st.condition : c.variable == "aws:RequestTag/writ-environment" && c.values == tolist([var.environment])]) &&
+          anytrue([for c in st.condition : c.test == "Null" && c.variable == "aws:ResourceTag/writ-environment" && c.values == tolist(["true"])])
+        )
+      )
+    ])
+    error_message = "Only untagged identities are tagged, and only with this environment."
   }
 }
 

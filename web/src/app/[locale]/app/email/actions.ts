@@ -7,6 +7,7 @@ import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
 import { callApi } from "@/lib/api/call";
 import { AUTO_BODY_MAX, AUTO_SUBJECT_MAX, automaticKinds } from "@/lib/email/automatic";
+import { cleanDomain, cleanLocalPart } from "@/lib/email/sending-domain";
 import { BODY_MAX, NAME_MAX, PICTURE_ALT_MAX, SUBJECT_MAX, TEST_SHARES, type MailingAudience } from "@/lib/email/email";
 import { MAX_PICTURE_BYTES, pictureKind } from "@/lib/posts/pictures";
 import { can, type Permission } from "@/lib/workspace/roles";
@@ -366,6 +367,54 @@ export async function unscheduleMailing(locale: string, mailingId: string): Prom
   const got = await callApi(() =>
     ctx.api.POST("/v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule", { params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } } }),
   );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+// ---- The sending domain (decision 0091) ----
+
+const domainBody = z.object({ domain: z.string().max(300), local_part: z.string().max(100) }).strict();
+const localPartBody = z.object({ local_part: z.string().max(100) }).strict();
+
+export async function addSendingDomain(locale: string, body: unknown): Promise<ActionResult> {
+  const b = domainBody.safeParse(body);
+  if (!b.success) return badInput;
+  const domain = cleanDomain(b.data.domain);
+  const local_part = cleanLocalPart(b.data.local_part);
+  if (!domain || !local_part) return { ok: false, error: "validation_failed", fields: { ...(domain ? {} : { domain: "invalid" }), ...(local_part ? {} : { local_part: "invalid" }) } };
+  const ctx = await withRole(locale, "mail_settings.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/sending-domain", { params: { path: { tenant_id: ctx.current.id } }, body: { domain, local_part } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function changeSendingAddress(locale: string, body: unknown): Promise<ActionResult> {
+  const b = localPartBody.safeParse(body);
+  if (!b.success) return badInput;
+  const local_part = cleanLocalPart(b.data.local_part);
+  if (!local_part) return { ok: false, error: "validation_failed", fields: { local_part: "invalid" } };
+  const ctx = await withRole(locale, "mail_settings.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.PATCH("/v1/tenants/{tenant_id}/sending-domain", { params: { path: { tenant_id: ctx.current.id } }, body: { local_part } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function removeSendingDomain(locale: string): Promise<ActionResult> {
+  const ctx = await withRole(locale, "mail_settings.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() => ctx.api.DELETE("/v1/tenants/{tenant_id}/sending-domain", { params: { path: { tenant_id: ctx.current.id } } }));
   const result = settle(got, ctx.session, ctx.locale, () => null);
   if (result.ok) refresh();
   return result;

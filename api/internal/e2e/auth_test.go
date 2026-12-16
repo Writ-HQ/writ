@@ -216,7 +216,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		tenantService.OnMemberRemoved(hook)
 	}
 	mailService := messaging.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)
-	mailService.WithReservedDomains("mail.writ.test")
+	mailService.WithReservedDomains("mail.writ.test").WithSendingDomains(true)
 	formService := forms.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(db.App, inserter(t), socialOptionsWith(t, store))
 	paymentService := payments.NewService(db.App, inserter(t), payments.Options{

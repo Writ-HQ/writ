@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"testing"
+
+	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
 func TestCleanDomain(t *testing.T) {
@@ -104,5 +107,20 @@ func TestFromFor(t *testing.T) {
 	}
 	if got := m.fromFor(Settings{SendFrom: "news@example.ca"}); got != "news@example.ca" {
 		t.Errorf("with a domain: %q", got)
+	}
+}
+
+func TestDomainsOnNeedBothSwitches(t *testing.T) {
+	for _, c := range []struct{ mail, domains, want bool }{{true, true, true}, {true, false, false}, {false, true, false}} {
+		s := (&Service{mailOn: c.mail}).WithSendingDomains(c.domains)
+		if s.DomainsOn() != c.want {
+			t.Errorf("mail %v, domains %v: %v", c.mail, c.domains, s.DomainsOn())
+		}
+		if c.want {
+			continue
+		}
+		if _, err := s.AddSendingDomain(t.Context(), auth.User{}, tenants.Membership{Role: tenants.RoleOwner}, "example.ca", "news"); !errors.Is(err, ErrMailOff) {
+			t.Errorf("mail %v, domains %v: adding gave %v", c.mail, c.domains, err)
+		}
 	}
 }
