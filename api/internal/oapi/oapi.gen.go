@@ -1035,6 +1035,24 @@ func (e ChecklistItemKind) Valid() bool {
 	}
 }
 
+// Defines values for ConnectMailboxRequestPort.
+const (
+	ConnectMailboxRequestPortN465 ConnectMailboxRequestPort = 465
+	ConnectMailboxRequestPortN587 ConnectMailboxRequestPort = 587
+)
+
+// Valid indicates whether the value is a known member of the ConnectMailboxRequestPort enum.
+func (e ConnectMailboxRequestPort) Valid() bool {
+	switch e {
+	case ConnectMailboxRequestPortN465:
+		return true
+	case ConnectMailboxRequestPortN587:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConsentChannel.
 const (
 	ConsentChannelEmail ConsentChannel = "email"
@@ -1346,6 +1364,7 @@ const (
 	ErrorCodeAccountClosed          ErrorCode = "account_closed"
 	ErrorCodeAccountDisabled        ErrorCode = "account_disabled"
 	ErrorCodeAccountExists          ErrorCode = "account_exists"
+	ErrorCodeAddressNotAllowed      ErrorCode = "address_not_allowed"
 	ErrorCodeAlreadyMember          ErrorCode = "already_member"
 	ErrorCodeAlreadySubscribed      ErrorCode = "already_subscribed"
 	ErrorCodeAudienceTooSmall       ErrorCode = "audience_too_small"
@@ -1356,6 +1375,7 @@ const (
 	ErrorCodeCheckoutFailed         ErrorCode = "checkout_failed"
 	ErrorCodeCommentUnavailable     ErrorCode = "comment_unavailable"
 	ErrorCodeConflict               ErrorCode = "conflict"
+	ErrorCodeConnectionFailed       ErrorCode = "connection_failed"
 	ErrorCodeEmailNotVerified       ErrorCode = "email_not_verified"
 	ErrorCodeEventFull              ErrorCode = "event_full"
 	ErrorCodeInternalError          ErrorCode = "internal_error"
@@ -1377,13 +1397,17 @@ const (
 	ErrorCodeProviderNotConfigured  ErrorCode = "provider_not_configured"
 	ErrorCodeRateLimited            ErrorCode = "rate_limited"
 	ErrorCodeReplyWindowClosed      ErrorCode = "reply_window_closed"
+	ErrorCodeSenderRefused          ErrorCode = "sender_refused"
 	ErrorCodeServiceUnavailable     ErrorCode = "service_unavailable"
 	ErrorCodeSessionEnded           ErrorCode = "session_ended"
 	ErrorCodeShiftFull              ErrorCode = "shift_full"
 	ErrorCodeSignInExpired          ErrorCode = "sign_in_expired"
 	ErrorCodeSignInFailed           ErrorCode = "sign_in_failed"
 	ErrorCodeSignInLocked           ErrorCode = "sign_in_locked"
+	ErrorCodeSignInRefused          ErrorCode = "sign_in_refused"
 	ErrorCodeSignUpClosed           ErrorCode = "sign_up_closed"
+	ErrorCodeTimeout                ErrorCode = "timeout"
+	ErrorCodeTlsRequired            ErrorCode = "tls_required"
 	ErrorCodeTooManyApiKeys         ErrorCode = "too_many_api_keys"
 	ErrorCodeTooManyInvitations     ErrorCode = "too_many_invitations"
 	ErrorCodeTooManyWebhooks        ErrorCode = "too_many_webhooks"
@@ -1404,6 +1428,8 @@ func (e ErrorCode) Valid() bool {
 		return true
 	case ErrorCodeAccountExists:
 		return true
+	case ErrorCodeAddressNotAllowed:
+		return true
 	case ErrorCodeAlreadyMember:
 		return true
 	case ErrorCodeAlreadySubscribed:
@@ -1423,6 +1449,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeCommentUnavailable:
 		return true
 	case ErrorCodeConflict:
+		return true
+	case ErrorCodeConnectionFailed:
 		return true
 	case ErrorCodeEmailNotVerified:
 		return true
@@ -1466,6 +1494,8 @@ func (e ErrorCode) Valid() bool {
 		return true
 	case ErrorCodeReplyWindowClosed:
 		return true
+	case ErrorCodeSenderRefused:
+		return true
 	case ErrorCodeServiceUnavailable:
 		return true
 	case ErrorCodeSessionEnded:
@@ -1478,7 +1508,13 @@ func (e ErrorCode) Valid() bool {
 		return true
 	case ErrorCodeSignInLocked:
 		return true
+	case ErrorCodeSignInRefused:
+		return true
 	case ErrorCodeSignUpClosed:
+		return true
+	case ErrorCodeTimeout:
+		return true
+	case ErrorCodeTlsRequired:
 		return true
 	case ErrorCodeTooManyApiKeys:
 		return true
@@ -2181,6 +2217,42 @@ func (e MembershipStatus) Valid() bool {
 	case MembershipStatusLapsed:
 		return true
 	case MembershipStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OwnMailboxPort.
+const (
+	OwnMailboxPortN465 OwnMailboxPort = 465
+	OwnMailboxPortN587 OwnMailboxPort = 587
+)
+
+// Valid indicates whether the value is a known member of the OwnMailboxPort enum.
+func (e OwnMailboxPort) Valid() bool {
+	switch e {
+	case OwnMailboxPortN465:
+		return true
+	case OwnMailboxPortN587:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OwnMailboxStatus.
+const (
+	NeedsReconnect OwnMailboxStatus = "needs_reconnect"
+	Working        OwnMailboxStatus = "working"
+)
+
+// Valid indicates whether the value is a known member of the OwnMailboxStatus enum.
+func (e OwnMailboxStatus) Valid() bool {
+	switch e {
+	case NeedsReconnect:
+		return true
+	case Working:
 		return true
 	default:
 		return false
@@ -3683,28 +3755,28 @@ func (e WebhookStatus) Valid() bool {
 
 // Defines values for WebhookDeliveryError.
 const (
-	AddressNotAllowed WebhookDeliveryError = "address_not_allowed"
-	ConnectionFailed  WebhookDeliveryError = "connection_failed"
-	EndpointPaused    WebhookDeliveryError = "endpoint_paused"
-	EndpointRemoved   WebhookDeliveryError = "endpoint_removed"
-	Redirect          WebhookDeliveryError = "redirect"
-	Timeout           WebhookDeliveryError = "timeout"
+	WebhookDeliveryErrorAddressNotAllowed WebhookDeliveryError = "address_not_allowed"
+	WebhookDeliveryErrorConnectionFailed  WebhookDeliveryError = "connection_failed"
+	WebhookDeliveryErrorEndpointPaused    WebhookDeliveryError = "endpoint_paused"
+	WebhookDeliveryErrorEndpointRemoved   WebhookDeliveryError = "endpoint_removed"
+	WebhookDeliveryErrorRedirect          WebhookDeliveryError = "redirect"
+	WebhookDeliveryErrorTimeout           WebhookDeliveryError = "timeout"
 )
 
 // Valid indicates whether the value is a known member of the WebhookDeliveryError enum.
 func (e WebhookDeliveryError) Valid() bool {
 	switch e {
-	case AddressNotAllowed:
+	case WebhookDeliveryErrorAddressNotAllowed:
 		return true
-	case ConnectionFailed:
+	case WebhookDeliveryErrorConnectionFailed:
 		return true
-	case EndpointPaused:
+	case WebhookDeliveryErrorEndpointPaused:
 		return true
-	case EndpointRemoved:
+	case WebhookDeliveryErrorEndpointRemoved:
 		return true
-	case Redirect:
+	case WebhookDeliveryErrorRedirect:
 		return true
-	case Timeout:
+	case WebhookDeliveryErrorTimeout:
 		return true
 	default:
 		return false
@@ -5054,6 +5126,26 @@ type ChooseMailingWinnerRequest struct {
 	// Variant `a`, the mailing's own subject, or `b`, the one tested against it.
 	Variant MailingVariant `json:"variant"`
 }
+
+// ConnectMailboxRequest defines model for ConnectMailboxRequest.
+type ConnectMailboxRequest struct {
+	// Address The address to send from, at most 254 characters.
+	Address string `json:"address"`
+
+	// DisplayName The name to show beside it, at most 100 characters.
+	DisplayName string `json:"display_name"`
+
+	// Host The SMTP server's name, on the internet.
+	Host string `json:"host"`
+
+	// Password The password or app password. Sealed, and never returned.
+	Password string                    `json:"password"`
+	Port     ConnectMailboxRequestPort `json:"port"`
+	Username string                    `json:"username"`
+}
+
+// ConnectMailboxRequestPort defines model for ConnectMailboxRequest.Port.
+type ConnectMailboxRequestPort int32
 
 // ConnectSocialAccountsRequest defines model for ConnectSocialAccountsRequest.
 type ConnectSocialAccountsRequest struct {
@@ -6769,6 +6861,39 @@ type OrganisationRequest struct {
 
 	// Website An http or https address of at most 300 characters, or empty for none.
 	Website *string `json:"website,omitempty"`
+}
+
+// OwnMailbox A team member's own mailbox, which Writ sends their invitations from (decision 0086). Never with its password.
+type OwnMailbox struct {
+	Address             openapi_types.Email `json:"address"`
+	CreatedAt           time.Time           `json:"created_at"`
+	DisplayName         string              `json:"display_name"`
+	Host                string              `json:"host"`
+	Id                  openapi_types.UUID  `json:"id"`
+	LastUsedAt          *time.Time          `json:"last_used_at"`
+	NeedsReconnectSince *time.Time          `json:"needs_reconnect_since"`
+	Port                OwnMailboxPort      `json:"port"`
+
+	// Status `needs_reconnect` once the provider refused the password; until it is connected again, invitations go from Writ's address.
+	Status    OwnMailboxStatus `json:"status"`
+	UpdatedAt time.Time        `json:"updated_at"`
+	Username  string           `json:"username"`
+
+	// VerifiedAt When the last test succeeded.
+	VerifiedAt time.Time `json:"verified_at"`
+}
+
+// OwnMailboxPort defines model for OwnMailbox.Port.
+type OwnMailboxPort int32
+
+// OwnMailboxStatus `needs_reconnect` once the provider refused the password; until it is connected again, invitations go from Writ's address.
+type OwnMailboxStatus string
+
+// OwnMailboxState defines model for OwnMailboxState.
+type OwnMailboxState struct {
+	// Available Whether this server can connect mailboxes (it has `MAILBOX_SECRET_KEY`).
+	Available bool        `json:"available"`
+	Mailbox   *OwnMailbox `json:"mailbox"`
 }
 
 // Pack A set of features for some kinds of tenant, beyond the shared core every tenant has. `political` is for campaigns; `nonprofit` for advocacy groups and charities; `charity_receipts` (official donation receipts) for charities only; `business` for businesses; `payments` (taking payments through Helcim) for advocacy groups, charities and businesses; `petitions` for campaigns, advocacy groups and charities (decision 0068). An office has none, and a campaign takes no payments until contribution rules are in (decision 0057). A tenant's packs follow from its kind, so they never change either. Operations in a pack are marked `x-writ-pack`, and are `404` for a tenant without it.
@@ -10559,6 +10684,9 @@ type CreateMailTemplateJSONRequestBody = CreateMailTemplateRequest
 // UpdateMailTemplateJSONRequestBody defines body for UpdateMailTemplate for application/json ContentType.
 type UpdateMailTemplateJSONRequestBody = UpdateMailTemplateRequest
 
+// ConnectMailboxJSONRequestBody defines body for ConnectMailbox for application/json ContentType.
+type ConnectMailboxJSONRequestBody = ConnectMailboxRequest
+
 // CreateMailingJSONRequestBody defines body for CreateMailing for application/json ContentType.
 type CreateMailingJSONRequestBody = CreateMailingRequest
 
@@ -11269,6 +11397,15 @@ type ServerInterface interface {
 	// UpdateMailTemplate Change a mail template
 	// (PATCH /v1/tenants/{tenant_id}/mail-templates/{template_id})
 	UpdateMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId)
+	// DisconnectMailbox Disconnect your own mailbox
+	// (DELETE /v1/tenants/{tenant_id}/mailbox)
+	DisconnectMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetMailbox Your own mailbox in this workspace
+	// (GET /v1/tenants/{tenant_id}/mailbox)
+	GetMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// ConnectMailbox Connect your own mailbox, or replace it
+	// (PUT /v1/tenants/{tenant_id}/mailbox)
+	ConnectMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListMailings The tenant's mailings
 	// (GET /v1/tenants/{tenant_id}/mailings)
 	ListMailings(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListMailingsParams)
@@ -12805,6 +12942,24 @@ func (_ Unimplemented) GetMailTemplate(w http.ResponseWriter, r *http.Request, t
 // UpdateMailTemplate Change a mail template
 // (PATCH /v1/tenants/{tenant_id}/mail-templates/{template_id})
 func (_ Unimplemented) UpdateMailTemplate(w http.ResponseWriter, r *http.Request, tenantId TenantId, templateId MailTemplateId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DisconnectMailbox Disconnect your own mailbox
+// (DELETE /v1/tenants/{tenant_id}/mailbox)
+func (_ Unimplemented) DisconnectMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMailbox Your own mailbox in this workspace
+// (GET /v1/tenants/{tenant_id}/mailbox)
+func (_ Unimplemented) GetMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConnectMailbox Connect your own mailbox, or replace it
+// (PUT /v1/tenants/{tenant_id}/mailbox)
+func (_ Unimplemented) ConnectMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -20305,6 +20460,84 @@ func (siw *ServerInterfaceWrapper) UpdateMailTemplate(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// DisconnectMailbox operation middleware
+func (siw *ServerInterfaceWrapper) DisconnectMailbox(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisconnectMailbox(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMailbox operation middleware
+func (siw *ServerInterfaceWrapper) GetMailbox(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMailbox(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConnectMailbox operation middleware
+func (siw *ServerInterfaceWrapper) ConnectMailbox(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConnectMailbox(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListMailings operation middleware
 func (siw *ServerInterfaceWrapper) ListMailings(w http.ResponseWriter, r *http.Request) {
 
@@ -27159,6 +27392,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/audit-events", wrapper.ListAuditEvents)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/mailbox", wrapper.DisconnectMailbox)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/mailbox", wrapper.GetMailbox)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/mailbox", wrapper.ConnectMailbox)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/webhooks", wrapper.ListWebhooks)
@@ -46906,6 +47148,333 @@ func (response UpdateMailTemplate503JSONResponse) VisitUpdateMailTemplateRespons
 	return err
 }
 
+type DisconnectMailboxRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type DisconnectMailboxResponseObject interface {
+	VisitDisconnectMailboxResponse(w http.ResponseWriter) error
+}
+
+type DisconnectMailbox204Response struct {
+}
+
+func (response DisconnectMailbox204Response) VisitDisconnectMailboxResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DisconnectMailbox400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DisconnectMailbox400JSONResponse) VisitDisconnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectMailbox401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DisconnectMailbox401JSONResponse) VisitDisconnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectMailbox403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DisconnectMailbox403JSONResponse) VisitDisconnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectMailbox404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DisconnectMailbox404JSONResponse) VisitDisconnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectMailbox500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DisconnectMailbox500JSONResponse) VisitDisconnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectMailbox503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DisconnectMailbox503JSONResponse) VisitDisconnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailboxRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type GetMailboxResponseObject interface {
+	VisitGetMailboxResponse(w http.ResponseWriter) error
+}
+
+type GetMailbox200JSONResponse OwnMailboxState
+
+func (response GetMailbox200JSONResponse) VisitGetMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailbox400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetMailbox400JSONResponse) VisitGetMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailbox401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMailbox401JSONResponse) VisitGetMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailbox403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetMailbox403JSONResponse) VisitGetMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailbox404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetMailbox404JSONResponse) VisitGetMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailbox500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetMailbox500JSONResponse) VisitGetMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailbox503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetMailbox503JSONResponse) VisitGetMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectMailboxRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *ConnectMailboxJSONRequestBody
+}
+
+type ConnectMailboxResponseObject interface {
+	VisitConnectMailboxResponse(w http.ResponseWriter) error
+}
+
+type ConnectMailbox200JSONResponse OwnMailbox
+
+func (response ConnectMailbox200JSONResponse) VisitConnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectMailbox400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ConnectMailbox400JSONResponse) VisitConnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectMailbox401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ConnectMailbox401JSONResponse) VisitConnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectMailbox403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ConnectMailbox403JSONResponse) VisitConnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectMailbox404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ConnectMailbox404JSONResponse) VisitConnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectMailbox422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ConnectMailbox422JSONResponse) VisitConnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectMailbox500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ConnectMailbox500JSONResponse) VisitConnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectMailbox503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ConnectMailbox503JSONResponse) VisitConnectMailboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMailingsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListMailingsParams
@@ -64840,6 +65409,15 @@ type StrictServerInterface interface {
 	// UpdateMailTemplate Change a mail template
 	// (PATCH /v1/tenants/{tenant_id}/mail-templates/{template_id})
 	UpdateMailTemplate(ctx context.Context, request UpdateMailTemplateRequestObject) (UpdateMailTemplateResponseObject, error)
+	// DisconnectMailbox Disconnect your own mailbox
+	// (DELETE /v1/tenants/{tenant_id}/mailbox)
+	DisconnectMailbox(ctx context.Context, request DisconnectMailboxRequestObject) (DisconnectMailboxResponseObject, error)
+	// GetMailbox Your own mailbox in this workspace
+	// (GET /v1/tenants/{tenant_id}/mailbox)
+	GetMailbox(ctx context.Context, request GetMailboxRequestObject) (GetMailboxResponseObject, error)
+	// ConnectMailbox Connect your own mailbox, or replace it
+	// (PUT /v1/tenants/{tenant_id}/mailbox)
+	ConnectMailbox(ctx context.Context, request ConnectMailboxRequestObject) (ConnectMailboxResponseObject, error)
 	// ListMailings The tenant's mailings
 	// (GET /v1/tenants/{tenant_id}/mailings)
 	ListMailings(ctx context.Context, request ListMailingsRequestObject) (ListMailingsResponseObject, error)
@@ -70527,6 +71105,91 @@ func (sh *strictHandler) UpdateMailTemplate(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateMailTemplateResponseObject); ok {
 		if err := validResponse.VisitUpdateMailTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DisconnectMailbox operation middleware
+func (sh *strictHandler) DisconnectMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request DisconnectMailboxRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DisconnectMailbox(ctx, request.(DisconnectMailboxRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DisconnectMailbox")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DisconnectMailboxResponseObject); ok {
+		if err := validResponse.VisitDisconnectMailboxResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMailbox operation middleware
+func (sh *strictHandler) GetMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetMailboxRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMailbox(ctx, request.(GetMailboxRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMailbox")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMailboxResponseObject); ok {
+		if err := validResponse.VisitGetMailboxResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConnectMailbox operation middleware
+func (sh *strictHandler) ConnectMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ConnectMailboxRequestObject
+
+	request.TenantId = tenantId
+
+	var body ConnectMailboxJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ConnectMailbox(ctx, request.(ConnectMailboxRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConnectMailbox")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConnectMailboxResponseObject); ok {
+		if err := validResponse.VisitConnectMailboxResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -36,6 +36,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/httpserver"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/mailboxes"
 	"github.com/Writ-HQ/writ/api/internal/mailin"
 	"github.com/Writ-HQ/writ/api/internal/maptiles"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
@@ -171,6 +172,17 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// same transaction.
 	tenantService.OnMemberRemoved(contacts.UnassignMember)
 	tenantService.OnMemberRemoved(tasks.UnassignMember)
+	// Own mailboxes (decision 0086): a member who leaves, is removed or
+	// closes their account is disconnected. Without MAILBOX_SECRET_KEY
+	// none can be connected.
+	tenantService.OnMemberRemoved(mailboxes.DisconnectMember)
+	var mailboxSealer *mailboxes.Sealer
+	if cfg.MailboxSecretKey != nil {
+		if mailboxSealer, err = mailboxes.NewSealer(cfg.MailboxSecretKey); err != nil {
+			return err
+		}
+	}
+	mailboxService := mailboxes.NewService(pool, inserter, mailboxSealer, cfg.Environment == config.EnvLocal, logger)
 	// Rate limiting needs Redis; without REDIS_URL it is off. Redis is not
 	// a readiness check: if it fails, requests are let through.
 	var limiter ratelimit.Limiter
@@ -355,6 +367,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Members:   memberships.NewHandler(memberService),
 		APIKeys:   apikeys.NewHandler(apiKeyService),
 		Webhooks:  webhooks.NewHandler(webhookService),
+		Mailboxes: mailboxes.NewHandler(mailboxService),
 		Shifts:    shifts.NewHandler(shifts.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
 		Petitions: petitions.NewHandler(petitions.NewService(pool, inserter, webhookService, cfg.MailFrom != "")),
 		Events:    gatherings.NewHandler(eventService),

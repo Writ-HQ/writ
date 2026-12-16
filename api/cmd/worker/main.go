@@ -35,6 +35,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/geo"
 	"github.com/Writ-HQ/writ/api/internal/imports"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/mailboxes"
 	"github.com/Writ-HQ/writ/api/internal/mailin"
 	"github.com/Writ-HQ/writ/api/internal/memberships"
 	"github.com/Writ-HQ/writ/api/internal/messaging"
@@ -205,6 +206,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// Links to choose a new password and sign-up codes (decision 0069) come to the worker
 	// sealed with the API's SIGNIN_STATE_KEY. Without it they wait,
 	// retrying, until a worker with it takes them.
+	// Invitations go from the inviter's own mailbox (decision 0086), whose
+	// password is sealed with the API's MAILBOX_SECRET_KEY. Without it they
+	// go from Writ's address.
+	mailboxSealer, err := mailboxes.SealerFromBase64(strings.TrimSpace(getenv("MAILBOX_SECRET_KEY")))
+	if err != nil {
+		return err
+	}
+
 	signInKey, err := signin.ParseStateKey(getenv("SIGNIN_STATE_KEY"))
 	if err != nil {
 		return err
@@ -257,7 +266,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &geo.ScanWorker{DB: pool})
 	river.AddWorker(workers, &geo.PlaceWorker{DB: pool, Geocoder: geo.PostGIS{}})
 	river.AddWorker(workers, &gatherings.RemindersWorker{DB: pool, Mailer: mailer})
-	river.AddWorker(workers, &messaging.InvitationWorker{DB: pool, Mailer: mailer})
+	invitations := &messaging.InvitationWorker{DB: pool, Mailer: mailer}
+	river.AddWorker(workers, invitations)
+	river.AddWorker(workers, &messaging.MailboxNoticeWorker{DB: pool, Mailer: mailer})
 	resets := auth.NewPasswordResets(pool)
 	resetLinks, err := signin.NewResetLinkWorker(resets, mailer, signInKey)
 	if err != nil {
@@ -303,6 +314,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	webhookService := webhooks.NewService(pool, inserter, webhookSealer, environment(getenv) == "local")
+	invitations.Mailboxes = mailboxes.NewService(pool, inserter, mailboxSealer, environment(getenv) == "local", logger)
 	memberService := memberships.NewService(pool, nil, webhookService)
 	paymentService := payments.NewService(pool, inserter, payments.Options{Provider: paymentProvider, Sealer: paymentSealer})
 	paymentService.WhenPaid(memberService.OnPaid)

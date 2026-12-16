@@ -2868,6 +2868,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/mailbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Your own mailbox in this workspace
+         * @description The mailbox the caller connected to send from (decision 0086), never with its password, or `null` when they have none. `available` says whether this server can connect mailboxes at all. Owners, admins and staff, each for themselves only (`mailbox.manage_own`).
+         */
+        get: operations["getMailbox"];
+        /**
+         * Connect your own mailbox, or replace it
+         * @description Writ connects to the SMTP server (port 465 with TLS, or 587 with STARTTLS; the certificate is checked), signs in, and sends a test email to the address. Only if that works is the mailbox saved, replacing any the caller had. A failure is `422` with the step that failed: `connection_failed`, `tls_required`, `sign_in_refused`, `sender_refused`, `timeout` or `address_not_allowed` (a server on a private network). The password is sealed and never returned. `503 provider_not_configured` when this server cannot connect mailboxes. Recorded in the audit log (`mailbox.connected`).
+         */
+        put: operations["connectMailbox"];
+        post?: never;
+        /**
+         * Disconnect your own mailbox
+         * @description Its password is forgotten at once, and nothing more is sent from it; invitations go from Writ's address again. Nothing happens when the caller has no mailbox. Recorded in the audit log (`mailbox.disconnected`).
+         */
+        delete: operations["disconnectMailbox"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/webhooks": {
         parameters: {
             query?: never;
@@ -7497,7 +7528,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed" | "connection_failed" | "tls_required" | "sign_in_refused" | "sender_refused" | "timeout" | "address_not_allowed";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -8376,6 +8407,60 @@ export interface components {
          * @enum {string}
          */
         WebhookEventType: "person.created" | "person.updated" | "person.deleted" | "person.restored" | "person.merged" | "consent.changed" | "signup.confirmed" | "case.opened" | "case.updated" | "case.closed" | "membership.started" | "membership.renewed" | "membership.cancelled" | "petition.signed";
+        OwnMailboxState: {
+            /** @description Whether this server can connect mailboxes (it has `MAILBOX_SECRET_KEY`). */
+            available: boolean;
+            mailbox: components["schemas"]["OwnMailbox"] | null;
+        };
+        /** @description A team member's own mailbox, which Writ sends their invitations from (decision 0086). Never with its password. */
+        OwnMailbox: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            address: string;
+            display_name: string;
+            host: string;
+            /**
+             * Format: int32
+             * @enum {integer}
+             */
+            port: 465 | 587;
+            username: string;
+            /**
+             * @description `needs_reconnect` once the provider refused the password; until it is connected again, invitations go from Writ's address.
+             * @enum {string}
+             */
+            status: "working" | "needs_reconnect";
+            /** Format: date-time */
+            needs_reconnect_since: string | null;
+            /**
+             * Format: date-time
+             * @description When the last test succeeded.
+             */
+            verified_at: string;
+            /** Format: date-time */
+            last_used_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ConnectMailboxRequest: {
+            /** @description The address to send from, at most 254 characters. */
+            address: string;
+            /** @description The name to show beside it, at most 100 characters. */
+            display_name: string;
+            /** @description The SMTP server's name, on the internet. */
+            host: string;
+            /**
+             * Format: int32
+             * @enum {integer}
+             */
+            port: 465 | 587;
+            username: string;
+            /** @description The password or app password. Sealed, and never returned. */
+            password: string;
+        };
         Webhook: {
             /** Format: uuid */
             id: string;
@@ -16757,6 +16842,96 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AuditEventPage"];
                 };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMailbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's mailbox, if any. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnMailboxState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    connectMailbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectMailboxRequest"];
+            };
+        };
+        responses: {
+            /** @description The mailbox, connected and tested. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnMailbox"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    disconnectMailbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller has no mailbox in this workspace now. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];

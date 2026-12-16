@@ -154,6 +154,21 @@ const (
 	// AccountClosed: the account was closed for good, so it can no longer
 	// be locked, unlocked or closed (409, decision 0078).
 	AccountClosed Code = oapi.ErrorCodeAccountClosed
+	// ConnectionFailed: Writ could not reach the mail server named for a
+	// mailbox (decision 0086).
+	ConnectionFailed Code = oapi.ErrorCodeConnectionFailed
+	// TLSRequired: the mail server did not offer encryption, or its
+	// certificate is not valid for its name.
+	TLSRequired Code = oapi.ErrorCodeTlsRequired
+	// SignInRefused: the mail server refused the user name and password.
+	SignInRefused Code = oapi.ErrorCodeSignInRefused
+	// SenderRefused: the mail server refused to send from the address, or
+	// to it.
+	SenderRefused Code = oapi.ErrorCodeSenderRefused
+	// Timeout: the mail server took too long to answer.
+	Timeout Code = oapi.ErrorCodeTimeout
+	// AddressNotAllowed: the mail server is not on the internet.
+	AddressNotAllowed Code = oapi.ErrorCodeAddressNotAllowed
 )
 
 // Codes lists every error code.
@@ -208,6 +223,12 @@ var Codes = []Code{
 	BreachIncomplete,
 	WorkspaceSuspended,
 	AccountClosed,
+	ConnectionFailed,
+	TLSRequired,
+	SignInRefused,
+	SenderRefused,
+	Timeout,
+	AddressNotAllowed,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

@@ -109,6 +109,10 @@ const (
 	// WebhookManage: add, change and remove the workspace's webhook
 	// endpoints, which send what happens to other tools (decision 0059).
 	WebhookManage Permission = "webhook.manage"
+	// MailboxManageOwn: connect, test and disconnect one's own mailbox,
+	// which one's invitations are sent from (decision 0086). Each person
+	// for themselves only: nobody manages or sends from another's.
+	MailboxManageOwn Permission = "mailbox.manage_own"
 	// PaymentRead: see whether the workspace's Helcim account is
 	// connected, and its payments (decisions 0057 and 0088).
 	PaymentRead Permission = "payment.read"
@@ -176,7 +180,7 @@ var rolePermissions = map[Role][]Permission{
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove, AuditRead,
-		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage,
+		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage, MailboxManageOwn,
 		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage,
 		PetitionRead, PetitionWrite, PetitionManage, BillingManage, BreachReport, BreachManage,
 		EventRead, EventWrite, EventManage, MapRead},
@@ -185,7 +189,7 @@ var rolePermissions = map[Role][]Permission{
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
 		MailingWrite, MailingSend, MailSettingsManage, FormRead, FormManage,
 		InboxRead, InboxReply, SocialManage, PostWrite, PostApprove,
-		PaymentRead, PaymentRequest, APIKeyManage, WebhookManage,
+		PaymentRead, PaymentRequest, APIKeyManage, WebhookManage, MailboxManageOwn,
 		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage,
 		PetitionRead, PetitionWrite, PetitionManage, BreachReport,
 		EventRead, EventWrite, EventManage, MapRead},
@@ -194,7 +198,7 @@ var rolePermissions = map[Role][]Permission{
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,
 		InboxRead, InboxReply, PostWrite, PaymentRead, PaymentRequest, MembershipRead, MembershipWrite,
 		ShiftRead, ShiftWrite, PetitionRead, PetitionWrite, BreachReport,
-		EventRead, EventWrite, MapRead},
+		EventRead, EventWrite, MapRead, MailboxManageOwn},
 	// Volunteers see the people in the lists they are assigned, and no
 	// one else.
 	RoleVolunteer: {TenantRead, ListRead, BreachReport},

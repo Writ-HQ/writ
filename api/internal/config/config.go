@@ -158,6 +158,12 @@ type Config struct {
 	// Without it, endpoints cannot be added. The worker needs the same
 	// key. Secret: never log it.
 	WebhookSecretKey []byte
+	// MailboxSecretKey seals the passwords of team members' own
+	// mailboxes (MAILBOX_SECRET_KEY: 32 random bytes in base64; decision
+	// 0086). Without it, mailboxes cannot be connected and invitations go
+	// from Writ's address. The worker needs the same key. Secret: never
+	// log it.
+	MailboxSecretKey []byte
 	// SignInZitadelToken turns on Writ's own sign-in pages (decision
 	// 0069): a token of a Zitadel machine user with the IAM_LOGIN_CLIENT
 	// role, with which the API checks passwords, codes and passkeys
@@ -378,6 +384,14 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, errors.New("WEBHOOK_SECRET_KEY: must be 32 bytes in base64 (openssl rand -base64 32)"))
 		}
 		cfg.WebhookSecretKey = key
+	}
+
+	if v := strings.TrimSpace(getenv("MAILBOX_SECRET_KEY")); v != "" {
+		key, err := base64.StdEncoding.DecodeString(v)
+		if err != nil || len(key) != 32 {
+			errs = append(errs, errors.New("MAILBOX_SECRET_KEY: must be 32 bytes in base64 (openssl rand -base64 32)"))
+		}
+		cfg.MailboxSecretKey = key
 	}
 
 	// Imports and restores check every row and record against the erased

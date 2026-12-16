@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
@@ -26,6 +27,9 @@ type InvitationWorker struct {
 	river.WorkerDefaults[tenants.InvitationEmailArgs]
 	DB     database.Beginner
 	Mailer Mailer
+	// Mailboxes sends from the inviter's own mailbox; nil sends every
+	// invitation from Writ's address.
+	Mailboxes OwnMailboxes
 }
 
 // invitationWords are an invitation email's words in each language. %s
@@ -91,7 +95,20 @@ func (w *InvitationWorker) Work(ctx context.Context, job *river.Job[tenants.Invi
 	if !found {
 		return nil
 	}
-	_, sendErr := w.Mailer.Sender.Send(ctx, w.Mailer.invitation(inv, a))
+	email := w.Mailer.invitation(inv, a)
+	// From the inviter's own mailbox when they have a working one; from
+	// Writ's address otherwise, or once the mailbox has failed
+	// ownMailboxTries times for a reason that may pass (decision 0086).
+	sent, sendErr := false, error(nil)
+	if w.Mailboxes != nil && inv.InviterID != uuid.Nil {
+		sent, sendErr = w.Mailboxes.SendAs(ctx, a.TenantID, inv.InviterID, email)
+		if sendErr != nil && job.Attempt >= ownMailboxTries {
+			sent, sendErr = false, nil
+		}
+	}
+	if !sent && sendErr == nil {
+		_, sendErr = w.Mailer.Sender.Send(ctx, email)
+	}
 	// Recorded even if the job's own time is up: the attempt is over.
 	bg := context.WithoutCancel(ctx)
 	switch {

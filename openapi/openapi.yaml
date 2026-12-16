@@ -164,6 +164,8 @@ tags:
     description: Keys other tools use to call the API for a workspace
   - name: billing
     description: The workspace's subscription to Writ
+  - name: mailboxes
+    description: Sending from a team member's own mailbox
   - name: webhooks
     description: Telling other tools when something happens in a workspace
   - name: reference
@@ -6105,6 +6107,103 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditEventPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/mailbox:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getMailbox
+      summary: Your own mailbox in this workspace
+      description: >-
+        The mailbox the caller connected to send from (decision 0086), never
+        with its password, or `null` when they have none. `available` says
+        whether this server can connect mailboxes at all. Owners, admins
+        and staff, each for themselves only (`mailbox.manage_own`).
+      tags: [mailboxes]
+      responses:
+        "200":
+          description: The caller's mailbox, if any.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnMailboxState"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: connectMailbox
+      summary: Connect your own mailbox, or replace it
+      description: >-
+        Writ connects to the SMTP server (port 465 with TLS, or 587 with
+        STARTTLS; the certificate is checked), signs in, and sends a test
+        email to the address. Only if that works is the mailbox saved,
+        replacing any the caller had. A failure is `422` with the step
+        that failed: `connection_failed`, `tls_required`,
+        `sign_in_refused`, `sender_refused`, `timeout` or
+        `address_not_allowed` (a server on a private network). The
+        password is sealed and never returned. `503
+        provider_not_configured` when this server cannot connect
+        mailboxes. Recorded in the audit log (`mailbox.connected`).
+      tags: [mailboxes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectMailboxRequest"
+      responses:
+        "200":
+          description: The mailbox, connected and tested.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnMailbox"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: disconnectMailbox
+      summary: Disconnect your own mailbox
+      description: >-
+        Its password is forgotten at once, and nothing more is sent from
+        it; invitations go from Writ's address again. Nothing happens
+        when the caller has no mailbox. Recorded in the audit log
+        (`mailbox.disconnected`).
+      tags: [mailboxes]
+      responses:
+        "204":
+          description: The caller has no mailbox in this workspace now.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -15648,6 +15747,12 @@ components:
         - breach_incomplete
         - workspace_suspended
         - account_closed
+        - connection_failed
+        - tls_required
+        - sign_in_refused
+        - sender_refused
+        - timeout
+        - address_not_allowed
     ErrorDetailCode:
       type: string
       description: >-
@@ -17129,6 +17234,88 @@ components:
         - membership.renewed
         - membership.cancelled
         - petition.signed
+    OwnMailboxState:
+      type: object
+      required: [available, mailbox]
+      properties:
+        available:
+          type: boolean
+          description: Whether this server can connect mailboxes (it has `MAILBOX_SECRET_KEY`).
+        mailbox:
+          oneOf:
+            - $ref: "#/components/schemas/OwnMailbox"
+            - type: "null"
+    OwnMailbox:
+      type: object
+      description: A team member's own mailbox, which Writ sends their invitations from (decision 0086). Never with its password.
+      required: [id, address, display_name, host, port, username, status, needs_reconnect_since, verified_at, last_used_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        address:
+          type: string
+          format: email
+        display_name:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+          format: int32
+          enum: [465, 587]
+        username:
+          type: string
+        status:
+          type: string
+          enum: [working, needs_reconnect]
+          description: >-
+            `needs_reconnect` once the provider refused the password; until
+            it is connected again, invitations go from Writ's address.
+        needs_reconnect_since:
+          type: ["string", "null"]
+          format: date-time
+        verified_at:
+          type: string
+          format: date-time
+          description: When the last test succeeded.
+        last_used_at:
+          type: ["string", "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ConnectMailboxRequest:
+      type: object
+      additionalProperties: false
+      required: [address, display_name, host, port, username, password]
+      properties:
+        address:
+          type: string
+          description: The address to send from, at most 254 characters.
+          maxLength: 254
+        display_name:
+          type: string
+          description: The name to show beside it, at most 100 characters.
+          maxLength: 100
+        host:
+          type: string
+          description: The SMTP server's name, on the internet.
+          maxLength: 253
+        port:
+          type: integer
+          format: int32
+          enum: [465, 587]
+        username:
+          type: string
+          maxLength: 254
+        password:
+          type: string
+          description: The password or app password. Sealed, and never returned.
+          maxLength: 1000
     Webhook:
       type: object
       required: [id, url, description, events, include_personal_data, status, created_by, created_at, updated_at]
