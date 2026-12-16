@@ -38,6 +38,7 @@ locals {
     worker  = "${local.name}-worker"
     migrate = "${local.name}-migrate"
     purge   = "${local.name}-purge"
+    geodata = "${local.name}-geodata"
   }
   task_role_arns = {
     for k, v in local.workloads : k => "arn:aws:iam::${local.account_id}:role/${v}-task"

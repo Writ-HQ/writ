@@ -87,8 +87,9 @@ run "defaults" {
     condition = (module.geodata.family == "writ-staging-geodata" &&
       jsonencode(module.geodata.containers[0].entryPoint) == jsonencode(["/geodata"]) &&
       jsonencode([for s in module.geodata.containers[0].secrets : s.name]) == jsonencode(["DATABASE_URL"]) &&
-    length(local.execution_secrets.migrate) == 1)
-    error_message = "The map data loader runs /geodata as writ_owner, with the migration's execution role, which reads that URL alone."
+      length(local.execution_secrets.migrate) == 1 &&
+    endswith(local.task_role_arns.geodata, ":role/writ-staging-geodata-task"))
+    error_message = "The map data loader runs /geodata as writ_owner, with the migration's execution role, which reads that URL alone, and the deploy role may pass its task role."
   }
   assert {
     condition = (contains(keys(local.api_secrets), "ERASURE_KEY") &&
