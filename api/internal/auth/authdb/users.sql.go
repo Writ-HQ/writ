@@ -12,8 +12,19 @@ import (
 	"github.com/google/uuid"
 )
 
+const endCurrentUserSessions = `-- name: EndCurrentUserSessions :exec
+UPDATE users SET sessions_ended_at = now() WHERE id = current_user_id()
+`
+
+// EndCurrentUserSessions refuses every sign-in of the caller's that
+// started before now (decision 0069). Runs inside database.WithUser.
+func (q *Queries) EndCurrentUserSessions(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, endCurrentUserSessions)
+	return err
+}
+
 const getUser = `-- name: GetUser :one
-SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at, tour_seen_at FROM users
+SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at, tour_seen_at, sessions_ended_at FROM users
 WHERE id = $1
 `
 
@@ -35,6 +46,7 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.Avatar,
 		&i.ClosedAt,
 		&i.TourSeenAt,
+		&i.SessionsEndedAt,
 	)
 	return i, err
 }
@@ -147,7 +159,7 @@ func (q *Queries) LockCurrentUser(ctx context.Context) (uuid.UUID, error) {
 
 const provisionUser = `-- name: ProvisionUser :one
 
-SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at, tour_seen_at FROM provision_user(
+SELECT id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at, tour_seen_at, sessions_ended_at FROM provision_user(
 	$1,
 	$2,
 	$3,
@@ -192,6 +204,7 @@ func (q *Queries) ProvisionUser(ctx context.Context, arg ProvisionUserParams) (U
 		&i.Avatar,
 		&i.ClosedAt,
 		&i.TourSeenAt,
+		&i.SessionsEndedAt,
 	)
 	return i, err
 }
@@ -273,7 +286,7 @@ SET email             = COALESCE($1, email),
     locale            = COALESCE($3, locale),
     profile_synced_at = $4::timestamptz
 WHERE id = current_user_id()
-RETURNING id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at, tour_seen_at
+RETURNING id, external_auth_id, email, display_name, locale, created_at, updated_at, profile_synced_at, disabled_at, platform_admin, avatar, closed_at, tour_seen_at, sessions_ended_at
 `
 
 type SyncCurrentUserProfileParams struct {
@@ -310,6 +323,7 @@ func (q *Queries) SyncCurrentUserProfile(ctx context.Context, arg SyncCurrentUse
 		&i.Avatar,
 		&i.ClosedAt,
 		&i.TourSeenAt,
+		&i.SessionsEndedAt,
 	)
 	return i, err
 }

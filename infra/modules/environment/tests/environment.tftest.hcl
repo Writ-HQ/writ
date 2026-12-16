@@ -459,8 +459,9 @@ run "own_sign_in_off_by_default" {
 
   assert {
     condition = (length(aws_secretsmanager_secret.signin) == 0 &&
-      length([for k in keys(local.api_secrets) : k if startswith(k, "SIGNIN_")]) == 0 &&
-    !contains(keys(local.api_environment), "SIGNIN_PASSKEY_DOMAIN"))
+      length([for k in keys(local.api_secrets) : k if startswith(k, "SIGNIN_") || startswith(k, "OIDC_")]) == 0 &&
+      !contains(keys(local.api_environment), "SIGNIN_PASSKEY_DOMAIN") &&
+    !contains(keys(local.api_environment), "OIDC_REQUIRE_MFA"))
     error_message = "Without own_sign_in_enabled there are no sign-in secrets, and the API does not run Writ's own sign-in."
   }
 }
@@ -490,6 +491,13 @@ run "own_sign_in_on" {
   assert {
     condition     = length(local.signin_web_secrets) == 1 && contains(keys(local.signin_web_secrets), "SIGNIN_CLIENT_KEY")
     error_message = "The web app gets the client key alone."
+  }
+  assert {
+    condition = (aws_secretsmanager_secret.signin["introspection-client-secret"].name == "writ/staging/app/signin-introspection-client-secret" &&
+      alltrue([for k in ["OIDC_INTROSPECTION_CLIENT_ID", "OIDC_INTROSPECTION_CLIENT_SECRET"] : contains(keys(local.api_secrets), k)]) &&
+      length([for k in keys(local.worker_secrets) : k if startswith(k, "OIDC_")]) == 0 &&
+    local.api_environment.OIDC_REQUIRE_MFA == "true" && local.api_environment.OIDC_MFA_METHODS == "mfa")
+    error_message = "The API asks Zitadel about each token and requires the second step itself (decision 0069); the worker never gets the introspection secret."
   }
 }
 

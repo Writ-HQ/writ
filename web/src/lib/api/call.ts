@@ -5,6 +5,7 @@ import type { ApiError } from "./client";
 // rules (openapi/openapi.yaml, decision 0004):
 //   401 unauthenticated   the token is missing or invalid: sign in again
 //   401 mfa_required      sign in again, with a second factor
+//   401 session_ended     a password reset ended this login: sign in again
 //   401 account_disabled  signing in again does not help: say so
 //   503 service_unavailable  not processed; retry, never sign the user out
 //   503 provider_not_configured  this server is not set up for email or
@@ -13,6 +14,7 @@ import type { ApiError } from "./client";
 export type ApiProblem =
   | "unauthenticated"
   | "mfa_required"
+  | "session_ended"
   | "account_disabled"
   /** The API, or the identity provider behind it, cannot be reached. */
   | "unavailable"
@@ -87,7 +89,7 @@ export async function callApi<T>(attempt: Attempt<T>, { delays = RETRY_DELAYS_MS
 
 export function problemFor(status: number, code: string | undefined): ApiProblem {
   if (status === 401) {
-    if (code === "account_disabled" || code === "mfa_required") return code;
+    if (code === "account_disabled" || code === "mfa_required" || code === "session_ended") return code;
     return "unauthenticated";
   }
   if (status === 503 && code === "provider_not_configured") return "failed";
@@ -112,6 +114,7 @@ export function nextStep(problem: ApiProblem, signedInAt: number, now: number): 
     case "unauthenticated":
       return justSignedIn ? { kind: "page", problem: "rejected" } : { kind: "sign-in" };
     case "mfa_required":
+    case "session_ended":
       return justSignedIn ? { kind: "page", problem: "rejected" } : { kind: "sign-in", prompt: "login" };
     case "account_disabled":
       return { kind: "page", problem: "disabled" };

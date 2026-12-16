@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -26,9 +27,18 @@ const Audience = "writ-api-test"
 
 // Paths the provider serves, as on Zitadel.
 const (
-	JWKSPath      = "/oauth/v2/keys"
-	UserinfoPath  = "/oidc/v1/userinfo"
-	discoveryPath = "/.well-known/openid-configuration"
+	JWKSPath = "/oauth/v2/keys"
+	// IntrospectPath answers for any token it was given, with Basic
+	// authentication as IntrospectionClientID and IntrospectionSecret.
+	IntrospectPath = "/oauth/v2/introspect"
+	UserinfoPath   = "/oidc/v1/userinfo"
+	discoveryPath  = "/.well-known/openid-configuration"
+)
+
+// The API application the introspection endpoint accepts.
+const (
+	IntrospectionClientID = "writ-api-introspection-test"
+	IntrospectionSecret   = "a fictional secret"
 )
 
 // Profile is what the userinfo endpoint returns for one subject. Empty
@@ -57,18 +67,22 @@ type Provider struct {
 	// userinfoDelay makes each userinfo call slow, to widen the window in
 	// which concurrent requests overlap.
 	userinfoDelay time.Duration
+
+	inactive           map[string]bool
+	introspectionCalls int
 }
 
 // NewProvider starts a provider with one signing key. It stops when the
 // test ends.
 func NewProvider(t testing.TB) *Provider {
 	t.Helper()
-	p := &Provider{profiles: map[string]Profile{}}
+	p := &Provider{profiles: map[string]Profile{}, inactive: map[string]bool{}}
 	p.Rotate(t)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+JWKSPath, p.serveKeys)
 	mux.HandleFunc("GET "+discoveryPath, p.serveDiscovery)
 	mux.HandleFunc("GET "+UserinfoPath, p.serveUserinfo)
+	mux.HandleFunc("POST "+IntrospectPath, p.serveIntrospection)
 	p.server = httptest.NewServer(mux)
 	t.Cleanup(p.server.Close)
 	return p
@@ -133,6 +147,61 @@ func (p *Provider) serveUserinfo(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(body)
 }
+
+// serveIntrospection answers as Zitadel does (RFC 7662), reading the
+// token without verifying it, being a fake: active unless SetInactive,
+// with the token's sub and exp, its auth_time claim or else its iat, and
+// its amr claim. Zitadel's real access tokens carry neither auth_time nor
+// amr; here they are how a test says what the sign-in was.
+func (p *Provider) serveIntrospection(w http.ResponseWriter, r *http.Request) {
+	p.mu.Lock()
+	p.introspectionCalls++
+	p.mu.Unlock()
+	if id, secret, ok := r.BasicAuth(); !ok || id != url.QueryEscape(IntrospectionClientID) || secret != url.QueryEscape(IntrospectionSecret) {
+		http.Error(w, `{"error":"invalid_client"}`, http.StatusUnauthorized)
+		return
+	}
+	var claims map[string]any
+	token, err := jwt.ParseSigned(r.PostFormValue("token"), []jose.SignatureAlgorithm{jose.RS256})
+	if err != nil || token.UnsafeClaimsWithoutVerification(&claims) != nil {
+		_ = json.NewEncoder(w).Encode(map[string]bool{"active": false})
+		return
+	}
+	sub, _ := claims["sub"].(string)
+	p.mu.Lock()
+	inactive := p.inactive[sub]
+	p.mu.Unlock()
+	if inactive {
+		_ = json.NewEncoder(w).Encode(map[string]bool{"active": false})
+		return
+	}
+	body := map[string]any{"active": true, "sub": sub, "exp": claims["exp"], "auth_time": claims["iat"]}
+	if v, ok := claims["auth_time"]; ok {
+		body["auth_time"] = v
+	}
+	if v, ok := claims["amr"]; ok {
+		body["amr"] = v
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(body)
+}
+
+// SetInactive makes introspection say a subject's tokens are not active.
+func (p *Provider) SetInactive(subject string, inactive bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.inactive[subject] = inactive
+}
+
+// IntrospectionCalls is how many times introspection was called.
+func (p *Provider) IntrospectionCalls() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.introspectionCalls
+}
+
+// IntrospectionURL is the provider's introspection endpoint.
+func (p *Provider) IntrospectionURL() string { return p.server.URL + IntrospectPath }
 
 // SetProfile sets what userinfo returns for a subject.
 func (p *Provider) SetProfile(subject string, profile Profile) {

@@ -1378,6 +1378,7 @@ const (
 	ErrorCodeRateLimited            ErrorCode = "rate_limited"
 	ErrorCodeReplyWindowClosed      ErrorCode = "reply_window_closed"
 	ErrorCodeServiceUnavailable     ErrorCode = "service_unavailable"
+	ErrorCodeSessionEnded           ErrorCode = "session_ended"
 	ErrorCodeShiftFull              ErrorCode = "shift_full"
 	ErrorCodeSignInExpired          ErrorCode = "sign_in_expired"
 	ErrorCodeSignInFailed           ErrorCode = "sign_in_failed"
@@ -1466,6 +1467,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeReplyWindowClosed:
 		return true
 	case ErrorCodeServiceUnavailable:
+		return true
+	case ErrorCodeSessionEnded:
 		return true
 	case ErrorCodeShiftFull:
 		return true

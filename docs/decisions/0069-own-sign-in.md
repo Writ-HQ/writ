@@ -431,3 +431,38 @@ passkey instead on a click ("Use a passkey instead").
 - Checked against the local Zitadel with `signin-api-check.py`; the
   first step of an unknown address and of a password account now have
   the same fields.
+
+## Signing out everywhere, and the API's own MFA check (2026-12-16)
+
+Checked on the local Zitadel (v4.21.0): a password reset makes the
+current access token inactive, but the refresh token keeps working and
+its new tokens are valid. Deleting the Zitadel session does not stop it
+either, and no Zitadel API revokes another user's refresh tokens. Access
+tokens carry neither `auth_time` nor `amr`, and the `preaccesstoken`
+action is not given the session. Token introspection (RFC 7662) does
+give both, for refreshed tokens the first sign-in's.
+
+- **Introspection.** With `OIDC_INTROSPECTION_CLIENT_ID` and
+  `OIDC_INTROSPECTION_CLIENT_SECRET` (an API application in the Writ
+  project, Basic authentication), `auth.Introspector` asks Zitadel about
+  each token the JWT check accepts. An answer is kept for five minutes at
+  most (never past the token's expiry), so a busy user costs one call per
+  API task every five minutes, and a token Zitadel stops holding valid is
+  refused within that. Not active, another subject, or no `auth_time` is
+  `unauthenticated`; Zitadel unreachable is 503, never a pass.
+- **Signing out everywhere.** A password reset sets
+  `users.sessions_ended_at` in the reset's transaction (only if Zitadel
+  accepted the new password). The API refuses a token whose sign-in
+  started before it: `401 session_ended`. The web app sends the person to
+  log in again (`prompt=login`). Without introspection nothing is
+  refused, and the API logs a warning at start.
+- **MFA.** `amr` now comes from introspection, so `OIDC_REQUIRE_MFA` with
+  `OIDC_MFA_METHODS=mfa` works: every sign-in with a second step
+  (password and code, passkey, provider and second step) carries "mfa".
+  Terraform sets both with `own_sign_in_enabled`, beside the web app's
+  `SIGNIN_REQUIRE_MFA`, and makes the two introspection secrets.
+- Locally, `make zitadel-seed` makes the application `Writ API (local)`
+  and prints its settings (a new secret on each run). The local Zitadel
+  does not force a second step, so `OIDC_REQUIRE_MFA` stays off there.
+- Not done: a "sign out everywhere" button in Settings, which would set
+  the same column.

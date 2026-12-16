@@ -27,6 +27,9 @@ const (
 	// MFARequired: the token is valid but was not obtained with a second
 	// factor, and this deployment requires one (401).
 	MFARequired Code = oapi.ErrorCodeMfaRequired
+	// SessionEnded: the token is valid but its sign-in started before the
+	// account's logins were ended (a password reset). Sign in again.
+	SessionEnded Code = oapi.ErrorCodeSessionEnded
 	// PermissionDenied: the caller belongs to the tenant but lacks the
 	// permission (403). For a tenant the caller is not in, use NotFound.
 	PermissionDenied Code = oapi.ErrorCodePermissionDenied
@@ -160,6 +163,7 @@ var Codes = []Code{
 	Unauthenticated,
 	AccountDisabled,
 	MFARequired,
+	SessionEnded,
 	PermissionDenied,
 	NotFound,
 	MethodNotAllowed,

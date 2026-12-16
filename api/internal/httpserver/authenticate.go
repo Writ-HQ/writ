@@ -162,6 +162,13 @@ func Authenticate(logger *slog.Logger, authenticator Authenticator, keys KeyAuth
 				w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_user_authentication"`)
 				WriteError(w, r, http.StatusUnauthorized, apierror.MFARequired, "Multi-factor authentication is required.")
 
+			case errors.Is(err, auth.ErrSessionEnded):
+				// The token is genuine; its sign-in was ended by a password
+				// reset. Signing in again helps.
+				logger.InfoContext(r.Context(), "token rejected", requestID, slog.String("reason", err.Error()))
+				w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token"`)
+				WriteError(w, r, http.StatusUnauthorized, apierror.SessionEnded, "The sign-in has been ended. Sign in again.")
+
 			case errors.Is(err, auth.ErrUnavailable):
 				logger.WarnContext(r.Context(), "identity provider keys unavailable", requestID)
 				w.Header().Set("Retry-After", "5")
