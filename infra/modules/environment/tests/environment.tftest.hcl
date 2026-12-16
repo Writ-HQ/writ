@@ -84,6 +84,13 @@ run "defaults" {
     error_message = "The purge has its own execution role, which reads the writ_owner URL and the erasure key."
   }
   assert {
+    condition = (module.geodata.family == "writ-staging-geodata" &&
+      jsonencode(module.geodata.containers[0].entryPoint) == jsonencode(["/geodata"]) &&
+      jsonencode([for s in module.geodata.containers[0].secrets : s.name]) == jsonencode(["DATABASE_URL"]) &&
+    length(local.execution_secrets.migrate) == 1)
+    error_message = "The map data loader runs /geodata as writ_owner, with the migration's execution role, which reads that URL alone."
+  }
+  assert {
     condition = (contains(keys(local.api_secrets), "ERASURE_KEY") &&
       contains(keys(local.worker_secrets), "ERASURE_KEY") &&
     contains(keys(local.purge_secrets), "ERASURE_KEY"))

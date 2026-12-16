@@ -18,6 +18,11 @@
 // longitude and latitude; convert shapefiles with
 // ogr2ogr -f GeoJSONSeq -t_srs EPSG:4326 out.geojsonseq in.shp.
 //
+// -file is a path or an https address, and may be a .zip: the largest
+// .csv or GeoJSON file in it is read. The one-off task in AWS reads
+// Statistics Canada's own downloads, and presigned links to converted
+// files, this way.
+//
 // It connects with DATABASE_URL, which must be writ_owner: the reference
 // tables accept changes from no other role. Nothing it reads is personal
 // data. The job that places households places them all again after a load.
@@ -118,7 +123,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 	if url == "" {
 		return errors.New("DATABASE_URL is required")
 	}
-	f, err := os.Open(c.file)
+	f, err := open(ctx, c.file, nil)
 	if err != nil {
 		return err
 	}

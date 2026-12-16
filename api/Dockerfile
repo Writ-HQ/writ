@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath \
-      -ldflags="-s -w -X github.com/Writ-HQ/writ/api/internal/errreport.release=${GIT_COMMIT}" -o /out/ ./cmd/server ./cmd/migrate ./cmd/worker ./cmd/purge
+      -ldflags="-s -w -X github.com/Writ-HQ/writ/api/internal/errreport.release=${GIT_COMMIT}" -o /out/ ./cmd/server ./cmd/migrate ./cmd/worker ./cmd/purge ./cmd/geodata
 
 # Amazon RDS certificates are signed by Amazon's own RDS authorities, which
 # are not in the public trust store. The bundle lets the API verify the
@@ -38,6 +38,7 @@ COPY --from=build /out/migrate /migrate
 COPY --from=build /out/worker /worker
 # The operator's purge tool (decision 0021), run as a scheduled task.
 COPY --from=build /out/purge /purge
+COPY --from=build /out/geodata /geodata
 COPY --from=rds-ca /global-bundle.pem /etc/ssl/rds/global-bundle.pem
 ENV PORT=8080
 EXPOSE 8080

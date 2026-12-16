@@ -56,6 +56,7 @@ env:
   WEB_SERVICE: writ-production-web
   WEB_FAMILY: writ-production-web
   PURGE_FAMILY: writ-production-purge
+  GEODATA_FAMILY: writ-production-geodata
   API_REPOSITORY: writ-production-api
   WEB_REPOSITORY: writ-production-web
   TAGS: key=project,value=writ key=environment,value=production
@@ -222,6 +223,11 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           # The schedule runs the latest revision of the purge.
           register "$PURGE_FAMILY" "$API_IMAGE" >/dev/null
+          # The map data loader a person runs (runbooks/geodata.md), once
+          # Terraform has created it.
+          if aws ecs describe-task-definition --task-definition "$GEODATA_FAMILY" >/dev/null 2>&1; then
+            register "$GEODATA_FAMILY" "$API_IMAGE" >/dev/null
+          fi
 
       # Migrations first, with the new image. They must be compatible with
       # the version still serving traffic.

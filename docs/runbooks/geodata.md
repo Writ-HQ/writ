@@ -33,6 +33,38 @@ when it has no civic number, no street, no place, or coordinates outside
 Canada. A few skipped rows are normal; most of a file skipped means the
 columns were not recognised.
 
+## In AWS (staging, production)
+
+The databases are private, so the tool runs there as a one-off task,
+`writ-<env>-geodata` (Terraform `geodata.tf`): `/geodata` from the API
+image, as writ_owner. `-file` takes an https address, and a `.zip` is
+read whole, its largest `.csv` or GeoJSON file used. So:
+
+- **Addresses:** give Statistics Canada's own download, such as
+  `https://www150.statcan.gc.ca/n1/en/pub/46-26-0001/2021001/ODA_ON_v1.zip`.
+  Nothing passes through your machine.
+- **Boundaries:** convert the shapefile on your machine (steps 1 and 2:
+  `ogr2ogr`, or the `ghcr.io/osgeo/gdal` image), upload the result to the
+  files bucket under `geodata/`, and give a presigned link:
+  `aws s3 presign s3://<files bucket>/geodata/fed2023.geojsonseq --expires-in 3600`.
+  The task needs no access to the bucket. The link is a secret for that
+  hour; the task never prints it. Delete the files afterwards.
+
+Run each load with the API's network settings, the subcommand and its
+flags as the command:
+
+```sh
+NET=$(aws ecs describe-services --region ca-central-1 --cluster writ-staging \
+  --services writ-staging-api --query 'services[0].networkConfiguration' --output json)
+aws ecs run-task --region ca-central-1 --cluster writ-staging \
+  --task-definition writ-staging-geodata --launch-type FARGATE \
+  --network-configuration "$NET" \
+  --overrides '{"containerOverrides":[{"name":"geodata","command":["addresses","-file","https://...ODA_PE_v1.zip","-province","PE","-name","Open Database of Addresses, Prince Edward Island","-source","https://www.statcan.gc.ca/en/lode/databases/oda","-licence","Open Government Licence - Canada"]}]}'
+```
+
+It prints what it loaded and skipped to its log group, and exits 0 when
+done. The database must be running (staging's working hours).
+
 ## 1. Federal ridings
 
 Download the 2023 Representation Order boundary file (shapefile) from
