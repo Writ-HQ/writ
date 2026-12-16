@@ -478,7 +478,7 @@ runs as a deployment with own sign-in would: introspection on and
 `OIDC_REQUIRE_MFA` with `mfa`. It runs on pull requests that touch the
 sign-in and auth packages, migrations, the local Zitadel or its image,
 every night (what is checked is Zitadel's behaviour, which a new image
-can change), and by hand. About ten minutes a run. The seed's tokens and
+can change), and by hand. About five minutes a run. The seed's tokens and
 keys are of a throwaway instance and masked in the log anyway.
 
 Not yet in it: `sign-in-pages-check.py`, which needs the web app and the
