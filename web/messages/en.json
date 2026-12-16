@@ -6947,11 +6947,12 @@
     "title": "Blog",
     "heading": "Notes from the Writ team",
     "subtitle": "How Writ works, why it is built the way it is, and what we learn along the way.",
-    "latest": "Latest",
     "readTime": "{minutes} min read",
     "byline": "By the Writ team",
     "allPosts": "All posts",
     "more": "More from the blog",
-    "readPost": "Read the post"
+    "team": "The Writ team",
+    "teamRole": "Product and engineering",
+    "topics": "Topics"
   }
 }
