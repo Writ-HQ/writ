@@ -94,7 +94,7 @@ export function UseCasePage({ slug }: { slug: UseCaseSlug }) {
             </span>
             {text.badge}
           </p>
-          <h1 className="mt-6 max-w-[920px] text-[44px] leading-[1.03] font-normal tracking-[-0.04em] text-balance sm:text-[60px] lg:text-[76px]">{text.title}</h1>
+          <h1 className="mt-6 max-w-[1120px] text-[44px] leading-[1.03] font-normal tracking-[-0.04em] text-balance sm:text-[60px] lg:text-[76px]">{text.title}</h1>
           <p className="mt-6 max-w-[600px] text-lg leading-7 text-balance text-ink/65">{text.sub}</p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Pill size="lg" href={primary.href}>
