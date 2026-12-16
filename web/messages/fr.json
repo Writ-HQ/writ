@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "Writ | Le CRM conçu pour les organisations canadiennes",
+    "title": "Writ",
     "description": "Servez, mobilisez et grandissez à partir d’un seul endroit : contacts, dossiers, courriels et messagerie sociale pour les bureaux, campagnes, groupes de défense d’intérêts, organismes de bienfaisance et entreprises du Canada. Hébergé au Canada."
   },
   "LocaleSwitcher": {
@@ -6947,11 +6947,12 @@
     "title": "Blogue",
     "heading": "Des nouvelles de l’équipe Writ",
     "subtitle": "Comment Writ fonctionne, pourquoi il est conçu ainsi, et ce que nous apprenons en chemin.",
-    "latest": "Le plus récent",
     "readTime": "{minutes} min de lecture",
     "byline": "Par l’équipe Writ",
     "allPosts": "Tous les articles",
     "more": "Autres articles du blogue",
-    "readPost": "Lire l’article"
+    "team": "L’équipe Writ",
+    "teamRole": "Produit et ingénierie",
+    "topics": "Sujets"
   }
 }

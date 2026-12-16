@@ -5,10 +5,11 @@ import { notFound } from "next/navigation";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { AbuseContact } from "@/components/abuse-contact";
+import { ContactIconTile, DemoIcon, FeedbackIcon, PressIcon, PricingIcon, PrivacyIcon, SupportIcon } from "@/components/help/contact-icons";
 import { HelpLayout, PageHeading, PageSectionBlock, prose, textLink } from "@/components/help/help-layout";
 import { Closing } from "@/components/landing/sections";
 import { useStart } from "@/components/landing/start";
-import { Chat, Eye, Ledger, Lifebuoy, Mail, Newspaper, Shield } from "@/components/ui/icons";
+import { Mail } from "@/components/ui/icons";
 import { Pill } from "@/components/ui/pill";
 import { legalTitles } from "@/content/legal";
 import type { LegalSlug } from "@/content/legal/types";
@@ -72,12 +73,12 @@ function ContactView({ legal }: { legal: Record<LegalSlug, string> }) {
 }
 
 const CARDS = [
-  { topic: "demo", icon: Eye },
-  { topic: "support", icon: Lifebuoy },
-  { topic: "sales", icon: Ledger },
-  { topic: "privacy", icon: Shield },
-  { topic: "press", icon: Newspaper },
-  { topic: "other", icon: Chat },
+  { topic: "demo", icon: DemoIcon },
+  { topic: "support", icon: SupportIcon },
+  { topic: "sales", icon: PricingIcon },
+  { topic: "privacy", icon: PrivacyIcon },
+  { topic: "press", icon: PressIcon },
+  { topic: "other", icon: FeedbackIcon },
 ] as const satisfies readonly { topic: string; icon: IconType }[];
 
 /** A card's link: the demo card opens the booking page, the others an email. */
@@ -110,9 +111,9 @@ function ContactBody() {
                 href={key === "demo" ? "/demo" : mailTo(t(`cards.${key}.title`))}
                 className="group flex h-full items-start gap-4 rounded-[20px] bg-white p-5 ring-1 ring-ink/[0.08] transition-shadow hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-                  <Icon className="size-5" />
-                </span>
+                <ContactIconTile>
+                  <Icon className="size-[22px]" />
+                </ContactIconTile>
                 <span className="min-w-0 flex-1">
                   <span className="block text-base leading-6 font-medium tracking-[-0.015em]">
                     {t(`cards.${key}.title`)}
