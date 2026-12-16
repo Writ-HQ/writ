@@ -102,7 +102,7 @@ func (w *InvitationWorker) Work(ctx context.Context, job *river.Job[tenants.Invi
 	sent, sendErr := false, error(nil)
 	if w.Mailboxes != nil && inv.InviterID != uuid.Nil {
 		sent, sendErr = w.Mailboxes.SendAs(ctx, a.TenantID, inv.InviterID, email)
-		if sendErr != nil && job.Attempt >= ownMailboxTries {
+		if sendErr != nil && job.JobRow != nil && job.Attempt >= ownMailboxTries {
 			sent, sendErr = false, nil
 		}
 	}

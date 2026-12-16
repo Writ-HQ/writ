@@ -23,12 +23,13 @@ var readOnlyAllowed = map[string]bool{
 	"POST /v1/tenants/{tenant_id}/exports":                          true,
 	"POST /v1/tenants/{tenant_id}/people/{person_id}/access-report": true,
 	// Taking access away: leaving, removing someone who left, and
-	// cutting off keys, webhooks and social accounts.
+	// cutting off keys, webhooks, social accounts and one's own mailbox.
 	"DELETE /v1/tenants/{tenant_id}/members/{member_id}":            true,
 	"DELETE /v1/tenants/{tenant_id}/invitations/{invitation_id}":    true,
 	"DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id}":          true,
 	"DELETE /v1/tenants/{tenant_id}/webhooks/{webhook_id}":          true,
 	"DELETE /v1/tenants/{tenant_id}/social-accounts/{account_id}":   true,
+	"DELETE /v1/tenants/{tenant_id}/mailbox":                        true,
 	"POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/unschedule": true,
 	// Breaches (decision 0070): the law's duty to record, report and tell
 	// people does not end with a trial, so a breach can be reported and

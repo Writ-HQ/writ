@@ -463,7 +463,7 @@ var allTables = []string{
 	"case_notes", "case_topics", "cases", "consent_events", "custom_fields", "district_sets", "electoral_districts", "email_suppressions",
 	"erased_fingerprints", "error_events", "error_groups", "event_rsvps", "events", "exports", "geo_addresses", "geo_data_sets",
 	"geo_postal_areas", "household_districts", "household_points", "households", "imports", "invitations", "list_assignments", "lists",
-	"mail_settings", "mail_templates", "mailing_recipients", "mailings", "membership_cancellations", "membership_terms", "membership_types",
+	"mail_settings", "mail_templates", "mailboxes", "mailing_recipients", "mailings", "membership_cancellations", "membership_terms", "membership_types",
 	"memberships", "organisations", "payment_accounts", "payment_checkouts", "payment_subscriptions", "payments", "people", "person_emails",
 	"person_field_values", "person_memberships", "person_organisations", "person_phones", "person_relationships", "person_tags",
 	"petition_signatures", "petitions", "place_scans", "platform_audit_log", "purge_runs", "security_events", "shift_signups", "shifts",
@@ -743,11 +743,11 @@ func TestNoContextReturnsNothing(t *testing.T) {
 		// conversation and the comment thread (seedSocial); and two
 		// emails, one filed and one not (seedCaseEmail).
 		// Organisations, relationships, automatic messages, payments,
-		// mail templates, activities, tasks, memberships, shifts, petitions, events, API keys, webhooks,
+		// mail templates, activities, tasks, memberships, shifts, petitions, events, API keys, webhooks, own mailboxes,
 		// breaches, subscriptions to Writ, terms agreed to, the admin log and errors are not in the shared fixture: their own
 		// isolation tests seed and check them.
 		want := map[string]int{"social_threads": 2, "case_emails": 2, "organisations": 0, "person_organisations": 0, "person_relationships": 0,
-			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0, "api_keys": 0, "api_key_uses": 0, "webhook_endpoints": 0, "webhook_deliveries": 0,
+			"automatic_messages": 0, "automatic_sends": 0, "mail_templates": 0, "activities": 0, "tasks": 0, "api_keys": 0, "api_key_uses": 0, "webhook_endpoints": 0, "webhook_deliveries": 0, "mailboxes": 0,
 			"payment_accounts": 0, "payment_subscriptions": 0, "payments": 0, "payment_checkouts": 0,
 			"billing_customers": 0, "billing_subscriptions": 0, "billing_checkouts": 0,
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,

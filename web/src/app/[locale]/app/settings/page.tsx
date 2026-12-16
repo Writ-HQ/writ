@@ -124,6 +124,11 @@ export default async function SettingsPage({ params }: Props) {
                   {ts("signInMethods")}
                 </Link>
               )}
+              {can(current.role, "mailbox.manage_own") && (
+                <Link href="/app/settings/email" className={buttonStyles({ variant: "primary" })}>
+                  {ts("ownMailbox")}
+                </Link>
+              )}
               {can(current.role, "webhook.manage") && (
                 <Link href="/app/settings/webhooks" className={buttonStyles({ variant: "primary" })}>
                   {ts("webhooks")}
