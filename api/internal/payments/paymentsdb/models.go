@@ -22,11 +22,7 @@ type Payment struct {
 	Description         string
 	Status              string
 	RefundedCents       int64
-	CheckoutSessionID   *string
-	CheckoutUrl         *string
 	ExpiresAt           *time.Time
-	InvoiceID           *string
-	PaymentIntentID     *string
 	SubscriptionID      uuid.NullUUID
 	PayerName           *string
 	PayerEmail          *string
@@ -36,27 +32,21 @@ type Payment struct {
 	UpdatedAt           time.Time
 	PurposeKind         *string
 	PurposeID           uuid.NullUUID
-	Provider            string
 	Language            string
 	TransactionID       *string
 	SubscriptionPayment pgtype.Int4
 }
 
 type PaymentAccount struct {
-	ID                uuid.UUID
-	TenantID          uuid.UUID
-	ProviderAccountID *string
-	DetailsSubmitted  bool
-	ChargesEnabled    bool
-	StateAt           time.Time
-	ConnectedBy       uuid.UUID
-	DisconnectedAt    *time.Time
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
-	Provider          string
-	TokenSealed       []byte
-	TokenHint         *string
-	PlanID            *string
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	ConnectedBy    uuid.UUID
+	DisconnectedAt *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	TokenSealed    []byte
+	TokenHint      string
+	PlanID         *string
 }
 
 type PaymentCheckout struct {
@@ -75,17 +65,6 @@ type PaymentCheckout struct {
 	UpdatedAt     time.Time
 }
 
-type PaymentEvent struct {
-	ID              uuid.UUID
-	TenantID        uuid.UUID
-	ProviderEventID string
-	Type            string
-	Payload         []byte
-	ProcessedAt     *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-}
-
 type PaymentSubscription struct {
 	ID                     uuid.UUID
 	TenantID               uuid.UUID
@@ -97,7 +76,6 @@ type PaymentSubscription struct {
 	CancelledAt            *time.Time
 	CreatedAt              time.Time
 	UpdatedAt              time.Time
-	Provider               string
 	CustomerCode           *string
 	StartsOn               *time.Time
 	CancelledBy            uuid.NullUUID

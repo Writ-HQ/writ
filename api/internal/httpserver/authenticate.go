@@ -46,7 +46,6 @@ var publicOperations = []string{
 	"POST /v1/payment/preview",
 	"POST /v1/payment/checkout",
 	"POST /v1/payment/finish",
-	"POST /v1/webhooks/stripe",
 	"POST /v1/webhooks/billing",
 	"GET /v1/volunteer-shift",
 	"POST /v1/volunteer-shift/signup",

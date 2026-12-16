@@ -158,8 +158,6 @@ here as its checks pass.
         stays paid. Decide whether Writ reads them back.
       - Receipts: Writ sends Helcim no payer email, so Helcim sends no
         receipt. Decide whether to send it, or have Writ email one.
-      - Removing the rest of Stripe (step 4 of #239) comes before
-        payments go on.
 - [ ] **Billing stays off until #123 settles Writ's tax registration**
       (GST/HST, and QST for Quebec). Set `BILLING_HELCIM_TOKEN` in no
       deployed environment until then; the `BILLING_*` settings are not

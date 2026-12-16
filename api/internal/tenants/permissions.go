@@ -109,13 +109,13 @@ const (
 	// WebhookManage: add, change and remove the workspace's webhook
 	// endpoints, which send what happens to other tools (decision 0059).
 	WebhookManage Permission = "webhook.manage"
-	// PaymentRead: see whether the workspace's Stripe account is
-	// connected, and its payments (decision 0057).
+	// PaymentRead: see whether the workspace's Helcim account is
+	// connected, and its payments (decisions 0057 and 0088).
 	PaymentRead Permission = "payment.read"
 	// PaymentRequest: make a payment link, for an amount once or every
-	// month.
+	// month, and stop monthly payments (decision 0089).
 	PaymentRequest Permission = "payment.request"
-	// PaymentManage: connect and disconnect the Stripe account the
+	// PaymentManage: connect and disconnect the Helcim account the
 	// workspace's money goes to. Owners only, as billing is.
 	PaymentManage Permission = "payment.manage"
 	// MembershipRead: see the workspace's membership types and its
@@ -143,7 +143,8 @@ const (
 	// signatures, and make a signature sheet, which is an export.
 	PetitionManage Permission = "petition.manage"
 	// BillingManage: subscribe the workspace to Writ, and manage the
-	// subscription in Stripe's portal (decision 0065). Owners only.
+	// subscription on Writ's billing page (decisions 0065 and 0087).
+	// Owners only.
 	BillingManage Permission = "billing.manage"
 	// EventRead: see events and who answered them (decision 0071).
 	EventRead Permission = "event.read"

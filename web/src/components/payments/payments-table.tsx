@@ -15,10 +15,8 @@ type Stop = (locale: string, paymentId: string) => Promise<ActionResult<null>>;
 /**
  * Payments, newest first: when, what for, how much, who paid and where it
  * stands. A link not yet paid can be copied again. Refunds happen in the
- * workspace's Helcim account; monthly payments made through Stripe before
- * Helcim show what Stripe reported (decision 0088). With stop, monthly
- * payments through Helcim can be stopped from any of their months
- * (decision 0089).
+ * workspace's Helcim account (decision 0088). With stop, monthly payments
+ * can be stopped from any of their months (decision 0089).
  */
 export function PaymentsTable({ payments, showPerson = true, stop }: { payments: Payment[]; showPerson?: boolean; stop?: Stop }) {
   const t = useTranslations("App.payments.table");

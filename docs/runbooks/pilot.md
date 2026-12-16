@@ -202,6 +202,6 @@ and check the delivery's signature as Standard Webhooks describes (decision 0059
 ## Not part of the pilot
 
 These stay off on staging until #123 is answered: payments
-(`STRIPE_SECRET_KEY`), billing (`BILLING_*`, Helcim), trials (`TENANT_TRIALS`)
+(`PAYMENTS_TOKEN_KEY`, Helcim), billing (`BILLING_*`, Helcim), trials (`TENANT_TRIALS`)
 and self-service sign-up (`TENANT_SELF_SERVE`, Zitadel's
 Register allowed). See before-launch.md.

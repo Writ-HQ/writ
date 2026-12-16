@@ -2302,7 +2302,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a membership
-         * @description It stops: no reminders, and it no longer counts as active, though its terms stay. A renewal by hand or a payment link paid takes it back. Monthly payments through Helcim asked for it stop with it. Monthly payments set up through Stripe before (`monthly_payments`) go on until cancelled in Stripe: each still adds a month, but leaves the membership cancelled. `409 conflict` when already cancelled. Owners, admins and staff. Recorded in the audit log.
+         * @description It stops: no reminders, and it no longer counts as active, though its terms stay. A renewal by hand or a payment link paid takes it back. Monthly payments asked for it stop with it (decision 0089). `409 conflict` when already cancelled. Owners, admins and staff. Recorded in the audit log.
          */
         post: operations["cancelMembership"];
         delete?: never;
@@ -5245,26 +5245,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/webhooks/stripe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Events from Stripe
-         * @description Public. Stripe sends events on the workspaces' connected accounts: accounts set up, payments made, refunded and failed, monthly payments renewed and cancelled. The body must be signed with the endpoint's secret (`Stripe-Signature`, at most five minutes old), or `403`. Events for accounts no workspace has, and kinds Writ does not use, are ignored. `200` once the event is kept to be worked through; Stripe sends it again otherwise. Not rate limited.
-         */
-        post: operations["receiveStripeWebhook"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/webhooks/billing": {
         parameters: {
             query?: never;
@@ -7088,10 +7068,6 @@ export interface components {
             /** @description Why, for the author. */
             note: string;
         };
-        /** @description An event, as Stripe sends it: see Stripe's documentation for events on connected accounts. */
-        StripeWebhook: {
-            [key: string]: unknown;
-        };
         /**
          * @description `not_connected`: no account, or disconnected; `active`: it can take payments.
          * @enum {string}
@@ -7158,7 +7134,7 @@ export interface components {
             paid_at: string | null;
             /** @description For monthly payments once paid, whether they go on; the same on every month's payment. */
             subscription_status: components["schemas"]["SubscriptionStatus"] | null;
-            /** @description Whether the team can stop its monthly payments from Writ (POST .../payments/{payment_id}/stop): Helcim's, while `starting` or `active`. Monthly payments made through Stripe before are cancelled in Stripe. */
+            /** @description Whether the team can stop its monthly payments from Writ (POST .../payments/{payment_id}/stop): while `starting` or `active`. */
             subscription_stoppable: boolean;
             /**
              * Format: uuid
@@ -10172,7 +10148,7 @@ export interface components {
             cancelled_by: components["schemas"]["Teammate"] | null;
             /** @description Latest first. Only on a single membership; empty in a list. */
             terms: components["schemas"]["MembershipTerm"][];
-            /** @description Whether monthly payments still pay for it, or are about to. Cancelling it stops those through Helcim; those set up through Stripe before must be cancelled in Stripe too. Only on a single membership; null in a list. */
+            /** @description Whether monthly payments still pay for it, or are about to; cancelling it stops them. Only on a single membership; null in a list. */
             monthly_payments: boolean | null;
             /** Format: date-time */
             created_at: string;
@@ -10500,7 +10476,7 @@ export interface components {
              * @enum {string}
              */
             source: "api" | "worker";
-            /** @description How it is set up, as a word: such as `ses`, `files`, `graph`, `stand-in`, `stripe`, `helcim`, `s3`, `folder`, `guardduty`, `dir`, `on` or `off`. Never a key or a secret. */
+            /** @description How it is set up, as a word: such as `ses`, `files`, `graph`, `stand-in`, `helcim`, `s3`, `folder`, `guardduty`, `dir`, `on` or `off`. Never a key or a secret. */
             mode: string;
         };
         /**
@@ -21185,34 +21161,6 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-            503: components["responses"]["ServiceUnavailable"];
-        };
-    };
-    receiveStripeWebhook: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Stripe-Signature"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StripeWebhook"];
-            };
-        };
-        responses: {
-            /** @description Kept. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["BadRequest"];
-            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

@@ -214,7 +214,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	formService := forms.NewService(db.App, inserter(t), true).WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(db.App, inserter(t), socialOptionsWith(t, store))
 	paymentService := payments.NewService(db.App, inserter(t), payments.Options{
-		Provider: testPayments, Sealer: testPaymentSealer, WebhookSecret: testStripeSecret, WebURL: "https://app.example.test",
+		Provider: testPayments, Sealer: testPaymentSealer, WebURL: "https://app.example.test",
 	})
 	memberService := memberships.NewService(db.App, paymentService, webhookService).WithClock(api.CaseNow)
 	paymentService.WhenPaid(memberService.OnPaid)

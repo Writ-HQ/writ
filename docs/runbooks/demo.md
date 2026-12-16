@@ -36,7 +36,8 @@ There are two workspaces, switched from the menu at the top right:
 Everything is made up: names, addresses (example.ca), and 555-01xx phone
 numbers. Facebook and Instagram are the stand-in (pages named "Stand-in
 Page"), email goes to `MAIL_DIR` rather than anyone's inbox, and Payments
-needs a Stripe account, so leave it out.
+needs a Helcim account (or its stand-in, `PAYMENTS_DIR`), so leave it
+out.
 
 ## Sharing it
 

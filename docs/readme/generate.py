@@ -102,7 +102,7 @@ def stack():
         ("Web", [("nextjs", "Next.js"), ("react", "React"), ("typescript", "TypeScript"), ("tailwind", "Tailwind CSS")]),
         ("API and data", [("go", "Go"), ("postgresql", "PostgreSQL"), ("valkey", "Redis / Valkey"), ("openapi", "OpenAPI")]),
         ("Infrastructure", [("aws-cloud", "AWS"), ("terraform", "Terraform"), ("docker", "Docker"), ("github-actions", "GitHub Actions")]),
-        ("Services", [("zitadel", "Zitadel"), ("vercel", "Vercel"), ("stripe", "Stripe"), ("meta", "Meta")]),
+        ("Services", [("zitadel", "Zitadel"), ("vercel", "Vercel"), ("meta", "Meta")]),
     ]
     parts = []
     for r, (label, items) in enumerate(rows):
@@ -110,7 +110,7 @@ def stack():
         parts.append(text(40, y + 6, label, 17, 600, anchor="start"))
         for c, (name, title) in enumerate(items):
             x = 220 + c * 245
-            parts += [rect(x, y - 36, 225, 72), logo(name, x + 42, y, 52 if name in ("stripe", "go") else 40), text(x + 78, y + 6, title, 17, 500, anchor="start")]
+            parts += [rect(x, y - 36, 225, 72), logo(name, x + 42, y, 52 if name == "go" else 40), text(x + 78, y + 6, title, 17, 500, anchor="start")]
     picture("stack", 1200, 420, "Technology Writ is built with", parts, bg="#f4f7fb")
 
 
@@ -180,10 +180,10 @@ def architecture():
     p += [rect(1170, 138, 200, 440, "#f8fafc", "#cbd5e1", 10),
           text(1270, 164, "Outside services", 14, 600),
           card(1185, 180, 170, 112, ["meta"], "Meta", "Facebook and", "Instagram"),
-          card(1185, 306, 170, 112, ["stripe"], "Stripe", "subscriptions and", "customers' payments"),
+          card(1185, 306, 170, 112, [], "Helcim", "Writ's billing and", "customers' payments"),
           rect(1185, 432, 170, 70), text(1270, 462, "Webhook endpoints", 14, 600),
           text(1270, 482, "that customers add", 12, fill=GREY),
-          text(1270, 532, "Meta and Stripe also send", 12, fill=GREY),
+          text(1270, 532, "Meta and Helcim also send", 12, fill=GREY),
           text(1270, 549, "signed webhooks back", 12, fill=GREY),
           text(1270, 566, "to the API", 12, fill=GREY)]
     picture("architecture", 1400, 1000, "Writ's architecture: browser and web app, through a firewall and load "

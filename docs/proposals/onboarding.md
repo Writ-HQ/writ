@@ -139,7 +139,7 @@ before it turns on. Signing up does not.
 - **One trial per organisation,** not per workspace a person creates.
 - **Campaigns:** see decision 0047; not offered until the election
   lawyer agrees.
-- **Billing** (plans, payment by card through Stripe Billing, receipts,
+- **Billing** (plans, payment by card (Helcim since decision 0087), receipts,
   CAD with GST/HST/QST) is needed before the first trial ends. It is
   its own project, not part of this one.
 

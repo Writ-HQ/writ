@@ -7,7 +7,6 @@ package paymentsdb
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -35,18 +34,6 @@ WHERE person_id = ANY($1::uuid[])
 
 func (q *Queries) ForgetSubscribersOf(ctx context.Context, personIds []uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, forgetSubscribersOf, personIds)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const purgeWorkedEvents = `-- name: PurgeWorkedEvents :execrows
-DELETE FROM payment_events WHERE processed_at < $1
-`
-
-func (q *Queries) PurgeWorkedEvents(ctx context.Context, before *time.Time) (int64, error) {
-	result, err := q.db.Exec(ctx, purgeWorkedEvents, before)
 	if err != nil {
 		return 0, err
 	}

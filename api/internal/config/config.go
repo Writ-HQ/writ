@@ -122,13 +122,10 @@ type Config struct {
 	// Helcim accounts (PAYMENTS_TOKEN_KEY, 32 bytes in base64, decision
 	// 0088): it seals their API tokens and signs payment links, and needs
 	// WEB_URL, where the links go. PaymentsDir (PAYMENTS_DIR) puts the
-	// stand-in in Helcim's place, for development. StripeWebhookSecret
-	// (STRIPE_WEBHOOK_SECRET) still takes Stripe's events for payments
-	// Stripe took before (until decision 0088's step 4). Secrets: never
-	// log them.
-	PaymentsTokenKey    []byte
-	PaymentsDir         string
-	StripeWebhookSecret string
+	// stand-in in Helcim's place, for development. The key is a secret:
+	// never log it.
+	PaymentsTokenKey []byte
+	PaymentsDir      string
 	// BillingHelcimToken turns on paying for Writ through Helcim on
 	// Writ's own account (BILLING_HELCIM_TOKEN, decision 0087), and
 	// BillingDir the stand-in for it (BILLING_DIR), for development: set
@@ -408,12 +405,12 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with META_APP_ID"))
 		}
 	}
-	if strings.TrimSpace(getenv("STRIPE_SECRET_KEY")) != "" {
-		errs = append(errs, errors.New("STRIPE_SECRET_KEY: is no longer read; workspaces connect their own Helcim accounts (PAYMENTS_TOKEN_KEY, decision 0088)"))
-	}
-	cfg.StripeWebhookSecret = strings.TrimSpace(getenv("STRIPE_WEBHOOK_SECRET"))
-	if cfg.StripeWebhookSecret != "" && !strings.HasPrefix(cfg.StripeWebhookSecret, "whsec_") {
-		errs = append(errs, errors.New("STRIPE_WEBHOOK_SECRET: is not a webhook signing secret (whsec_)"))
+	// Stripe is gone (decision 0090): a setting left behind is named, so
+	// it is taken out rather than thought to do something.
+	for _, name := range []string{"STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"} {
+		if strings.TrimSpace(getenv(name)) != "" {
+			errs = append(errs, fmt.Errorf("%s: is no longer read; workspaces connect their own Helcim accounts (PAYMENTS_TOKEN_KEY, decision 0090)", name))
+		}
 	}
 	cfg.PaymentsDir = strings.TrimSpace(getenv("PAYMENTS_DIR"))
 	if v := strings.TrimSpace(getenv("PAYMENTS_TOKEN_KEY")); v != "" {

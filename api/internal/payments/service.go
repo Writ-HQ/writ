@@ -21,8 +21,8 @@ import (
 )
 
 func toAccount(a paymentsdb.PaymentAccount) Account {
-	at, by := a.CreatedAt, a.ConnectedBy
-	return Account{Status: Active, TokenHint: a.TokenHint, ConnectedAt: &at, ConnectedBy: &by}
+	at, by, hint := a.CreatedAt, a.ConnectedBy, a.TokenHint
+	return Account{Status: Active, TokenHint: &hint, ConnectedAt: &at, ConnectedBy: &by}
 }
 
 func connected(ctx context.Context, tx pgx.Tx) (*paymentsdb.PaymentAccount, error) {
@@ -91,7 +91,7 @@ func (s *Service) ConnectAccount(ctx context.Context, user auth.User, m tenants.
 			return err
 		}
 		hint := token[len(token)-4:]
-		a, err := q.ConnectAccount(ctx, paymentsdb.ConnectAccountParams{ID: id, TokenSealed: sealed, TokenHint: &hint, ConnectedBy: user.ID})
+		a, err := q.ConnectAccount(ctx, paymentsdb.ConnectAccountParams{ID: id, TokenSealed: sealed, TokenHint: hint, ConnectedBy: user.ID})
 		if err != nil {
 			return err
 		}
@@ -219,23 +219,18 @@ func (s *Service) LinkURL(tenantID, paymentID uuid.UUID, language string) string
 	return s.opts.WebURL + "/" + language + "/pay#" + s.opts.Sealer.LinkToken(tenantID, paymentID)
 }
 
-// expired reports whether an open Helcim payment's link has run out.
-// Stripe kept its own payments' status.
-func (s *Service) expired(provider, status string, expiresAt *time.Time) bool {
-	return provider == providerHelcim && status == string(Open) && expiresAt != nil && !s.now().Before(*expiresAt)
+// expired reports whether an open payment's link has run out.
+func (s *Service) expired(status string, expiresAt *time.Time) bool {
+	return status == string(Open) && expiresAt != nil && !s.now().Before(*expiresAt)
 }
 
-// providerHelcim is payments.provider for payments taken through Helcim.
-const providerHelcim = "helcim"
-
-// toPayment is a payment as the team sees it: an open Helcim payment
-// whose 24 hours are over is expired, and one still open carries its
-// link.
+// toPayment is a payment as the team sees it: an open payment whose 24
+// hours are over is expired, and one still open carries its link.
 func (s *Service) toPayment(tenantID uuid.UUID, r paymentsdb.ListPaymentsRow) Payment {
 	p := Payment{
 		ID: r.ID, Kind: Kind(r.Kind), AmountCents: r.AmountCents, Currency: r.Currency, Description: r.Description,
 		Status: Status(r.Status), RefundedCents: r.RefundedCents, PayerName: r.PayerName, PayerEmail: r.PayerEmail,
-		CheckoutURL: r.CheckoutUrl, ExpiresAt: r.ExpiresAt, PaidAt: r.PaidAt, SubscriptionStatus: r.SubscriptionStatus,
+		ExpiresAt: r.ExpiresAt, PaidAt: r.PaidAt, SubscriptionStatus: r.SubscriptionStatus,
 		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 	if r.PersonID.Valid {
@@ -247,16 +242,13 @@ func (s *Service) toPayment(tenantID uuid.UUID, r paymentsdb.ListPaymentsRow) Pa
 	if r.PurposeKind != nil && r.PurposeID.Valid {
 		p.Purpose = &Purpose{Kind: PurposeKind(*r.PurposeKind), ID: r.PurposeID.UUID}
 	}
-	if r.Provider == providerHelcim {
-		p.Stoppable = r.SubscriptionStatus != nil && (*r.SubscriptionStatus == subStarting || *r.SubscriptionStatus == subActive)
-		p.CheckoutURL = nil
-		switch {
-		case s.expired(r.Provider, r.Status, r.ExpiresAt):
-			p.Status = Expired
-		case r.Status == string(Open) && s.opts.Sealer != nil:
-			link := s.LinkURL(tenantID, r.ID, r.Language)
-			p.CheckoutURL = &link
-		}
+	p.Stoppable = r.SubscriptionStatus != nil && (*r.SubscriptionStatus == subStarting || *r.SubscriptionStatus == subActive)
+	switch {
+	case s.expired(r.Status, r.ExpiresAt):
+		p.Status = Expired
+	case r.Status == string(Open) && s.opts.Sealer != nil:
+		link := s.LinkURL(tenantID, r.ID, r.Language)
+		p.CheckoutURL = &link
 	}
 	return p
 }

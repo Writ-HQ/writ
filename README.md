@@ -27,20 +27,20 @@ Writ is being prepared for its first pilot, with a constituency office.
 | API, worker and web app | Built, with automated tests |
 | AWS staging | Written in Terraform and tested against a mock; **not applied yet** |
 | Automatic deploys | Written; off until staging exists |
-| Email (Amazon SES), Facebook and Instagram, Stripe | Built; not yet run against the real services |
+| Email (Amazon SES), Facebook and Instagram, Helcim | Built; not yet run against the real services |
 | Production | Does not exist yet |
 
 What has to happen before the pilot and the launch is in [docs/before-launch.md](docs/before-launch.md).
 
 ## Technology
 
-<p align="center"><img src="docs/readme/stack.svg" alt="Web: Next.js, React, TypeScript, Tailwind CSS. API and data: Go, PostgreSQL, Redis or Valkey, OpenAPI. Infrastructure: AWS, Terraform, Docker, GitHub Actions. Services: Zitadel, Vercel, Stripe, Meta." width="100%"></p>
+<p align="center"><img src="docs/readme/stack.svg" alt="Web: Next.js, React, TypeScript, Tailwind CSS. API and data: Go, PostgreSQL, Redis or Valkey, OpenAPI. Infrastructure: AWS, Terraform, Docker, GitHub Actions. Services: Zitadel, Vercel, Meta." width="100%"></p>
 
 ## Architecture
 
 This is the staging design. Production will be a second copy of the same Terraform module. Everything in AWS is in **ca-central-1**.
 
-<p align="center"><img src="docs/readme/architecture.svg" alt="Writ's architecture. The browser and the Next.js web app reach a firewall and load balancer in AWS, which lead to Zitadel and the Go API. The API and a background worker share a PostgreSQL database. Outgoing traffic leaves through NAT to Meta, Stripe and customers' webhook endpoints." width="100%"></p>
+<p align="center"><img src="docs/readme/architecture.svg" alt="Writ's architecture. The browser and the Next.js web app reach a firewall and load balancer in AWS, which lead to Zitadel and the Go API. The API and a background worker share a PostgreSQL database. Outgoing traffic leaves through NAT to Meta, Helcim and customers' webhook endpoints." width="100%"></p>
 
 | Part | What it does |
 |---|---|

@@ -96,7 +96,7 @@
       },
       "payments": {
         "title": "Payments",
-        "desc": "Links that take one-time or monthly payments, straight to your own Stripe account."
+        "desc": "Links that take one-time or monthly payments, straight to your own Helcim account."
       },
       "memberships": {
         "title": "Memberships",
@@ -212,7 +212,7 @@
       },
       "q3": {
         "q": "Where is our data stored?",
-        "a": "In Canadian data centres. Services you choose to connect, such as Facebook, Instagram or Stripe, keep what passes through them under their own terms."
+        "a": "In Canadian data centres. Services you choose to connect, such as Facebook, Instagram or Helcim, keep what passes through them under their own terms."
       },
       "q4": {
         "q": "Can other organisations see our data?",
@@ -261,7 +261,7 @@
       "n5": "Writ is in development. Features described on this page may not all be available during the pilot, and some depend on the kind of organisation: petitions are for campaigns, advocacy groups and charities; memberships and volunteer shifts for advocacy groups and charities; payments for advocacy groups, charities and businesses. Availability, pricing and terms are confirmed with each organisation when it joins.",
       "n6": "Writ is not affiliated with Elections Canada, with any provincial, territorial or municipal elections authority, or with any political party. Lists of electors supplied by an elections authority remain subject to that authority's rules on their use.",
       "n7": "Each organisation remains responsible for complying with the laws that apply to it, including privacy and anti-spam law, such as Canada's Anti-Spam Legislation (CASL), and election and election finance law for campaigns. Writ provides tools to record consent and handle unsubscribes, but does not give legal advice.",
-      "n8": "Email is delivered through Amazon Web Services in Canada. Facebook and Instagram features use Meta's platforms, and payments are processed by Stripe. Both require each organisation to connect its own accounts, are subject to those companies' terms, and may involve processing outside Canada.",
+      "n8": "Email is delivered through Amazon Web Services in Canada. Facebook and Instagram features use Meta's platforms, and payments are processed by Helcim. Both require each organisation to connect its own accounts, are subject to those companies' terms, and may involve processing outside Canada.",
       "n9": "Every team member signs in with multi-factor authentication. Exports, role changes, sends and other sensitive actions are recorded in a log that cannot be edited or deleted.",
       "n10": "Facebook and Instagram are trademarks of Meta Platforms, Inc.; Writ is not affiliated with or endorsed by Meta. Names, places and figures in product images are fictional. For more information, see the <terms>Terms of service</terms> and the <privacy>Privacy policy</privacy>.",
       "copyright": "© {year} Writ",
@@ -406,7 +406,7 @@
       },
       "payments": {
         "title": "Get paid with a link.",
-        "desc": "Once or every month, straight into your own Stripe account."
+        "desc": "Once or every month, straight into your own Helcim account."
       },
       "tasks": {
         "title": "One shared to-do list.",
@@ -1458,7 +1458,7 @@
       "p1": "<b>Encrypted as it travels and where it rests.</b> That covers the connection to your browser, the database and your files.",
       "p2": "<b>Never sold, shared or used to train AI.</b> We use it only to run Writ for you. That includes voter data.",
       "p3": "<b>No tracking on this website.</b> No analytics, no advertising and no social media pixels.",
-      "more": "If you connect Facebook, Instagram or Stripe, what passes through them follows their own terms. See our <link>subprocessors</link>."
+      "more": "If you connect Facebook, Instagram or Helcim, what passes through them follows their own terms. See our <link>subprocessors</link>."
     },
     "signIn": {
       "intro": "Everyone on your team signs in with a second step, or with a passkey. There are no exceptions, owners included.",
@@ -1522,7 +1522,7 @@
       "intro": "Writ takes care of what people send you, too.",
       "p1": "<b>Documents are scanned first.</b> A file added to a case is checked for malware before anyone can open it. An infected one is deleted.",
       "p2": "<b>Pictures lose their location.</b> Writ removes hidden details, such as where a photo was taken, from pictures you post or email.",
-      "p3": "<b>Writ never sees card numbers.</b> Payments happen on Stripe’s pages and go straight to your own Stripe account.",
+      "p3": "<b>Writ never sees card numbers.</b> Cards are typed into Helcim’s secure form, and payments go straight to your own Helcim account.",
       "p4": "<b>No hidden trackers in email.</b> Writ doesn’t check who opened a message, and every mailing has an unsubscribe link."
     },
     "control": {
@@ -5206,8 +5206,7 @@
         "months": "{count, plural, one {# month} other {# months}}"
       },
       "monthly": {
-        "active": "Paid each month by card: each payment adds a month.",
-        "cancelled": "Monthly payments set up through Stripe still pay for this cancelled membership. Cancel them in your Stripe Dashboard too."
+        "active": "Paid each month by card: each payment adds a month."
       },
       "table": {
         "label": "Memberships",
@@ -5271,7 +5270,7 @@
       "cancel": {
         "open": "Cancel membership",
         "title": "Cancel this membership?",
-        "body": "Its terms stay on record, and a renewal can take it back. Its monthly card payments stop; any set up through Stripe before go on until you cancel them in Stripe.",
+        "body": "Its terms stay on record, and a renewal can take it back. Its monthly card payments stop.",
         "confirm": "Cancel it",
         "done": "Membership cancelled."
       },

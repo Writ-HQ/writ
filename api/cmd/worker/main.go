@@ -294,8 +294,6 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.BreachNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.SuspensionNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.ErrorAlertWorker{DB: pool, Mailer: mailer})
-	// Events from Stripe (decision 0057), for payments Stripe took
-	// before Helcim: the worker records them, and never calls Stripe.
 	// Attempts to pay through Helcim whose page closed are looked for
 	// with the workspace's token (decision 0088). A payment asked for a
 	// membership adds its term (decision 0062), published to the
@@ -306,7 +304,6 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	webhookService := webhooks.NewService(pool, inserter, webhookSealer, environment(getenv) == "local")
 	memberService := memberships.NewService(pool, nil, webhookService)
-	river.AddWorker(workers, &payments.EventWorker{DB: pool, OnPaid: memberService.OnPaid})
 	paymentService := payments.NewService(pool, inserter, payments.Options{Provider: paymentProvider, Sealer: paymentSealer})
 	paymentService.WhenPaid(memberService.OnPaid)
 	river.AddWorker(workers, &payments.CheckWorker{Service: paymentService})

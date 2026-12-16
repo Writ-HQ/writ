@@ -82,7 +82,6 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &messaging.WelcomeWorker{DB: db.App, Mailer: box.mailer()})
 	// As the worker: a paid membership link adds a term (decision 0062).
 	members := memberships.NewService(db.App, nil, webhooks.NewService(db.App, inserter(t), testWebhookSealer(t), true))
-	river.AddWorker(workers, &payments.EventWorker{DB: db.App, OnPaid: members.OnPaid})
 	paymentService := payments.NewService(db.App, inserter(t), payments.Options{Provider: testPayments, Sealer: testPaymentSealer})
 	paymentService.WhenPaid(members.OnPaid)
 	river.AddWorker(workers, &payments.CheckWorker{Service: paymentService})

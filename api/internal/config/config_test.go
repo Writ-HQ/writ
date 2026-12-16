@@ -379,7 +379,7 @@ func TestLoadWebhookSecretKey(t *testing.T) {
 
 func TestLoadPayments(t *testing.T) {
 	cfg, err := Load(required(nil))
-	if err != nil || cfg.PaymentsTokenKey != nil || cfg.PaymentsDir != "" || cfg.StripeWebhookSecret != "" {
+	if err != nil || cfg.PaymentsTokenKey != nil || cfg.PaymentsDir != "" {
 		t.Fatalf("payments are on by default: %+v, %v", cfg, err)
 	}
 	key := "bm90LWEtcmVhbC1rZXktbm90LWEtcmVhbC1rZXktISE=" // 32 bytes, fictional
@@ -391,20 +391,15 @@ func TestLoadPayments(t *testing.T) {
 	if cfg, err = Load(required(standIn)); err != nil || cfg.PaymentsDir != "/tmp/payments" {
 		t.Errorf("stand-in: %v", err)
 	}
-	// Stripe's webhook stays on its own, for payments Stripe took before.
-	stripe := map[string]string{"STRIPE_WEBHOOK_SECRET": "whsec_notARealSecret"} //nolint:gosec // fictional
-	if cfg, err = Load(required(stripe)); err != nil || cfg.StripeWebhookSecret != "whsec_notARealSecret" || cfg.PaymentsTokenKey != nil {
-		t.Errorf("Stripe's webhook: %v", err)
-	}
 
 	// Half set up is refused at start-up, naming what is wrong, never the
 	// secret.
 	for name, changes := range map[string]map[string]string{
-		"PAYMENTS_TOKEN_KEY: must be":   {"PAYMENTS_TOKEN_KEY": "notARealKey"},
-		"WEB_URL: is required":          {"WEB_URL": ""},
-		"PAYMENTS_DIR: needs":           {"PAYMENTS_TOKEN_KEY": "", "PAYMENTS_DIR": "/tmp/payments"},
-		"STRIPE_SECRET_KEY: is no":      {"STRIPE_SECRET_KEY": "sk_test_notARealKey000"},
-		"STRIPE_WEBHOOK_SECRET: is not": {"STRIPE_WEBHOOK_SECRET": "notARealSecret"},
+		"PAYMENTS_TOKEN_KEY: must be":  {"PAYMENTS_TOKEN_KEY": "notARealKey"},
+		"WEB_URL: is required":         {"WEB_URL": ""},
+		"PAYMENTS_DIR: needs":          {"PAYMENTS_TOKEN_KEY": "", "PAYMENTS_DIR": "/tmp/payments"},
+		"STRIPE_SECRET_KEY: is no":     {"STRIPE_SECRET_KEY": "sk_test_notARealKey000"},
+		"STRIPE_WEBHOOK_SECRET: is no": {"STRIPE_WEBHOOK_SECRET": "whsec_notARealSecret"}, //nolint:gosec // fictional
 	} {
 		env := map[string]string{}
 		for k, v := range helcim {

@@ -2,7 +2,6 @@ package e2e
 
 import (
 	"bytes"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,20 +14,17 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/payments"
-	"github.com/Writ-HQ/writ/api/internal/stripehook"
 )
 
 // testPayments stands in for Helcim (decision 0088), and
 // testPaymentSealer seals the workspaces' tokens and signs links for the
-// API and the worker alike. testStripeSecret signs the events tests send
-// as Stripe would, for payments Stripe took before Helcim.
+// API and the worker alike.
 var (
 	testPayments      *payments.StandIn
 	testPaymentSealer *payments.Sealer
 )
 
 const (
-	testStripeSecret = "whsec_test0000000000000000e2e"
 	// testHelcimToken is a fictional token the stand-in accepts.
 	testHelcimToken = "notARealHelcimToken0000" //nolint:gosec // fictional
 )
@@ -430,165 +426,5 @@ func TestPayments(t *testing.T) {
 	if err := db.Superuser.QueryRow(t.Context(), "SELECT count(*) FROM payment_accounts WHERE tenant_id = $1 AND token_sealed IS NOT NULL", tenant).
 		Scan(&tokens); err != nil || tokens != 0 {
 		t.Errorf("%d tokens kept after disconnecting (%v)", tokens, err)
-	}
-}
-
-// legacyStripePayment makes a payment as Stripe took them before Helcim
-// (decision 0057), straight in the database, on a Stripe account
-// disconnected when Helcim was connected: its events still arrive until
-// step 4 of decision 0088 removes them. It returns the account's and the
-// Checkout Session's ids.
-func legacyStripePayment(t *testing.T, tenantID uuid.UUID, by person, kind oapi.PaymentKind, amountCents int64, description string,
-	personID *uuid.UUID, membershipID *uuid.UUID,
-) (paymentID uuid.UUID, account, session string) {
-	t.Helper()
-	ctx := t.Context()
-	account = "acct_e2e" + strings.ReplaceAll(tenantID.String(), "-", "")
-	var accountID uuid.UUID
-	err := db.Superuser.QueryRow(ctx, `INSERT INTO payment_accounts (tenant_id, provider, provider_account_id, details_submitted, charges_enabled, connected_by, disconnected_at)
-		VALUES ($1, 'stripe', $2, true, true, $3, now())
-		ON CONFLICT (provider_account_id) DO UPDATE SET updated_at = now() RETURNING id`, tenantID, account, by.id).Scan(&accountID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	session = "cs_e2e" + strings.ReplaceAll(uuid.NewString(), "-", "")
-	var purposeKind *string
-	if membershipID != nil {
-		k := "membership"
-		purposeKind = &k
-	}
-	err = db.Superuser.QueryRow(ctx, `INSERT INTO payments (tenant_id, account_id, person_id, kind, amount_cents, description, status, provider,
-			checkout_session_id, checkout_url, expires_at, requested_by, purpose_kind, purpose_id)
-		VALUES ($1, $2, $3, $4, $5, $6, 'open', 'stripe', $7, 'https://checkout.stripe.test/' || $7, now() + interval '1 day', $8, $9, $10)
-		RETURNING id`, tenantID, accountID, personID, string(kind), amountCents, description, session, by.id, purposeKind, membershipID).Scan(&paymentID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return paymentID, account, session
-}
-
-// stripeEventAt sends an event to the webhook, signed as signature says.
-func stripeEventAt(t *testing.T, api http.Handler, event map[string]any, signature func([]byte) string) *httptest.ResponseRecorder {
-	t.Helper()
-	body, err := json.Marshal(event)
-	if err != nil {
-		t.Fatal(err)
-	}
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/webhooks/stripe", bytes.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Request-ID", "req-tenants")
-	if signature != nil {
-		req.Header.Set("Stripe-Signature", signature(body))
-	}
-	rec := httptest.NewRecorder()
-	api.ServeHTTP(rec, req)
-	return rec
-}
-
-func stripeEvent(t *testing.T, api http.Handler, event map[string]any) {
-	t.Helper()
-	rec := stripeEventAt(t, api, event, func(b []byte) string { return stripehook.Sign(b, testStripeSecret, time.Now()) })
-	requireStatus(t, rec, http.StatusOK)
-}
-
-func newEvent(account, kind string, object map[string]any) map[string]any {
-	return map[string]any{"id": "evt_" + strings.ReplaceAll(uuid.NewString(), "-", ""), "type": kind, "account": account,
-		"created": time.Now().Unix(), "data": map[string]any{"object": object}}
-}
-
-// Payments Stripe took before Helcim are still recorded from Stripe's
-// webhook (decision 0088, until step 4): paid, refunded, and the monthly
-// ones renewed and cancelled.
-func TestStripePaymentsBeforeHelcim(t *testing.T) {
-	api := newAPI(t, auth.Options{})
-	startMailWorker(t)
-	tm := newTeamOfKind(t, api, "Example Food Bank", oapi.TenantKindCharity)
-	owner, staff := tm.people["owner"], tm.people["staff"]
-	tenant := tm.tenant.Id
-	connectHelcim(t, api, owner, tenant)
-	sam := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Sam", "emails": []string{"sam@example.test"}})
-
-	onceID, account, session := legacyStripePayment(t, tenant, staff, oapi.OneOff, 2500, "Spring appeal", &sam.Id, nil)
-	// A Stripe link is shown as Stripe made it, and Helcim's account is
-	// still the one connected.
-	if p := getPayment(t, api, staff, tenant, onceID); p.CheckoutUrl == nil || !strings.HasPrefix(*p.CheckoutUrl, "https://checkout.stripe.test/") {
-		t.Errorf("Stripe payment = %+v", p)
-	}
-	if a := decode[oapi.PaymentAccount](t, call(t, api, staff, http.MethodGet, paymentAccountPath(tenant), nil)); a.Status != oapi.PaymentAccountStatusActive {
-		t.Errorf("account = %+v", a)
-	}
-
-	// The webhook takes only what Stripe signed, recently.
-	completed := newEvent(account, "checkout.session.completed", map[string]any{
-		"id": session, "mode": "payment", "payment_status": "paid", "payment_intent": "pi_once1",
-		"customer_details": map[string]any{"email": "sam.other@example.test", "name": "Sam Lee"},
-	})
-	requireError(t, stripeEventAt(t, api, completed, nil), http.StatusForbidden, apierror.PermissionDenied)
-	requireError(t, stripeEventAt(t, api, completed, func(b []byte) string { return stripehook.Sign(b, "whsec_wrong", time.Now()) }),
-		http.StatusForbidden, apierror.PermissionDenied)
-	requireError(t, stripeEventAt(t, api, completed, func(b []byte) string { return stripehook.Sign(b, testStripeSecret, time.Now().Add(-6*time.Minute)) }),
-		http.StatusForbidden, apierror.PermissionDenied)
-	// Paid, with what the payer told Stripe. Sent twice, it counts once.
-	stripeEvent(t, api, completed)
-	stripeEvent(t, api, completed)
-	once := waitForPayment(t, api, staff, tenant, onceID, func(p oapi.Payment) bool { return p.Status == oapi.PaymentStatusPaid })
-	if once.PaidAt == nil || once.CheckoutUrl != nil || once.PersonId == nil || *once.PersonId != sam.Id ||
-		once.PayerEmail == nil || *once.PayerEmail != "sam.other@example.test" {
-		t.Errorf("paid = %+v", once)
-	}
-
-	// A monthly one for no one: paying it adds the payer and starts the
-	// monthly payments; the next month's is a new payment, once.
-	monthlyID, _, monthlySession := legacyStripePayment(t, tenant, staff, oapi.Monthly, 1000, "Monthly giving", nil, nil)
-	stripeEvent(t, api, newEvent(account, "checkout.session.completed", map[string]any{
-		"id": monthlySession, "mode": "subscription", "payment_status": "paid", "subscription": "sub_monthly1",
-		"invoice": "in_first1", "customer_details": map[string]any{"email": "riley@example.test", "name": "Riley Example"},
-	}))
-	monthly := waitForPayment(t, api, staff, tenant, monthlyID, func(p oapi.Payment) bool { return p.Status == oapi.PaymentStatusPaid })
-	// Stripe's monthly payments are cancelled in Stripe, not from Writ.
-	if monthly.SubscriptionStatus == nil || *monthly.SubscriptionStatus != oapi.SubscriptionStatusActive || monthly.PersonId == nil ||
-		monthly.SubscriptionStoppable {
-		t.Fatalf("monthly = %+v", monthly)
-	}
-	stripeEvent(t, api, newEvent(account, "invoice.paid", map[string]any{
-		"id": "in_first1", "billing_reason": "subscription_create", "amount_paid": 1000, "subscription": "sub_monthly1"}))
-	renewal := newEvent(account, "invoice.paid", map[string]any{
-		"id": "in_second1", "billing_reason": "subscription_cycle", "amount_paid": 1000, "payment_intent": "pi_second1",
-		"parent": map[string]any{"subscription_details": map[string]any{"subscription": "sub_monthly1"}}})
-	stripeEvent(t, api, renewal)
-	stripeEvent(t, api, newEvent(account, "invoice.paid", renewal["data"].(map[string]any)["object"].(map[string]any)))
-	var rileys []oapi.Payment
-	deadline := time.Now().Add(15 * time.Second)
-	for len(rileys) < 2 && time.Now().Before(deadline) {
-		rileys = listPayments(t, api, staff, tenant, "?person_id="+monthly.PersonId.String())
-		time.Sleep(50 * time.Millisecond)
-	}
-	time.Sleep(300 * time.Millisecond)
-	rileys = listPayments(t, api, staff, tenant, "?person_id="+monthly.PersonId.String())
-	if len(rileys) != 2 || rileys[0].Kind != oapi.Monthly || rileys[0].RequestedBy != nil || rileys[0].Status != oapi.PaymentStatusPaid {
-		t.Errorf("Riley's payments = %+v", rileys)
-	}
-
-	// Refunds and cancelling happen in Stripe; Writ records them.
-	stripeEvent(t, api, newEvent(account, "charge.refunded", map[string]any{"payment_intent": "pi_once1", "amount_refunded": 2500}))
-	waitForPayment(t, api, staff, tenant, onceID, func(p oapi.Payment) bool { return p.Status == oapi.PaymentStatusRefunded && p.RefundedCents == 2500 })
-	stripeEvent(t, api, newEvent(account, "customer.subscription.deleted", map[string]any{"id": "sub_monthly1"}))
-	waitForPayment(t, api, staff, tenant, monthlyID, func(p oapi.Payment) bool {
-		return p.SubscriptionStatus != nil && *p.SubscriptionStatus == oapi.SubscriptionStatusCancelled
-	})
-
-	// Events for accounts no one has, or of kinds Writ does not use, are
-	// taken and ignored; a body that is not an event is not.
-	stripeEvent(t, api, newEvent("acct_nobody1", "checkout.session.completed", map[string]any{"id": "cs_nobody1"}))
-	stripeEvent(t, api, newEvent(account, "payout.paid", map[string]any{"id": "po_1"}))
-	requireError(t, stripeEventAt(t, api, map[string]any{"type": "account.updated"}, func(b []byte) string {
-		return stripehook.Sign(b, testStripeSecret, time.Now())
-	}), http.StatusBadRequest, apierror.BadRequest)
-	// A Stripe account's events never connect it again over Helcim's.
-	stripeEvent(t, api, newEvent(account, "account.updated", map[string]any{"id": account, "charges_enabled": true, "details_submitted": true}))
-	time.Sleep(300 * time.Millisecond)
-	if a := decode[oapi.PaymentAccount](t, call(t, api, staff, http.MethodGet, paymentAccountPath(tenant), nil)); a.Status != oapi.PaymentAccountStatusActive ||
-		a.TokenHint == nil || *a.TokenHint != "0000" {
-		t.Errorf("account after Stripe's event = %+v", a)
 	}
 }

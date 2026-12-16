@@ -37,7 +37,7 @@ Instagram inbox, and scheduled posts with approval.
 | Email templates, scheduled sends, images, A/B tests | All three | Core |
 | Two-way texting and broadcasts | GoHighLevel, CiviCRM (extension) | Core |
 | Booking calendars with reminders | GoHighLevel | Core |
-| Payments (Stripe), one-off and recurring | All three | Core |
+| Payments (Helcim; Stripe until decision 0087), one-off and recurring | All three | Core |
 | Events: registration, tickets, check-in | Blackbaud, CiviCRM | Core |
 | Activity timeline and tasks not tied to a case | CiviCRM, Blackbaud | Core |
 | Reports and dashboards you build yourself | All three | Core |
@@ -139,7 +139,7 @@ more, for the current team.
    - email templates and scheduled sends (M)
    - activity timeline and tasks (M)
    - automation switches, then a simple builder (L)
-   - payments through Stripe behind a Go interface (L)
+   - payments behind a Go interface (L; Stripe at first, Helcim since decisions 0087 to 0090)
    - public API keys and outgoing webhooks (M)
 3. **The second market's pack** (decision 1 below):
    - Nonprofit: CRA receipts (L), recurring gifts and pledges (M),

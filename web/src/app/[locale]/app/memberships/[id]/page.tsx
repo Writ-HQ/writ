@@ -89,11 +89,7 @@ export default async function MembershipPage({ params }: Props) {
         />
       </div>
 
-      {m.monthly_payments && (
-        <p className={`mt-5 rounded-xl p-4 text-[15px] leading-[1.55] ${m.status === "cancelled" ? "bg-bad/10 text-bad" : "bg-panel"}`}>
-          {m.status === "cancelled" ? t("monthly.cancelled") : t("monthly.active")}
-        </p>
-      )}
+      {m.monthly_payments && <p className="mt-5 rounded-xl bg-panel p-4 text-[15px] leading-[1.55]">{t("monthly.active")}</p>}
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Card title={t("details")}>
