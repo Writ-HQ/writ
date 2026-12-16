@@ -723,7 +723,11 @@ here as its checks pass.
   - Check that the tasks reach a real provider on 587 and 465 through the
     NAT, by connecting a Gmail and a Microsoft 365 test mailbox.
   - A lawyer to confirm that one-to-one email from a staff member's
-    mailbox needs no unsubscribe link under CASL.
+    mailbox needs no unsubscribe link under CASL, and that one may go to
+    a person who opted out of email when it is about their own matter
+    (the form warns but sends).
+  - Send a one-to-one email through a real Gmail mailbox and check it
+    arrives, threads and shows the sender's name as expected.
 
   See decision 0086.
 

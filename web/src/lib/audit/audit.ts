@@ -57,6 +57,7 @@ export const knownActions = [
   "mailbox.connected",
   "mailbox.disconnected",
   "mailbox.needs_reconnect",
+  "email.sent",
   "mailing.cancelled",
   "mailing.review_approved",
   "mailing.review_refused",
