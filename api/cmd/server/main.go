@@ -183,9 +183,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}); err != nil {
 		return err
 	}
-	// Payments (decision 0057): Stripe with STRIPE_SECRET_KEY, the
-	// stand-in with PAYMENTS_DIR; with neither, no payment links are made.
-	paymentProvider, err := payments.Setup(payments.Settings{SecretKey: cfg.StripeSecretKey, Dir: cfg.PaymentsDir})
+	// Payments (decisions 0057 and 0088): each workspace's own Helcim
+	// account with PAYMENTS_TOKEN_KEY, the stand-in with PAYMENTS_DIR too;
+	// without the key, no payment links are made.
+	paymentSettings := payments.Settings{Dir: cfg.PaymentsDir}
+	if cfg.PaymentsTokenKey != nil {
+		paymentSettings.TokenKey = base64.StdEncoding.EncodeToString(cfg.PaymentsTokenKey)
+	}
+	paymentProvider, paymentSealer, err := payments.Setup(paymentSettings)
 	if err != nil {
 		return err
 	}
@@ -238,7 +243,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	formService := forms.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService)
 	socialService := social.NewService(pool, inserter, socialOpts)
 	paymentService := payments.NewService(pool, inserter, payments.Options{
-		Provider: paymentProvider, WebhookSecret: cfg.StripeWebhookSecret, WebURL: cfg.WebOrigin,
+		Provider: paymentProvider, Sealer: paymentSealer, WebhookSecret: cfg.StripeWebhookSecret, WebURL: cfg.WebOrigin,
 	})
 	billingService := billing.NewService(pool, inserter, billing.Options{
 		Provider: billingProvider, Plans: cfg.BillingPlans, WebhookVerifier: cfg.BillingWebhookVerifier,
@@ -246,6 +251,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// Memberships (decision 0062) ask the payments module for payment
 	// links; the worker adds a term when one is paid.
 	memberService := memberships.NewService(pool, paymentService, webhookService)
+	// A payment asked for a membership adds its term as it is paid, on
+	// the payment page or in the worker's check (decision 0088).
+	paymentService.WhenPaid(memberService.OnPaid)
 	// Changes to how people sign in are recorded as security events and,
 	// with email, told to their person (decision 0069).
 	signInMethods := auth.NewSignInMethods(pool)

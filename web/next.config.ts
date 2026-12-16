@@ -116,6 +116,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // A payment link's page is never framed: a framed pay button could
+        // be clicked by a trick (decision 0088). Helcim's card form opens
+        // inside it, which this does not limit.
+        source: "/:locale(en|fr)/pay",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      {
         // The embed page is made to be framed by a tenant's own website,
         // whatever its address (decision 0045). It only asks someone to
         // sign up; nothing counts until they confirm from their email.

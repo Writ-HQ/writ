@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkRequest, formatCents, parseDollars } from "./payments";
+import { checkPayer, checkRequest, formatCents, parseDollars, readPayToken } from "./payments";
 
 describe("parseDollars", () => {
   it.each([
@@ -33,5 +33,32 @@ describe("formatCents", () => {
   it("words dollars in each language", () => {
     expect(formatCents(2550, "en")).toBe("$25.50");
     expect(formatCents(2550, "fr").replace(/\s/g, " ")).toBe("25,50 $");
+  });
+});
+
+describe("readPayToken", () => {
+  it("reads the token from the fragment", () => {
+    expect(readPayToken("#AbCdEfGhIjKlMnOpQrSt_-0123")).toBe("AbCdEfGhIjKlMnOpQrSt_-0123");
+    expect(readPayToken("AbCdEfGhIjKlMnOpQrSt")).toBe("AbCdEfGhIjKlMnOpQrSt");
+  });
+
+  it.each(["", "#", "#short", "#has space in it 0123456", "#plus+sign0123456789012", `#${"a".repeat(129)}`])("refuses %s", (hash) => {
+    expect(readPayToken(hash)).toBeNull();
+  });
+});
+
+describe("checkPayer", () => {
+  it("takes an email with or without a name", () => {
+    expect(checkPayer({ name: " Alex Tremblay ", email: " alex@example.ca " })).toEqual({ ok: true, name: "Alex Tremblay", email: "alex@example.ca" });
+    expect(checkPayer({ name: "", email: "alex@example.ca" })).toEqual({ ok: true, name: "", email: "alex@example.ca" });
+  });
+
+  it.each(["", "alex", "alex@", "Alex <alex@example.ca>", "a@b.ca, c@d.ca", "alex @example.ca"])("refuses the email %s", (email) => {
+    expect(checkPayer({ name: "", email })).toEqual({ ok: false, problems: { email: "email" } });
+  });
+
+  it("refuses a name too long or on two lines", () => {
+    expect(checkPayer({ name: "a".repeat(301), email: "alex@example.ca" })).toEqual({ ok: false, problems: { name: "name" } });
+    expect(checkPayer({ name: "Alex\nTremblay", email: "alex@example.ca" })).toEqual({ ok: false, problems: { name: "name" } });
   });
 });

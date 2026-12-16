@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/Writ-HQ/writ/api/internal/helcim"
 )
 
 // Provider is what Writ asks of Helcim, on Writ's own Helcim account
@@ -143,15 +145,7 @@ func (p Payment) failed() bool {
 }
 
 // helcimZone is Helcim's own time zone: its dates are Mountain time.
-var helcimZone = mustLoad("America/Edmonton")
-
-func mustLoad(name string) *time.Location {
-	loc, err := time.LoadLocation(name)
-	if err != nil {
-		panic(err)
-	}
-	return loc
-}
+var helcimZone = helcim.Zone
 
 // dayOf is the start of t's day in Helcim's time zone.
 func dayOf(t time.Time) time.Time {
@@ -171,13 +165,7 @@ func parseDay(s string) *time.Time {
 }
 
 // parseTime reads Helcim's "YYYY-MM-DD HH:MM:SS", Mountain time.
-func parseTime(s string) (time.Time, bool) {
-	t, err := time.ParseInLocation(time.DateTime, strings.TrimSpace(s), helcimZone)
-	if err != nil || t.Year() < 2000 {
-		return time.Time{}, false
-	}
-	return t, true
-}
+func parseTime(s string) (time.Time, bool) { return helcim.ParseTime(s) }
 
 // idempotencyKey is Helcim's Recurring API key for a request made once
 // for id: exactly 25 letters and digits.

@@ -104,15 +104,17 @@ type Config struct {
 	// MetaGraphVersion is the Graph API version called, such as v27.0
 	// (META_GRAPH_VERSION; empty is the social module's default).
 	MetaGraphVersion string
-	// StripeSecretKey turns on payments through Stripe (STRIPE_SECRET_KEY,
-	// decision 0057), and PaymentsDir the stand-in for Stripe
-	// (PAYMENTS_DIR), for development: set one, not both. Either needs
-	// StripeWebhookSecret (STRIPE_WEBHOOK_SECRET, the endpoint's signing
-	// secret) and WEB_URL, where Stripe sends people back. Secrets: never
+	// PaymentsTokenKey turns on workspaces' payments through their own
+	// Helcim accounts (PAYMENTS_TOKEN_KEY, 32 bytes in base64, decision
+	// 0088): it seals their API tokens and signs payment links, and needs
+	// WEB_URL, where the links go. PaymentsDir (PAYMENTS_DIR) puts the
+	// stand-in in Helcim's place, for development. StripeWebhookSecret
+	// (STRIPE_WEBHOOK_SECRET) still takes Stripe's events for payments
+	// Stripe took before (until decision 0088's step 4). Secrets: never
 	// log them.
-	StripeSecretKey     string
-	StripeWebhookSecret string
+	PaymentsTokenKey    []byte
 	PaymentsDir         string
+	StripeWebhookSecret string
 	// BillingHelcimToken turns on paying for Writ through Helcim on
 	// Writ's own account (BILLING_HELCIM_TOKEN, decision 0087), and
 	// BillingDir the stand-in for it (BILLING_DIR), for development: set
@@ -381,25 +383,26 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, errors.New("SOCIAL_TOKEN_KEY: is required with META_APP_ID"))
 		}
 	}
-	cfg.StripeSecretKey = strings.TrimSpace(getenv("STRIPE_SECRET_KEY"))
-	cfg.StripeWebhookSecret = strings.TrimSpace(getenv("STRIPE_WEBHOOK_SECRET"))
-	cfg.PaymentsDir = strings.TrimSpace(getenv("PAYMENTS_DIR"))
-	switch {
-	case cfg.StripeSecretKey != "" && cfg.PaymentsDir != "":
-		errs = append(errs, errors.New("STRIPE_SECRET_KEY and PAYMENTS_DIR: set one, not both (Stripe or the stand-in)"))
-	case cfg.StripeSecretKey != "" && !stripeKeyShape.MatchString(cfg.StripeSecretKey):
-		errs = append(errs, errors.New("STRIPE_SECRET_KEY: is not a Stripe secret or restricted key (sk_ or rk_)"))
+	if strings.TrimSpace(getenv("STRIPE_SECRET_KEY")) != "" {
+		errs = append(errs, errors.New("STRIPE_SECRET_KEY: is no longer read; workspaces connect their own Helcim accounts (PAYMENTS_TOKEN_KEY, decision 0088)"))
 	}
+	cfg.StripeWebhookSecret = strings.TrimSpace(getenv("STRIPE_WEBHOOK_SECRET"))
 	if cfg.StripeWebhookSecret != "" && !strings.HasPrefix(cfg.StripeWebhookSecret, "whsec_") {
 		errs = append(errs, errors.New("STRIPE_WEBHOOK_SECRET: is not a webhook signing secret (whsec_)"))
 	}
-	if cfg.StripeSecretKey != "" || cfg.PaymentsDir != "" {
-		if cfg.StripeWebhookSecret == "" {
-			errs = append(errs, errors.New("STRIPE_WEBHOOK_SECRET: is required with STRIPE_SECRET_KEY or PAYMENTS_DIR"))
+	cfg.PaymentsDir = strings.TrimSpace(getenv("PAYMENTS_DIR"))
+	if v := strings.TrimSpace(getenv("PAYMENTS_TOKEN_KEY")); v != "" {
+		key, err := base64.StdEncoding.DecodeString(v)
+		if err != nil || len(key) != 32 {
+			errs = append(errs, errors.New("PAYMENTS_TOKEN_KEY: must be 32 bytes in base64 (openssl rand -base64 32)"))
+		} else {
+			cfg.PaymentsTokenKey = key
 		}
 		if cfg.WebOrigin == "" {
-			errs = append(errs, errors.New("WEB_URL: is required with STRIPE_SECRET_KEY or PAYMENTS_DIR (Stripe sends people back to it)"))
+			errs = append(errs, errors.New("WEB_URL: is required with PAYMENTS_TOKEN_KEY (payment links go to it)"))
 		}
+	} else if cfg.PaymentsDir != "" {
+		errs = append(errs, errors.New("PAYMENTS_DIR: needs PAYMENTS_TOKEN_KEY"))
 	}
 
 	errs = append(errs, loadBilling(&cfg, getenv)...)
@@ -505,8 +508,6 @@ var (
 	// passkeyDomainShape is a host name: WebAuthn's relying party id.
 	passkeyDomainShape = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
 	graphVersionShape  = regexp.MustCompile(`^v[1-9][0-9]?\.[0-9]$`)
-	// stripeKeyShape is a Stripe secret or restricted key.
-	stripeKeyShape = regexp.MustCompile(`^(sk|rk)_(test|live)_[A-Za-z0-9]{10,}$`)
 )
 
 // webOrigin returns the origin of the web app's address: a scheme and a

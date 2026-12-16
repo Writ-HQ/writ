@@ -6,18 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
-	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
-)
 
-// helcimAPI is Helcim's API (decision 0087).
-const helcimAPI = "https://api.helcim.com/v2"
+	"github.com/Writ-HQ/writ/api/internal/helcim"
+)
 
 // pageSize is the most Helcim's Recurring API lists at once.
 const pageSize = 100
@@ -25,140 +21,43 @@ const pageSize = 100
 // maxPages bounds a listing: 100 pages of 100 subscriptions.
 const maxPages = 100
 
-var helcimIDShape = regexp.MustCompile(`^[0-9]{1,20}$`)
+var helcimIDShape = helcim.IDShape
 
 // Helcim is the provider on Writ's own Helcim account, through its API
 // token. Every call is made by Writ's server; card details never pass
 // through it.
 type Helcim struct {
-	token string
-	base  string
-	http  *http.Client
+	token  string
+	client *helcim.Client
 }
 
 // NewHelcim returns the provider; base "" is Helcim's own API (tests pass
 // another).
 func NewHelcim(token, base string) *Helcim {
-	if base == "" {
-		base = helcimAPI
-	}
-	return &Helcim{token: token, base: strings.TrimRight(base, "/"), http: &http.Client{Timeout: 20 * time.Second}}
+	return &Helcim{token: token, client: helcim.New(base)}
 }
 
-// do sends a request and decodes a 2xx answer into out (unless nil). A
-// 204 leaves out as it is. A 404 is ErrNotFound; any other refusal is
-// ErrProviderUnavailable naming the status and Helcim's error codes,
-// never its messages, which can repeat what was sent.
+// do sends a request with Writ's token (helcim.Client.Do). A 404 is
+// ErrNotFound; any other refusal is ErrProviderUnavailable.
 func (h *Helcim) do(ctx context.Context, method, path string, query url.Values, body any, key string, out any) error {
-	var reader io.Reader
-	if body != nil {
-		data, err := json.Marshal(body)
-		if err != nil {
-			return err
-		}
-		reader = bytes.NewReader(data)
-	}
-	target := h.base + path
-	if len(query) > 0 {
-		target += "?" + query.Encode()
-	}
-	req, err := http.NewRequestWithContext(ctx, method, target, reader)
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Api-Token", h.token)
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	if key != "" {
-		req.Header.Set("Idempotency-Key", key)
-	}
-	resp, err := h.http.Do(req)
-	if err != nil {
-		return fmt.Errorf("%w: %s %s: %w", ErrProviderUnavailable, method, path, errors.Unwrap(err))
-	}
-	defer func() { _ = resp.Body.Close() }()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-	if err != nil {
-		return fmt.Errorf("%w: reading Helcim's answer: %w", ErrProviderUnavailable, err)
-	}
+	return providerError(h.client.Do(ctx, h.token, method, path, query, body, key, out))
+}
+
+// providerError gives Helcim's errors billing's names.
+func providerError(err error) error {
 	switch {
-	case resp.StatusCode == http.StatusNotFound:
-		return fmt.Errorf("%w: %s %s", ErrNotFound, method, path)
-	case resp.StatusCode == http.StatusNoContent:
+	case err == nil:
 		return nil
-	case resp.StatusCode < 200 || resp.StatusCode > 299:
-		return fmt.Errorf("%w: %s %s: Helcim answered %d%s", ErrProviderUnavailable, method, path, resp.StatusCode, errorCodes(data))
-	case out == nil:
-		return nil
+	case errors.Is(err, helcim.ErrNotFound):
+		return fmt.Errorf("%w: %w", ErrNotFound, err)
+	case errors.Is(err, helcim.ErrUnavailable):
+		return fmt.Errorf("%w: %w", ErrProviderUnavailable, err)
 	}
-	if err := json.Unmarshal(data, out); err != nil {
-		return fmt.Errorf("%w: %s %s: Helcim's answer is not what Writ reads", ErrProviderUnavailable, method, path)
-	}
-	return nil
+	return err
 }
 
-// errorCodes lists the keys of Helcim's errors object, which are error
-// codes or field names: " (ERR_VALIDATION_FAILED)". Messages are left
-// out.
-func errorCodes(data []byte) string {
-	var body struct {
-		Errors json.RawMessage `json:"errors"`
-	}
-	var codes map[string]json.RawMessage
-	if json.Unmarshal(data, &body) != nil || json.Unmarshal(body.Errors, &codes) != nil || len(codes) == 0 {
-		return ""
-	}
-	keys := make([]string, 0, len(codes))
-	for k := range codes {
-		if len(k) <= 60 {
-			keys = append(keys, k)
-		}
-	}
-	slices.Sort(keys)
-	return " (" + strings.Join(keys, ", ") + ")"
-}
-
-// one unwraps a single record that Helcim may send bare, in a list, or
-// under "data".
-func one(raw json.RawMessage) json.RawMessage {
-	raw = bytes.TrimSpace(raw)
-	if len(raw) > 0 && raw[0] == '[' {
-		var list []json.RawMessage
-		if json.Unmarshal(raw, &list) == nil && len(list) > 0 {
-			return one(list[0])
-		}
-		return nil
-	}
-	var wrapped struct {
-		Data json.RawMessage `json:"data"`
-	}
-	if json.Unmarshal(raw, &wrapped) == nil && len(wrapped.Data) > 0 && string(wrapped.Data) != "null" {
-		return one(wrapped.Data)
-	}
-	return raw
-}
-
-// many unwraps a list that Helcim may send bare or under "data".
-func many(raw json.RawMessage) []json.RawMessage {
-	raw = bytes.TrimSpace(raw)
-	if len(raw) == 0 {
-		return nil
-	}
-	if raw[0] != '[' {
-		var wrapped struct {
-			Data json.RawMessage `json:"data"`
-		}
-		if json.Unmarshal(raw, &wrapped) != nil {
-			return nil
-		}
-		raw = wrapped.Data
-	}
-	var list []json.RawMessage
-	_ = json.Unmarshal(raw, &list)
-	return list
-}
+func one(raw json.RawMessage) json.RawMessage    { return helcim.One(raw) }
+func many(raw json.RawMessage) []json.RawMessage { return helcim.Many(raw) }
 
 // CreateCustomer makes a customer with the workspace's name only; Helcim
 // gives it a code.
@@ -178,47 +77,22 @@ func (h *Helcim) CreateCustomer(ctx context.Context, c Customer) (string, error)
 // StartCheck initializes HelcimPay.js for a verify. Writ does not keep
 // Helcim's secret token: it reads the transaction back instead.
 func (h *Helcim) StartCheck(ctx context.Context, customerCode, language string) (string, error) {
-	var out struct {
-		CheckoutToken string `json:"checkoutToken"`
-	}
-	err := h.do(ctx, http.MethodPost, "/helcim-pay/initialize", nil, map[string]any{
+	token, err := h.client.Initialize(ctx, h.token, map[string]any{
 		"paymentType": "verify", "amount": 0, "currency": "CAD", "customerCode": customerCode,
 		"setAsDefaultPaymentMethod": 1, "hideExistingPaymentDetails": 1, "language": language,
-	}, "", &out)
-	if err != nil {
-		return "", err
-	}
-	if out.CheckoutToken == "" || len(out.CheckoutToken) > 200 {
-		return "", fmt.Errorf("%w: Helcim gave no checkout token", ErrProviderUnavailable)
-	}
-	return out.CheckoutToken, nil
+	})
+	return token, providerError(err)
 }
 
 // Transaction reads a card transaction.
 func (h *Helcim) Transaction(ctx context.Context, id string) (Transaction, error) {
-	if !helcimIDShape.MatchString(id) {
-		return Transaction{}, ErrNotFound
+	t, err := h.client.Transaction(ctx, h.token, id)
+	if err != nil {
+		return Transaction{}, providerError(err)
 	}
-	var raw json.RawMessage
-	if err := h.do(ctx, http.MethodGet, "/card-transactions/"+id, nil, nil, "", &raw); err != nil {
-		return Transaction{}, err
-	}
-	var t struct {
-		TransactionID json.Number `json:"transactionId"`
-		Status        string      `json:"status"`
-		Type          string      `json:"type"`
-		CustomerCode  string      `json:"customerCode"`
-		CardType      string      `json:"cardType"`
-		CardNumber    string      `json:"cardNumber"`
-		DateCreated   string      `json:"dateCreated"`
-	}
-	if err := json.Unmarshal(one(raw), &t); err != nil {
-		return Transaction{}, fmt.Errorf("%w: Helcim's transaction is not what Writ reads", ErrProviderUnavailable)
-	}
-	created, _ := parseTime(t.DateCreated)
 	return Transaction{
-		ID: t.TransactionID.String(), Status: t.Status, Type: t.Type, CustomerCode: t.CustomerCode,
-		CardType: t.CardType, CardNumber: t.CardNumber, Created: created,
+		ID: t.ID, Status: t.Status, Type: t.Type, CustomerCode: t.CustomerCode,
+		CardType: t.CardType, CardNumber: t.CardNumber, Created: t.Created,
 	}, nil
 }
 

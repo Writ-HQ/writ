@@ -55,7 +55,7 @@ describe("messages", () => {
     "App.admin.errors.columns.occurrences",
     "App.admin.errors.columns.release",
     "App.admin.system.modes.ses",
-    "App.admin.system.modes.stripe",
+    "App.admin.system.modes.helcim",
     "App.admin.system.modes.s3",
     "App.admin.system.modes.guardduty",
     "App.admin.system.purge.counts.documents",

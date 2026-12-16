@@ -3,7 +3,8 @@
 Billing is off in every deployed environment until #123 settles Writ's
 tax registration (GST/HST, and QST for Quebec) and before-launch.md's
 billing item is done. It runs on Writ's own Helcim account. Workspaces'
-own payments are a separate setup (issue #239), not covered here.
+own payment links use their own Helcim accounts: see "Workspace
+payments" at the end.
 
 Do the steps on a Helcim developer test account first. To get one, ask
 Helcim support (tier2support@helcim.com) with the merchant ID. A test
@@ -83,3 +84,49 @@ add `"payment": {"Number": 1, "Status": "declined"}` for a failed
 payment; the worker's next hourly read-back applies it. The billing
 end-to-end tests do the same through `StandIn.SetSubscription`
 (api/internal/e2e/subscriptions_test.go).
+
+# Workspace payments (decision 0088)
+
+Payment links are off in every deployed environment until #123 and
+before-launch.md's payments item are done. Each workspace connects its
+own Helcim account; Writ's operator sets up only the key.
+
+1. **Key.** Make 32 random bytes (`openssl rand -base64 32`) and store
+   them as `PAYMENTS_TOKEN_KEY` for the API and the worker, with
+   `WEB_URL` set (links go to `<WEB_URL>/<language>/pay#<token>`). The
+   key seals the tokens owners paste, and signs the links. Changing it
+   makes every connected account and every open link unusable: owners
+   paste their tokens again.
+2. **A workspace's token.** On a Helcim developer test account, do what
+   Settings → Payments tells an owner: an API Access Configuration named
+   "Writ" with General **Read**, Settings **No access**, Transaction
+   Processing **Positive Transaction**, and the web app's address on the
+   checkout list. Paste the token in Settings → Payments of an advocacy
+   test workspace and see "Connected" with its last four characters.
+   If paying later fails with Helcim refusing to show the transaction,
+   the token needs more access to read transactions than Helcim's docs
+   say: raise General and note it on the page's steps.
+3. **Check it** on the test account.
+   - Ask for a $10 payment for nobody in particular, open the link in a
+     private window, give a name and email, and pay with one of Helcim's
+     test cards. See "Thank you", then the payment as Paid in Writ with
+     the payer added to the contacts, and in Helcim a purchase with the
+     invoice number `WRIT-...`.
+   - Ask for another, pay it, and close the tab as soon as Helcim's form
+     says it is approved. Within 25 minutes (the worker's
+     `payments.check`) see it as Paid.
+   - Pay with a declining test card and see the page say so, with
+     nothing recorded.
+   - Ask for a payment for a membership of a 12-month type and pay it:
+     a term is added.
+   - Disconnect, and see that the open link can no longer be paid.
+   - The API logs `payments=helcim` at start-up, and the admin panel's
+     System tab says Helcim for payments.
+
+Development: set `PAYMENTS_DIR=./.payments`, any 32-byte base64 value as
+`PAYMENTS_TOKEN_KEY`, and `WEB_URL`. The stand-in takes any token of 16
+characters or more without "refused" in it. Its "card form" is a button
+on the pay page that finishes the payment at once. To play a payer who
+closed the tab, start a checkout, leave the page, and run `make worker`;
+the end-to-end tests (api/internal/e2e/payments_test.go) do the same
+with `StandIn.SetPaid` and `StandIn.Decline`.

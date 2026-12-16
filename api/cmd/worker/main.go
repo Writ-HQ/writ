@@ -153,6 +153,16 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return err
 	}
+	// Workspaces' payments (decision 0088): the worker looks for the
+	// payments of attempts whose page closed, with each workspace's own
+	// Helcim token (PAYMENTS_TOKEN_KEY opens it), or in the stand-in
+	// (PAYMENTS_DIR).
+	paymentProvider, paymentSealer, err := payments.Setup(payments.Settings{
+		TokenKey: strings.TrimSpace(getenv("PAYMENTS_TOKEN_KEY")), Dir: strings.TrimSpace(getenv("PAYMENTS_DIR")),
+	})
+	if err != nil {
+		return err
+	}
 	erasureKey, err := contacts.ParseErasureKey(getenv("ERASURE_KEY"))
 	if err != nil {
 		return err
@@ -284,10 +294,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.BreachNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.SuspensionNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.ErrorAlertWorker{DB: pool, Mailer: mailer})
-	// Events from Stripe (decision 0057): the worker records them, and
-	// never calls Stripe.
-	// A payment asked for a membership adds its term (decision 0062),
-	// published to the workspace's webhooks like the API's changes.
+	// Events from Stripe (decision 0057), for payments Stripe took
+	// before Helcim: the worker records them, and never calls Stripe.
+	// Attempts to pay through Helcim whose page closed are looked for
+	// with the workspace's token (decision 0088). A payment asked for a
+	// membership adds its term (decision 0062), published to the
+	// workspace's webhooks like the API's changes.
 	inserter, err := jobs.NewInserter(pool, logger)
 	if err != nil {
 		return err
@@ -295,6 +307,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	webhookService := webhooks.NewService(pool, inserter, webhookSealer, environment(getenv) == "local")
 	memberService := memberships.NewService(pool, nil, webhookService)
 	river.AddWorker(workers, &payments.EventWorker{DB: pool, OnPaid: memberService.OnPaid})
+	paymentService := payments.NewService(pool, inserter, payments.Options{Provider: paymentProvider, Sealer: paymentSealer})
+	paymentService.WhenPaid(memberService.OnPaid)
+	river.AddWorker(workers, &payments.CheckWorker{Service: paymentService})
 	// Subscriptions to Writ (decision 0087): read back from Helcim every
 	// hour and after each card transaction, they set the workspace's
 	// billing status.
@@ -399,7 +414,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil,
 		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta), "malware_scan", scanQueueURL != "", "case_email", inboundProvider(inbound),
-		"error_reporting", reportCfg.DSN != "")
+		"payments", payments.Mode(paymentProvider), "error_reporting", reportCfg.DSN != "")
 
 	<-ctx.Done()
 	logger.Info("shutdown started", "timeout", defaultShutdownTimeout.String())

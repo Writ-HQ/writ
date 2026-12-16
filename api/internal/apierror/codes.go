@@ -85,8 +85,8 @@ const (
 	// ProviderNotConfigured: this server is not set up for the provider
 	// the request needs (email, or Meta); retrying does not help (503).
 	ProviderNotConfigured Code = oapi.ErrorCodeProviderNotConfigured
-	// PaymentAccountRequired: the workspace has no Stripe account that can
-	// take payments yet (409, decision 0057).
+	// PaymentAccountRequired: the workspace has no payment account that
+	// can take payments yet (409, decisions 0057 and 0088).
 	PaymentAccountRequired Code = oapi.ErrorCodePaymentAccountRequired
 	// WorkspaceReadOnly: the workspace's trial has ended, so it can be
 	// read and exported but not changed (403, decision 0064).
@@ -107,6 +107,9 @@ const (
 	// CheckoutFailed: a card check ended, was finished already, or its
 	// transaction did not hold up; start again (409, decision 0087).
 	CheckoutFailed Code = oapi.ErrorCodeCheckoutFailed
+	// PaymentClosed: a payment link that is paid, expired, or can no
+	// longer be paid (409, decision 0088).
+	PaymentClosed Code = oapi.ErrorCodePaymentClosed
 	// WorkspaceLimit: the caller has created as many workspaces as a
 	// person may in 24 hours (429, decision 0067).
 	WorkspaceLimit Code = oapi.ErrorCodeWorkspaceLimit
@@ -186,6 +189,7 @@ var Codes = []Code{
 	NoBillingCustomer,
 	NotSubscribed,
 	CheckoutFailed,
+	PaymentClosed,
 	WorkspaceLimit,
 	EmailNotVerified,
 	SignInFailed,
