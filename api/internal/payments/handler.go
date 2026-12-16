@@ -72,6 +72,8 @@ func problem(ctx context.Context, err error) (int, oapi.Error) {
 		return http.StatusConflict, apierror.New(ctx, apierror.PaymentClosed, "This payment link cannot be paid.")
 	case errors.Is(err, ErrCheckoutFailed):
 		return http.StatusConflict, apierror.New(ctx, apierror.CheckoutFailed, "The payment did not go through. Start again.")
+	case errors.Is(err, ErrNotStoppable):
+		return http.StatusConflict, apierror.New(ctx, apierror.Conflict, "There are no monthly payments to stop.")
 	case errors.Is(err, ErrWebhookOff):
 		return http.StatusServiceUnavailable, apierror.New(ctx, apierror.ProviderNotConfigured, "Stripe's webhook is not set up on this server.")
 	case errors.Is(err, ErrBadSignature):
@@ -108,7 +110,7 @@ func toAPIPayment(p Payment) oapi.Payment {
 		Id: p.ID, Kind: oapi.PaymentKind(p.Kind), AmountCents: p.AmountCents, Currency: oapi.PaymentCurrency(p.Currency),
 		Description: p.Description, Status: oapi.PaymentStatus(p.Status), RefundedCents: p.RefundedCents,
 		PersonId: p.PersonID, PayerName: p.PayerName, PayerEmail: p.PayerEmail, CheckoutUrl: p.CheckoutURL,
-		RequestedBy: p.RequestedBy, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),
+		SubscriptionStoppable: p.Stoppable, RequestedBy: p.RequestedBy, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),
 	}
 	if p.ExpiresAt != nil && p.Status == Open {
 		at := p.ExpiresAt.UTC()
@@ -292,6 +294,28 @@ func (h *Handler) GetPayment(ctx context.Context, req oapi.GetPaymentRequestObje
 	return oapi.GetPayment200JSONResponse(toAPIPayment(p)), nil
 }
 
+// StopMonthlyPayments stops the monthly payments a payment belongs to.
+func (h *Handler) StopMonthlyPayments(ctx context.Context, req oapi.StopMonthlyPaymentsRequestObject) (oapi.StopMonthlyPaymentsResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.service.StopMonthly(ctx, user, m, req.PaymentId)
+	if err != nil {
+		switch status, b := problem(ctx, err); status {
+		case http.StatusForbidden:
+			return oapi.StopMonthlyPayments403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(b)}, nil
+		case http.StatusNotFound:
+			return oapi.StopMonthlyPayments404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(b)}, nil
+		case http.StatusConflict:
+			return oapi.StopMonthlyPayments409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(b)}, nil
+		default:
+			return nil, err
+		}
+	}
+	return oapi.StopMonthlyPayments200JSONResponse(toAPIPayment(p)), nil
+}
+
 // ReceiveStripeWebhook keeps an event from Stripe.
 func (h *Handler) ReceiveStripeWebhook(ctx context.Context, req oapi.ReceiveStripeWebhookRequestObject) (oapi.ReceiveStripeWebhookResponseObject, error) {
 	body, ok := stripehook.RawBody(ctx)
@@ -320,8 +344,8 @@ func (h *Handler) ReceiveStripeWebhook(ctx context.Context, req oapi.ReceiveStri
 func toAPILink(l Link) oapi.PaymentLink {
 	return oapi.PaymentLink{
 		WorkspaceName: l.WorkspaceName, Description: l.Description, AmountCents: l.AmountCents,
-		Currency: oapi.PaymentLinkCurrency(l.Currency), Status: oapi.PaymentLinkStatus(l.Status), AsksPayer: l.AsksPayer,
-		Language: oapi.Locale(l.Language),
+		Currency: oapi.PaymentLinkCurrency(l.Currency), Kind: oapi.PaymentKind(l.Kind), Status: oapi.PaymentLinkStatus(l.Status),
+		AsksPayer: l.AsksPayer, Language: oapi.Locale(l.Language),
 	}
 }
 

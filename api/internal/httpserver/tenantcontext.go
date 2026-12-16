@@ -33,6 +33,7 @@ var packOperations = map[string]tenants.Pack{
 	"GET /v1/tenants/{tenant_id}/payments":                                             tenants.PackPayments,
 	"POST /v1/tenants/{tenant_id}/payments":                                            tenants.PackPayments,
 	"GET /v1/tenants/{tenant_id}/payments/{payment_id}":                                tenants.PackPayments,
+	"POST /v1/tenants/{tenant_id}/payments/{payment_id}/stop":                          tenants.PackPayments,
 	"GET /v1/tenants/{tenant_id}/membership-types":                                     tenants.PackNonprofit,
 	"POST /v1/tenants/{tenant_id}/membership-types":                                    tenants.PackNonprofit,
 	"PUT /v1/tenants/{tenant_id}/membership-types/{type_id}":                           tenants.PackNonprofit,

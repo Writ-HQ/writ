@@ -44,6 +44,9 @@ var readOnlyAllowed = map[string]bool{
 	"POST /v1/tenants/{tenant_id}/billing/checkouts/{checkout_id}/finish": true,
 	"POST /v1/tenants/{tenant_id}/billing/plan":                           true,
 	"POST /v1/tenants/{tenant_id}/billing/cancel":                         true,
+	// Stopping monthly payments the workspace takes (decision 0089): no
+	// one keeps being charged because the workspace stopped paying.
+	"POST /v1/tenants/{tenant_id}/payments/{payment_id}/stop": true,
 }
 
 // refusedReadOnly reports whether the operation must be refused because

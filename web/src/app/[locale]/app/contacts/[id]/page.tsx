@@ -43,7 +43,7 @@ import { isId } from "@/lib/workspace/workspace";
 import { deletePerson, mergePeople, moveHousehold, movePerson, recordConsent, restorePerson, searchPeople } from "../actions";
 import { changeActivity, deleteActivity, loadTimeline, logActivity } from "../activities/actions";
 import { addTask, changeTask, deleteTask } from "../../tasks/actions";
-import { requestPayment } from "../../payments/actions";
+import { requestPayment, stopMonthly } from "../../payments/actions";
 import { changeHours, deleteHours, logHours, setVolunteering } from "../../shifts/actions";
 import { addRelationship, linkOrganisation, removeRelationship, searchOrganisations, unlinkOrganisation } from "../organisations/actions";
 
@@ -209,7 +209,7 @@ export default async function PersonPage({ params }: Props) {
         {payments && (
           <Section title={t("payments")}>
             <div className="flex flex-col gap-4">
-              <PaymentsTable payments={payments.data} showPerson={false} />
+              <PaymentsTable payments={payments.data} showPerson={false} stop={can(role, "payment.request") ? stopMonthly : undefined} />
               {paymentAccount?.status === "active" && can(role, "payment.request") && (
                 <details className="text-[15px]">
                   <summary className="cursor-pointer font-medium">{t("requestPayment")}</summary>

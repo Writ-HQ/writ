@@ -3340,6 +3340,8 @@ func (e StarterItemType) Valid() bool {
 const (
 	SubscriptionStatusActive    SubscriptionStatus = "active"
 	SubscriptionStatusCancelled SubscriptionStatus = "cancelled"
+	SubscriptionStatusFailed    SubscriptionStatus = "failed"
+	SubscriptionStatusStarting  SubscriptionStatus = "starting"
 )
 
 // Valid indicates whether the value is a known member of the SubscriptionStatus enum.
@@ -3348,6 +3350,10 @@ func (e SubscriptionStatus) Valid() bool {
 	case SubscriptionStatusActive:
 		return true
 	case SubscriptionStatusCancelled:
+		return true
+	case SubscriptionStatusFailed:
+		return true
+	case SubscriptionStatusStarting:
 		return true
 	default:
 		return false
@@ -5268,7 +5274,7 @@ type CreatePaymentRequest struct {
 	AmountCents int64  `json:"amount_cents"`
 	Description string `json:"description"`
 
-	// Kind `one_off`, or `monthly`: the same amount every month. Payment links are made once only for now (decision 0088): asking for `monthly` is `422`.
+	// Kind `one_off`, or `monthly`: the same amount every month. A monthly link charges the first month on the pay page; Helcim then takes the others on the workspace's own account until the team stops them, or they are cancelled in Helcim (decision 0089). Each month Helcim takes is a payment of its own.
 	Kind PaymentKind `json:"kind"`
 
 	// Language A language the interface supports.
@@ -6545,7 +6551,7 @@ type Membership struct {
 	// JoinedOn The first day of its first term; null while pending.
 	JoinedOn *openapi_types.Date `json:"joined_on"`
 
-	// MonthlyPayments Whether monthly payments still pay for it, so that cancelling it in Writ should go with cancelling them where they were set up. Only on a single membership; null in a list.
+	// MonthlyPayments Whether monthly payments still pay for it, or are about to. Cancelling it stops those through Helcim; those set up through Stripe before must be cancelled in Stripe too. Only on a single membership; null in a list.
 	MonthlyPayments *bool `json:"monthly_payments"`
 
 	// Person The member. A deleted person has no names.
@@ -6826,7 +6832,7 @@ type Payment struct {
 	ExpiresAt   *time.Time         `json:"expires_at"`
 	Id          openapi_types.UUID `json:"id"`
 
-	// Kind `one_off`, or `monthly`: the same amount every month. Payment links are made once only for now (decision 0088): asking for `monthly` is `422`.
+	// Kind `one_off`, or `monthly`: the same amount every month. A monthly link charges the first month on the pay page; Helcim then takes the others on the workspace's own account until the team stops them, or they are cancelled in Helcim (decision 0089). Each month Helcim takes is a payment of its own.
 	Kind PaymentKind `json:"kind"`
 
 	// MembershipId The membership it pays for, when asked for one (decision 0062).
@@ -6847,9 +6853,12 @@ type Payment struct {
 	// Status `open`: the link is waiting to be paid; `processing`: paid by a method that takes days to clear; `paid`; `failed`; `expired`: the link was not used in time; `refunded`: wholly refunded (a partial refund stays `paid`, with `refunded_cents`). Payments taken through Helcim are `open`, `paid` or `expired`.
 	Status PaymentStatus `json:"status"`
 
-	// SubscriptionStatus For monthly payments once paid, whether they go on.
+	// SubscriptionStatus For monthly payments once paid, whether they go on; the same on every month's payment.
 	SubscriptionStatus *SubscriptionStatus `json:"subscription_status"`
-	UpdatedAt          time.Time           `json:"updated_at"`
+
+	// SubscriptionStoppable Whether the team can stop its monthly payments from Writ (POST .../payments/{payment_id}/stop): Helcim's, while `starting` or `active`. Monthly payments made through Stripe before are cancelled in Stripe.
+	SubscriptionStoppable bool      `json:"subscription_stoppable"`
+	UpdatedAt             time.Time `json:"updated_at"`
 }
 
 // PaymentCurrency defines model for Payment.Currency.
@@ -6911,7 +6920,7 @@ type PaymentFinishRequest struct {
 	TransactionId string `json:"transaction_id"`
 }
 
-// PaymentKind `one_off`, or `monthly`: the same amount every month. Payment links are made once only for now (decision 0088): asking for `monthly` is `422`.
+// PaymentKind `one_off`, or `monthly`: the same amount every month. A monthly link charges the first month on the pay page; Helcim then takes the others on the workspace's own account until the team stops them, or they are cancelled in Helcim (decision 0089). Each month Helcim takes is a payment of its own.
 type PaymentKind string
 
 // PaymentLink defines model for PaymentLink.
@@ -6922,6 +6931,9 @@ type PaymentLink struct {
 	AsksPayer   bool                `json:"asks_payer"`
 	Currency    PaymentLinkCurrency `json:"currency"`
 	Description string              `json:"description"`
+
+	// Kind `one_off`, or `monthly`: the same amount every month. A monthly link charges the first month on the pay page; Helcim then takes the others on the workspace's own account until the team stops them, or they are cancelled in Helcim (decision 0089). Each month Helcim takes is a payment of its own.
+	Kind PaymentKind `json:"kind"`
 
 	// Language A language the interface supports.
 	Language Locale `json:"language"`
@@ -8387,7 +8399,7 @@ type StarterItemType string
 // StripeWebhook An event, as Stripe sends it: see Stripe's documentation for events on connected accounts.
 type StripeWebhook map[string]interface{}
 
-// SubscriptionStatus defines model for SubscriptionStatus.
+// SubscriptionStatus `starting`: paid, and Writ is setting up the later months in Helcim; `active`: Helcim takes a payment every month; `cancelled`: stopped, in Writ or in Helcim; `failed`: Helcim did not take the later months, so only the first was paid (decision 0089).
 type SubscriptionStatus string
 
 // Tag defines model for Tag.
@@ -11388,6 +11400,9 @@ type ServerInterface interface {
 	// GetPayment One payment
 	// (GET /v1/tenants/{tenant_id}/payments/{payment_id})
 	GetPayment(w http.ResponseWriter, r *http.Request, tenantId TenantId, paymentId openapi_types.UUID)
+	// StopMonthlyPayments Stop monthly payments
+	// (POST /v1/tenants/{tenant_id}/payments/{payment_id}/stop)
+	StopMonthlyPayments(w http.ResponseWriter, r *http.Request, tenantId TenantId, paymentId openapi_types.UUID)
 	// ListPeople The tenant's people
 	// (GET /v1/tenants/{tenant_id}/people)
 	ListPeople(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListPeopleParams)
@@ -13044,6 +13059,12 @@ func (_ Unimplemented) CreatePayment(w http.ResponseWriter, r *http.Request, ten
 // GetPayment One payment
 // (GET /v1/tenants/{tenant_id}/payments/{payment_id})
 func (_ Unimplemented) GetPayment(w http.ResponseWriter, r *http.Request, tenantId TenantId, paymentId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StopMonthlyPayments Stop monthly payments
+// (POST /v1/tenants/{tenant_id}/payments/{payment_id}/stop)
+func (_ Unimplemented) StopMonthlyPayments(w http.ResponseWriter, r *http.Request, tenantId TenantId, paymentId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -21830,6 +21851,41 @@ func (siw *ServerInterfaceWrapper) GetPayment(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// StopMonthlyPayments operation middleware
+func (siw *ServerInterfaceWrapper) StopMonthlyPayments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "payment_id" -------------
+	var paymentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "payment_id", chi.URLParam(r, "payment_id"), &paymentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "payment_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StopMonthlyPayments(w, r, tenantId, paymentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPeople operation middleware
 func (siw *ServerInterfaceWrapper) ListPeople(w http.ResponseWriter, r *http.Request) {
 
@@ -27249,6 +27305,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/payments/{payment_id}", wrapper.GetPayment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/payments/{payment_id}/stop", wrapper.StopMonthlyPayments)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/automatic-messages", wrapper.ListAutomaticMessages)
@@ -51569,6 +51628,99 @@ func (response GetPayment500JSONResponse) VisitGetPaymentResponse(w http.Respons
 	return err
 }
 
+type StopMonthlyPaymentsRequestObject struct {
+	TenantId  TenantId           `json:"tenant_id"`
+	PaymentId openapi_types.UUID `json:"payment_id"`
+}
+
+type StopMonthlyPaymentsResponseObject interface {
+	VisitStopMonthlyPaymentsResponse(w http.ResponseWriter) error
+}
+
+type StopMonthlyPayments200JSONResponse Payment
+
+func (response StopMonthlyPayments200JSONResponse) VisitStopMonthlyPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StopMonthlyPayments401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response StopMonthlyPayments401JSONResponse) VisitStopMonthlyPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StopMonthlyPayments403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response StopMonthlyPayments403JSONResponse) VisitStopMonthlyPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StopMonthlyPayments404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response StopMonthlyPayments404JSONResponse) VisitStopMonthlyPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StopMonthlyPayments409JSONResponse struct{ ConflictJSONResponse }
+
+func (response StopMonthlyPayments409JSONResponse) VisitStopMonthlyPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StopMonthlyPayments500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response StopMonthlyPayments500JSONResponse) VisitStopMonthlyPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPeopleRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListPeopleParams
@@ -64845,6 +64997,9 @@ type StrictServerInterface interface {
 	// GetPayment One payment
 	// (GET /v1/tenants/{tenant_id}/payments/{payment_id})
 	GetPayment(ctx context.Context, request GetPaymentRequestObject) (GetPaymentResponseObject, error)
+	// StopMonthlyPayments Stop monthly payments
+	// (POST /v1/tenants/{tenant_id}/payments/{payment_id}/stop)
+	StopMonthlyPayments(ctx context.Context, request StopMonthlyPaymentsRequestObject) (StopMonthlyPaymentsResponseObject, error)
 	// ListPeople The tenant's people
 	// (GET /v1/tenants/{tenant_id}/people)
 	ListPeople(ctx context.Context, request ListPeopleRequestObject) (ListPeopleResponseObject, error)
@@ -71623,6 +71778,33 @@ func (sh *strictHandler) GetPayment(w http.ResponseWriter, r *http.Request, tena
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPaymentResponseObject); ok {
 		if err := validResponse.VisitGetPaymentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StopMonthlyPayments operation middleware
+func (sh *strictHandler) StopMonthlyPayments(w http.ResponseWriter, r *http.Request, tenantId TenantId, paymentId openapi_types.UUID) {
+	var request StopMonthlyPaymentsRequestObject
+
+	request.TenantId = tenantId
+	request.PaymentId = paymentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StopMonthlyPayments(ctx, request.(StopMonthlyPaymentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StopMonthlyPayments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StopMonthlyPaymentsResponseObject); ok {
+		if err := validResponse.VisitStopMonthlyPaymentsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

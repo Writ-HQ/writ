@@ -312,9 +312,12 @@ Les paiements sont offerts aux groupes de défense d’intérêts, aux organisme
 ## Connecter Helcim
 Un propriétaire crée un jeton d’API dans Helcim et le colle dans Paramètres, sous Paiements. Les étapes sont sur cette page.
 ## Demander un paiement
-1. **Créez un lien** Dans Paiements, indiquez le montant et l’objet.
+1. **Créez un lien** Dans Paiements, indiquez le montant, l’objet, et si on paie une fois ou chaque mois.
 2. **Choisissez la personne** Facultatif. Le paiement est alors associé à sa fiche.
-3. **Envoyez le lien** Il fonctionne pendant 24 heures. On paie une fois, par carte, sur une page dans sa langue.
+3. **Envoyez le lien** Il fonctionne pendant 24 heures. On paie par carte, sur une page dans sa langue.
+## Paiements mensuels
+Un lien mensuel prélève le premier mois sur la page. Helcim conserve la carte et prélève le même montant chaque mois par la suite, et chaque mois s’affiche dans Paiements. Le lien d’une adhésion d’un mois est mensuel, et chaque paiement ajoute un mois.
+Pour les arrêter, choisissez Arrêter les paiements mensuels à côté du paiement, ou annulez l’adhésion qu’ils paient. Les personnes qui veulent arrêter communiquent avec vous. Les paiements mensuels annulés dans Helcim s’arrêtent aussi dans Writ.
 ## Remboursements
 Les remboursements se font dans votre compte Helcim. Writ ne les affiche pas encore.
 > **Ce n’est pas un reçu fiscal** Writ ne délivre pas de reçus officiels de dons.

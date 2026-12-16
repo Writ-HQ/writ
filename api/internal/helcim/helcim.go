@@ -238,8 +238,12 @@ func (t Transaction) Approved() bool {
 var amountShape = regexp.MustCompile(`^[0-9]{1,9}(\.[0-9]{1,2})?$`)
 
 // Cents is the amount in cents, if it is one.
-func (t Transaction) Cents() (int64, bool) {
-	a := strings.TrimSpace(t.Amount)
+func (t Transaction) Cents() (int64, bool) { return cents(t.Amount) }
+
+// cents reads an amount in dollars as Helcim gives it ("25", "25.5",
+// "25.00") in cents.
+func cents(amount string) (int64, bool) {
+	a := strings.TrimSpace(amount)
 	if !amountShape.MatchString(a) {
 		return 0, false
 	}

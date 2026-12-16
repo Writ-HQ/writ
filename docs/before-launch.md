@@ -112,8 +112,8 @@ here as its checks pass.
       the deployed instance, and that a closed account's providers'
       accounts can sign up again.
 - [ ] **Workspace payments stay off until #123 answers data residency.**
-      Payment links now use each workspace's own Helcim account
-      (decision 0088). Set `PAYMENTS_TOKEN_KEY` in no deployed
+      Payment links now use each workspace's own Helcim account, once
+      or every month (decisions 0088 and 0089). Set `PAYMENTS_TOKEN_KEY` in no deployed
       environment until #123 says it is acceptable, and for which
       workspace kinds; it is not in Terraform yet. Then follow
       "Workspace payments" in runbooks/helcim.md on a Helcim developer
@@ -124,16 +124,28 @@ here as its checks pass.
         which kinds of organisation (advocacy groups, charities,
         businesses).
       - Check on the test account that the token's access as Settings →
-        Payments lists it (General Read, Transaction Processing
+        Payments lists it (General Read & Write, Transaction Processing
         "Positive Transaction") can start a purchase and read its
         transaction back, by id and by invoice number, and that Helcim
         takes invoice numbers like `WRIT-0123456789AB`.
+      - Monthly payments (decision 0089), on the test account: that
+        this access can make a payment plan and subscriptions (or
+        whether Settings Read is needed); that HelcimPay.js keeps the
+        customer code Writ sends and the transaction carries it back;
+        that a subscription takes a `dateActivated` a month ahead; the
+        status words Helcim uses for a subscription's payments
+        (`approved`, `declined`, ...) and for a cancelled subscription;
+        and whether a month already queued is still taken when a
+        subscription is cancelled.
+      - Disconnecting the Helcim account leaves its subscriptions running
+        in Helcim, and Writ stops reading them back. Decide whether
+        disconnecting should stop them first.
       - Refunds made in Helcim do not show in Writ; a refunded payment
         stays paid. Decide whether Writ reads them back.
       - Receipts: Writ sends Helcim no payer email, so Helcim sends no
         receipt. Decide whether to send it, or have Writ email one.
-      - Monthly payments (step 3 of #239) and removing the rest of
-        Stripe (step 4) come before payments go on.
+      - Removing the rest of Stripe (step 4 of #239) comes before
+        payments go on.
 - [ ] **Billing stays off until #123 settles Writ's tax registration**
       (GST/HST, and QST for Quebec). Set `BILLING_HELCIM_TOKEN` in no
       deployed environment until then; the `BILLING_*` settings are not

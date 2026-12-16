@@ -87,7 +87,7 @@ func (w *CheckWorker) Work(ctx context.Context, job *river.Job[CheckArgs]) error
 		for _, t := range list {
 			if holdsUp(t, attempt, amountCents) {
 				return wrap("recording a payment", database.WithSystem(ctx, s.db, tenantID, func(tx pgx.Tx) error {
-					return s.complete(ctx, tx, tenantID, attempt.ID, t.ID)
+					return s.complete(ctx, tx, tenantID, attempt.ID, t)
 				}))
 			}
 		}

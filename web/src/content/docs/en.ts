@@ -312,9 +312,12 @@ Payments are for advocacy groups, charities and businesses. The money goes strai
 ## Connect Helcim
 An owner makes an API token in Helcim and pastes it in Settings, under Payments. The steps are on that page.
 ## Ask for a payment
-1. **Make a link** In Payments, set the amount and what it's for.
+1. **Make a link** In Payments, set the amount, what it's for, and whether it is paid once or every month.
 2. **Choose the person** Optional. It links the payment to their record.
-3. **Send the link** It works for 24 hours. People pay once, by card, on a page in their language.
+3. **Send the link** It works for 24 hours. People pay by card, on a page in their language.
+## Monthly payments
+A monthly link takes the first month on the page. Helcim keeps the card and takes the same amount each month after that, and each month shows in Payments. A one-month membership's link is monthly, and each payment adds a month.
+To stop them, select Stop monthly payments beside the payment, or cancel the membership they pay for. People who want to stop contact you. Monthly payments cancelled in Helcim stop in Writ too.
 ## Refunds
 Refunds are made in your Helcim account. Writ doesn't show them yet.
 > **Not a tax receipt** Writ doesn't issue official donation receipts.

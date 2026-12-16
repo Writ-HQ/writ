@@ -43,10 +43,9 @@ func TestCheckInput(t *testing.T) {
 	if in := (PaymentInput{AmountCents: MaxAmountCents + 1, Kind: OneOff, Description: "x"}); checkInput(&in) == nil {
 		t.Error("more than $100,000 taken")
 	}
-	// Monthly payments wait for Helcim's (decision 0088, step 3).
-	var invalidErr *InvalidError
-	if in := (PaymentInput{AmountCents: 100, Kind: Monthly, Description: "x"}); !errors.As(checkInput(&in), &invalidErr) || invalidErr.Field != "kind" {
-		t.Error("a monthly payment was taken")
+	// Monthly payments are taken through Helcim (decision 0089).
+	if in := (PaymentInput{AmountCents: 100, Kind: Monthly, Description: "x"}); checkInput(&in) != nil {
+		t.Error("a monthly payment was refused")
 	}
 }
 

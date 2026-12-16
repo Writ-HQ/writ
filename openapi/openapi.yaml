@@ -4847,7 +4847,8 @@ paths:
       operationId: deleteMembership
       summary: Delete a membership recorded by mistake
       description: >-
-        Takes it and its terms away; to end a real membership, cancel it.
+        Takes it and its terms away, and stops monthly payments through
+        Helcim asked for it; to end a real membership, cancel it.
         Owners and admins. Recorded in the audit log.
       tags: [memberships]
       x-writ-pack: nonprofit
@@ -4917,10 +4918,12 @@ paths:
       description: >-
         It stops: no reminders, and it no longer counts as active, though
         its terms stay. A renewal by hand or a payment link paid takes it
-        back. Monthly payments (`monthly_payments`) go on until cancelled
-        where they were set up: each still adds a month,
-        but leaves the membership cancelled. `409 conflict` when already
-        cancelled. Owners, admins and staff. Recorded in the audit log.
+        back. Monthly payments through Helcim asked for it stop with it.
+        Monthly payments set up through Stripe before
+        (`monthly_payments`) go on until cancelled in Stripe: each still
+        adds a month, but leaves the membership cancelled. `409 conflict`
+        when already cancelled. Owners, admins and staff. Recorded in the
+        audit log.
       tags: [memberships]
       x-writ-pack: nonprofit
       responses:
@@ -4951,9 +4954,10 @@ paths:
       summary: Ask for a membership's payment
       description: >-
         Makes a 24-hour payment link for the type's price, for the member
-        (decisions 0057 and 0088). A one-month type's link would be
-        monthly, which is `422` until monthly payment links are back. When it is paid, a term is added, as a renewal by hand
-        would (decision 0062), and each later monthly payment adds a month.
+        (decisions 0057 and 0088). A one-month type's link is monthly:
+        Helcim keeps the card and charges it each month (decision 0089).
+        When it is paid, a term is added, as a renewal by hand would
+        (decision 0062), and each later monthly payment adds a month.
         `409 conflict` for a free type or a membership for life, `409
         payment_account_required` until a Helcim account is connected, `503 provider_not_configured` when this server takes
         none. Owners, admins and staff. Recorded in the audit log as a
@@ -7279,7 +7283,8 @@ paths:
         to send to someone or to open while they are on the phone. They pay
         on Helcim's card form, on the workspace's own Helcim account; card
         details never reach Writ (decision 0088). The link lasts 24 hours.
-        Links are made once only for now: `monthly` is `422`. When it is
+        A `monthly` link charges the first month and keeps the card in
+        Helcim for the next ones (decision 0089). When it is
         paid, the payment is the named person's, or the earliest person
         with the address the payer gave, or a person added with it
         (without consent to email). Needs a connected Helcim account (409
@@ -7343,6 +7348,45 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/tenants/{tenant_id}/payments/{payment_id}/stop:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: payment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: stopMonthlyPayments
+      summary: Stop monthly payments
+      description: >-
+        Stops the monthly payments a payment belongs to (any of its
+        months): Writ cancels the subscription in the workspace's Helcim
+        account, so no later month is taken. Payments already taken stay;
+        refunds happen in Helcim. `409` for a payment made once, or
+        monthly payments already stopped. Owners, admins and staff. Works
+        in a read-only workspace. Recorded in the audit log (decision
+        0089).
+      tags: [payments]
+      x-writ-pack: payments
+      responses:
+        "200":
+          description: The payment, with its monthly payments stopped.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
   /v1/tenants/{tenant_id}/automatic-messages:
@@ -14772,9 +14816,11 @@ components:
     PaymentKind:
       type: string
       description: >-
-        `one_off`, or `monthly`: the same amount every month. Payment links
-        are made once only for now (decision 0088): asking for `monthly`
-        is `422`.
+        `one_off`, or `monthly`: the same amount every month. A monthly
+        link charges the first month on the pay page; Helcim then takes
+        the others on the workspace's own account until the team stops
+        them, or they are cancelled in Helcim (decision 0089). Each month
+        Helcim takes is a payment of its own.
       enum: [one_off, monthly]
     PaymentStatus:
       type: string
@@ -14787,11 +14833,17 @@ components:
       enum: [open, processing, paid, failed, expired, refunded]
     SubscriptionStatus:
       type: string
-      enum: [active, cancelled]
+      description: >-
+        `starting`: paid, and Writ is setting up the later months in
+        Helcim; `active`: Helcim takes a payment every month; `cancelled`:
+        stopped, in Writ or in Helcim; `failed`: Helcim did not take the
+        later months, so only the first was paid (decision 0089).
+      enum: [starting, active, cancelled, failed]
     Payment:
       type: object
       required: [id, kind, amount_cents, currency, description, status, refunded_cents, person_id, payer_name, payer_email,
-        checkout_url, expires_at, paid_at, subscription_status, requested_by, membership_id, created_at, updated_at]
+        checkout_url, expires_at, paid_at, subscription_status, subscription_stoppable, requested_by, membership_id,
+        created_at, updated_at]
       properties:
         id:
           type: string
@@ -14833,10 +14885,17 @@ components:
           type: [string, "null"]
           format: date-time
         subscription_status:
-          description: For monthly payments once paid, whether they go on.
+          description: For monthly payments once paid, whether they go on; the same on every month's payment.
           oneOf:
             - $ref: "#/components/schemas/SubscriptionStatus"
             - type: "null"
+        subscription_stoppable:
+          type: boolean
+          description: >-
+            Whether the team can stop its monthly payments from Writ (POST
+            .../payments/{payment_id}/stop): Helcim's, while `starting` or
+            `active`. Monthly payments made through Stripe before are
+            cancelled in Stripe.
         requested_by:
           type: [string, "null"]
           format: uuid
@@ -14901,10 +14960,12 @@ components:
       enum: [open, paid, expired]
     PaymentLink:
       type: object
-      required: [workspace_name, description, amount_cents, currency, status, asks_payer, language]
+      required: [workspace_name, description, amount_cents, currency, kind, status, asks_payer, language]
       properties:
         workspace_name:
           type: string
+        kind:
+          $ref: "#/components/schemas/PaymentKind"
         description:
           type: string
         amount_cents:
@@ -20246,10 +20307,10 @@ components:
         monthly_payments:
           type: [boolean, "null"]
           description: >-
-            Whether monthly payments still pay for it, so that cancelling
-            it in Writ should go with cancelling them where they were set
-            up. Only on a single membership; null in a
-            list.
+            Whether monthly payments still pay for it, or are about to.
+            Cancelling it stops those through Helcim; those set up through
+            Stripe before must be cancelled in Stripe too. Only on a single
+            membership; null in a list.
         created_at:
           type: string
           format: date-time

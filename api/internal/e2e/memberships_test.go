@@ -236,11 +236,10 @@ func TestMemberships(t *testing.T) {
 	connectHelcim(t, api, owner, tenant)
 	requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, md.Id)+"/payment-link", nil), http.StatusConflict, apierror.Conflict)
 	requireError(t, call(t, api, volunteer, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", nil), http.StatusForbidden, apierror.PermissionDenied)
-	// A one-month type is paid monthly, which waits for Helcim's
-	// (decision 0088, step 3).
-	got := requireError(t, call(t, api, staff, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", map[string]any{}),
-		http.StatusUnprocessableEntity, apierror.ValidationFailed)
-	if got.Details == nil || *(*got.Details)[0].Field != "kind" {
+	// A one-month type is paid monthly (decision 0089).
+	rec = call(t, api, staff, http.MethodPost, membershipPath(tenant, me.Id)+"/payment-link", map[string]any{})
+	requireStatus(t, rec, http.StatusCreated)
+	if got := decode[oapi.Payment](t, rec); got.Kind != oapi.Monthly || got.AmountCents != 500 || got.MembershipId == nil || *got.MembershipId != me.Id {
 		t.Errorf("monthly link = %+v", got)
 	}
 	// One Stripe took monthly before Helcim still adds its terms.

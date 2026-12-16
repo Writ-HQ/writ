@@ -111,12 +111,12 @@ export function termValue(months: number | null): string {
 }
 
 /**
- * Whether a payment link can be asked for: a price, not a one-month type
- * (its link is monthly, and monthly links are not available yet: decision
- * 0088), and not a membership for life that already has its term.
+ * Whether a payment link can be asked for: a price, and not a membership
+ * for life that already has its term. A one-month type's link is monthly
+ * (decision 0089).
  */
 export function canAskPayment(m: Pick<Membership, "joined_on">, t: Pick<MembershipType, "price_cents" | "term_months">): boolean {
-  if (t.price_cents === null || t.term_months === 1) return false;
+  if (t.price_cents === null) return false;
   return !(t.term_months === null && m.joined_on !== null);
 }
 

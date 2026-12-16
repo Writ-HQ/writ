@@ -2253,7 +2253,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a membership recorded by mistake
-         * @description Takes it and its terms away; to end a real membership, cancel it. Owners and admins. Recorded in the audit log.
+         * @description Takes it and its terms away, and stops monthly payments through Helcim asked for it; to end a real membership, cancel it. Owners and admins. Recorded in the audit log.
          */
         delete: operations["deleteMembership"];
         options?: never;
@@ -2302,7 +2302,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a membership
-         * @description It stops: no reminders, and it no longer counts as active, though its terms stay. A renewal by hand or a payment link paid takes it back. Monthly payments (`monthly_payments`) go on until cancelled where they were set up: each still adds a month, but leaves the membership cancelled. `409 conflict` when already cancelled. Owners, admins and staff. Recorded in the audit log.
+         * @description It stops: no reminders, and it no longer counts as active, though its terms stay. A renewal by hand or a payment link paid takes it back. Monthly payments through Helcim asked for it stop with it. Monthly payments set up through Stripe before (`monthly_payments`) go on until cancelled in Stripe: each still adds a month, but leaves the membership cancelled. `409 conflict` when already cancelled. Owners, admins and staff. Recorded in the audit log.
          */
         post: operations["cancelMembership"];
         delete?: never;
@@ -2327,7 +2327,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for a membership's payment
-         * @description Makes a 24-hour payment link for the type's price, for the member (decisions 0057 and 0088). A one-month type's link would be monthly, which is `422` until monthly payment links are back. When it is paid, a term is added, as a renewal by hand would (decision 0062), and each later monthly payment adds a month. `409 conflict` for a free type or a membership for life, `409 payment_account_required` until a Helcim account is connected, `503 provider_not_configured` when this server takes none. Owners, admins and staff. Recorded in the audit log as a payment asked for.
+         * @description Makes a 24-hour payment link for the type's price, for the member (decisions 0057 and 0088). A one-month type's link is monthly: Helcim keeps the card and charges it each month (decision 0089). When it is paid, a term is added, as a renewal by hand would (decision 0062), and each later monthly payment adds a month. `409 conflict` for a free type or a membership for life, `409 payment_account_required` until a Helcim account is connected, `503 provider_not_configured` when this server takes none. Owners, admins and staff. Recorded in the audit log as a payment asked for.
          */
         post: operations["requestMembershipPayment"];
         delete?: never;
@@ -3507,7 +3507,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for a payment
-         * @description Makes a link to Writ's pay page for an amount in Canadian dollars, to send to someone or to open while they are on the phone. They pay on Helcim's card form, on the workspace's own Helcim account; card details never reach Writ (decision 0088). The link lasts 24 hours. Links are made once only for now: `monthly` is `422`. When it is paid, the payment is the named person's, or the earliest person with the address the payer gave, or a person added with it (without consent to email). Needs a connected Helcim account (409 `payment_account_required`). Owners, admins and staff. Recorded in the audit log.
+         * @description Makes a link to Writ's pay page for an amount in Canadian dollars, to send to someone or to open while they are on the phone. They pay on Helcim's card form, on the workspace's own Helcim account; card details never reach Writ (decision 0088). The link lasts 24 hours. A `monthly` link charges the first month and keeps the card in Helcim for the next ones (decision 0089). When it is paid, the payment is the named person's, or the earliest person with the address the payer gave, or a person added with it (without consent to email). Needs a connected Helcim account (409 `payment_account_required`). Owners, admins and staff. Recorded in the audit log.
          */
         post: operations["createPayment"];
         delete?: never;
@@ -3531,6 +3531,30 @@ export interface paths {
         get: operations["getPayment"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/payments/{payment_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop monthly payments
+         * @description Stops the monthly payments a payment belongs to (any of its months): Writ cancels the subscription in the workspace's Helcim account, so no later month is taken. Payments already taken stay; refunds happen in Helcim. `409` for a payment made once, or monthly payments already stopped. Owners, admins and staff. Works in a read-only workspace. Recorded in the audit log (decision 0089).
+         */
+        post: operations["stopMonthlyPayments"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7087,7 +7111,7 @@ export interface components {
             token: string;
         };
         /**
-         * @description `one_off`, or `monthly`: the same amount every month. Payment links are made once only for now (decision 0088): asking for `monthly` is `422`.
+         * @description `one_off`, or `monthly`: the same amount every month. A monthly link charges the first month on the pay page; Helcim then takes the others on the workspace's own account until the team stops them, or they are cancelled in Helcim (decision 0089). Each month Helcim takes is a payment of its own.
          * @enum {string}
          */
         PaymentKind: "one_off" | "monthly";
@@ -7096,8 +7120,11 @@ export interface components {
          * @enum {string}
          */
         PaymentStatus: "open" | "processing" | "paid" | "failed" | "expired" | "refunded";
-        /** @enum {string} */
-        SubscriptionStatus: "active" | "cancelled";
+        /**
+         * @description `starting`: paid, and Writ is setting up the later months in Helcim; `active`: Helcim takes a payment every month; `cancelled`: stopped, in Writ or in Helcim; `failed`: Helcim did not take the later months, so only the first was paid (decision 0089).
+         * @enum {string}
+         */
+        SubscriptionStatus: "starting" | "active" | "cancelled" | "failed";
         Payment: {
             /** Format: uuid */
             id: string;
@@ -7129,8 +7156,10 @@ export interface components {
             expires_at: string | null;
             /** Format: date-time */
             paid_at: string | null;
-            /** @description For monthly payments once paid, whether they go on. */
+            /** @description For monthly payments once paid, whether they go on; the same on every month's payment. */
             subscription_status: components["schemas"]["SubscriptionStatus"] | null;
+            /** @description Whether the team can stop its monthly payments from Writ (POST .../payments/{payment_id}/stop): Helcim's, while `starting` or `active`. Monthly payments made through Stripe before are cancelled in Stripe. */
+            subscription_stoppable: boolean;
             /**
              * Format: uuid
              * @description Who asked for it; none for a monthly renewal.
@@ -7177,6 +7206,7 @@ export interface components {
         PaymentLinkStatus: "open" | "paid" | "expired";
         PaymentLink: {
             workspace_name: string;
+            kind: components["schemas"]["PaymentKind"];
             description: string;
             /** Format: int64 */
             amount_cents: number;
@@ -10142,7 +10172,7 @@ export interface components {
             cancelled_by: components["schemas"]["Teammate"] | null;
             /** @description Latest first. Only on a single membership; empty in a list. */
             terms: components["schemas"]["MembershipTerm"][];
-            /** @description Whether monthly payments still pay for it, so that cancelling it in Writ should go with cancelling them where they were set up. Only on a single membership; null in a list. */
+            /** @description Whether monthly payments still pay for it, or are about to. Cancelling it stops those through Helcim; those set up through Stripe before must be cancelled in Stripe too. Only on a single membership; null in a list. */
             monthly_payments: boolean | null;
             /** Format: date-time */
             created_at: string;
@@ -17900,6 +17930,35 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    stopMonthlyPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The payment, with its monthly payments stopped. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };
     };
