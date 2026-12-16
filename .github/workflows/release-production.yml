@@ -164,6 +164,20 @@ jobs:
             echo "api_url=$api_url"
           } >> "$GITHUB_OUTPUT"
 
+      # Docker Hub limits downloads by address, and GitHub's runners share
+      # theirs; logged in, they count against Writ's account. Read-only token,
+      # organisation secrets; skipped where they are not given (Dependabot).
+      - name: Log in to Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          else
+            echo "No Docker Hub secrets: pulling without logging in."
+          fi
+
       - uses: docker/setup-buildx-action@v4
 
       # Both images are built before anything changes: a failed build

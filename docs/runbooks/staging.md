@@ -402,6 +402,17 @@ would fail at the migration, because the database is stopped, and
 deploy nothing; the workflow would then be run again by hand:
 `gh workflow run deploy-staging.yml --ref main`.
 
+### Docker Hub log-in
+
+The workflows that download images (CI, the sign-in checks, the deploys
+and the Zitadel images) log in to Docker Hub first, with the
+organisation secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a
+read-only token): GitHub's runners share addresses, and Docker Hub
+refuses downloads without a log-in once an address has used up its
+limit ("429 Too Many Requests"). Without the secrets the step only says
+so. The token expires; when jobs fail at "Log in to Docker Hub", make a
+new read-only token and replace `DOCKERHUB_TOKEN`.
+
 ## Rolling back a deploy
 
 **Preferred: revert the commit.** Revert it on `main` through a pull
