@@ -128,3 +128,18 @@ func TestOpenDownloadsOverHTTPSOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestParseListAndRemove(t *testing.T) {
+	if c, err := parse([]string{"list"}); err != nil || c.kind != "list" {
+		t.Errorf("list: %+v, %v", c, err)
+	}
+	id := "01a27f9a-369b-7fbd-a51c-ef6e45f85093"
+	if c, err := parse([]string{"remove", "-data-set", id}); err != nil || c.dataSet != id {
+		t.Errorf("remove: %+v, %v", c, err)
+	}
+	for _, bad := range [][]string{{"list", "extra"}, {"remove"}, {"remove", "-data-set", "not-an-id"}, {"remove", "-data-set", id, "extra"}} {
+		if _, err := parse(bad); err == nil {
+			t.Errorf("%v: parsed", bad)
+		}
+	}
+}

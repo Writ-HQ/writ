@@ -81,3 +81,16 @@ func TestFSA(t *testing.T) {
 		}
 	}
 }
+
+func TestPostalCode(t *testing.T) {
+	cases := map[string]string{
+		"K1A 0B1": "K1A 0B1", "k1a0b1": "K1A 0B1", " v8w 1a1 ": "V8W 1A1",
+		// As some rows of Statistics Canada's addresses have them.
+		"V8W1AA": "", "B3H 4R": "", "B3H-4R2": "", "K1A 0B12": "", "90210": "", "": "",
+	}
+	for in, want := range cases {
+		if got := PostalCode(in); got != want {
+			t.Errorf("PostalCode(%q) = %q; want %q", in, got, want)
+		}
+	}
+}

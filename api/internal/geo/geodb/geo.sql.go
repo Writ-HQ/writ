@@ -112,6 +112,20 @@ func (q *Queries) DataChangedAt(ctx context.Context) (time.Time, error) {
 	return changed_at, err
 }
 
+const deleteDataSet = `-- name: DeleteDataSet :execrows
+DELETE FROM geo_data_sets WHERE id = $1
+`
+
+// Reference data, not personal data: a set is deleted whole, with its rows
+// (ON DELETE CASCADE), by the loader (writ_owner) alone.
+func (q *Queries) DeleteDataSet(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteDataSet, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const districtAt = `-- name: DistrictAt :one
 SELECT x.district_id::uuid AS district_id
 FROM (SELECT geo_district_at($1::uuid, $2::float8, $3::float8) AS district_id) x
@@ -356,6 +370,44 @@ func (q *Queries) LatestFederalSet(ctx context.Context) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const listDataSets = `-- name: ListDataSets :many
+SELECT id, kind, name, rows_loaded, created_at FROM geo_data_sets ORDER BY created_at, id
+`
+
+type ListDataSetsRow struct {
+	ID         uuid.UUID
+	Kind       string
+	Name       string
+	RowsLoaded int32
+	CreatedAt  time.Time
+}
+
+func (q *Queries) ListDataSets(ctx context.Context) ([]ListDataSetsRow, error) {
+	rows, err := q.db.Query(ctx, listDataSets)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDataSetsRow{}
+	for rows.Next() {
+		var i ListDataSetsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Name,
+			&i.RowsLoaded,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listDistrictSets = `-- name: ListDistrictSets :many

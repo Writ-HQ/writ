@@ -63,7 +63,14 @@ aws ecs run-task --region ca-central-1 --cluster writ-staging \
 ```
 
 It prints what it loaded and skipped to its log group, and exits 0 when
-done. The database must be running (staging's working hours).
+done. A load that fails partway deletes the data set it started, rows
+and all, so run it again whole. `["list"]` as the command prints every
+set of addresses and postal areas with its id and rows, and
+`["remove","-data-set","<id>"]` deletes one (households placed from it
+are placed again within ten minutes).
+
+Statistics Canada's addresses hold some postal codes that are not ones
+(`V8W1AA`); those rows keep their points without a postal code. The database must be running (staging's working hours).
 
 ## 1. Federal ridings
 
