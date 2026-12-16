@@ -133,15 +133,12 @@ def check_passkey(admin, browser):
     ctx = browser.new_context()
     page = ctx.new_page()
     virtual_authenticator(ctx, page)
-    logins = []
-    page.on("request", lambda r: "/api/auth/" in r.url and logins.append(
-        f"{r.method} {r.url.split('?')[0].replace(WEB, '')} from {(r.headers.get('referer') or '-').split('?')[0].replace(WEB, '')} {r.resource_type}"))
     page.goto(f"{WEB}/en")
     register_passkey(admin, page, uid)
     begin(page, email=PASSKEY_USER)
     # Offered on the password step to every address (decision 0069).
     page.click("button:has-text('Use a passkey instead')")
-    return {"reached_app": reached_app(page), "logins": logins}
+    return {"reached_app": reached_app(page)}
 
 
 def setup_user(admin, kind):
