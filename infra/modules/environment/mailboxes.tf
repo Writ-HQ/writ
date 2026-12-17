@@ -29,9 +29,9 @@ resource "aws_vpc_security_group_egress_rule" "tasks_mail_submission" {
 
   security_group_id = aws_security_group.tasks.id
   # EC2 refuses an apostrophe in a rule's description.
-  description       = "Mail submission (${each.value}) to team members own mail servers, through the NAT"
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "tcp"
-  from_port         = each.value
-  to_port           = each.value
+  description = "Mail submission (${each.value}) to team members own mail servers, through the NAT"
+  cidr_ipv4   = "0.0.0.0/0"
+  ip_protocol = "tcp"
+  from_port   = each.value
+  to_port     = each.value
 }
