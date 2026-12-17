@@ -270,7 +270,7 @@ func TestErrorAlerts(t *testing.T) {
 			t.Fatalf("%d emails name the error, want 1", n)
 		}
 		e := box.to(address)[0]
-		for _, want := range []string{"New: " + errType, "Nouvelle : " + errType, "background worker, export.write", "https://app.example.test/en/app/admin/errors/" + id.String()} {
+		for _, want := range []string{"New: " + errType, "background worker, export.write", "https://app.example.test/en/app/admin/errors/" + id.String()} {
 			if !strings.Contains(e.Text, want) {
 				t.Errorf("the alert does not say %q:\n%s", want, e.Text)
 			}

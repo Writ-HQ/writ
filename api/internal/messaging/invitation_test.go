@@ -21,29 +21,24 @@ func TestInvitationEmail(t *testing.T) {
 	}
 	e := m.invitation(inv, args)
 
-	if !strings.HasPrefix(e.Subject, "Rejoignez Bureau <Riverside> sur Writ · Join") {
-		t.Errorf("subject = %q, want French first", e.Subject)
+	// In the workspace's language only (decision 0093).
+	if e.Subject != "Rejoignez Bureau <Riverside> sur Writ" {
+		t.Errorf("subject = %q, want French only", e.Subject)
 	}
-	if strings.Index(e.Text, "/fr/invite#tok-123") > strings.Index(e.Text, "/en/invite#tok-123") {
-		t.Error("the French link should come first")
+	if !strings.Contains(e.Text, "/fr/invite#tok-123") || strings.Contains(e.Text, "/en/invite") {
+		t.Error("the link is not the French one alone")
 	}
-	// No inviter's name: the wording without one, in both languages.
-	for _, want := range []string{
-		"Vous recevez une invitation à rejoindre l’équipe de Bureau <Riverside> sur Writ, avec le rôle : Bénévole.",
-		"You are invited to join the team of Bureau <Riverside> on Writ, with the role: Volunteer.",
-	} {
-		if !strings.Contains(e.Text, want) {
-			t.Errorf("the text lacks %q", want)
-		}
+	// No inviter's name: the wording without one.
+	if want := "Vous recevez une invitation à rejoindre l’équipe de Bureau <Riverside> sur Writ, avec le rôle : Bénévole."; !strings.Contains(e.Text, want) {
+		t.Errorf("the text lacks %q", want)
 	}
-	// The day it expires, in the tenant's time zone, in each language:
-	// invitations last 7 days from when they were made, not from the email.
-	for _, want := range []string{
-		"L’invitation expire le 1er décembre 2026.", "The invitation expires on December 1, 2026.",
-	} {
-		if !strings.Contains(e.Text, want) || !strings.Contains(e.HTML, want) {
-			t.Errorf("the email lacks %q", want)
-		}
+	if strings.Contains(e.Text, "You are invited") {
+		t.Error("the French invitation holds English")
+	}
+	// The day it expires, in the tenant's time zone: invitations last 7
+	// days from when they were made, not from the email.
+	if want := "L’invitation expire le 1er décembre 2026."; !strings.Contains(e.Text, want) || !strings.Contains(e.HTML, want) {
+		t.Errorf("the email lacks %q", want)
 	}
 	if strings.Contains(e.Text, "7 days") || strings.Contains(e.Text, "7 jours") {
 		t.Error("the email still counts days from when it was sent")
@@ -61,8 +56,9 @@ func TestInvitationEmail(t *testing.T) {
 
 	inv.Language, inv.InviterName = "en", "Robin Example"
 	if e := m.invitation(inv, args); !strings.Contains(e.Text, "Robin Example invited you to join") ||
-		!strings.Contains(e.Text, "Robin Example vous invite") || !strings.HasPrefix(e.Subject, "Join") {
-		t.Errorf("with an inviter, in English first: %q", e.Subject)
+		!strings.Contains(e.Text, "The invitation expires on December 1, 2026.") ||
+		strings.Contains(e.Text, "Robin Example vous invite") || e.Subject != "Join Bureau <Riverside> on Writ" {
+		t.Errorf("with an inviter, in English only: %q", e.Subject)
 	}
 }
 

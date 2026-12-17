@@ -88,12 +88,23 @@ func (w *MailboxNoticeWorker) Work(ctx context.Context, job *river.Job[MailboxNo
 	if to == "" {
 		return nil
 	}
+	var name, lang string
+	if err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
+		var err error
+		if name, err = tenants.CurrentTenantName(ctx, tx); err != nil {
+			return err
+		}
+		lang, err = tenants.LocaleOf(ctx, tx)
+		return err
+	}); err != nil {
+		return wrap("reading a workspace's name", err)
+	}
 	var id uuid.UUID
 	err = database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		var err error
 		id, err = messagingdb.New(tx).StartAutomaticSend(ctx, messagingdb.StartAutomaticSendParams{
 			Kind: string(kindMailbox), Occasion: "mailbox:" + a.MailboxID.String(),
-			UserID: uuid.NullUUID{UUID: a.UserID, Valid: true}, Email: to, Language: "both",
+			UserID: uuid.NullUUID{UUID: a.UserID, Valid: true}, Email: to, Language: lang,
 		})
 		return err
 	})
@@ -103,14 +114,6 @@ func (w *MailboxNoticeWorker) Work(ctx context.Context, job *river.Job[MailboxNo
 	if err != nil {
 		return wrap("recording a mailbox notice", err)
 	}
-	var name string
-	if err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
-		var err error
-		name, err = tenants.CurrentTenantName(ctx, tx)
-		return err
-	}); err != nil {
-		return wrap("reading a workspace's name", err)
-	}
 	words := map[string]WritWords{}
 	for lang, ww := range mailboxText {
 		ps := append([]string(nil), ww.Paragraphs...)
@@ -118,7 +121,7 @@ func (w *MailboxNoticeWorker) Work(ctx context.Context, job *river.Job[MailboxNo
 		ww.Paragraphs = ps
 		words[lang] = ww
 	}
-	e := w.Mailer.writNotice(WritNotice{To: to, Words: words, Path: "/app/settings/email"})
+	e := w.Mailer.writNotice(WritNotice{To: to, Language: lang, Words: words, Path: "/app/settings/email"})
 	e.Tags = map[string]string{"tenant": a.TenantID.String(), "automatic": string(kindMailbox), "recipient": id.String()}
 	providerID, sendErr := w.Mailer.Sender.Send(ctx, e)
 	return finishSend(ctx, w.DB, a.TenantID, kindMailbox, id, providerID, sendErr)

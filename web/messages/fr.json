@@ -4236,6 +4236,17 @@
         "St_Johns": "Heure de Terre-Neuve"
       }
     },
+    "emailLanguage": {
+      "title": "Langue des courriels",
+      "body": "Les invitations, rappels et avis que Writ envoie pour cet espace de travail sont rédigés dans cette langue seulement. Les envois gardent les langues dans lesquelles vous les rédigez.",
+      "label": "Langue",
+      "save": "Enregistrer",
+      "saved": "Langue des courriels enregistrée.",
+      "languages": {
+        "en": "Anglais",
+        "fr": "Français"
+      }
+    },
     "checklist": {
       "title": "Bien démarrer",
       "hint": "{done} sur {total} terminées. Chaque étape se coche d’elle-même.",
@@ -4311,6 +4322,7 @@
         "label": "Sur cette page",
         "plan": "Forfait",
         "timeZone": "Fuseau horaire",
+        "emailLanguage": "Langue des courriels",
         "sections": "Sections du menu",
         "checklist": "Liste pour bien démarrer",
         "team": "Équipe",

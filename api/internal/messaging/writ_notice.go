@@ -6,12 +6,12 @@ import (
 	"strings"
 )
 
-// WritNotice is one email from Writ itself to one person, in English and
-// French, with a link into the web app: about their account, not a
-// tenant's.
+// WritNotice is one email from Writ itself to one person, in one
+// language (decision 0093), with a link into the web app.
 type WritNotice struct {
 	To string
-	// Language comes first: "en" or "fr".
+	// Language is the email's only language: "fr", or English for
+	// anything else.
 	Language string
 	// Words in "en" and "fr".
 	Words map[string]WritWords
@@ -41,10 +41,7 @@ func (m Mailer) SendWrit(ctx context.Context, n WritNotice) error {
 }
 
 func (m Mailer) writNotice(n WritNotice) Email {
-	order := []string{"en", "fr"}
-	if n.Language == "fr" {
-		order = []string{"fr", "en"}
-	}
+	order := []string{oneLanguage(n.Language)}
 	var subjects []string
 	var text strings.Builder
 	var sections []writSection
@@ -73,4 +70,13 @@ func (m Mailer) writNotice(n WritNotice) Email {
 	// except on a programming error, which the tests catch.
 	_ = writPage.Execute(&html, map[string]any{"Lang": order[0], "Subject": subject, "Sections": sections})
 	return Email{From: m.From, FromName: "Writ", To: n.To, Subject: subject, Text: text.String(), HTML: html.String()}
+}
+
+// oneLanguage is the language of an email Writ writes in one language:
+// "fr" for French, "en" for anything else.
+func oneLanguage(lang string) string {
+	if lang == "fr" {
+		return "fr"
+	}
+	return "en"
 }

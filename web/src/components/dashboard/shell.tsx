@@ -311,7 +311,7 @@ export function DashboardShell({
                 </div>
               </div>
               <div className="flex flex-col pt-2">
-                <SideLink href="/app" d="M9.5 4L5.5 8l4 4" label={t("shell.backToWorkspace")} on={false} slim={slim} />
+                <SideLink href="/app" d="M9.5 4L5.5 8l4 4" label={t("shell.backToWorkspace")} on={false} slim={slim} centered />
               </div>
             </nav>
           ) : (
@@ -396,20 +396,37 @@ export function DashboardShell({
 }
 
 /** A link in the sidebar, as the workspace sections draw theirs. */
-function SideLink({ href, d, label, on, slim }: { href: string; d: string; label: string; on: boolean; slim: boolean }) {
+function SideLink({
+  href,
+  d,
+  label,
+  on,
+  slim,
+  centered = false,
+}: {
+  href: string;
+  d: string;
+  label: string;
+  on: boolean;
+  slim: boolean;
+  /** In the middle of the sidebar, as the admin panel's way back is. */
+  centered?: boolean;
+}) {
   return (
     <Link
       href={href}
       aria-current={on ? "page" : undefined}
       title={slim ? label : undefined}
-      className={`press relative flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors ${
+      className={`press relative flex min-w-0 shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[15px] whitespace-nowrap transition-colors ${
+        centered ? "justify-center" : ""
+      } ${
         slim ? "lg:justify-center lg:px-0 lg:py-2" : ""
       } ${on ? "bg-white/[0.12] font-medium text-white ring-1 ring-white/15" : "text-white/65 hover:bg-white/[0.07] hover:text-white"}`}
     >
       <span className={on ? "text-white" : "text-white/45"}>
         <Glyph d={d} />
       </span>
-      <span className={slim ? "lg:sr-only" : ""}>{label}</span>
+      <span className={`min-w-0 truncate ${slim ? "lg:sr-only" : ""}`}>{label}</span>
     </Link>
   );
 }

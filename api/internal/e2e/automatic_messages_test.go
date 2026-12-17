@@ -173,7 +173,7 @@ func TestAutomaticMessages(t *testing.T) {
 	reminder := box.only(t, "staff@example.test")
 	number := strconv.Itoa(int(c.Number))
 	if !strings.Contains(reminder.Subject, "#"+number) || !strings.Contains(reminder.Text, "/en/app/casework/"+c.Id.String()) ||
-		!strings.Contains(reminder.Text, "/fr/app/casework/"+c.Id.String()) || reminder.Unsubscribe != "" ||
+		strings.Contains(reminder.Text, "/fr/") || reminder.Unsubscribe != "" ||
 		strings.Contains(reminder.Text, "Passport") || strings.Contains(reminder.Text, "Sam") {
 		t.Errorf("reminder = %+v", reminder)
 	}

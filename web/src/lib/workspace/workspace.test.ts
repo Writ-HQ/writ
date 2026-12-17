@@ -33,6 +33,14 @@ describe("toWorkspace", () => {
     expect(DEFAULT_TIME_ZONE).toBe("America/Toronto");
   });
 
+  it("writes email in the tenant's language, English unless it chose French", () => {
+    expect(toWorkspace(tenant).emailLanguage).toBe("en");
+    expect(toWorkspace({ ...tenant, default_locale: "fr" }).emailLanguage).toBe("fr");
+    const older: Partial<Tenant> = { ...tenant };
+    delete older.default_locale;
+    expect(toWorkspace(older as Tenant).emailLanguage).toBe("en");
+  });
+
   it("says whether the getting-started checklist is hidden", () => {
     expect(toWorkspace(tenant).checklistHidden).toBe(false);
     expect(

@@ -131,6 +131,19 @@ func (q *Queries) CurrentTenantKind(ctx context.Context) (string, error) {
 	return kind, err
 }
 
+const currentTenantLocale = `-- name: CurrentTenantLocale :one
+SELECT default_locale FROM tenants WHERE id = current_tenant_id()
+`
+
+// CurrentTenantLocale is the language the tenant of the transaction
+// chose for the email Writ sends for it, "en" or "fr".
+func (q *Queries) CurrentTenantLocale(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, currentTenantLocale)
+	var default_locale string
+	err := row.Scan(&default_locale)
+	return default_locale, err
+}
+
 const currentTenantName = `-- name: CurrentTenantName :one
 SELECT name FROM tenants WHERE id = current_tenant_id()
 `

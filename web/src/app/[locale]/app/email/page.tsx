@@ -112,7 +112,7 @@ export default async function EmailPage({ params, searchParams }: Props) {
 
       <div className="mt-8">
         <Card title={t("sendingDomain.title")} hint={t("sendingDomain.cardHint")}>
-          <Link href="/app/email/sending-domain" className={buttonStyles({ variant: "secondary" })}>
+          <Link href="/app/email/sending-domain" className={buttonStyles({ variant: "primary" })}>
             {t("sendingDomain.open")}
           </Link>
         </Card>

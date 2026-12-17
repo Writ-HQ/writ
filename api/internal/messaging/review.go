@@ -219,10 +219,13 @@ func (w *ReviewNoticeWorker) Work(ctx context.Context, job *river.Job[ReviewNoti
 	if err != nil || to == "" {
 		return wrap("reading the sender's address", err)
 	}
-	var name, mailing, refusal string
+	var name, lang, mailing, refusal string
 	err = database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		var err error
 		if name, err = tenants.CurrentTenantName(ctx, tx); err != nil {
+			return err
+		}
+		if lang, err = tenants.LocaleOf(ctx, tx); err != nil {
 			return err
 		}
 		row, err := messagingdb.New(tx).GetMailing(ctx, a.MailingID)
@@ -250,7 +253,7 @@ func (w *ReviewNoticeWorker) Work(ctx context.Context, job *river.Job[ReviewNoti
 		var err error
 		id, err = messagingdb.New(tx).StartAutomaticSend(ctx, messagingdb.StartAutomaticSendParams{
 			Kind: string(kindReview), Occasion: "review:" + a.MailingID.String() + ":" + outcome,
-			UserID: uuid.NullUUID{UUID: a.UserID, Valid: true}, Email: to, Language: "both",
+			UserID: uuid.NullUUID{UUID: a.UserID, Valid: true}, Email: to, Language: lang,
 		})
 		return err
 	})
@@ -260,7 +263,7 @@ func (w *ReviewNoticeWorker) Work(ctx context.Context, job *river.Job[ReviewNoti
 	if err != nil {
 		return wrap("recording a review notice", err)
 	}
-	providerID, sendErr := w.Mailer.Sender.Send(ctx, w.Mailer.reviewNotice(a, name, mailing, refusal, to, id))
+	providerID, sendErr := w.Mailer.Sender.Send(ctx, w.Mailer.reviewNotice(a, name, lang, mailing, refusal, to, id))
 	return finishSend(ctx, w.DB, a.TenantID, kindReview, id, providerID, sendErr)
 }
 
@@ -300,11 +303,11 @@ var reviewCommon = map[string]reviewWords{
 
 // reviewNotice renders a review notice, in English and then French, each
 // linking to the mailing in the web app in that language.
-func (m Mailer) reviewNotice(a ReviewNoticeArgs, tenantName, mailing, refusal, to string, sendID uuid.UUID) Email {
+func (m Mailer) reviewNotice(a ReviewNoticeArgs, tenantName, language, mailing, refusal, to string, sendID uuid.UUID) Email {
 	var subjects []string
 	var text strings.Builder
 	var sections []writSection
-	for i, lang := range []string{"en", "fr"} {
+	for i, lang := range []string{language} {
 		words, common := reviewText[a.Approved][lang], reviewCommon[lang]
 		link := m.WebURL + "/" + lang + "/app/email/" + a.MailingID.String()
 		body := sprintf(words.body, mailing, tenantName)
@@ -328,7 +331,7 @@ func (m Mailer) reviewNotice(a ReviewNoticeArgs, tenantName, mailing, refusal, t
 	var html bytes.Buffer
 	// The template and its data are Writ's own; executing cannot fail
 	// except on a programming error, which the tests catch.
-	_ = writPage.Execute(&html, map[string]any{"Lang": "en", "Subject": subject, "Sections": sections})
+	_ = writPage.Execute(&html, map[string]any{"Lang": language, "Subject": subject, "Sections": sections})
 	return Email{
 		From: m.From, FromName: "Writ", To: to, Subject: subject, Text: text.String(), HTML: html.String(),
 		Tags: map[string]string{"tenant": a.TenantID.String(), "automatic": string(kindReview), "recipient": sendID.String()},

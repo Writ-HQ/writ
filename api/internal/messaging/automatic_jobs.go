@@ -465,7 +465,7 @@ func (w *AutomaticDailyWorker) remindQuietCases(ctx context.Context, tenantID uu
 	}
 	// First, which cases, and who may still be reminded.
 	var quiet []QuietCase
-	var tenantName string
+	var tenantName, lang string
 	err := database.WithSystem(ctx, w.DB, tenantID, func(tx pgx.Tx) error {
 		row, err := messagingdb.New(tx).GetAutomaticMessage(ctx, string(AutomaticCaseQuiet))
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -485,6 +485,9 @@ func (w *AutomaticDailyWorker) remindQuietCases(ctx context.Context, tenantID uu
 			return err
 		}
 		if tenantName, err = tenants.CurrentTenantName(ctx, tx); err != nil {
+			return err
+		}
+		if lang, err = tenants.LocaleOf(ctx, tx); err != nil {
 			return err
 		}
 		ids := make([]uuid.UUID, 0, len(found))
@@ -534,7 +537,7 @@ func (w *AutomaticDailyWorker) remindQuietCases(ctx context.Context, tenantID uu
 			}
 			id, err := q.StartAutomaticSend(ctx, messagingdb.StartAutomaticSendParams{
 				Kind: string(AutomaticCaseQuiet), Occasion: "case:" + c.ID.String() + ":" + strconv.FormatInt(c.QuietSince.Unix(), 10),
-				UserID: uuid.NullUUID{UUID: c.AssigneeID, Valid: true}, Email: to, Language: "both",
+				UserID: uuid.NullUUID{UUID: c.AssigneeID, Valid: true}, Email: to, Language: lang,
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				continue // reminded already
@@ -550,7 +553,7 @@ func (w *AutomaticDailyWorker) remindQuietCases(ctx context.Context, tenantID uu
 		return wrap("preparing case reminders", err)
 	}
 	for i, r := range toSend {
-		providerID, sendErr := w.Mailer.Sender.Send(ctx, w.Mailer.caseReminder(tenantID, tenantName, r.to, r.number, r.caseID, r.id))
+		providerID, sendErr := w.Mailer.Sender.Send(ctx, w.Mailer.caseReminder(tenantID, tenantName, lang, r.to, r.number, r.caseID, r.id))
 		if err := finishSend(ctx, w.DB, tenantID, AutomaticCaseQuiet, r.id, providerID, sendErr); err != nil {
 			rest := make([]automaticSend, 0, len(toSend)-i-1)
 			for _, later := range toSend[i+1:] {
@@ -604,12 +607,12 @@ var reminderText = map[string]reminderWords{
 
 // caseReminder renders a reminder about a quiet case, in English and then
 // French, each with a link to the case in the web app in that language.
-func (m Mailer) caseReminder(tenantID uuid.UUID, tenantName, to string, number int64, caseID, sendID uuid.UUID) Email {
+func (m Mailer) caseReminder(tenantID uuid.UUID, tenantName, language, to string, number int64, caseID, sendID uuid.UUID) Email {
 	n := strconv.FormatInt(number, 10)
 	var subjects []string
 	var text strings.Builder
 	var sections []writSection
-	for i, lang := range []string{"en", "fr"} {
+	for i, lang := range []string{language} {
 		words := reminderText[lang]
 		link := m.WebURL + "/" + lang + "/app/casework/" + caseID.String()
 		quiet := sprintf(words.quiet, n)
@@ -628,7 +631,7 @@ func (m Mailer) caseReminder(tenantID uuid.UUID, tenantName, to string, number i
 	var html bytes.Buffer
 	// The template and its data are Writ's own; executing cannot fail
 	// except on a programming error, which the tests catch.
-	_ = writPage.Execute(&html, map[string]any{"Lang": "en", "Subject": subject, "Sections": sections})
+	_ = writPage.Execute(&html, map[string]any{"Lang": language, "Subject": subject, "Sections": sections})
 	return Email{
 		From: m.From, FromName: "Writ", To: to, Subject: subject, Text: text.String(), HTML: html.String(),
 		Tags: map[string]string{"tenant": tenantID.String(), "automatic": string(AutomaticCaseQuiet), "recipient": sendID.String()},

@@ -454,7 +454,7 @@ func (w *DomainBrokenWorker) Work(ctx context.Context, job *river.Job[DomainBrok
 	}
 	a := job.Args
 	var managers []uuid.UUID
-	var name, domain string
+	var name, domain, lang string
 	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		row, err := messagingdb.New(tx).GetSendingDomainByID(ctx, a.DomainID)
 		if err != nil {
@@ -467,7 +467,10 @@ func (w *DomainBrokenWorker) Work(ctx context.Context, job *river.Job[DomainBrok
 		if managers, err = tenants.ActiveManagers(ctx, tx); err != nil {
 			return err
 		}
-		name, err = tenants.CurrentTenantName(ctx, tx)
+		if name, err = tenants.CurrentTenantName(ctx, tx); err != nil {
+			return err
+		}
+		lang, err = tenants.LocaleOf(ctx, tx)
 		return err
 	})
 	if err != nil {
@@ -494,7 +497,7 @@ func (w *DomainBrokenWorker) Work(ctx context.Context, job *river.Job[DomainBrok
 			var err error
 			id, err = messagingdb.New(tx).StartAutomaticSend(ctx, messagingdb.StartAutomaticSendParams{
 				Kind: string(kindDomain), Occasion: occasion,
-				UserID: uuid.NullUUID{UUID: user, Valid: true}, Email: to, Language: "both",
+				UserID: uuid.NullUUID{UUID: user, Valid: true}, Email: to, Language: lang,
 			})
 			return err
 		})
@@ -504,7 +507,7 @@ func (w *DomainBrokenWorker) Work(ctx context.Context, job *river.Job[DomainBrok
 		if err != nil {
 			return wrap("recording a broken domain notice", err)
 		}
-		e := w.Mailer.writNotice(WritNotice{To: to, Words: words, Path: "/app/email/sending-domain"})
+		e := w.Mailer.writNotice(WritNotice{To: to, Language: lang, Words: words, Path: "/app/email/sending-domain"})
 		e.Tags = map[string]string{"tenant": a.TenantID.String(), "automatic": string(kindDomain), "recipient": id.String()}
 		providerID, sendErr := w.Mailer.Sender.Send(ctx, e)
 		if err := finishSend(ctx, w.DB, a.TenantID, kindDomain, id, providerID, sendErr); err != nil {

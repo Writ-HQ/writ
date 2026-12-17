@@ -22,6 +22,8 @@ export type Workspace = {
   packs: readonly Pack[];
   role: Role;
   timeZone: TimeZone;
+  /** The one language of every email Writ sends for the workspace (decision 0093). */
+  emailLanguage: EmailLanguage;
   /** Whether an owner or admin hid the getting-started checklist on the overview, for everyone. */
   checklistHidden: boolean;
   /** Comped or on a trial, and whether the trial has ended (decision 0064). */
@@ -29,6 +31,14 @@ export type Workspace = {
   /** The sections the workspace chose to show; null for every one (decision 0066). */
   sections: readonly ChosenSection[] | null;
 };
+
+/** The languages a workspace's emails from Writ can be in. */
+export const EMAIL_LANGUAGES = ["en", "fr"] as const;
+export type EmailLanguage = (typeof EMAIL_LANGUAGES)[number];
+
+export function isEmailLanguage(v: unknown): v is EmailLanguage {
+  return v === "en" || v === "fr";
+}
 
 /** Not secret: a tenant id, which the API checks on every request anyway. */
 export const WORKSPACE_COOKIE = "writ-workspace";
@@ -57,6 +67,7 @@ export function toWorkspace(t: Tenant): Workspace {
     packs: Array.isArray(packs) ? t.packs : [],
     role: t.role,
     timeZone: isTimeZone(zone) ? zone : DEFAULT_TIME_ZONE,
+    emailLanguage: t.default_locale === "fr" ? "fr" : "en",
     checklistHidden: t.checklist_hidden === true,
     billing: toBilling(t.billing),
     sections: Array.isArray(chosen) ? t.sections : null,

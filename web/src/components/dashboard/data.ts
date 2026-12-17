@@ -31,6 +31,7 @@ export const workspace: Workspace = {
   packs: [],
   role: "owner",
   timeZone: "America/Toronto",
+  emailLanguage: "en",
   checklistHidden: false,
   billing: COMPED,
   sections: null,
