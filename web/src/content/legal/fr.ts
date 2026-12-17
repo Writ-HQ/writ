@@ -473,4 +473,53 @@ export const fr: Record<LegalSlug, LegalDoc> = {
       },
     ],
   },
+  "data-deletion": {
+    title: "Suppression des données",
+    description: "Ce que Writ reçoit de Facebook et d’Instagram, et comment le faire supprimer.",
+    intro: [
+      "Writ est un logiciel que des organisations, comme des bureaux, des campagnes, des groupes de défense des intérêts, des organismes de bienfaisance et des entreprises, utilisent pour lire les messages et les commentaires que des personnes envoient à leurs pages Facebook et à leurs comptes Instagram, et pour y répondre. Cette page explique ce que Writ reçoit de Meta et comment le faire supprimer.",
+    ],
+    short: [
+      "Si vous avez écrit à la page ou au compte Instagram d’une organisation, c’est elle qui décide de ce qu’elle conserve. Adressez-vous d’abord à elle; nous vous aiderons si elle ne répond pas.",
+      "Si vous avez connecté une page à Writ, la déconnecter dans Writ ou retirer Writ dans les paramètres de Facebook empêche Writ de recevoir quoi que ce soit de nouveau.",
+      "Écrivez à {privacyEmail} pour nous demander de supprimer des renseignements. Nous répondons dans les 30 jours.",
+    ],
+    sections: [
+      {
+        title: "Ce que Writ reçoit de Meta",
+        body: [
+          {
+            list: [
+              "Le nom et l’identifiant Meta de chaque page Facebook et compte Instagram qu’une organisation connecte, et une clé de Meta qui permet à Writ de lire ses messages et d’y répondre. La clé est conservée chiffrée.",
+              "Les messages et commentaires que des personnes envoient à ces comptes, les réponses de l’organisation, ainsi que le nom et l’identifiant Meta de chaque personne qui écrit. Meta donne à une personne un identifiant différent sur chaque page.",
+            ],
+          },
+          "Writ utilise ces renseignements uniquement pour que l’organisation puisse lire ses messages et y répondre. Nous ne les vendons jamais, ne les utilisons jamais à des fins publicitaires et ne nous en servons jamais pour entraîner des modèles d’IA.",
+        ],
+      },
+      {
+        title: "Si vous avez écrit à une organisation",
+        body: [
+          "Vos messages et commentaires sont conservés pour l’organisation à qui vous avez écrit, qui décide de ce qu’elle garde (voir l’addenda sur le traitement des données). Demandez-lui de les supprimer. Son équipe peut supprimer la conversation dans Writ, et Writ l’efface alors définitivement en moins d’un jour.",
+          "Si l’organisation ne répond pas, ou si vous ne savez pas laquelle conserve vos messages, écrivez à {privacyEmail}. Indiquez-nous le nom de la page ou du compte Instagram à qui vous avez écrit et à peu près quand. Nous transmettrons votre demande à l’organisation, l’aiderons à y donner suite et vous dirons ce qui a été fait.",
+        ],
+      },
+      {
+        title: "Si vous avez connecté une page ou un compte Instagram",
+        body: [
+          {
+            list: [
+              "Dans Writ : un propriétaire ou un administrateur de l’espace de travail déconnecte le compte. Writ oublie la clé aussitôt et cesse de recevoir ses messages.",
+              "Sur Facebook : retirez Writ sous Paramètres et confidentialité → Paramètres → Intégrations professionnelles. Meta empêche alors la clé de Writ de fonctionner.",
+            ],
+          },
+          "Dans les deux cas, les conversations déjà reçues restent dans l’espace de travail jusqu’à ce que son équipe les supprime. Pour les faire supprimer, supprimez-les dans Writ ou écrivez-nous à {privacyEmail}.",
+        ],
+      },
+      {
+        title: "Nous joindre",
+        body: ["Écrivez à {privacyEmail} ou, par la poste : {entity}, {address}."],
+      },
+    ],
+  },
 };

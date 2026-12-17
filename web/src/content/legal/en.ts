@@ -475,4 +475,53 @@ export const en: Record<LegalSlug, LegalDoc> = {
       },
     ],
   },
+  "data-deletion": {
+    title: "Data deletion",
+    description: "What Writ receives from Facebook and Instagram, and how to have it deleted.",
+    intro: [
+      "Writ is software that organisations, such as offices, campaigns, advocacy groups, charities and businesses, use to read and answer the messages and comments people send to their Facebook Pages and Instagram accounts. This page explains what Writ receives from Meta and how to have it deleted.",
+    ],
+    short: [
+      "If you wrote to an organisation’s Page or Instagram account, that organisation decides what it keeps. Ask it first; we will help if it does not answer.",
+      "If you connected a Page to Writ, disconnecting it in Writ or removing Writ in Facebook’s settings stops Writ receiving anything new.",
+      "Write to {privacyEmail} to ask us to delete information. We answer within 30 days.",
+    ],
+    sections: [
+      {
+        title: "What Writ receives from Meta",
+        body: [
+          {
+            list: [
+              "The name and Meta id of each Facebook Page and Instagram account an organisation connects, and a key from Meta that lets Writ read and answer its messages. The key is stored encrypted.",
+              "The messages and comments people send to those accounts, the organisation’s replies, and the name and Meta id of each person who writes. Meta gives a person a different id on every Page.",
+            ],
+          },
+          "Writ uses this information only so the organisation can read and answer its messages. We never sell it, use it for advertising or train AI models on it.",
+        ],
+      },
+      {
+        title: "If you wrote to an organisation",
+        body: [
+          "Your messages and comments are held for the organisation you wrote to, which decides what it keeps (see the data processing addendum). Ask that organisation to delete them. Its team can delete the conversation in Writ, and Writ then removes it for good within a day.",
+          "If the organisation does not answer, or you do not know which one holds your messages, write to {privacyEmail}. Tell us the name of the Page or Instagram account you wrote to and roughly when. We will pass your request to the organisation, help it act on it and tell you what was done.",
+        ],
+      },
+      {
+        title: "If you connected a Page or Instagram account",
+        body: [
+          {
+            list: [
+              "In Writ: an owner or admin of the workspace disconnects the account. Writ forgets the key at once and stops receiving its messages.",
+              "On Facebook: remove Writ under Settings & privacy → Settings → Business integrations. Meta then stops Writ’s key from working.",
+            ],
+          },
+          "Either way, conversations already received stay in the workspace until its team deletes them. To have them deleted, delete them in Writ, or ask us at {privacyEmail}.",
+        ],
+      },
+      {
+        title: "Contact",
+        body: ["Write to {privacyEmail}, or by post: {entity}, {address}."],
+      },
+    ],
+  },
 };

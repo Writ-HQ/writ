@@ -253,6 +253,7 @@
       "brand": "Notre marque",
       "security": "Sécurité",
       "accessibility": "Accessibilité",
+      "dataDeletion": "Suppression des données",
       "notesTitle": "Remarques",
       "n1": "Writ est un logiciel non partisan. Il offre le même service aux organisations de tous les horizons politiques et n'appuie ni ne s'oppose à aucun candidat, parti, position ou résultat référendaire.",
       "n2": "Les données que vous conservez dans Writ sont stockées dans des centres de données canadiens et chiffrées en transit et au repos. Writ ne les transfère pas hors du Canada pour y être stockées ou traitées, sauf par l'entremise des services que vous choisissez de connecter, comme ceux de la remarque 8.",

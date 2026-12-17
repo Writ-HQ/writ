@@ -94,6 +94,7 @@ export function Footer() {
                   { label: f("cookies"), href: "/cookies" },
                   { label: "cookie-settings", node: <CookieSettingsButton className={linkClass} /> },
                   { label: f("subprocessors"), href: "/subprocessors" },
+                  { label: f("dataDeletion"), href: "/data-deletion" },
                 ]}
               />
               <LinkColumn
