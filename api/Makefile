@@ -61,6 +61,9 @@ export FILES_DIR FILES_BUCKET FILES_REGION
 # Required by the API and the worker (decision 0021); there is no default.
 # Generate one for ../.env with: openssl rand -base64 32
 export ERASURE_KEY
+# Team members' own mailboxes (decision 0086), as set in ../.env. The
+# API and the worker need the same one.
+export MAILBOX_SECRET_KEY
 
 .PHONY: run worker test lint vuln generate migrate migrate-status devtoken
 

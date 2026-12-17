@@ -49,7 +49,7 @@ export default async function OwnMailboxPage({ params }: Props) {
       <div className="mt-3">
         <PageTitle title={t("title")} description={t("description", { workspace: ws.current.name })} />
       </div>
-      <div className="mt-6 max-w-3xl">
+      <div className="mt-6">
         {!state.ok ? (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         ) : !state.data.available ? (
