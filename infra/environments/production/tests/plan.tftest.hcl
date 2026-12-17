@@ -99,3 +99,28 @@ run "high_availability" {
     error_message = "With high_availability, the API, web app and Zitadel run two tasks."
   }
 }
+
+# Decision 0091: the switch for workspaces' own sending domains reaches
+# the module, not dropped by this root's type for mail.
+run "mail_workspace_domains" {
+  command = plan
+
+  variables {
+    web_url            = "https://app.example.ca"
+    web_oidc_client_id = "123456789012345678"
+    mail = {
+      from              = "mail@mail.example.ca"
+      identity          = "mail.example.ca"
+      configuration_set = "writ-production"
+      events_topic_arn  = "arn:aws:sns:ca-central-1:123456789012:writ-production-ses-events"
+      events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-production-ses-events"
+      events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-production-ses-events"
+      workspace_domains = true
+    }
+  }
+
+  assert {
+    condition     = var.mail.workspace_domains
+    error_message = "mail.workspace_domains is kept, for the module."
+  }
+}

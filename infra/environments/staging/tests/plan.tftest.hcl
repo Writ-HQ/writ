@@ -145,3 +145,28 @@ run "web_app_at_the_main_domain" {
     error_message = "Staging sends the bare domain to the web app and says which records to add in its zone."
   }
 }
+
+# Decision 0091: the switch for workspaces' own sending domains reaches
+# the module, not dropped by this root's type for mail.
+run "mail_workspace_domains" {
+  command = plan
+
+  variables {
+    web_url            = "https://app.staging.example.ca"
+    web_oidc_client_id = "123456789012345678"
+    mail = {
+      from              = "mail@mail.staging.example.ca"
+      identity          = "mail.staging.example.ca"
+      configuration_set = "writ-staging"
+      events_topic_arn  = "arn:aws:sns:ca-central-1:123456789012:writ-staging-ses-events"
+      events_queue_url  = "https://sqs.ca-central-1.amazonaws.com/123456789012/writ-staging-ses-events"
+      events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-staging-ses-events"
+      workspace_domains = true
+    }
+  }
+
+  assert {
+    condition     = var.mail.workspace_domains
+    error_message = "mail.workspace_domains is kept, for the module."
+  }
+}
