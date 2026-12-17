@@ -41,6 +41,7 @@ variable "mail" {
     events_queue_url  = string
     events_queue_arn  = string
     track_clicks      = optional(bool, false)
+    workspace_domains = optional(bool, false)
   })
   default = null
 }

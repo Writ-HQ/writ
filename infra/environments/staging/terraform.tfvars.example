@@ -46,6 +46,9 @@ oidc_audience = "123456789012345678"
 #   events_queue_arn  = "arn:aws:sqs:ca-central-1:123456789012:writ-staging-ses-events"
 #   # Count clicks on mailing links (decision 0044); off unless set.
 #   track_clicks      = false
+#   # Workspaces send from their own domains (decision 0091), after the
+#   # steps in docs/runbooks/staging.md; off unless set.
+#   workspace_domains = false
 # }
 
 # Meta's Graph API for the inbox and posts (decisions 0024, 0029), once
