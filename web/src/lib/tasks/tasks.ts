@@ -1,4 +1,5 @@
 import type { components } from "../api/schema.gen";
+import { LIST_PAGE } from "../paging";
 
 // The team's tasks (decision 0055): to-dos about a person or not, with
 // whom they are for and the day they are due on the workspace's clock.
@@ -34,7 +35,7 @@ export function filtersFrom(params: Record<string, string | string[] | undefined
 }
 
 /** The API's query for the filters. */
-export function listQuery(f: TaskFilters, limit = 50) {
+export function listQuery(f: TaskFilters, limit = LIST_PAGE) {
   return {
     limit,
     ...(f.cursor ? { cursor: f.cursor } : {}),

@@ -6,6 +6,7 @@ import { orProblem } from "../people/server";
 import { can } from "../workspace/roles";
 import type { InWorkspace } from "../workspace/server";
 import type { Hours, Shift, Signup, Skill, Volunteering, When } from "./shifts";
+import { LIST_PAGE } from "../paging";
 
 type Ctx = InWorkspace & { locale: Locale };
 
@@ -31,7 +32,7 @@ export async function loadShifts(ctx: Ctx, when: When, cursor?: string): Promise
   if (!readsShifts(ctx)) return null;
   const got = await callApi(() =>
     ctx.api.GET("/v1/tenants/{tenant_id}/shifts", {
-      params: { path: { tenant_id: ctx.current.id }, query: { when, limit: 25, ...(cursor ? { cursor } : {}) } },
+      params: { path: { tenant_id: ctx.current.id }, query: { when, limit: LIST_PAGE, ...(cursor ? { cursor } : {}) } },
     }),
   );
   const page = orProblem(got, ctx);
@@ -65,7 +66,7 @@ export async function loadHours(ctx: Ctx, personId: string, cursor?: string): Pr
   if (!readsShifts(ctx)) return null;
   const got = await callApi(() =>
     ctx.api.GET("/v1/tenants/{tenant_id}/people/{person_id}/volunteer-hours", {
-      params: { path: { tenant_id: ctx.current.id, person_id: personId }, query: { limit: 50, ...(cursor ? { cursor } : {}) } },
+      params: { path: { tenant_id: ctx.current.id, person_id: personId }, query: { limit: LIST_PAGE, ...(cursor ? { cursor } : {}) } },
     }),
   );
   const page = orProblem(got, ctx);

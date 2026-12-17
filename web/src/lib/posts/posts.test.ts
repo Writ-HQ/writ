@@ -101,10 +101,10 @@ describe("the list", () => {
     expect(filtersFrom({})).toEqual({ status: "all", cursor: null });
     expect(filtersFrom({ status: "pending", after: "c2" })).toEqual({ status: "pending", cursor: "c2" });
     expect(filtersFrom({ status: "rejected", after: "x".repeat(501) })).toEqual({ status: "all", cursor: null });
-    expect(listQuery(filtersFrom({}))).toEqual({ limit: 50 });
-    expect(listQuery(filtersFrom({ status: "scheduled", after: "c2" }))).toEqual({ limit: 50, cursor: "c2", status: "scheduled", order: "scheduled" });
-    expect(listQuery(filtersFrom({ status: "pending" }))).toEqual({ limit: 50, status: "pending", order: "scheduled" });
-    expect(listQuery(filtersFrom({ status: "published" }))).toEqual({ limit: 50, status: "published" });
+    expect(listQuery(filtersFrom({}))).toEqual({ limit: 15 });
+    expect(listQuery(filtersFrom({ status: "scheduled", after: "c2" }))).toEqual({ limit: 15, cursor: "c2", status: "scheduled", order: "scheduled" });
+    expect(listQuery(filtersFrom({ status: "pending" }))).toEqual({ limit: 15, status: "pending", order: "scheduled" });
+    expect(listQuery(filtersFrom({ status: "published" }))).toEqual({ limit: 15, status: "published" });
   });
 
 

@@ -10,6 +10,7 @@ import { ADMIN_TIME, adminActionKey } from "@/lib/admin/admin";
 import { callApi } from "@/lib/api/call";
 import { redirectForProblem } from "@/lib/auth/server";
 import { workspaceContext } from "@/lib/workspace/server";
+import { LIST_PAGE } from "@/lib/paging";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -29,7 +30,7 @@ export default async function AdminActivityPage({ params, searchParams }: Props)
   const { session, api } = await workspaceContext(locale);
   const t = await getTranslations("App.admin.activity");
   const after = one((await searchParams).after);
-  const got = await callApi(() => api.GET("/v1/admin/activity", { params: { query: { limit: 50, ...(after ? { cursor: after } : {}) } } }));
+  const got = await callApi(() => api.GET("/v1/admin/activity", { params: { query: { limit: LIST_PAGE, ...(after ? { cursor: after } : {}) } } }));
   if (!got.ok && got.problem !== "failed" && got.problem !== "unavailable") redirectForProblem(got.problem, session, locale);
   const format = await getFormatter();
   const when = (iso: string) => format.dateTime(new Date(iso), ADMIN_TIME);

@@ -4951,7 +4951,6 @@
       "noMatches": "Aucun organisme ne porte ce nom.",
       "emptyTitle": "Aucun organisme pour l’instant",
       "emptyBody": "Ajoutez un organisme, puis liez-y des personnes à partir de leur page.",
-      "more": "Seuls les 100 premiers sont affichés. Faites une recherche pour trouver les autres.",
       "loadError": "Les organismes n’ont pas pu être chargés",
       "loadErrorBody": "Rechargez la page pour réessayer.",
       "edit": "Modifier",

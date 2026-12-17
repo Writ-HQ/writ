@@ -14,6 +14,7 @@ import { redirectForProblem } from "@/lib/auth/server";
 import { workspaceContext } from "@/lib/workspace/server";
 
 import { cancelJob, retryJob } from "./actions";
+import { LIST_PAGE } from "@/lib/paging";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -38,7 +39,7 @@ export default async function AdminJobsPage({ params, searchParams }: Props) {
   const state = jobStateParam(sp);
   const after = one(sp.after);
   const got = await callApi(() =>
-    api.GET("/v1/admin/jobs", { params: { query: { limit: 50, ...(state ? { state } : {}), ...(after ? { cursor: after } : {}) } } }),
+    api.GET("/v1/admin/jobs", { params: { query: { limit: LIST_PAGE, ...(state ? { state } : {}), ...(after ? { cursor: after } : {}) } } }),
   );
   if (!got.ok && got.problem !== "failed" && got.problem !== "unavailable") redirectForProblem(got.problem, session, locale);
   const format = await getFormatter();

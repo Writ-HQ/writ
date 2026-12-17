@@ -13,6 +13,7 @@ import { BILLING_STATUSES, WORKSPACE_KINDS, workspaceFilterParams, workspaceFilt
 import { callApi } from "@/lib/api/call";
 import { redirectForProblem } from "@/lib/auth/server";
 import { workspaceContext } from "@/lib/workspace/server";
+import { LIST_PAGE } from "@/lib/paging";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -32,7 +33,7 @@ export default async function AdminWorkspacesPage({ params, searchParams }: Prop
   const tk = await getTranslations("App.newWorkspace.kinds");
   const tb = await getTranslations("App.billing.status");
   const filters = workspaceFilters(await searchParams);
-  const got = await callApi(() => api.GET("/v1/admin/workspaces", { params: { query: { limit: 50, ...filters } } }));
+  const got = await callApi(() => api.GET("/v1/admin/workspaces", { params: { query: { limit: LIST_PAGE, ...filters } } }));
   if (!got.ok && got.problem !== "failed" && got.problem !== "unavailable") redirectForProblem(got.problem, session, locale);
   const format = await getFormatter();
   const kept = workspaceFilterParams(filters);

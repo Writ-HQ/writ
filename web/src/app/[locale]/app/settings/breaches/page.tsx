@@ -13,6 +13,7 @@ import { callApi } from "@/lib/api/call";
 import { orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
+import { LIST_PAGE } from "@/lib/paging";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -35,7 +36,7 @@ export default async function BreachesPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const after = Array.isArray(sp.after) ? sp.after[0] : sp.after;
   const got = await callApi(() =>
-    ws.api.GET("/v1/tenants/{tenant_id}/breaches", { params: { path: { tenant_id: ws.current.id }, query: { limit: 50, ...(after ? { cursor: after } : {}) } } }),
+    ws.api.GET("/v1/tenants/{tenant_id}/breaches", { params: { path: { tenant_id: ws.current.id }, query: { limit: LIST_PAGE, ...(after ? { cursor: after } : {}) } } }),
   );
   const page = orProblem(got, { ...ws, locale });
   const format = await getFormatter();

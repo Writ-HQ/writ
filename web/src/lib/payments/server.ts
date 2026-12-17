@@ -6,6 +6,7 @@ import { orProblem } from "../people/server";
 import { can } from "../workspace/roles";
 import type { InWorkspace } from "../workspace/server";
 import type { Payment, PaymentAccount } from "./payments";
+import { LIST_PAGE } from "../paging";
 
 type Ctx = InWorkspace & { locale: Locale };
 
@@ -28,7 +29,7 @@ export async function loadPayments(ctx: Ctx, opts: { cursor?: string; personId?:
     ctx.api.GET("/v1/tenants/{tenant_id}/payments", {
       params: {
         path: { tenant_id: ctx.current.id },
-        query: { limit: opts.limit ?? 25, ...(opts.cursor ? { cursor: opts.cursor } : {}), ...(opts.personId ? { person_id: opts.personId } : {}) },
+        query: { limit: opts.limit ?? LIST_PAGE, ...(opts.cursor ? { cursor: opts.cursor } : {}), ...(opts.personId ? { person_id: opts.personId } : {}) },
       },
     }),
   );

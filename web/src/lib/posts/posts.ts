@@ -1,6 +1,7 @@
 import type { components } from "../api/schema.gen";
 import { altTooLong, instagramProblem, picturesBody, samePictures, toFormPictures, type FormPicture, type PictureBody, type PictureProblem } from "./pictures";
 import { fromWallClock, isFuture, toWallClock } from "./time";
+import { LIST_PAGE } from "../paging";
 
 // Scheduled posts as the web app shows and edits them (decisions 0025 and
 // 0034).
@@ -83,7 +84,7 @@ export const bySchedule = (f: PostFilter) => f === "pending" || f === "scheduled
 /** The API's query for the filters. */
 export function listQuery(f: PostFilters) {
   return {
-    limit: 50,
+    limit: LIST_PAGE,
     ...(f.cursor ? { cursor: f.cursor } : {}),
     ...(f.status === "all" ? {} : { status: f.status }),
     ...(bySchedule(f.status) ? { order: "scheduled" as const } : {}),

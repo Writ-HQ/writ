@@ -1,5 +1,6 @@
 import type { ActionError, FieldProblem } from "../actions/result";
 import type { components } from "../api/schema.gen";
+import { LIST_PAGE } from "../paging";
 
 // Mailings as the web app shows and edits them (decision 0022). Pure, so
 // the list, the mailing page and the forms share it, and tests can check it.
@@ -32,7 +33,7 @@ export function cursorFrom(params: Record<string, string | string[] | undefined>
 
 /** The API's query for one page of mailings. */
 export function listQuery(cursor: string | null) {
-  return { limit: 50, ...(cursor ? { cursor } : {}) };
+  return { limit: LIST_PAGE, ...(cursor ? { cursor } : {}) };
 }
 
 /** The languages a mailing is written in, English first. */

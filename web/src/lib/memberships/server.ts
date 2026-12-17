@@ -6,6 +6,7 @@ import { orProblem } from "../people/server";
 import { can } from "../workspace/roles";
 import type { InWorkspace } from "../workspace/server";
 import type { Membership, MembershipFilters, MembershipType } from "./memberships";
+import { LIST_PAGE } from "../paging";
 
 type Ctx = InWorkspace & { locale: Locale };
 
@@ -37,7 +38,7 @@ export async function loadMemberships(
       params: {
         path: { tenant_id: ctx.current.id },
         query: {
-          limit: opts.limit ?? 25,
+          limit: opts.limit ?? LIST_PAGE,
           ...(opts.status ? { status: opts.status } : {}),
           ...(opts.type ? { type_id: opts.type } : {}),
           ...(opts.personId ? { person_id: opts.personId } : {}),

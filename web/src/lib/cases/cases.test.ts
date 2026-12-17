@@ -9,17 +9,17 @@ describe("filters", () => {
   it("defaults to cases not closed", () => {
     const f = filtersFrom({});
     expect(f.status).toBe("active");
-    expect(listQuery(f, U1)).toEqual({ limit: 50, closed: false });
+    expect(listQuery(f, U1)).toEqual({ limit: 15, closed: false });
   });
 
   it("reads known values and ignores the rest", () => {
     const f = filtersFrom({ status: "waiting", topic: T1, assignee: "me", attention: "1", after: "c2" });
-    expect(listQuery(f, U1)).toEqual({ limit: 50, cursor: "c2", status: "waiting", topic_id: T1, assignee_id: U1, needs_attention: true });
+    expect(listQuery(f, U1)).toEqual({ limit: 15, cursor: "c2", status: "waiting", topic_id: T1, assignee_id: U1, needs_attention: true });
     expect(filtersFrom({ status: "nonsense", topic: "not-an-id", assignee: "x" })).toEqual({ status: "active", topicId: null, assignee: null, attention: false, cursor: null });
   });
 
   it("asks for unassigned cases, or all of them", () => {
-    expect(listQuery(filtersFrom({ assignee: "none", status: "all" }), U1)).toEqual({ limit: 50, unassigned: true });
+    expect(listQuery(filtersFrom({ assignee: "none", status: "all" }), U1)).toEqual({ limit: 15, unassigned: true });
   });
 });
 

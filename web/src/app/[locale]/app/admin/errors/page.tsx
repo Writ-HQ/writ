@@ -11,6 +11,7 @@ import { ADMIN_TIME, ERROR_SERVICES, ERROR_STATUSES, errorFilterParams, errorFil
 import { callApi } from "@/lib/api/call";
 import { redirectForProblem } from "@/lib/auth/server";
 import { workspaceContext } from "@/lib/workspace/server";
+import { LIST_PAGE } from "@/lib/paging";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -31,7 +32,7 @@ export default async function AdminErrorsPage({ params, searchParams }: Props) {
   const f = errorFilters(await searchParams);
   const got = await callApi(() =>
     api.GET("/v1/admin/errors", {
-      params: { query: { limit: 50, ...(f.status ? { status: f.status } : {}), ...(f.service ? { service: f.service } : {}), ...(f.cursor ? { cursor: f.cursor } : {}) } },
+      params: { query: { limit: LIST_PAGE, ...(f.status ? { status: f.status } : {}), ...(f.service ? { service: f.service } : {}), ...(f.cursor ? { cursor: f.cursor } : {}) } },
     }),
   );
   if (!got.ok && got.problem !== "failed" && got.problem !== "unavailable") redirectForProblem(got.problem, session, locale);
