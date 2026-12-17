@@ -6,6 +6,7 @@ import { orProblem } from "../people/server";
 import { can } from "../workspace/roles";
 import type { InWorkspace } from "../workspace/server";
 import type { Event, PersonEvent, Rsvp, When } from "./events";
+import { LIST_PAGE } from "../paging";
 
 type Ctx = InWorkspace & { locale: Locale };
 
@@ -21,7 +22,7 @@ export async function loadEvents(ctx: Ctx, when: When, cursor?: string): Promise
     ctx.api.GET("/v1/tenants/{tenant_id}/events", {
       params: {
         path: { tenant_id: ctx.current.id },
-        query: { when, limit: 25, ...(cursor ? { cursor } : {}) },
+        query: { when, limit: LIST_PAGE, ...(cursor ? { cursor } : {}) },
       },
     }),
   );

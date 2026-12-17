@@ -96,9 +96,9 @@ describe("the list", () => {
     expect(cursorFrom({ after: "x".repeat(501) })).toBeNull();
   });
 
-  it("asks for a page of 50, from the cursor when there is one", () => {
-    expect(listQuery(null)).toEqual({ limit: 50 });
-    expect(listQuery("c2")).toEqual({ limit: 50, cursor: "c2" });
+  it("asks for a page of 15, from the cursor when there is one", () => {
+    expect(listQuery(null)).toEqual({ limit: 15 });
+    expect(listQuery("c2")).toEqual({ limit: 15, cursor: "c2" });
   });
 
   it("says which languages a mailing is written in, English first", () => {

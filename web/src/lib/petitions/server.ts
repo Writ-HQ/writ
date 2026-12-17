@@ -6,6 +6,7 @@ import { orProblem } from "../people/server";
 import { can } from "../workspace/roles";
 import type { InWorkspace } from "../workspace/server";
 import type { Petition, PetitionStatus, Signature } from "./petitions";
+import { LIST_PAGE } from "../paging";
 
 type Ctx = InWorkspace & { locale: Locale };
 
@@ -24,7 +25,7 @@ export async function loadPetitions(ctx: Ctx, status: PetitionStatus | null, cur
   if (!readsPetitions(ctx)) return null;
   const got = await callApi(() =>
     ctx.api.GET("/v1/tenants/{tenant_id}/petitions", {
-      params: { path: { tenant_id: ctx.current.id }, query: { limit: 25, ...(status ? { status } : {}), ...(cursor ? { cursor } : {}) } },
+      params: { path: { tenant_id: ctx.current.id }, query: { limit: LIST_PAGE, ...(status ? { status } : {}), ...(cursor ? { cursor } : {}) } },
     }),
   );
   const page = orProblem(got, ctx);
@@ -36,7 +37,7 @@ export async function loadSignatures(ctx: Ctx, petitionId: string, cursor?: stri
   if (!readsPetitions(ctx)) return null;
   const got = await callApi(() =>
     ctx.api.GET("/v1/tenants/{tenant_id}/petitions/{petition_id}/signatures", {
-      params: { path: { tenant_id: ctx.current.id, petition_id: petitionId }, query: { limit: 50, ...(cursor ? { cursor } : {}) } },
+      params: { path: { tenant_id: ctx.current.id, petition_id: petitionId }, query: { limit: LIST_PAGE, ...(cursor ? { cursor } : {}) } },
     }),
   );
   const page = orProblem(got, ctx);

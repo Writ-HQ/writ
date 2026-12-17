@@ -14,6 +14,7 @@ import { actionKey, areas, entityHref, isArea } from "@/lib/audit/audit";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
+import { LIST_PAGE } from "@/lib/paging";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -41,7 +42,7 @@ export default async function ActivityPage({ params, searchParams }: Props) {
   const area = one(sp.area);
   const after = one(sp.after);
   const query = {
-    limit: 50,
+    limit: LIST_PAGE,
     ...(actor && isId(actor) ? { actor_id: actor } : {}),
     ...(isArea(area) ? { entity_type: area } : {}),
     ...(after ? { cursor: after } : {}),

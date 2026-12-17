@@ -4951,7 +4951,6 @@
       "noMatches": "No organisation has that name.",
       "emptyTitle": "No organisations yet",
       "emptyBody": "Add an organisation, then link people to it from their page.",
-      "more": "Only the first 100 are shown. Search to find the others.",
       "loadError": "Organisations couldn’t be loaded",
       "loadErrorBody": "Reload the page to try again.",
       "edit": "Edit",

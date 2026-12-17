@@ -1,5 +1,6 @@
 import type { components } from "../api/schema.gen";
 import { isId } from "../workspace/workspace";
+import { LIST_PAGE } from "../paging";
 
 // The inbox as the web app shows it: Facebook Page and Instagram messages
 // (decision 0024), and comments on their posts (decision 0035). Pure, so the list, the conversation and the accounts
@@ -124,7 +125,7 @@ export function filtersFrom(
 /** The API's query for the filters. The API lists the newest activity first. */
 export function listQuery(f: InboxFilters) {
   return {
-    limit: 50,
+    limit: LIST_PAGE,
     status: f.status,
     ...(f.kind !== "all" ? { kind: f.kind } : {}),
     ...(f.unread ? { unread: true } : {}),

@@ -13,6 +13,7 @@ import type { components } from "@/lib/api/schema.gen";
 import { runOwnMethodsStep } from "@/lib/auth/methods-action";
 import type { MethodsView } from "@/lib/auth/methods-flow";
 import { workspaceContext } from "@/lib/workspace/server";
+import { LIST_PAGE } from "@/lib/paging";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,7 +37,7 @@ export async function searchAccounts(locale: string, input: unknown): Promise<Ac
   const parsed = search.safeParse(input);
   if (!parsed.success) return badInput;
   const { session, api } = await workspaceContext(locale);
-  const got = await callApi(() => api.POST("/v1/admin/accounts/search", { body: { ...parsed.data, limit: 50 } }));
+  const got = await callApi(() => api.POST("/v1/admin/accounts/search", { body: { ...parsed.data, limit: LIST_PAGE } }));
   return settle(got, session, locale, (page) => page);
 }
 

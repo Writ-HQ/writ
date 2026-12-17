@@ -1,9 +1,11 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { usePathname as useFullPathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/app/button";
+import { Pager } from "@/components/app/pager";
 import { Input } from "@/components/app/field";
 import { EmptyState } from "@/components/app/states";
 import { Link } from "@/i18n/navigation";
@@ -14,9 +16,14 @@ import { displayPhone } from "@/lib/people/people";
 
 type Search = (locale: string, query: string) => Promise<ActionResult<Organisation[]>>;
 
-/** The workspace's organisations by name, and a search that keeps its text out of the URL. */
-export function OrganisationsView({ initial, more, search }: { initial: Organisation[]; more: boolean; search: Search }) {
+/**
+ * The workspace's organisations by name, a page at a time, and a search
+ * that keeps its text out of the URL.
+ */
+export function OrganisationsView({ initial, nextCursor, search }: { initial: Organisation[]; nextCursor: string | null; search: Search }) {
   const t = useTranslations("App.organisations");
+  const fullPath = useFullPathname();
+  const params = useSearchParams();
   const locale = useLocale();
   const { run, pending } = useAction(search);
   const [query, setQuery] = useState("");
@@ -56,7 +63,7 @@ export function OrganisationsView({ initial, more, search }: { initial: Organisa
           ))}
         </ul>
       )}
-      {!found && more && <p className="text-[14.5px] text-muted">{t("more")}</p>}
+      {!found && <Pager path={fullPath} params={new URLSearchParams(params)} nextCursor={nextCursor} />}
     </div>
   );
 }

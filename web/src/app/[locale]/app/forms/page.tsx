@@ -15,6 +15,7 @@ import { loadMailReady } from "@/lib/forms/server";
 import { orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
+import { LIST_PAGE } from "@/lib/paging";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -54,7 +55,7 @@ export default async function FormsPage({ params, searchParams }: Props) {
 
   const cursor = cursorFrom((await searchParams).after);
   const [got, mail] = await Promise.all([
-    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/signup-forms", { params: { path: { tenant_id: ws.current.id }, query: { limit: 50, ...(cursor ? { cursor } : {}) } } })),
+    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/signup-forms", { params: { path: { tenant_id: ws.current.id }, query: { limit: LIST_PAGE, ...(cursor ? { cursor } : {}) } } })),
     manage ? loadMailReady(ctx) : Promise.resolve(null),
   ]);
   const page = orProblem(got, ctx);

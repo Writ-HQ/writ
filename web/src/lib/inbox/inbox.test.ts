@@ -49,15 +49,15 @@ describe("the list's filters", () => {
       accountId: null,
       cursor: null,
     });
-    expect(listQuery(f)).toEqual({ limit: 50, status: "open" });
+    expect(listQuery(f)).toEqual({ limit: 15, status: "open" });
   });
 
   it("reads done, an account and the cursor, and ignores anything else", () => {
     expect(
       listQuery(filtersFrom({ status: "done", account: A1, after: "c2" })),
-    ).toEqual({ limit: 50, status: "done", account_id: A1, cursor: "c2" });
+    ).toEqual({ limit: 15, status: "done", account_id: A1, cursor: "c2" });
     expect(listQuery(filtersFrom({ unread: "1" }))).toEqual({
-      limit: 50,
+      limit: 15,
       status: "open",
       unread: true,
     });
@@ -73,9 +73,9 @@ describe("the list's filters", () => {
   });
 
   it("shows messages or comments only, when asked", () => {
-    expect(listQuery(filtersFrom({ kind: "comments" }))).toEqual({ limit: 50, status: "open", kind: "comments" });
+    expect(listQuery(filtersFrom({ kind: "comments" }))).toEqual({ limit: 15, status: "open", kind: "comments" });
     expect(listQuery(filtersFrom({ kind: "messages", unread: "1" }))).toEqual({
-      limit: 50,
+      limit: 15,
       status: "open",
       kind: "messages",
       unread: true,

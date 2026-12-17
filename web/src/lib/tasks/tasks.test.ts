@@ -36,10 +36,10 @@ describe("filtersFrom", () => {
 
 describe("listQuery", () => {
   it("asks for each view", () => {
-    expect(listQuery({ view: "mine", due: "today", cursor: null })).toEqual({ limit: 50, mine: true, due: "today" });
-    expect(listQuery({ view: "all", due: null, cursor: "c" })).toEqual({ limit: 50, cursor: "c" });
-    expect(listQuery({ view: "unassigned", due: null, cursor: null })).toEqual({ limit: 50, unassigned: true });
-    expect(listQuery({ view: "done", due: null, cursor: null })).toEqual({ limit: 50, status: "done" });
+    expect(listQuery({ view: "mine", due: "today", cursor: null })).toEqual({ limit: 15, mine: true, due: "today" });
+    expect(listQuery({ view: "all", due: null, cursor: "c" })).toEqual({ limit: 15, cursor: "c" });
+    expect(listQuery({ view: "unassigned", due: null, cursor: null })).toEqual({ limit: 15, unassigned: true });
+    expect(listQuery({ view: "done", due: null, cursor: null })).toEqual({ limit: 15, status: "done" });
   });
 });
 

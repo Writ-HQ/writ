@@ -10,16 +10,14 @@ import { OrganisationsView } from "@/components/organisations/organisations-view
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
+import { LIST_PAGE } from "@/lib/paging";
 import { orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
 import { searchOrganisations } from "./actions";
 
-type Props = { params: Promise<{ locale: string }> };
-
-/** How many organisations the page lists before asking for a search. */
-const SHOWN = 100;
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("App.organisations");
@@ -28,8 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // The workspace's organisations by name (decision 0049): employers,
 // schools, clubs, businesses and groups people belong to.
-export default async function OrganisationsPage({ params }: Props) {
+export default async function OrganisationsPage({ params, searchParams }: Props) {
   const { locale } = await params;
+  const after = (await searchParams).after;
+  const cursor = typeof after === "string" && after ? after : undefined;
   if (!hasLocale(routing.locales, locale)) notFound();
   const ws = await requireWorkspace(locale);
   const ctx = { ...ws, locale };
@@ -45,7 +45,7 @@ export default async function OrganisationsPage({ params }: Props) {
     </Link>
   ) : undefined;
   const got = await callApi(() =>
-    ws.api.GET("/v1/tenants/{tenant_id}/organisations", { params: { path: { tenant_id: ws.current.id }, query: { limit: SHOWN } } }),
+    ws.api.GET("/v1/tenants/{tenant_id}/organisations", { params: { path: { tenant_id: ws.current.id }, query: { limit: LIST_PAGE, ...(cursor ? { cursor } : {}) } } }),
   );
   const page = orProblem(got, ctx);
 
@@ -59,7 +59,7 @@ export default async function OrganisationsPage({ params }: Props) {
       </div>
       <div className="mt-6">
         {page ? (
-          <OrganisationsView initial={page.data} more={Boolean(page.page.next_cursor)} search={searchOrganisations} />
+          <OrganisationsView initial={page.data} nextCursor={page.page.next_cursor ?? null} search={searchOrganisations} />
         ) : (
           <LoadError title={t("loadError")} body={t("loadErrorBody")} />
         )}

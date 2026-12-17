@@ -1,5 +1,6 @@
 import type { components } from "../api/schema.gen";
 import { isId } from "../workspace/workspace";
+import { LIST_PAGE } from "../paging";
 
 // Cases as the web app shows and edits them (decision 0015). Pure, so the
 // list, the case page and the forms share it, and tests can check it.
@@ -50,7 +51,7 @@ export function filtersFrom(params: Record<string, string | string[] | undefined
 /** The API's query for the filters; `me` is the signed-in user's id. */
 export function listQuery(f: CaseFilters, me: string) {
   return {
-    limit: 50,
+    limit: LIST_PAGE,
     ...(f.cursor ? { cursor: f.cursor } : {}),
     ...(f.status === "active" ? { closed: false } : f.status === "all" ? {} : { status: f.status }),
     ...(f.topicId ? { topic_id: f.topicId } : {}),

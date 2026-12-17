@@ -15,6 +15,7 @@ import { requireWorkspace } from "@/lib/workspace/server";
 import { eventKey } from "@/lib/workspace/webhooks";
 
 import { createWebhook } from "./actions";
+import { LIST_PAGE } from "@/lib/paging";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -37,7 +38,7 @@ export default async function WebhooksPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const after = Array.isArray(sp.after) ? sp.after[0] : sp.after;
   const hooks = await callApi(() =>
-    ws.api.GET("/v1/tenants/{tenant_id}/webhooks", { params: { path: { tenant_id: ws.current.id }, query: { limit: 50, ...(after ? { cursor: after } : {}) } } }),
+    ws.api.GET("/v1/tenants/{tenant_id}/webhooks", { params: { path: { tenant_id: ws.current.id }, query: { limit: LIST_PAGE, ...(after ? { cursor: after } : {}) } } }),
   );
   const kept = new URLSearchParams();
   if (after) kept.set("after", after);
