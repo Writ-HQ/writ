@@ -48,10 +48,14 @@ func (w *BreachNoticeWorker) Work(ctx context.Context, job *river.Job[BreachNoti
 	var (
 		owners []uuid.UUID
 		name   string
+		lang   string
 	)
 	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		var err error
 		if name, err = tenants.CurrentTenantName(ctx, tx); err != nil {
+			return err
+		}
+		if lang, err = tenants.LocaleOf(ctx, tx); err != nil {
 			return err
 		}
 		owners, err = tenants.ActiveOwners(ctx, tx)
@@ -75,7 +79,7 @@ func (w *BreachNoticeWorker) Work(ctx context.Context, job *river.Job[BreachNoti
 			var err error
 			id, err = messagingdb.New(tx).StartAutomaticSend(ctx, messagingdb.StartAutomaticSendParams{
 				Kind: string(kindBreach), Occasion: "breach:" + a.BreachID.String(),
-				UserID: uuid.NullUUID{UUID: owner, Valid: true}, Email: to, Language: "both",
+				UserID: uuid.NullUUID{UUID: owner, Valid: true}, Email: to, Language: lang,
 			})
 			return err
 		})
@@ -86,7 +90,7 @@ func (w *BreachNoticeWorker) Work(ctx context.Context, job *river.Job[BreachNoti
 			errs = append(errs, wrap("recording a breach notice", err))
 			continue
 		}
-		providerID, sendErr := w.Mailer.Sender.Send(ctx, w.Mailer.breachNotice(a, name, to, id))
+		providerID, sendErr := w.Mailer.Sender.Send(ctx, w.Mailer.breachNotice(a, name, lang, to, id))
 		if err := finishSend(ctx, w.DB, a.TenantID, kindBreach, id, providerID, sendErr); err != nil {
 			errs = append(errs, err)
 		}
@@ -120,11 +124,11 @@ var breachText = map[string]breachWords{
 // breachNotice renders a breach notice, in English and then French, each
 // linking to the breach in the web app in that language. It names the
 // workspace, never anything about the breach.
-func (m Mailer) breachNotice(a BreachNoticeArgs, tenantName, to string, sendID uuid.UUID) Email {
+func (m Mailer) breachNotice(a BreachNoticeArgs, tenantName, language, to string, sendID uuid.UUID) Email {
 	var subjects []string
 	var text strings.Builder
 	var sections []writSection
-	for i, lang := range []string{"en", "fr"} {
+	for i, lang := range []string{language} {
 		words := breachText[lang]
 		link := m.WebURL + "/" + lang + "/app/settings/breaches/" + a.BreachID.String()
 		body := sprintf(words.body, tenantName)
@@ -142,7 +146,7 @@ func (m Mailer) breachNotice(a BreachNoticeArgs, tenantName, to string, sendID u
 	var html bytes.Buffer
 	// The template and its data are Writ's own; executing cannot fail
 	// except on a programming error, which the tests catch.
-	_ = writPage.Execute(&html, map[string]any{"Lang": "en", "Subject": subject, "Sections": sections})
+	_ = writPage.Execute(&html, map[string]any{"Lang": language, "Subject": subject, "Sections": sections})
 	return Email{
 		From: m.From, FromName: "Writ", To: to, Subject: subject, Text: text.String(), HTML: html.String(),
 		Tags: map[string]string{"tenant": a.TenantID.String(), "automatic": string(kindBreach), "recipient": sendID.String()},

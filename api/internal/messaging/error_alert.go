@@ -174,7 +174,7 @@ func (m Mailer) errorAlert(alerts []errtrack.Alert, to string) Email {
 	var subjects []string
 	var text strings.Builder
 	var sections []writSection
-	for i, lang := range []string{"en", "fr"} {
+	for i, lang := range []string{"en"} {
 		words := errorAlertText[lang]
 		subjects = append(subjects, sprintf(words.subject, count))
 		paragraphs := []string{words.hello, words.intro}

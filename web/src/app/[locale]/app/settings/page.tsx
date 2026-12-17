@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { LoadError } from "@/components/app/states";
 import { Team, type TeamInvitation, type TeamMember } from "@/components/app/team";
+import { EmailLanguageSetting } from "@/components/app/email-language";
 import { WorkspaceClock } from "@/components/app/workspace-clock";
 import { Card, PageTitle } from "@/components/dashboard/kit";
 import { ChecklistSetting } from "@/components/settings/checklist-setting";
@@ -45,6 +46,7 @@ import {
   revokeInvitation,
   setRiding,
   setSections,
+  setEmailLanguage,
   setTimeZone,
   updateField,
 } from "./actions";
@@ -97,6 +99,7 @@ export default async function SettingsPage({ params }: Props) {
   const index = [
     { id: "plan", label: ts("index.plan") },
     { id: "time-zone", label: ts("index.timeZone") },
+    { id: "email-language", label: ts("index.emailLanguage") },
     { id: "riding", label: ts("index.riding") },
     ...(can(current.role, "tenant.update")
       ? [
@@ -172,6 +175,14 @@ export default async function SettingsPage({ params }: Props) {
       </section>
       <section id="time-zone" aria-labelledby="clock-heading" className="mt-8 scroll-mt-20">
         <WorkspaceClock headingId="clock-heading" zone={current.timeZone} canChange={can(current.role, "tenant.update")} save={setTimeZone} />
+      </section>
+      <section id="email-language" aria-labelledby="email-language-heading" className="mt-8 scroll-mt-20">
+        <EmailLanguageSetting
+          headingId="email-language-heading"
+          language={current.emailLanguage}
+          canChange={can(current.role, "tenant.update")}
+          save={setEmailLanguage}
+        />
       </section>
       {riding !== undefined && (
         <section id="riding" aria-labelledby="riding-heading" className="mt-8 scroll-mt-20">

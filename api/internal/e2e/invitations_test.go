@@ -559,7 +559,7 @@ func TestAcceptAndRevokeAtOnce(t *testing.T) {
 }
 
 // TestEmailedInvitations: on a server that sends email, Writ emails the
-// link in English and French, and the response has no token.
+// link in the workspace's language alone, and the response has no token.
 func TestEmailedInvitations(t *testing.T) {
 	api := newAPIWith(t, auth.Options{}, tenants.Options{EmailInvitations: true})
 	box := startMailWorker(t)
@@ -573,18 +573,15 @@ func TestEmailedInvitations(t *testing.T) {
 	}
 	mail := waitForMail(t, box, address, 1)[0]
 	token := linkToken(t, mail.Text, "/en/invite#")
-	if fr := linkToken(t, mail.Text, "/fr/invite#"); fr != token {
-		t.Errorf("the French link has another token")
-	}
 	if mail.FromName != "Writ" || mail.From != "mail@example.test" || mail.Unsubscribe != "" ||
 		!strings.Contains(mail.Subject, tm.tenant.Name) || mail.Tags["invitation"] != created.Invitation.Id.String() ||
-		!strings.Contains(mail.Text, "Example admin invited you to join the team of Example Office") || !strings.Contains(mail.Text, "vous invite") ||
-		!strings.Contains(mail.HTML, "/fr/invite#"+token) {
+		!strings.Contains(mail.Text, "Example admin invited you to join the team of Example Office") ||
+		!strings.Contains(mail.HTML, "/en/invite#"+token) {
 		t.Errorf("the email = %+v", mail)
 	}
-	// English first: the office's language.
-	if strings.Index(mail.Text, "/en/invite#") > strings.Index(mail.Text, "/fr/invite#") {
-		t.Error("the English part should come first")
+	// English only: the office's language (decision 0093).
+	if strings.Contains(mail.Text, "vous invite") || strings.Contains(mail.Text, "/fr/invite#") || strings.Contains(mail.Subject, " · ") {
+		t.Errorf("the English invitation holds French: %q", mail.Subject)
 	}
 	waitFor(t, "the invitation to be marked emailed", func() bool {
 		list := pendingInvitations(t, api, tm.tenant.Id, owner)

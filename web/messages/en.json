@@ -4236,6 +4236,17 @@
         "St_Johns": "Newfoundland time"
       }
     },
+    "emailLanguage": {
+      "title": "Email language",
+      "body": "Invitations, reminders and notices that Writ sends for this workspace are written in this language only. Mailings keep the languages you write them in.",
+      "label": "Language",
+      "save": "Save",
+      "saved": "Email language saved.",
+      "languages": {
+        "en": "English",
+        "fr": "French"
+      }
+    },
     "checklist": {
       "title": "Get set up",
       "hint": "{done} of {total} done. Each step ticks itself off.",
@@ -4311,6 +4322,7 @@
         "label": "On this page",
         "plan": "Plan",
         "timeZone": "Time zone",
+        "emailLanguage": "Email language",
         "sections": "Sections",
         "checklist": "Getting-started checklist",
         "team": "Team",

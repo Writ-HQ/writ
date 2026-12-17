@@ -50,10 +50,14 @@ func (w *SuspensionNoticeWorker) Work(ctx context.Context, job *river.Job[Suspen
 	var (
 		owners []uuid.UUID
 		name   string
+		lang   string
 	)
 	err := database.WithSystem(ctx, w.DB, a.TenantID, func(tx pgx.Tx) error {
 		var err error
 		if name, err = tenants.CurrentTenantName(ctx, tx); err != nil {
+			return err
+		}
+		if lang, err = tenants.LocaleOf(ctx, tx); err != nil {
 			return err
 		}
 		owners, err = tenants.ActiveOwners(ctx, tx)
@@ -77,7 +81,7 @@ func (w *SuspensionNoticeWorker) Work(ctx context.Context, job *river.Job[Suspen
 			var err error
 			id, err = messagingdb.New(tx).StartAutomaticSend(ctx, messagingdb.StartAutomaticSendParams{
 				Kind: string(kindSuspension), Occasion: "suspension:" + a.Change.String(),
-				UserID: uuid.NullUUID{UUID: owner, Valid: true}, Email: to, Language: "both",
+				UserID: uuid.NullUUID{UUID: owner, Valid: true}, Email: to, Language: lang,
 			})
 			return err
 		})
@@ -88,7 +92,7 @@ func (w *SuspensionNoticeWorker) Work(ctx context.Context, job *river.Job[Suspen
 			errs = append(errs, wrap("recording a suspension notice", err))
 			continue
 		}
-		providerID, sendErr := w.Mailer.Sender.Send(ctx, w.Mailer.suspensionNotice(a, name, to, id))
+		providerID, sendErr := w.Mailer.Sender.Send(ctx, w.Mailer.suspensionNotice(a, name, lang, to, id))
 		if err := finishSend(ctx, w.DB, a.TenantID, kindSuspension, id, providerID, sendErr); err != nil {
 			errs = append(errs, err)
 		}
@@ -142,11 +146,11 @@ var suspensionText = map[bool]map[string]suspensionWords{
 // suspensionNotice renders a suspension notice, in English and then
 // French, each linking to the web app in that language. It names the
 // workspace and never says why.
-func (m Mailer) suspensionNotice(a SuspensionNoticeArgs, tenantName, to string, sendID uuid.UUID) Email {
+func (m Mailer) suspensionNotice(a SuspensionNoticeArgs, tenantName, language, to string, sendID uuid.UUID) Email {
 	var subjects []string
 	var text strings.Builder
 	var sections []writSection
-	for i, lang := range []string{"en", "fr"} {
+	for i, lang := range []string{language} {
 		words := suspensionText[a.Suspended][lang]
 		link := m.WebURL + "/" + lang + "/app"
 		body := sprintf(words.body, tenantName)
@@ -164,7 +168,7 @@ func (m Mailer) suspensionNotice(a SuspensionNoticeArgs, tenantName, to string, 
 	var html bytes.Buffer
 	// The template and its data are Writ's own; executing cannot fail
 	// except on a programming error, which the tests catch.
-	_ = writPage.Execute(&html, map[string]any{"Lang": "en", "Subject": subject, "Sections": sections})
+	_ = writPage.Execute(&html, map[string]any{"Lang": language, "Subject": subject, "Sections": sections})
 	return Email{
 		From: m.From, FromName: "Writ", To: to, Subject: subject, Text: text.String(), HTML: html.String(),
 		Tags: map[string]string{"tenant": a.TenantID.String(), "automatic": string(kindSuspension), "recipient": sendID.String()},

@@ -249,10 +249,10 @@ func TestResetLinkWorker(t *testing.T) {
 	if err := work(who, sealed); err != nil {
 		t.Fatal(err)
 	}
-	// Both languages, French first, each with its own link, untracked.
+	// The person's language alone (decision 0093), with its link, untracked.
 	e := box.sent[0]
-	fr, en := "https://app.example.org/fr/reset-password#"+token, "https://app.example.org/en/reset-password#"+token
-	if e.To != pwOnly || !strings.HasPrefix(e.Subject, "Choisissez") || strings.Index(e.Text, fr) > strings.Index(e.Text, en) || !strings.Contains(e.Text, fr) {
+	fr := "https://app.example.org/fr/reset-password#" + token
+	if e.To != pwOnly || e.Subject != "Choisissez un nouveau mot de passe Writ" || !strings.Contains(e.Text, fr) || strings.Contains(e.Text, "/en/") {
 		t.Fatalf("email = %q\n%s", e.Subject, e.Text)
 	}
 	if strings.Count(e.HTML, "<a ") != strings.Count(e.HTML, "<a ses:no-track ") || !strings.Contains(e.HTML, token) {

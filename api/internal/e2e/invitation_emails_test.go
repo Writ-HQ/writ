@@ -437,7 +437,7 @@ func TestInvitationEmailOnTheTenantsClock(t *testing.T) {
 	for i, tt := range []struct {
 		zone    oapi.TimeZone
 		expires string
-		en, fr  string
+		en, fr  string // fr: never in the English email
 	}{
 		// Daylight time has begun in Toronto, and Toronto and UTC already
 		// say the 14th; Regina (UTC-6 all year) says 23:30 on the 13th.
@@ -461,10 +461,12 @@ func TestInvitationEmailOnTheTenantsClock(t *testing.T) {
 			t.Fatal(err)
 		}
 		mail := box.only(t, address)
-		for _, want := range []string{"The invitation expires on " + tt.en + ".", "L’invitation expire le " + tt.fr + "."} {
-			if !strings.Contains(mail.Text, want) || !strings.Contains(mail.HTML, want) {
-				t.Errorf("%s, expiring %s: the email lacks %q", tt.zone, tt.expires, want)
-			}
+		// In the office's language, English (decision 0093).
+		if want := "The invitation expires on " + tt.en + "."; !strings.Contains(mail.Text, want) || !strings.Contains(mail.HTML, want) {
+			t.Errorf("%s, expiring %s: the email lacks %q", tt.zone, tt.expires, want)
+		}
+		if strings.Contains(mail.Text, tt.fr) {
+			t.Errorf("%s: the English email holds French", tt.zone)
 		}
 	}
 }

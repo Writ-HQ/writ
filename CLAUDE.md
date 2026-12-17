@@ -567,7 +567,11 @@ Settings): "today" and "overdue" for cases
 are on its clock (tenants.Tenant.Today, passed to the cases queries), and
 the web app shows and schedules times in it (the app layout's
 NextIntlClientProvider; server pages pass ws.current.timeZone), and so
-do the dates in Writ's emails (invitation expiry). Exported files hold no
+do the dates in Writ's emails (invitation expiry). Writ's own emails for
+a workspace (invitations, reminders, notices) are in its default_locale
+alone, English unless an owner or admin chooses French in Settings ->
+Email language (tenants.LocaleOf; decision 0093); mailings keep their
+own languages. Exported files hold no
 times. Platform admins create workspaces in the web app (the app's home
 when they have none, and Settings). See /docs/decisions/0030.
 Amazon SES is in (package messaging/ses, worker only): with MAIL_FROM,

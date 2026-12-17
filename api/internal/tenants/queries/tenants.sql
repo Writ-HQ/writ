@@ -119,6 +119,11 @@ SELECT kind FROM tenants WHERE id = current_tenant_id();
 -- name: CurrentTenantTimeZone :one
 SELECT time_zone FROM tenants WHERE id = current_tenant_id();
 
+-- CurrentTenantLocale is the language the tenant of the transaction
+-- chose for the email Writ sends for it, "en" or "fr".
+-- name: CurrentTenantLocale :one
+SELECT default_locale FROM tenants WHERE id = current_tenant_id();
+
 -- CurrentTenantName is the name of the tenant of the transaction.
 -- name: CurrentTenantName :one
 SELECT name FROM tenants WHERE id = current_tenant_id();

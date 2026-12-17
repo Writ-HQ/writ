@@ -262,7 +262,7 @@ func TestSendingDomains(t *testing.T) {
 	}
 	notice := box.only(t, "admin@example.test")
 	if notice.FromName != "Writ" || !strings.Contains(notice.Text, "riverside-office.example") || !strings.Contains(notice.Text, "/en/app/email/sending-domain") ||
-		!strings.Contains(notice.Subject, "domaine d’envoi") {
+		notice.Subject != "Your sending domain stopped working in Writ" {
 		t.Errorf("notice = %q\n%s", notice.Subject, notice.Text)
 	}
 	checkDomain(t, tenant, added.Id) // still broken: not told again

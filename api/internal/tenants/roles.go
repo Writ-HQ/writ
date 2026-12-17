@@ -76,6 +76,17 @@ func LocationOf(ctx context.Context, tx pgx.Tx) (*time.Location, error) {
 	return Tenant{TimeZone: zone}.Location(), nil
 }
 
+// LocaleOf returns the language of the tenant of tx, "en" or "fr": the
+// one language of every email Writ sends for it (decision 0093). tx must
+// come from database.WithTenant or WithSystem, like LocationOf.
+func LocaleOf(ctx context.Context, tx pgx.Tx) (string, error) {
+	locale, err := tenantsdb.New(tx).CurrentTenantLocale(ctx)
+	if err != nil {
+		return "", fmt.Errorf("tenants: reading the tenant's language: %w", err)
+	}
+	return locale, nil
+}
+
 // TodayOf returns the day it is at now on the clock of the tenant of tx
 // (Tenant.Today), for work that has no Membership, like LocationOf.
 func TodayOf(ctx context.Context, tx pgx.Tx, now time.Time) (time.Time, error) {

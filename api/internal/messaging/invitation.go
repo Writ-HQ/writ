@@ -131,13 +131,10 @@ func (w *InvitationWorker) Work(ctx context.Context, job *river.Job[tenants.Invi
 	}
 }
 
-// invitation renders an invitation email: the tenant's language first,
-// then the other, each with its own link to the web app in that language.
+// invitation renders an invitation email in the tenant's language only
+// (decision 0093), with a link to the web app in that language.
 func (m Mailer) invitation(inv tenants.InvitationEmail, a tenants.InvitationEmailArgs) Email {
-	order := []string{"en", "fr"}
-	if inv.Language == "fr" {
-		order = []string{"fr", "en"}
-	}
+	order := []string{oneLanguage(inv.Language)}
 	var subjects []string
 	var text strings.Builder
 	var sections []writSection

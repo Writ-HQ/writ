@@ -87,20 +87,21 @@ func TestValidAutomatic(t *testing.T) {
 func TestCaseReminder(t *testing.T) {
 	m := Mailer{From: "mail@example.test", WebURL: "https://app.example.test"}
 	tenant, caseID, sendID := uuid.New(), uuid.New(), uuid.New()
-	e := m.caseReminder(tenant, "Example Office", "staff@example.test", 12, caseID, sendID)
+	e := m.caseReminder(tenant, "Example Office", "en", "staff@example.test", 12, caseID, sendID)
 	if e.To != "staff@example.test" || e.FromName != "Writ" || e.Unsubscribe != "" ||
-		e.Subject != "Case #12 has been quiet for 14 days · Le dossier no 12 est inactif depuis 14 jours" {
+		e.Subject != "Case #12 has been quiet for 14 days" {
 		t.Errorf("reminder = %+v", e)
 	}
-	for _, want := range []string{
-		"https://app.example.test/en/app/casework/" + caseID.String(),
-		"https://app.example.test/fr/app/casework/" + caseID.String(),
-		"Sent by Writ for Example Office.", "Envoyé par Writ pour Example Office.",
-	} {
-		if !strings.Contains(e.Text, want) || !strings.Contains(e.HTML, want) {
-			t.Errorf("the reminder does not say %q", want)
-		}
+	saysOnly(t, e, []string{
+		"https://app.example.test/en/app/casework/" + caseID.String(), "Sent by Writ for Example Office.",
+	}, []string{"/fr/", "Envoyé par Writ"})
+	fr := m.caseReminder(tenant, "Example Office", "fr", "staff@example.test", 12, caseID, sendID)
+	if fr.Subject != "Le dossier no 12 est inactif depuis 14 jours" || !strings.Contains(fr.HTML, `lang="fr"`) {
+		t.Errorf("subject = %q", fr.Subject)
 	}
+	saysOnly(t, fr, []string{
+		"https://app.example.test/fr/app/casework/" + caseID.String(), "Envoyé par Writ pour Example Office.",
+	}, []string{"/en/", "Sent by Writ"})
 	if e.Tags["recipient"] != sendID.String() || e.Tags["automatic"] != "case_quiet" || e.Tags["tenant"] != tenant.String() {
 		t.Errorf("tags = %v", e.Tags)
 	}
@@ -114,5 +115,21 @@ func TestAutomaticKinds(t *testing.T) {
 	}
 	if AutomaticKind("anniversary").valid() {
 		t.Error("an unknown switch is valid")
+	}
+}
+
+// saysOnly fails unless the email's text and HTML say every one of says
+// and none of never: an email in one language holds nothing of the other.
+func saysOnly(t *testing.T, e Email, says, never []string) {
+	t.Helper()
+	for _, w := range says {
+		if !strings.Contains(e.Text, w) || !strings.Contains(e.HTML, w) {
+			t.Errorf("the email does not say %q", w)
+		}
+	}
+	for _, w := range never {
+		if strings.Contains(e.Text, w) || strings.Contains(e.HTML, w) || strings.Contains(e.Subject, w) {
+			t.Errorf("the email says %q", w)
+		}
 	}
 }
