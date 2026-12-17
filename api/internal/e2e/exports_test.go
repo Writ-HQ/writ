@@ -198,7 +198,7 @@ func TestExportPeople(t *testing.T) {
 	requireStatus(t, rec, http.StatusCreated)
 	imp := decode[oapi.Import](t, rec)
 	want := []string{"first_name", "last_name", "email", "email", "phone", "language", "line1", "line2", "city", "region",
-		"postal_code", "country", "", "", "", "", "", "", ""}
+		"postal_code", "country", "tags", "", "", "", "", "", ""}
 	if imp.RowCount != 2 || len(imp.Columns) != len(want) {
 		t.Fatalf("re-import = %+v", imp)
 	}

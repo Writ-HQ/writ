@@ -43,6 +43,23 @@ describe("toMapping", () => {
   });
 });
 
+describe("whole addresses and tags", () => {
+  const columns = [col(0, "Email Address"), col(1, "Address"), col(2, "TAGS"), col(3, "City")];
+
+  it("sends a whole address and tags", () => {
+    expect(toMapping(columns, ["email", "address", "tags", "ignore"]).ok).toBe(true);
+  });
+
+  it("refuses a whole address beside its parts", () => {
+    expect(toMapping(columns, ["email", "address", "ignore", "city"])).toEqual({ ok: false, problems: [{ kind: "addressBoth" }] });
+  });
+
+  it("takes Mailchimp's suggestions", () => {
+    const suggested = [col(0, "Email Address", "email"), col(1, "Address", "address"), col(2, "TAGS", "tags"), col(3, "CONFIRM_TIME", "ignore")];
+    expect(initialChoices(suggested, null)).toEqual(["email", "address", "tags", "ignore"]);
+  });
+});
+
 describe("isOfficeExport", () => {
   it("spots the marker, with or without a byte-order mark", () => {
     expect(isOfficeExport("# Writ office export\nFirst name")).toBe(true);

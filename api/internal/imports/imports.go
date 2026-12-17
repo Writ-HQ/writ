@@ -13,6 +13,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,9 +26,11 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/events"
 	"github.com/Writ-HQ/writ/api/internal/files"
 	"github.com/Writ-HQ/writ/api/internal/imports/importsdb"
 	"github.com/Writ-HQ/writ/api/internal/jobs"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -90,8 +94,13 @@ const (
 	TargetRegion     Target = "region"
 	TargetPostalCode Target = "postal_code"
 	TargetCountry    Target = "country"
-	TargetField      Target = "field"
-	TargetIgnore     Target = "ignore"
+	// TargetAddress is a whole address in one cell, its parts separated
+	// by two spaces, as Mailchimp writes it (decision 0092).
+	TargetAddress Target = "address"
+	// TargetTags is tag names separated by commas; missing tags are made.
+	TargetTags   Target = "tags"
+	TargetField  Target = "field"
+	TargetIgnore Target = "ignore"
 )
 
 // Column is a column of the file.
@@ -157,17 +166,40 @@ type CheckResult struct {
 	Erased     int          `json:"erased"`
 	Problems   []Problem    `json:"problems"`
 	Preview    []PreviewRow `json:"preview"`
+	// NewTags are the tags a tags column names that do not exist yet, in
+	// lower case; AddressesUnread the rows among OK whose combined
+	// address could not be split, which come in without one.
+	NewTags         []string `json:"new_tags,omitempty"`
+	AddressesUnread int      `json:"addresses_unread,omitempty"`
+	// Mailchimp is what a Mailchimp import will record, nil for others.
+	Mailchimp *MailchimpCheck `json:"mailchimp,omitempty"`
+}
+
+// MailchimpCheck counts the consent and suppressions a Mailchimp import
+// will record, over the rows among OK (decision 0092).
+type MailchimpCheck struct {
+	OptedIn         int `json:"opted_in"`
+	NoOptInTime     int `json:"no_opt_in_time"`
+	OptedOut        int `json:"opted_out"`
+	Suppressed      int `json:"suppressed"`
+	NotSubscribed   int `json:"not_subscribed"`
+	UnknownKind     int `json:"unknown_kind"`
+	KnownOptedOut   int `json:"known_opted_out"`
+	KnownSuppressed int `json:"known_suppressed"`
 }
 
 // Import is one import.
 type Import struct {
-	ID       uuid.UUID
-	Status   Status
-	RowCount int
-	Columns  []Column
-	Mapping  []ColumnMapping
-	Options  *Options
-	Check    *CheckResult
+	ID     uuid.UUID
+	Status Status
+	Source Source
+	// Mailchimp is what a Mailchimp upload held, nil for others.
+	Mailchimp *MailchimpFiles
+	RowCount  int
+	Columns   []Column
+	Mapping   []ColumnMapping
+	Options   *Options
+	Check     *CheckResult
 	// Created, Skipped and Undone are counts of people, set by the commit
 	// and the undo.
 	Created     *int
@@ -189,6 +221,8 @@ const (
 	// PreviewRows is how many rows a check previews.
 	PreviewRows = 10
 	maxTags     = 50
+	// MaxNewTags is how many tags one import may make.
+	MaxNewTags = 200
 )
 
 // DB is what the service needs from the database.
@@ -237,13 +271,48 @@ func (s *Service) Upload(ctx context.Context, user auth.User, m tenants.Membersh
 	if err != nil {
 		return Import{}, invalid("file", "%s.", capitalise(err.Error()))
 	}
+	return s.store(ctx, user, m, data, delimiter, header, len(rows), SourceCSV, nil)
+}
+
+// UploadMailchimp takes an audience exported from Mailchimp: its ZIP, or
+// one of the CSVs in it whose own name is filename (decision 0092). The
+// files are joined into one, which the other steps read as any import.
+func (s *Service) UploadMailchimp(ctx context.Context, user auth.User, m tenants.Membership, data []byte, filename string) (Import, error) {
+	if !m.Role.Can(tenants.ImportManage) {
+		return Import{}, ErrForbidden
+	}
+	if len(data) == 0 {
+		return Import{}, &InvalidError{Field: "file", Required: true, Message: "The file is empty."}
+	}
+	if len(data) > MaxFileBytes {
+		return Import{}, invalid("file", "The file is larger than %d MB.", MaxFileBytes>>20)
+	}
+	j, err := readMailchimp(data, filename)
+	if err != nil {
+		return Import{}, invalid("file", "%s.", capitalise(err.Error()))
+	}
+	if j.office && m.Tenant.Kind == tenants.KindCampaign {
+		return Import{}, invalid("file", "%s A campaign cannot import it.", capitalise(errOfficeExport.Error()))
+	}
+	return s.store(ctx, user, m, j.data, ',', j.header, j.rows, SourceMailchimp, &j.files)
+}
+
+// store keeps an upload's file and records the import.
+func (s *Service) store(ctx context.Context, user auth.User, m tenants.Membership, data []byte, delimiter rune, header []string,
+	rowCount int, source Source, mc *MailchimpFiles) (Import, error) {
 	columns := make([]Column, len(header))
 	for i, name := range header {
-		columns[i] = Column{Index: i, Name: name, Suggested: suggest(name)}
+		columns[i] = Column{Index: i, Name: name, Suggested: suggestFor(name, source)}
 	}
 	encoded, err := json.Marshal(columns)
 	if err != nil {
 		return Import{}, err
+	}
+	var encodedMC []byte
+	if mc != nil {
+		if encodedMC, err = json.Marshal(mc); err != nil {
+			return Import{}, err
+		}
 	}
 
 	// The file goes to the store first, under the import's own key, then
@@ -258,7 +327,8 @@ func (s *Service) Upload(ctx context.Context, user auth.User, m tenants.Membersh
 	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		row, err := importsdb.New(tx).CreateImport(ctx, importsdb.CreateImportParams{
 			ID: id, FileKey: &key, Delimiter: string(delimiter), Columns: encoded,
-			RowCount: int32(len(rows)), CreatedBy: user.ID, //nolint:gosec // at most MaxRows
+			RowCount: int32(rowCount), CreatedBy: user.ID, //nolint:gosec // at most MaxRows
+			Source: string(source), Mailchimp: encodedMC,
 		})
 		if err != nil {
 			return err
@@ -366,6 +436,9 @@ func (s *Service) Check(ctx context.Context, user auth.User, m tenants.Membershi
 		if Status(row.Status) != StatusUploaded && Status(row.Status) != StatusChecked {
 			return ErrWrongStep
 		}
+		if Source(row.Source) == SourceMailchimp && opts.Consent != nil {
+			return invalid("options.consent", "A Mailchimp import records consent from the file, person by person.")
+		}
 		var columns []Column
 		if err := json.Unmarshal(row.Columns, &columns); err != nil {
 			return err
@@ -387,6 +460,9 @@ func (s *Service) Check(ctx context.Context, user auth.User, m tenants.Membershi
 		result, _, err := read(ctx, tx, s.erasureKey, row, data, mapping)
 		if err != nil {
 			return err
+		}
+		if len(result.NewTags) > MaxNewTags {
+			return invalid("mapping", "The file names more than %d tags that do not exist yet.", MaxNewTags)
 		}
 		encodedMapping, _ := json.Marshal(mapping)
 		encodedOptions, _ := json.Marshal(opts)
@@ -503,6 +579,9 @@ type CommitWorker struct {
 	ErasureKey contacts.ErasureKey
 	// Files holds the uploaded file (decision 0032).
 	Files files.Store
+	// Events publishes the consent a Mailchimp import withdraws from
+	// people already known (decision 0059); nil publishes nothing.
+	Events events.Publisher
 }
 
 // Work writes the import. An import no longer committing is left alone,
@@ -511,7 +590,7 @@ type CommitWorker struct {
 func (w *CommitWorker) Work(ctx context.Context, job *river.Job[CommitArgs]) error {
 	a := job.Args
 	err := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
-		return commit(ctx, tx, w.ErasureKey, w.Files, a)
+		return commit(ctx, tx, w.ErasureKey, w.Files, w.Events, a)
 	})
 	if err != nil && job.Attempt >= job.MaxAttempts {
 		failErr := database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
@@ -523,7 +602,7 @@ func (w *CommitWorker) Work(ctx context.Context, job *river.Job[CommitArgs]) err
 	return err
 }
 
-func commit(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, store files.Store, a CommitArgs) error {
+func commit(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, store files.Store, pub events.Publisher, a CommitArgs) error {
 	q := importsdb.New(tx)
 	row, err := q.GetImportForUpdate(ctx, a.ImportID)
 	if err != nil {
@@ -555,32 +634,135 @@ func commit(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, store files
 	if err != nil {
 		return err
 	}
-	created, skipped := 0, result.Errors
-	erased := 0
+	mailchimp := Source(row.Source) == SourceMailchimp
+	// Tags named in the file, made now if they do not exist.
+	var names []string
+	for _, p := range people {
+		if !p.erased {
+			names = append(names, p.tags...)
+		}
+	}
+	byName, _, err := contacts.TagsByName(ctx, tx, names, true)
+	if err != nil {
+		return err
+	}
+	now := time.Now()
+	var (
+		created, skipped, erased = 0, result.Errors, 0
+		optedIn, optedOut        = 0, 0
+		unsubscribed, cleaned    []string
+	)
 	for _, p := range people {
 		if p.erased {
 			erased++
 			skipped++
 			continue
 		}
+		if mailchimp {
+			// Opt-outs and suppressions reach everyone with the
+			// address, whether or not this row is skipped.
+			switch p.mc.kind {
+			case KindUnsubscribed:
+				unsubscribed = append(unsubscribed, p.person.Emails()...)
+			case KindCleaned:
+				cleaned = append(cleaned, p.person.Emails()...)
+			}
+		}
 		if p.duplicate && opts.OnDuplicate != DuplicateCreate {
 			skipped++
 			continue
 		}
-		if _, err := contacts.CreateImported(ctx, tx, p.person, a.ImportID, tags, opts.Consent, a.UserID); err != nil {
+		personTags := append([]uuid.UUID{}, tags...)
+		for _, t := range p.tags {
+			if id, ok := byName[strings.ToLower(t)]; ok && !slices.Contains(personTags, id) && len(personTags) < maxTags {
+				personTags = append(personTags, id)
+			}
+		}
+		consent := importedConsent(opts.Consent, p, mailchimp, now)
+		if _, err := contacts.CreateImported(ctx, tx, p.person, a.ImportID, personTags, consent, a.UserID); err != nil {
 			return fmt.Errorf("writing row %d: %w", p.row, err)
 		}
+		if consent != nil && consent.Channel == contacts.ChannelEmail {
+			switch consent.Status {
+			case contacts.OptedIn:
+				optedIn++
+			case contacts.OptedOut:
+				optedOut++
+			}
+		}
 		created++
+	}
+	knownOptedOut, suppressed := 0, 0
+	if mailchimp {
+		// People already known are opted out as of now, not at
+		// Mailchimp's time: consent now is the latest change (decision
+		// 0013), so an earlier time would lose to an opt-in recorded
+		// later, such as an earlier import's. The people created above
+		// are already opted out and get no second row.
+		changed, err := contacts.OptOutByEmail(ctx, tx, unsubscribed, contacts.SourceMailchimp, now)
+		if err != nil {
+			return err
+		}
+		for _, id := range changed {
+			knownOptedOut++
+			if err := events.Publish(ctx, pub, tx, events.Event{
+				Type: events.ConsentChanged, PersonID: id, Data: map[string]string{"channel": string(contacts.ChannelEmail)},
+			}); err != nil {
+				return err
+			}
+		}
+		if suppressed, err = messaging.SuppressImported(ctx, tx, a.TenantID, cleaned); err != nil {
+			return err
+		}
 	}
 	if _, err := q.SetCommitted(ctx, importsdb.SetCommittedParams{
 		ID: a.ImportID, CreatedCount: count(int64(created)), SkippedCount: count(int64(skipped)),
 	}); err != nil {
 		return err
 	}
+	metadata := map[string]any{"created": created, "skipped": skipped, "erased": erased}
+	if mailchimp {
+		metadata["source"] = string(SourceMailchimp)
+		metadata["opted_in"], metadata["opted_out"] = optedIn, optedOut
+		metadata["known_opted_out"], metadata["suppressed"] = knownOptedOut, suppressed
+	}
 	return audit.Record(ctx, tx, audit.Event{
 		TenantID: a.TenantID, ActorUserID: a.UserID, Action: "import.committed", EntityType: "import", EntityID: a.ImportID,
-		Metadata: map[string]any{"created": created, "skipped": skipped, "erased": erased},
+		Metadata: metadata,
 	})
+}
+
+// importedConsent is the change of consent recorded for a person an
+// import creates: the import's choice for everyone, or for a Mailchimp
+// import the file's, with Mailchimp's time. Nobody is opted in without
+// a time from the file.
+func importedConsent(choice *contacts.ConsentCondition, p readPerson, mailchimp bool, now time.Time) *contacts.ImportedConsent {
+	if !mailchimp {
+		if choice == nil {
+			return nil
+		}
+		return &contacts.ImportedConsent{Channel: choice.Channel, Status: choice.Status, Source: contacts.SourceImport, At: now}
+	}
+	switch p.mc.kind {
+	case KindSubscribed:
+		if p.mc.at.IsZero() {
+			return nil
+		}
+		return &contacts.ImportedConsent{Channel: contacts.ChannelEmail, Status: contacts.OptedIn, Source: contacts.SourceMailchimp, At: p.mc.at}
+	case KindUnsubscribed:
+		return &contacts.ImportedConsent{
+			Channel: contacts.ChannelEmail, Status: contacts.OptedOut, Source: contacts.SourceMailchimp, At: orNow(p.mc.at, now),
+		}
+	default:
+		return nil
+	}
+}
+
+func orNow(t, now time.Time) time.Time {
+	if t.IsZero() {
+		return now
+	}
+	return t
 }
 
 // count is a number of people as the imports table stores it. An

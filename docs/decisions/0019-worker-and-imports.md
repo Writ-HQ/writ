@@ -2,6 +2,9 @@
 
 Date: 2026-12-01
 
+(An audience exported from Mailchimp is imported through the same steps:
+decision 0092.)
+
 The background worker CLAUDE.md has planned since week 1, and the PRD's
 "Import from spreadsheets" (section 6.2): check, preview, commit, and
 undo the whole import. Built while the user was away; review it.

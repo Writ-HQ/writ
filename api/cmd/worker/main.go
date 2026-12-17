@@ -260,7 +260,10 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	reporter = errreport.Multi(reporter, errorStore)
 
 	workers := river.NewWorkers()
-	river.AddWorker(workers, &imports.CommitWorker{DB: pool, ErasureKey: erasureKey, Files: store})
+	// The commit job publishes the opt-outs a Mailchimp import reads
+	// (decision 0092) once the webhook service exists, below.
+	importCommit := &imports.CommitWorker{DB: pool, ErasureKey: erasureKey, Files: store}
+	river.AddWorker(workers, importCommit)
 	river.AddWorker(workers, &exports.PrepareWorker{DB: pool, Files: store})
 	river.AddWorker(workers, &exports.ExpireWorker{DB: pool, Files: store})
 	river.AddWorker(workers, &messaging.SendWorker{DB: pool, Mailer: mailer, Files: store})
@@ -333,6 +336,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	webhookService := webhooks.NewService(pool, inserter, webhookSealer, environment(getenv) == "local")
+	importCommit.Events = webhookService
 	mailboxService := mailboxes.NewService(pool, inserter, mailboxSealer, environment(getenv) == "local", logger)
 	invitations.Mailboxes = mailboxService
 	// One-to-one email from a person's own mailbox (decision 0086).

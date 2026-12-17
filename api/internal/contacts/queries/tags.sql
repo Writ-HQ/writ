@@ -15,6 +15,12 @@ LIMIT sqlc.arg(page_size);
 INSERT INTO tags (tenant_id, name) VALUES (current_tenant_id(), sqlc.arg(name))
 RETURNING *;
 
+-- TagsByName returns the live tags with any of these names, compared in
+-- lower case, for an import that names its tags (decision 0092).
+-- name: TagsByName :many
+SELECT id, lower(name)::text AS name FROM tags
+WHERE deleted_at IS NULL AND lower(name) = ANY(sqlc.arg(names)::text[]);
+
 -- name: GetTagForUpdate :one
 SELECT * FROM tags WHERE id = $1 AND deleted_at IS NULL FOR UPDATE;
 

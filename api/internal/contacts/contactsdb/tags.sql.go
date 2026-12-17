@@ -262,3 +262,35 @@ func (q *Queries) RenameTag(ctx context.Context, arg RenameTagParams) (Tag, erro
 	)
 	return i, err
 }
+
+const tagsByName = `-- name: TagsByName :many
+SELECT id, lower(name)::text AS name FROM tags
+WHERE deleted_at IS NULL AND lower(name) = ANY($1::text[])
+`
+
+type TagsByNameRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// TagsByName returns the live tags with any of these names, compared in
+// lower case, for an import that names its tags (decision 0092).
+func (q *Queries) TagsByName(ctx context.Context, names []string) ([]TagsByNameRow, error) {
+	rows, err := q.db.Query(ctx, tagsByName, names)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TagsByNameRow{}
+	for rows.Next() {
+		var i TagsByNameRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

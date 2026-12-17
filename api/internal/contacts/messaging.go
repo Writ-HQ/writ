@@ -23,7 +23,7 @@ import (
 // opted out gets no new row, and neither does one who no longer exists.
 // It reports whether a row was added.
 func OptOutOfEmail(ctx context.Context, tx pgx.Tx, personID uuid.UUID, source ConsentSource, when time.Time) (bool, error) {
-	if source != SourceUnsubscribeLink && source != SourceSpamComplaint {
+	if source != SourceUnsubscribeLink && source != SourceSpamComplaint && source != SourceMailchimp {
 		return false, fmt.Errorf("contacts: %q is not a way to opt out by email", source)
 	}
 	q := contactsdb.New(tx)

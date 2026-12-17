@@ -159,16 +159,16 @@ func TestRowInput(t *testing.T) {
 		{Column: 3, Target: TargetLanguage}, {Column: 4, Target: TargetLine1}, {Column: 5, Target: TargetCity},
 		{Column: 6, Target: TargetRegion},
 	}
-	in, p := rowInput([]string{" Élise ", "e@example.test", "", "Français", "1 Example St", "Gatineau", "Québec"}, mapping)
+	in, _, _, p := rowInput([]string{" Élise ", "e@example.test", "", "Français", "1 Example St", "Gatineau", "Québec"}, mapping)
 	if p != nil || in.FirstName != "Élise" || len(in.Emails) != 1 || in.Language != contacts.LanguageFrench ||
 		in.Address == nil || in.Address.Region != "QC" {
 		t.Errorf("rowInput = %+v, %+v", in, p)
 	}
 	// No address cells, no address; a short row is padded.
-	if in, p := rowInput([]string{"Sam"}, mapping); p != nil || in.Address != nil || in.FirstName != "Sam" {
+	if in, _, _, p := rowInput([]string{"Sam"}, mapping); p != nil || in.Address != nil || in.FirstName != "Sam" {
 		t.Errorf("short row = %+v, %+v", in, p)
 	}
-	if _, p := rowInput([]string{"Sam", "", "", "Klingon"}, mapping); p == nil || p.Target != "language" {
+	if _, _, _, p := rowInput([]string{"Sam", "", "", "Klingon"}, mapping); p == nil || p.Target != "language" {
 		t.Errorf("an unknown language = %+v", p)
 	}
 	for field, want := range map[string]string{"emails[1]": "email", "phones[0].number": "phone", "address.postal_code": "postal_code", "first_name": "first_name"} {

@@ -2450,7 +2450,8 @@
         "volunteer_shift": "Volunteer shift page",
         "petition": "Petition page",
         "other": "Other",
-        "event": "Event page"
+        "event": "Event page",
+        "mailchimp": "Import from Mailchimp"
       },
       "record": "Record a change",
       "history": "History",
@@ -2627,7 +2628,9 @@
         "country": "Country",
         "field": "Custom field",
         "mapping": "Column matching",
-        "file": "File"
+        "file": "File",
+        "address": "Whole address (one cell)",
+        "tags": "Tags"
       },
       "needSomething": "Match at least one column of names, emails or phones.",
       "usedTwice": "Only one column can hold this: {columns}.",
@@ -2694,7 +2697,43 @@
           "body": "Files are kept for a few days only. Upload the file again to import it."
         }
       },
-      "startAgain": "Start a new import"
+      "startAgain": "Start a new import",
+      "addressBoth": "Match a whole address or its parts, not both.",
+      "newTags": "{count, plural, one {This tag will be made: {tags}.} other {These tags will be made: {tags}.}}",
+      "addressesUnread": "{count, plural, one {# address couldn’t be read and is left out. The person still comes in.} other {# addresses couldn’t be read and are left out. The people still come in.}}",
+      "mailchimp": {
+        "title": "From Mailchimp",
+        "hint": "Step 1 of 4: choose Mailchimp’s export.",
+        "ruleExport": "In Mailchimp, export your audience and upload the ZIP as it is, or one of the CSV files in it.",
+        "ruleConsent": "Email consent comes from the file. Subscribed people are opted in with Mailchimp’s date, unsubscribed people are opted out, and cleaned (bounced) addresses won’t be emailed.",
+        "ruleKnown": "People already in Writ who unsubscribed in Mailchimp are opted out too.",
+        "ruleLeftOut": "Mailchimp’s export has no language, so people come in with their language unknown. IP addresses and locations are left out.",
+        "file": "Mailchimp export (ZIP or CSV)",
+        "source": "From Mailchimp",
+        "filesTitle": "In the export",
+        "kinds": {
+          "subscribed": "Subscribed",
+          "unsubscribed": "Unsubscribed",
+          "cleaned": "Cleaned (bounced)",
+          "non_subscribed": "Never subscribed",
+          "unknown": "Kind not known"
+        },
+        "leftOut": "{count, plural, one {# file in the ZIP wasn’t read, such as SMS contacts.} other {# files in the ZIP weren’t read, such as SMS contacts.}}",
+        "unknown": "{count, plural, one {The file didn’t say whether this person subscribed, so they come in with no consent. Upload Mailchimp’s ZIP instead, or keep the file’s own name.} other {The file didn’t say whether these # people subscribed, so they come in with no consent. Upload Mailchimp’s ZIP instead, or keep the file’s own name.}}",
+        "consentFromFile": "Email consent comes from the file, person by person.",
+        "reviewTitle": "Email consent from Mailchimp",
+        "counts": {
+          "opted_in": "Opted in, with Mailchimp’s date",
+          "no_opt_in_time": "Subscribed, but no date: no consent recorded",
+          "opted_out": "Opted out",
+          "suppressed": "Bounced: won’t be emailed",
+          "not_subscribed": "Never subscribed: no consent",
+          "unknown_kind": "Kind not known: no consent"
+        },
+        "knownOptedOut": "{count, plural, one {# person already in Writ will be opted out too.} other {# people already in Writ will be opted out too.}}",
+        "knownSuppressed": "{count, plural, one {# person already in Writ has an address that won’t be emailed.} other {# people already in Writ have an address that won’t be emailed.}}",
+        "undoBody": "People this import added are deleted, along with anything recorded for them since. The opt-outs and bounced addresses it recorded stay, so nobody who said no is emailed."
+      }
     },
     "exports": {
       "title": "Export people",

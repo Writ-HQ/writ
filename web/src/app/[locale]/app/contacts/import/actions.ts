@@ -49,6 +49,32 @@ export async function uploadImport(locale: string, form: FormData): Promise<Acti
   return settle(got, ctx.session, ctx.locale, (imp) => ({ id: imp.id }));
 }
 
+/**
+ * Uploads an audience exported from Mailchimp (decision 0092): its ZIP,
+ * or one of the CSVs in it, with the file's own name, which says which
+ * kind of people a lone CSV holds.
+ */
+export async function uploadMailchimpImport(locale: string, form: FormData): Promise<ActionResult<{ id: string }> | { ok: false; error: "file"; problem: UploadProblem }> {
+  const file = form.get("file");
+  if (!(file instanceof File)) return badInput;
+  if (file.size === 0) return { ok: false, error: "file", problem: "empty" };
+  if (file.size > MAX_IMPORT_BYTES) return { ok: false, error: "file", problem: "too_large" };
+  const ctx = await manager(locale);
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/imports/mailchimp", {
+      params: { path: { tenant_id: ctx.current.id }, query: { filename: file.name.slice(0, 255) } },
+      // The schema types the body as text; the bytes go as they are.
+      body: bytes as unknown as string,
+      bodySerializer: (b: unknown) => b as BodyInit,
+      headers: { "Content-Type": "application/octet-stream" },
+    }),
+  );
+  return settle(got, ctx.session, ctx.locale, (imp) => ({ id: imp.id }));
+}
+
 const options = z
   .object({
     tag_ids: z.array(id).max(50).optional(),

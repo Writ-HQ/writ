@@ -197,11 +197,22 @@ func MatchExisting(ctx context.Context, tx pgx.Tx, emails, numbers []string) (by
 	return byEmail, byPhone, nil
 }
 
+// ImportedConsent is the change of consent an import records for a
+// person it creates: the import's one choice for everyone (source
+// import, now), or one read from the file (source mailchimp, with
+// Mailchimp's time).
+type ImportedConsent struct {
+	Channel Channel
+	Status  ConsentStatus
+	Source  ConsentSource
+	At      time.Time
+}
+
 // CreateImported writes a checked person as created by an import, with
-// tags (already checked live) and, when consent is not nil, a change of
-// consent with source import, recorded by actor.
+// tags (already checked live) and, when consent is not nil, that change
+// of consent, recorded by actor.
 func CreateImported(ctx context.Context, tx pgx.Tx, p CheckedPerson, importID uuid.UUID, tagIDs []uuid.UUID,
-	consent *ConsentCondition, actor uuid.UUID) (uuid.UUID, error) {
+	consent *ImportedConsent, actor uuid.UUID) (uuid.UUID, error) {
 	q := contactsdb.New(tx)
 	var household uuid.NullUUID
 	if p.address != nil {
@@ -236,13 +247,94 @@ func CreateImported(ctx context.Context, tx pgx.Tx, p CheckedPerson, importID uu
 	}
 	if consent != nil {
 		if _, err := q.RecordConsent(ctx, contactsdb.RecordConsentParams{
-			PersonID: row.ID, Channel: string(consent.Channel), Status: string(consent.Status), Source: string(SourceImport),
-			OccurredAt: time.Now(), RecordedBy: uuid.NullUUID{UUID: actor, Valid: actor != uuid.Nil},
+			PersonID: row.ID, Channel: string(consent.Channel), Status: string(consent.Status), Source: string(consent.Source),
+			OccurredAt: consent.At, RecordedBy: uuid.NullUUID{UUID: actor, Valid: actor != uuid.Nil},
 		}); err != nil {
 			return uuid.Nil, err
 		}
 	}
 	return row.ID, nil
+}
+
+// CheckTagName checks and cleans a tag name read from an import's file.
+func CheckTagName(name string) (string, error) { return validTagName(name) }
+
+// TagsByName returns the live tags with these names, keyed by the name
+// in lower case, and the names no tag has. With create, it makes those
+// first, so every name is found and none is missing. The names must have
+// passed CheckTagName.
+func TagsByName(ctx context.Context, tx pgx.Tx, names []string, create bool) (map[string]uuid.UUID, []string, error) {
+	q := contactsdb.New(tx)
+	lower := make([]string, 0, len(names))
+	byLower := map[string]string{}
+	for _, n := range names {
+		k := strings.ToLower(n)
+		if _, ok := byLower[k]; !ok {
+			byLower[k] = n
+			lower = append(lower, k)
+		}
+	}
+	found := map[string]uuid.UUID{}
+	if len(lower) == 0 {
+		return found, nil, nil
+	}
+	rows, err := q.TagsByName(ctx, lower)
+	if err != nil {
+		return nil, nil, fmt.Errorf("contacts: finding tags by name: %w", err)
+	}
+	for _, r := range rows {
+		found[r.Name] = r.ID
+	}
+	var missing []string
+	for _, k := range lower {
+		if _, ok := found[k]; ok {
+			continue
+		}
+		if !create {
+			missing = append(missing, k)
+			continue
+		}
+		row, err := q.CreateTag(ctx, byLower[k])
+		if err != nil {
+			return nil, nil, fmt.Errorf("contacts: making a tag: %w", err)
+		}
+		found[k] = row.ID
+	}
+	return found, missing, nil
+}
+
+// OptOutByEmail records that the live people with any of these
+// addresses withdrew consent to email, at when, as OptOutOfEmail does
+// for one person (decision 0092: an opt-out read from an import reaches
+// people already known). It returns the people whose consent changed.
+func OptOutByEmail(ctx context.Context, tx pgx.Tx, emails []string, source ConsentSource, when time.Time) ([]uuid.UUID, error) {
+	if len(emails) == 0 {
+		return nil, nil
+	}
+	lower := make([]string, len(emails))
+	for i, e := range emails {
+		lower[i] = strings.ToLower(e)
+	}
+	rows, err := contactsdb.New(tx).MatchEmails(ctx, lower)
+	if err != nil {
+		return nil, fmt.Errorf("contacts: matching addresses: %w", err)
+	}
+	var changed []uuid.UUID
+	seen := map[uuid.UUID]bool{}
+	for _, r := range rows {
+		if seen[r.PersonID] {
+			continue
+		}
+		seen[r.PersonID] = true
+		added, err := OptOutOfEmail(ctx, tx, r.PersonID, source, when)
+		if err != nil {
+			return nil, err
+		}
+		if added {
+			changed = append(changed, r.PersonID)
+		}
+	}
+	return changed, nil
 }
 
 // UndoImport deletes the live people an import created, except those

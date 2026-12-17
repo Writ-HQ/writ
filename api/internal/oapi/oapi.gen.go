@@ -1087,6 +1087,7 @@ const (
 	ConsentSourceImport          ConsentSource = "import"
 	ConsentSourceInPerson        ConsentSource = "in_person"
 	ConsentSourceLetter          ConsentSource = "letter"
+	ConsentSourceMailchimp       ConsentSource = "mailchimp"
 	ConsentSourceOther           ConsentSource = "other"
 	ConsentSourcePetition        ConsentSource = "petition"
 	ConsentSourcePhoneCall       ConsentSource = "phone_call"
@@ -1108,6 +1109,8 @@ func (e ConsentSource) Valid() bool {
 	case ConsentSourceInPerson:
 		return true
 	case ConsentSourceLetter:
+		return true
+	case ConsentSourceMailchimp:
 		return true
 	case ConsentSourceOther:
 		return true
@@ -1896,6 +1899,24 @@ func (e ImportOnDuplicate) Valid() bool {
 	}
 }
 
+// Defines values for ImportSource.
+const (
+	ImportSourceCsv       ImportSource = "csv"
+	ImportSourceMailchimp ImportSource = "mailchimp"
+)
+
+// Valid indicates whether the value is a known member of the ImportSource enum.
+func (e ImportSource) Valid() bool {
+	switch e {
+	case ImportSourceCsv:
+		return true
+	case ImportSourceMailchimp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImportStatus.
 const (
 	ImportStatusChecked    ImportStatus = "checked"
@@ -1931,6 +1952,7 @@ func (e ImportStatus) Valid() bool {
 
 // Defines values for ImportTarget.
 const (
+	ImportTargetAddress    ImportTarget = "address"
 	ImportTargetCity       ImportTarget = "city"
 	ImportTargetCountry    ImportTarget = "country"
 	ImportTargetEmail      ImportTarget = "email"
@@ -1944,11 +1966,14 @@ const (
 	ImportTargetPhone      ImportTarget = "phone"
 	ImportTargetPostalCode ImportTarget = "postal_code"
 	ImportTargetRegion     ImportTarget = "region"
+	ImportTargetTags       ImportTarget = "tags"
 )
 
 // Valid indicates whether the value is a known member of the ImportTarget enum.
 func (e ImportTarget) Valid() bool {
 	switch e {
+	case ImportTargetAddress:
+		return true
 	case ImportTargetCity:
 		return true
 	case ImportTargetCountry:
@@ -1974,6 +1999,8 @@ func (e ImportTarget) Valid() bool {
 	case ImportTargetPostalCode:
 		return true
 	case ImportTargetRegion:
+		return true
+	case ImportTargetTags:
 		return true
 	default:
 		return false
@@ -5426,7 +5453,7 @@ type ConsentChange struct {
 	// RecordedBy Who recorded it, or `null` when the person did it themselves.
 	RecordedBy *Recorder `json:"recorded_by"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) and `mailchimp` (an audience imported from Mailchimp, with Mailchimp's time) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -5444,7 +5471,7 @@ type ConsentChangeList struct {
 // ConsentChannel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 type ConsentChannel string
 
-// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) are recorded by Writ itself, never sent by a client.
+// ConsentSource How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) and `mailchimp` (an audience imported from Mailchimp, with Mailchimp's time) are recorded by Writ itself, never sent by a client.
 type ConsentSource string
 
 // ConsentStatus `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -6256,19 +6283,25 @@ type HouseholdPlaceAccuracy string
 
 // Import A spreadsheet import. The preview is personal data.
 type Import struct {
-	Check        *ImportCheckResult     `json:"check"`
-	Columns      []ImportColumn         `json:"columns"`
-	CommittedAt  *time.Time             `json:"committed_at"`
-	CreatedAt    time.Time              `json:"created_at"`
-	CreatedBy    openapi_types.UUID     `json:"created_by"`
-	CreatedCount *int32                 `json:"created_count"`
-	Id           openapi_types.UUID     `json:"id"`
-	Mapping      *[]ImportColumnMapping `json:"mapping"`
-	Options      *ImportOptions         `json:"options"`
+	Check        *ImportCheckResult `json:"check"`
+	Columns      []ImportColumn     `json:"columns"`
+	CommittedAt  *time.Time         `json:"committed_at"`
+	CreatedAt    time.Time          `json:"created_at"`
+	CreatedBy    openapi_types.UUID `json:"created_by"`
+	CreatedCount *int32             `json:"created_count"`
+	Id           openapi_types.UUID `json:"id"`
+
+	// Mailchimp What a Mailchimp upload held, or `null` for any other.
+	Mailchimp *ImportMailchimpFiles  `json:"mailchimp"`
+	Mapping   *[]ImportColumnMapping `json:"mapping"`
+	Options   *ImportOptions         `json:"options"`
 
 	// RowCount People in the file.
 	RowCount     int32  `json:"row_count"`
 	SkippedCount *int32 `json:"skipped_count"`
+
+	// Source Where the file came from: `csv`, any spreadsheet, or `mailchimp`, an audience exported from Mailchimp (decision 0092).
+	Source ImportSource `json:"source"`
 
 	// Status `uploaded`, `checked`, `committing` (being written in the background), `committed`, `undone`, `failed` (the commit failed and wrote nothing), or `expired` (never committed, and the file was removed: 30 days after it last changed, or when a person was erased). Thirty days after an import finishes, its file and preview are removed too; its counts stay.
 	Status      ImportStatus `json:"status"`
@@ -6279,6 +6312,9 @@ type Import struct {
 
 // ImportCheckResult defines model for ImportCheckResult.
 type ImportCheckResult struct {
+	// AddressesUnread Rows among `ok` whose `address` cell could not be split into its parts; they come in without an address.
+	AddressesUnread int32 `json:"addresses_unread"`
+
 	// Duplicates Rows among `ok` that match someone already known or an earlier row.
 	Duplicates int32 `json:"duplicates"`
 
@@ -6287,6 +6323,12 @@ type ImportCheckResult struct {
 
 	// Errors Rows that cannot be imported.
 	Errors int32 `json:"errors"`
+
+	// Mailchimp What a Mailchimp import will record, or `null` for any other.
+	Mailchimp *ImportMailchimpCheck `json:"mailchimp"`
+
+	// NewTags Tags named in a `tags` column that do not exist yet and will be made, in lower case. At most 200.
+	NewTags []string `json:"new_tags"`
 
 	// Ok Rows that can be imported, duplicates included.
 	Ok int32 `json:"ok"`
@@ -6317,8 +6359,49 @@ type ImportColumnMapping struct {
 	// FieldId The custom field, for `field` only.
 	FieldId *openapi_types.UUID `json:"field_id,omitempty"`
 
-	// Target What a column holds. `email` and `phone` may be given to several columns; `field` needs `field_id`; `ignore` leaves a column out. Address columns are `line1`, `line2`, `city`, `region` (a province name or code), `postal_code` and `country`.
+	// Target What a column holds. `email` and `phone` may be given to several columns; `field` needs `field_id`; `ignore` leaves a column out. Address columns are `line1`, `line2`, `city`, `region` (a province name or code), `postal_code` and `country`; `address` is a whole address in one cell, its parts separated by two spaces, as Mailchimp writes it. `tags` holds tag names separated by commas, each quoted or not; tags that do not exist yet are made.
 	Target ImportTarget `json:"target"`
+}
+
+// ImportMailchimpCheck Email consent and suppressions a Mailchimp import will record (decision 0092), counted over the rows among `ok`.
+type ImportMailchimpCheck struct {
+	// KnownOptedOut Unsubscribed rows that match someone already in Writ, who will be opted out too, whatever `on_duplicate` says.
+	KnownOptedOut int32 `json:"known_opted_out"`
+
+	// KnownSuppressed Cleaned rows that match someone already in Writ.
+	KnownSuppressed int32 `json:"known_suppressed"`
+
+	// NoOptInTime Subscribed people with no opt-in time in the file, who come in with no consent.
+	NoOptInTime int32 `json:"no_opt_in_time"`
+
+	// NotSubscribed Non-subscribed people, who come in with no consent.
+	NotSubscribed int32 `json:"not_subscribed"`
+
+	// OptedIn Subscribed people who will be opted in to email, with Mailchimp's time.
+	OptedIn int32 `json:"opted_in"`
+
+	// OptedOut Unsubscribed people who will be opted out.
+	OptedOut int32 `json:"opted_out"`
+
+	// Suppressed Cleaned (bounced) addresses that mailings will skip.
+	Suppressed int32 `json:"suppressed"`
+
+	// UnknownKind People from a lone file whose kind could not be told, who come in with no consent.
+	UnknownKind int32 `json:"unknown_kind"`
+}
+
+// ImportMailchimpFiles What a Mailchimp upload held, in people of each kind.
+type ImportMailchimpFiles struct {
+	Cleaned int32 `json:"cleaned"`
+
+	// LeftOut Files in the ZIP that were not read, such as SMS contacts.
+	LeftOut       int32 `json:"left_out"`
+	NonSubscribed int32 `json:"non_subscribed"`
+	Subscribed    int32 `json:"subscribed"`
+
+	// Unknown People in a lone CSV whose kind its name and columns did not tell.
+	Unknown      int32 `json:"unknown"`
+	Unsubscribed int32 `json:"unsubscribed"`
 }
 
 // ImportOnDuplicate What to do with a row that matches someone already known, or an earlier row, by email or phone: `skip` it (the default) or `create` a new person anyway, to merge by hand later.
@@ -6326,6 +6409,7 @@ type ImportOnDuplicate string
 
 // ImportOptions What applies to every person the import creates.
 type ImportOptions struct {
+	// Consent Consent to record for every person created. Not for a Mailchimp import, whose consent comes from the file.
 	Consent *ListConsentCondition `json:"consent,omitempty"`
 
 	// OnDuplicate What to do with a row that matches someone already known, or an earlier row, by email or phone: `skip` it (the default) or `create` a new person anyway, to merge by hand later.
@@ -6368,10 +6452,13 @@ type ImportProblem struct {
 	Target string `json:"target"`
 }
 
+// ImportSource Where the file came from: `csv`, any spreadsheet, or `mailchimp`, an audience exported from Mailchimp (decision 0092).
+type ImportSource string
+
 // ImportStatus `uploaded`, `checked`, `committing` (being written in the background), `committed`, `undone`, `failed` (the commit failed and wrote nothing), or `expired` (never committed, and the file was removed: 30 days after it last changed, or when a person was erased). Thirty days after an import finishes, its file and preview are removed too; its counts stay.
 type ImportStatus string
 
-// ImportTarget What a column holds. `email` and `phone` may be given to several columns; `field` needs `field_id`; `ignore` leaves a column out. Address columns are `line1`, `line2`, `city`, `region` (a province name or code), `postal_code` and `country`.
+// ImportTarget What a column holds. `email` and `phone` may be given to several columns; `field` needs `field_id`; `ignore` leaves a column out. Address columns are `line1`, `line2`, `city`, `region` (a province name or code), `postal_code` and `country`; `address` is a whole address in one cell, its parts separated by two spaces, as Mailchimp writes it. `tags` holds tag names separated by commas, each quoted or not; tags that do not exist yet are made.
 type ImportTarget string
 
 // InboxSummary defines model for InboxSummary.
@@ -7831,7 +7918,7 @@ type RecordConsentRequest struct {
 	// OccurredAt When the person gave or withdrew consent. Now when left out; never in the future.
 	OccurredAt *time.Time `json:"occurred_at,omitempty"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) and `mailchimp` (an audience imported from Mailchimp, with Mailchimp's time) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -9042,7 +9129,7 @@ type TimelineConsent struct {
 	// Channel A way of reaching a person: `email`, `sms` (texts), `phone` (calls) or `mail` (letters and printed newsletters).
 	Channel ConsentChannel `json:"channel"`
 
-	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) are recorded by Writ itself, never sent by a client.
+	// Source How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) and `mailchimp` (an audience imported from Mailchimp, with Mailchimp's time) are recorded by Writ itself, never sent by a client.
 	Source ConsentSource `json:"source"`
 
 	// Status `opted_in`, `opted_out`, or `not_asked`, which is also what a person has on a channel with no history.
@@ -10384,6 +10471,12 @@ type ListImportsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// UploadMailchimpImportParams defines parameters for UploadMailchimpImport.
+type UploadMailchimpImportParams struct {
+	// Filename The uploaded file's own name, such as `unsubscribed_email_audience_export.csv`. Read only for a lone CSV's kind, and not kept.
+	Filename *string `form:"filename,omitempty" json:"filename,omitempty"`
+}
+
 // ListInvitationsParams defines parameters for ListInvitations.
 type ListInvitationsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -11679,6 +11772,9 @@ type ServerInterface interface {
 	// UploadImport Upload a spreadsheet of people
 	// (POST /v1/tenants/{tenant_id}/imports)
 	UploadImport(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// UploadMailchimpImport Upload an audience exported from Mailchimp
+	// (POST /v1/tenants/{tenant_id}/imports/mailchimp)
+	UploadMailchimpImport(w http.ResponseWriter, r *http.Request, tenantId TenantId, params UploadMailchimpImportParams)
 	// GetImport One import
 	// (GET /v1/tenants/{tenant_id}/imports/{import_id})
 	GetImport(w http.ResponseWriter, r *http.Request, tenantId TenantId, importId ImportId)
@@ -13176,6 +13272,12 @@ func (_ Unimplemented) ListImports(w http.ResponseWriter, r *http.Request, tenan
 // UploadImport Upload a spreadsheet of people
 // (POST /v1/tenants/{tenant_id}/imports)
 func (_ Unimplemented) UploadImport(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UploadMailchimpImport Upload an audience exported from Mailchimp
+// (POST /v1/tenants/{tenant_id}/imports/mailchimp)
+func (_ Unimplemented) UploadMailchimpImport(w http.ResponseWriter, r *http.Request, tenantId TenantId, params UploadMailchimpImportParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -20048,6 +20150,48 @@ func (siw *ServerInterfaceWrapper) UploadImport(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UploadImport(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadMailchimpImport operation middleware
+func (siw *ServerInterfaceWrapper) UploadMailchimpImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadMailchimpImportParams
+
+	// ------------- Optional query parameter "filename" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "filename", r.URL.Query(), &params.Filename, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "filename"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "filename", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadMailchimpImport(w, r, tenantId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -27632,6 +27776,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/imports", wrapper.UploadImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/imports/mailchimp", wrapper.UploadMailchimpImport)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/imports/{import_id}", wrapper.GetImport)
@@ -45224,6 +45371,128 @@ func (response UploadImport500JSONResponse) VisitUploadImportResponse(w http.Res
 type UploadImport503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UploadImport503JSONResponse) VisitUploadImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadMailchimpImportRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   UploadMailchimpImportParams
+	Body     io.Reader
+}
+
+type UploadMailchimpImportResponseObject interface {
+	VisitUploadMailchimpImportResponse(w http.ResponseWriter) error
+}
+
+type UploadMailchimpImport201JSONResponse Import
+
+func (response UploadMailchimpImport201JSONResponse) VisitUploadMailchimpImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadMailchimpImport400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UploadMailchimpImport400JSONResponse) VisitUploadMailchimpImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadMailchimpImport401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UploadMailchimpImport401JSONResponse) VisitUploadMailchimpImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadMailchimpImport403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UploadMailchimpImport403JSONResponse) VisitUploadMailchimpImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadMailchimpImport404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UploadMailchimpImport404JSONResponse) VisitUploadMailchimpImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadMailchimpImport422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UploadMailchimpImport422JSONResponse) VisitUploadMailchimpImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadMailchimpImport500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UploadMailchimpImport500JSONResponse) VisitUploadMailchimpImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadMailchimpImport503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UploadMailchimpImport503JSONResponse) VisitUploadMailchimpImportResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -66642,6 +66911,9 @@ type StrictServerInterface interface {
 	// UploadImport Upload a spreadsheet of people
 	// (POST /v1/tenants/{tenant_id}/imports)
 	UploadImport(ctx context.Context, request UploadImportRequestObject) (UploadImportResponseObject, error)
+	// UploadMailchimpImport Upload an audience exported from Mailchimp
+	// (POST /v1/tenants/{tenant_id}/imports/mailchimp)
+	UploadMailchimpImport(ctx context.Context, request UploadMailchimpImportRequestObject) (UploadMailchimpImportResponseObject, error)
 	// GetImport One import
 	// (GET /v1/tenants/{tenant_id}/imports/{import_id})
 	GetImport(ctx context.Context, request GetImportRequestObject) (GetImportResponseObject, error)
@@ -71777,6 +72049,35 @@ func (sh *strictHandler) UploadImport(w http.ResponseWriter, r *http.Request, te
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UploadImportResponseObject); ok {
 		if err := validResponse.VisitUploadImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadMailchimpImport operation middleware
+func (sh *strictHandler) UploadMailchimpImport(w http.ResponseWriter, r *http.Request, tenantId TenantId, params UploadMailchimpImportParams) {
+	var request UploadMailchimpImportRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UploadMailchimpImport(ctx, request.(UploadMailchimpImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadMailchimpImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadMailchimpImportResponseObject); ok {
+		if err := validResponse.VisitUploadMailchimpImportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
