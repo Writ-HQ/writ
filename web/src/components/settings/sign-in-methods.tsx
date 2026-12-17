@@ -11,7 +11,7 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { PROVIDER_NAMES } from "@/components/auth/provider-buttons";
 import type { components } from "@/lib/api/schema.gen";
 import type { MethodsView, Wanted } from "@/lib/auth/methods-flow";
-import { assertionJSON, attestationJSON, creationOptions, keyDay, requestOptions, type SetupMethod } from "@/lib/auth/sign-in-steps";
+import { assertionJSON, attestationJSON, creationOptions, keyDay, offersAdd, requestOptions, type SetupMethod } from "@/lib/auth/sign-in-steps";
 
 import { SettingsCard } from "./settings-card";
 
@@ -71,7 +71,7 @@ export function SignInMethods({ methods, change }: { methods: Methods; change: C
             title={t(`${text}.title`)}
             body={t(`${text}.body`)}
             action={
-              methods.can_add.includes(method) && (
+              offersAdd(method, methods.can_add, keys[method].length) && (
                 <Button disabled={pending} onClick={() => want({ action: "add", method })}>
                   {t(`${text}.add`)}
                 </Button>

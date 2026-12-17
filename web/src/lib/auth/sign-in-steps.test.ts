@@ -10,6 +10,7 @@ import {
   toBase64Url,
   validAuthRequest,
   visitorAddress,
+  offersAdd,
 } from "./sign-in-steps";
 
 describe("errorFor", () => {
@@ -130,3 +131,19 @@ describe("WebAuthn", () => {
     ).toEqual({ id: "cred-2", rawId: "AQ", type: "public-key", response: { attestationObject: "Ag", clientDataJSON: "Aw" } });
   });
 });
+
+describe("offersAdd", () => {
+  const all = ["passkey", "authenticator_app", "security_key"];
+  it("offers a passkey or an app only while there is none, and only where allowed", () => {
+    expect(offersAdd("passkey", all, 0)).toBe(true);
+    expect(offersAdd("passkey", all, 1)).toBe(false);
+    expect(offersAdd("authenticator_app", all, 0)).toBe(true);
+    expect(offersAdd("authenticator_app", all, 1)).toBe(false);
+    expect(offersAdd("passkey", ["security_key"], 0)).toBe(false);
+  });
+
+  it("offers more security keys", () => {
+    expect(offersAdd("security_key", all, 2)).toBe(true);
+  });
+});
+

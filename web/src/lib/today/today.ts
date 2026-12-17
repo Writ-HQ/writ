@@ -73,7 +73,7 @@ export function checklistHref(item: ChecklistItem): string {
     case "add_people":
       return "/app/contacts/import";
     case "invite_team":
-      return "/app/settings#team";
+      return "/app/team";
     case "connect_social":
       return "/app/inbox/accounts";
     case "open_signup_form":

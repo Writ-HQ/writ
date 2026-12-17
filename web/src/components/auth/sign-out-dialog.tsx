@@ -3,21 +3,17 @@
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
-import { Button } from "@/components/app/button";
 import { Dialog } from "@/components/app/dialog";
 
-import { SignOutForm } from "./sign-out-form";
+import { HoldToSignOut } from "./hold-to-sign-out";
 
-/** Asks before signing out; its button posts the sign-out form. */
+/** Asks before signing out: one button, held down to sign out; the cross closes it. */
 export function SignOutDialog({ open, onOpenChange, locale }: { open: boolean; onOpenChange: (open: boolean) => void; locale: string }) {
   const t = useTranslations("App.signOut");
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={t("title")} description={t("body")}>
-      <div className="flex flex-wrap justify-end gap-2" data-sign-out-dialog>
-        <Button onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
-        <SignOutForm locale={locale} className="inline-flex h-9 items-center rounded-lg bg-ink px-4 text-[15px] font-medium text-white hover:bg-ink/90">
-          {t("confirm")}
-        </SignOutForm>
+      <div data-sign-out-dialog>
+        <HoldToSignOut locale={locale} label={t("hold")} />
       </div>
     </Dialog>
   );

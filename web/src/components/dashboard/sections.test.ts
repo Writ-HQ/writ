@@ -8,11 +8,11 @@ const keys = (role: Parameters<typeof visibleSections>[0]) => visibleSections(ro
 
 describe("visibleSections", () => {
   it("shows the preview everything", () => {
-    expect(keys(undefined)).toHaveLength(18);
+    expect(keys(undefined)).toHaveLength(19);
   });
 
   it("shows owners everything their workspace's packs allow", () => {
-    expect(keys("owner")).toHaveLength(14);
+    expect(keys("owner")).toHaveLength(15);
     expect(visibleSections("owner", ["payments"]).map((s) => s.key)).toContain("payments");
   });
 
@@ -45,8 +45,8 @@ describe("visibleSections", () => {
     expect(keys("volunteer")).not.toContain("replies");
   });
 
-  it("shows volunteers only their lists", () => {
-    expect(keys("volunteer")).toEqual(["overview", "contacts", "settings"]);
+  it("shows volunteers only their lists and their role in the team", () => {
+    expect(keys("volunteer")).toEqual(["overview", "contacts", "team", "settings"]);
   });
 
   it("shows staff the day-to-day sections", () => {
@@ -94,9 +94,9 @@ describe("sections", () => {
 });
 
 describe("chosen sections", () => {
-  it("hides the sections a workspace chose not to show, never the core four", () => {
+  it("hides the sections a workspace chose not to show, never the core five", () => {
     const shown = visibleSections("owner", ["nonprofit"], ["email"]).map((s) => s.key);
-    expect(shown).toEqual(["overview", "contacts", "email", "integrations", "settings"]);
+    expect(shown).toEqual(["overview", "contacts", "team", "email", "integrations", "settings"]);
   });
 
   it("shows every section a role may use when the workspace chose none", () => {

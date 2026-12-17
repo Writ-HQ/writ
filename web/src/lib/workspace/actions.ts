@@ -95,5 +95,5 @@ export async function setUpWorkspace(locale: string, values: SetupValues): Promi
     // owner to send, from Settings.
     if (!sent.ok || sent.data.token) allSent = false;
   }
-  redirect(allSent ? `/${locale}/app` : `/${locale}/app/settings#team`);
+  redirect(allSent ? `/${locale}/app` : `/${locale}/app/team`);
 }

@@ -702,6 +702,24 @@
         "number": "a number",
         "symbol": "a symbol, such as ! or ?"
       },
+      "strength": {
+        "label": "Password strength",
+        "weak": "Weak",
+        "fair": "Fair",
+        "good": "Good",
+        "strong": "Strong",
+        "met": "done",
+        "tips": {
+          "length": "Make it {count, plural, one {at least # character} other {at least # characters}} long.",
+          "uppercase": "Add a capital letter.",
+          "lowercase": "Add a small letter.",
+          "number": "Add a number.",
+          "symbol": "Add a symbol, such as ! or ?.",
+          "common": "Easy to guess: avoid common words and runs such as 1234 or qwerty.",
+          "repeats": "Easy to guess: avoid repeating the same characters.",
+          "longer": "A few more characters would make it stronger."
+        }
+      },
       "errors": {
         "mismatch": "The two passwords are not the same.",
         "not_accepted": "That password is missing something. Check the list and try another.",
@@ -761,20 +779,8 @@
     "terms": {
       "title": "Before you create your account",
       "body": "Writ accounts come with a few rules. Read them, then tick the box to go on.",
-      "terms": {
-        "title": "Terms of service",
-        "what": "The agreement between you and Writ for using Writ."
-      },
-      "privacy": {
-        "title": "Privacy policy",
-        "what": "What personal information Writ collects, how it is used and protected, and your rights."
-      },
-      "acceptableUse": {
-        "title": "Acceptable use policy",
-        "what": "What Writ may and may not be used for."
-      },
       "newTab": "(opens in a new tab)",
-      "agree": "I have read and agree to the Terms of service, the Privacy policy and the Acceptable use policy.",
+      "agree": "I have read and agree to the <terms>Terms of service</terms>, the <privacy>Privacy policy</privacy> and the <acceptableUse>Acceptable use policy</acceptableUse>.",
       "cancel": "Cancel",
       "continue": "Agree and continue"
     }
@@ -818,6 +824,7 @@
       "casework": "Casework",
       "tasks": "Tasks",
       "contacts": "Contacts",
+      "team": "Team",
       "map": "Map",
       "inbox": "Inbox",
       "posts": "Scheduled posts",
@@ -856,6 +863,7 @@
       "casework": "Track every request from constituents, from first contact to resolution.",
       "tasks": "The team’s to-dos: what to do, for whom and by when, about someone or not.",
       "contacts": "Everyone the office has heard from, with their lists, consent and history.",
+      "team": "Who is in the workspace and with what role, the invitations still open, and inviting someone.",
       "map": "Where your people are: counted on a map of your riding, down to each household up close.",
       "inbox": "Every direct message and comment from your social accounts, kept on record and matched to contacts.",
       "posts": "Plan posts for Facebook and Instagram, send them for approval and publish on schedule.",
@@ -863,7 +871,7 @@
       "forms": "Public pages where people ask to get your email. Each person confirms by email before they are added.",
       "events": "Town halls, fundraisers and open houses: who is going, a waitlist when full, and checking people in at the door.",
       "volunteers": "The people who help out, and what they are signed up for.",
-      "settings": "The workspace’s time zone and team, and for owners and admins, what its records are organised by: custom fields, tags and case topics.",
+      "settings": "The workspace’s plan, time zone, email language and riding, and for owners and admins, what its records are organised by: custom fields, tags and case topics.",
       "replies": "Send an instant reply and an away message on Facebook and Instagram, in English and French.",
       "payments": "Ask for a payment through your own Helcim account, and see what was paid.",
       "memberships": "Who is a member, of which kind of membership, and whose membership is ending or has lapsed.",
@@ -4325,7 +4333,6 @@
         "emailLanguage": "Email language",
         "sections": "Sections",
         "checklist": "Getting-started checklist",
-        "team": "Team",
         "fields": "Custom fields",
         "tags": "Tags",
         "topics": "Case topics",
@@ -6348,8 +6355,7 @@
     "signOut": {
       "title": "Sign out of Writ?",
       "body": "You'll need your password and second step, or your passkey, to sign in again.",
-      "cancel": "Stay signed in",
-      "confirm": "Sign out"
+      "hold": "Hold to sign out"
     },
     "admin": {
       "title": "Admin panel",

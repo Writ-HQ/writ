@@ -702,6 +702,24 @@
         "number": "un chiffre",
         "symbol": "un symbole, comme ! ou ?"
       },
+      "strength": {
+        "label": "Solidité du mot de passe",
+        "weak": "Faible",
+        "fair": "Passable",
+        "good": "Bonne",
+        "strong": "Excellente",
+        "met": "fait",
+        "tips": {
+          "length": "Utilisez {count, plural, one {au moins # caractère} other {au moins # caractères}}.",
+          "uppercase": "Ajoutez une lettre majuscule.",
+          "lowercase": "Ajoutez une lettre minuscule.",
+          "number": "Ajoutez un chiffre.",
+          "symbol": "Ajoutez un symbole, comme ! ou ?",
+          "common": "Facile à deviner : évitez les mots courants et les suites comme 1234 ou azerty.",
+          "repeats": "Facile à deviner : évitez de répéter les mêmes caractères.",
+          "longer": "Quelques caractères de plus le rendraient plus solide."
+        }
+      },
       "errors": {
         "mismatch": "Les deux mots de passe ne sont pas identiques.",
         "not_accepted": "Il manque quelque chose à ce mot de passe. Vérifiez la liste et essayez-en un autre.",
@@ -761,20 +779,8 @@
     "terms": {
       "title": "Avant de créer votre compte",
       "body": "Les comptes Writ s’accompagnent de quelques règles. Lisez-les, puis cochez la case pour continuer.",
-      "terms": {
-        "title": "Conditions d’utilisation",
-        "what": "L’entente entre vous et Writ pour l’utilisation de Writ."
-      },
-      "privacy": {
-        "title": "Politique de confidentialité",
-        "what": "Les renseignements personnels que Writ recueille, comment ils sont utilisés et protégés, et vos droits."
-      },
-      "acceptableUse": {
-        "title": "Politique d’utilisation acceptable",
-        "what": "Ce à quoi Writ peut servir, et ce à quoi il ne peut pas servir."
-      },
       "newTab": "(s’ouvre dans un nouvel onglet)",
-      "agree": "J’ai lu et j’accepte les Conditions d’utilisation, la Politique de confidentialité et la Politique d’utilisation acceptable.",
+      "agree": "J’ai lu et j’accepte les <terms>Conditions d’utilisation</terms>, la <privacy>Politique de confidentialité</privacy> et la <acceptableUse>Politique d’utilisation acceptable</acceptableUse>.",
       "cancel": "Annuler",
       "continue": "Accepter et continuer"
     }
@@ -818,6 +824,7 @@
       "casework": "Dossiers",
       "tasks": "Tâches",
       "contacts": "Contacts",
+      "team": "Équipe",
       "map": "Carte",
       "inbox": "Messagerie",
       "posts": "Publications",
@@ -856,6 +863,7 @@
       "casework": "Suivez chaque demande des citoyens, du premier contact jusqu'au règlement.",
       "tasks": "Les tâches de l’équipe : quoi faire, par qui et pour quand, au sujet d’une personne ou non.",
       "contacts": "Toutes les personnes qui ont joint le bureau, avec leurs listes, leur consentement et leur historique.",
+      "team": "Qui fait partie de l’espace de travail et avec quel rôle, les invitations encore ouvertes, et inviter quelqu’un.",
       "map": "Où se trouvent vos gens : comptés sur une carte de votre circonscription, jusqu’à chaque foyer de près.",
       "inbox": "Tous les messages privés et commentaires de vos comptes sociaux, conservés et associés aux contacts.",
       "posts": "Planifiez vos publications Facebook et Instagram, faites-les approuver et publiez-les à l'heure prévue.",
@@ -863,7 +871,7 @@
       "forms": "Des pages publiques où les gens demandent à recevoir vos courriels. Chaque personne confirme par courriel avant d’être ajoutée.",
       "events": "Assemblées publiques, collectes de fonds et portes ouvertes : qui vient, une liste d’attente quand c’est complet, et l’accueil à la porte.",
       "volunteers": "Les personnes qui donnent un coup de main, et ce à quoi elles sont inscrites.",
-      "settings": "Le fuseau horaire et l’équipe de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers.",
+      "settings": "Le forfait, le fuseau horaire, la langue des courriels et la circonscription de l’espace de travail et, pour les propriétaires et les administrateurs, ce qui organise ses dossiers : champs personnalisés, étiquettes et sujets de dossiers.",
       "replies": "Envoyez une réponse immédiate et un message d’absence sur Facebook et Instagram, en français et en anglais.",
       "payments": "Demandez un paiement par votre propre compte Helcim, et voyez ce qui a été payé.",
       "memberships": "Qui est membre, de quel type d’adhésion, et quelles adhésions prennent fin ou sont échues.",
@@ -4325,7 +4333,6 @@
         "emailLanguage": "Langue des courriels",
         "sections": "Sections du menu",
         "checklist": "Liste pour bien démarrer",
-        "team": "Équipe",
         "fields": "Champs personnalisés",
         "tags": "Étiquettes",
         "topics": "Sujets de dossiers",
@@ -6348,8 +6355,7 @@
     "signOut": {
       "title": "Vous déconnecter de Writ?",
       "body": "Il vous faudra votre mot de passe et votre deuxième étape, ou votre clé d’accès, pour vous reconnecter.",
-      "cancel": "Rester connecté",
-      "confirm": "Se déconnecter"
+      "hold": "Maintenez pour vous déconnecter"
     },
     "admin": {
       "title": "Panneau d’administration",

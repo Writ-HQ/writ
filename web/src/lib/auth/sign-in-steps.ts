@@ -30,6 +30,17 @@ export type ProviderIdentity = {
 /** The second steps an account can add while signing in (phase 2). */
 export type SetupMethod = "passkey" | "authenticator_app" | "security_key";
 
+/**
+ * Whether the sign-in methods page offers to add one of a kind: only where
+ * the instance allows it, and for a passkey or an authenticator app only
+ * while the person has none. Removing the last one offers it again.
+ * Security keys can be added side by side.
+ */
+export function offersAdd(method: SetupMethod, canAdd: readonly string[], have: number): boolean {
+  if (!canAdd.includes(method)) return false;
+  return method === "security_key" || have === 0;
+}
+
 const SETUP_METHODS: readonly unknown[] = ["passkey", "authenticator_app", "security_key"] satisfies SetupMethod[];
 
 export function isSetupMethod(value: unknown): value is SetupMethod {
