@@ -5,8 +5,10 @@ name: Deploy staging
 # daily purge's task definition gets the new image too, for its next run.
 # Then the web app, where Terraform runs it (decision 0081): its image is
 # built with the API's address Terraform gave its task definition, and
-# rolled out the same way. A push deploys what it changed (api/ or web/);
-# a run by hand deploys both. Each deploy is recorded as a GitHub
+# rolled out the same way. A push deploys each part that changed (api/ or
+# web/) since staging last deployed it successfully, so a failed deploy
+# leaves nothing behind (.github/scripts/deploy-changes.sh); a run by hand
+# deploys both. Each deploy is recorded as a GitHub
 # deployment (staging-api, staging-web) with its address.
 # It never changes infrastructure: Terraform is applied by a person
 # (docs/runbooks/staging.md).
@@ -65,8 +67,8 @@ env:
   TAGS: key=project,value=writ key=environment,value=staging
 
 jobs:
-  # What this run deploys: on a push, the parts it changed (the workflow
-  # itself counts for both); by hand, both.
+  # What this run deploys: on a push, the parts changed since each was
+  # last deployed (the workflow itself counts for both); by hand, both.
   changes:
     name: Decide what to deploy
     if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
@@ -82,19 +84,14 @@ jobs:
       - name: Decide
         id: decide
         env:
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != "push" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+          if [ "$GITHUB_EVENT_NAME" != "push" ]; then
             echo "api=true" >> "$GITHUB_OUTPUT"
             echo "web=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
-          both=$(echo "$changed" | grep -c '^\.github/workflows/deploy-staging\.yml$' || true)
-          api=$(echo "$changed" | grep -c '^api/' || true)
-          web=$(echo "$changed" | grep -c '^web/' || true)
-          echo "api=$([ "$api$both" != "00" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "web=$([ "$web$both" != "00" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          .github/scripts/deploy-changes.sh
 
   deploy:
     name: Build, migrate and deploy
