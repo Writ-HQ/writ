@@ -38,6 +38,8 @@ export MAIL_FROM MAIL_DIR PUBLIC_API_URL WEB_URL
 export SOCIAL_DIR SOCIAL_TOKEN_KEY META_APP_ID META_APP_SECRET META_VERIFY_TOKEN META_GRAPH_VERSION
 # Webhooks (decision 0059), as set in ../.env.
 export WEBHOOK_SECRET_KEY
+# Own mailboxes (decision 0086): the same key for the API and the worker.
+export MAILBOX_SECRET_KEY
 # Writ's own sign-in pages (decision 0069), as make zitadel-seed prints them.
 export SIGNIN_ZITADEL_TOKEN SIGNIN_STATE_KEY SIGNIN_CLIENT_KEY SIGNIN_PASSKEY_DOMAIN
 # Paying for Writ (decision 0087): Helcim or the stand-in, as set in ../.env.
