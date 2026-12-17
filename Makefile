@@ -99,6 +99,7 @@ infra-check:
 	done
 	bash infra/scripts/staging-power.test.sh
 	bash .github/scripts/release-commit.test.sh
+	bash .github/scripts/deploy-changes.test.sh
 	bash .github/scripts/release-notes.test.sh
 
 # Turn all of staging off or on with one command, or see what is on
