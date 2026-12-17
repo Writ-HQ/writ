@@ -449,9 +449,11 @@ here as its checks pass.
       connecting, the history import (decision 0039, above all that the
       Graph message id equals the webhook's `mid`), live messages,
       replies, comments and posts, and whether the login dialog accepts
-      `scope` or needs a Login for Business `config_id`. Remaining: create
-      the app in Writ's business portfolio; Business Verification; the
-      redirect URIs, webhook (callback, verify token, Page fields
+      `scope` or needs a Login for Business `config_id`. The app exists
+      (2026-12-18: Business type, in Writ's business portfolio, Development
+      mode, with Facebook Login for Business and the redirect URIs for
+      staging and localhost). Remaining: Business Verification (Meta
+      offers it only once the app asks for advanced access); the webhook (callback, verify token, Page fields
       `messages`, `message_echoes`, `standby`, `feed`, Instagram fields
       `messages`, `comments`) and "Require App Secret"; App Review for
       every permission in decision 0029, `instagram_content_publish` for
@@ -471,6 +473,19 @@ here as its checks pass.
       Pages' earlier Messenger conversations are (decision 0039). Meta lets
       only apps of a verified business read Instagram conversations
       (`platform=instagram`), so this waits for Business Verification.
+- [ ] **Meta's data deletion page is reviewed and filled in.** Meta will
+      not let an app that uses Facebook Login go Live without a Data
+      Deletion Request URL or a page of instructions. The page is written
+      (/en/data-deletion and /fr/data-deletion, a legal page in
+      web/src/content/legal): what Writ receives from Meta, and how a
+      person who wrote to a Page, or who connected one, has it deleted.
+      Before App Review: fill the facts it uses (entity, address,
+      privacyEmail; facts.ts), have the lawyer review it with the privacy
+      policy, and put its address in Facebook Login for Business's settings
+      as the instructions URL. A signed deletion callback is not built;
+      Writ keeps no Facebook profile of the person who connects a Page
+      beyond the Page's key. The Deauthorize callback URL is optional; Writ
+      already marks an account whose token stops working (decision 0029).
 - [x] **An account whose token stopped working is shown as needing to be
       connected again.** The workers mark it (`needs_reconnect_since`),
       the inbox and posts pages name it, and connecting again clears it.
