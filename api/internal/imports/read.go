@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -25,6 +27,74 @@ type readPerson struct {
 	// erased on request and belongs to no one live now. It is never
 	// imported, whatever on_duplicate says.
 	erased bool
+	// tags are the names in a tags column, checked.
+	tags []string
+	// addressUnread: a combined address that could not be split.
+	addressUnread bool
+	// mc is the consent a Mailchimp import reads for the row.
+	mc mailchimpConsent
+}
+
+// mailchimpConsent is what a Mailchimp import records for one person:
+// their kind, and the time that goes with it (zero when the file had
+// none; an opt-out without one is recorded at the commit's time).
+type mailchimpConsent struct {
+	kind MailchimpKind
+	at   time.Time
+}
+
+// mailchimpColumns are where Mailchimp's own columns are in the joined
+// file, -1 for one it does not have.
+type mailchimpColumns struct {
+	status, confirm, optin, unsub, lastChanged int
+}
+
+func mailchimpColumnsOf(header []string) mailchimpColumns {
+	c := mailchimpColumns{-1, -1, -1, -1, -1}
+	for i, h := range header {
+		switch h {
+		case MailchimpStatusColumn:
+			c.status = i
+		case colConfirmTime:
+			c.confirm = i
+		case colOptinTime:
+			c.optin = i
+		case colUnsubTime:
+			c.unsub = i
+		case colLastChanged:
+			c.lastChanged = i
+		}
+	}
+	return c
+}
+
+// consentOf reads a row's kind and time.
+func (c mailchimpColumns) consentOf(r []string, now time.Time) mailchimpConsent {
+	at := func(cols ...int) time.Time {
+		for _, col := range cols {
+			if col < 0 {
+				continue
+			}
+			if t, ok := mailchimpTime(cell(r, col), now); ok {
+				return t
+			}
+		}
+		return time.Time{}
+	}
+	out := mailchimpConsent{kind: KindUnknown}
+	if c.status >= 0 {
+		switch k := MailchimpKind(cell(r, c.status)); k {
+		case KindSubscribed, KindUnsubscribed, KindCleaned, KindNonSubscribed:
+			out.kind = k
+		}
+	}
+	switch out.kind {
+	case KindSubscribed:
+		out.at = at(c.confirm, c.optin)
+	case KindUnsubscribed:
+		out.at = at(c.unsub, c.lastChanged)
+	}
+	return out
 }
 
 type readResult struct {
@@ -37,7 +107,7 @@ type readResult struct {
 // them.
 func read(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, row importsdb.Import, data []byte, mapping []ColumnMapping) (readResult, []readPerson, error) {
 	delimiter := []rune(row.Delimiter)[0]
-	_, rows, err := parse(data, delimiter)
+	header, rows, err := parse(data, delimiter)
 	if err != nil {
 		return readResult{}, nil, err
 	}
@@ -59,6 +129,9 @@ func read(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, row importsdb
 		}
 	}
 
+	source := Source(row.Source)
+	mcCols := mailchimpColumnsOf(header)
+	now := time.Now()
 	result := readResult{CheckResult{Problems: []Problem{}, Preview: []PreviewRow{}}}
 	problem := func(p Problem) {
 		result.Errors++
@@ -69,13 +142,21 @@ func read(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, row importsdb
 	var people []readPerson
 	for i, r := range rows {
 		number := i + 1
-		in, p := rowInput(r, mapping)
+		in, tags, combined, p := rowInput(r, mapping)
 		if p != nil {
 			p.Row = number
 			problem(*p)
 			continue
 		}
+		unread := combined && in.Address == nil && combinedCell(r, mapping) != ""
 		checked, err := contacts.CheckPerson(in)
+		var addrErr *contacts.InvalidError
+		if err != nil && combined && in.Address != nil && errors.As(err, &addrErr) && strings.HasPrefix(addrErr.Field, "address") {
+			// A combined address that does not pass is left out, not
+			// the person.
+			in.Address, unread = nil, true
+			checked, err = contacts.CheckPerson(in)
+		}
 		if err != nil {
 			var invalidErr *contacts.InvalidError
 			if !errors.As(err, &invalidErr) {
@@ -106,7 +187,11 @@ func read(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, row importsdb
 			problem(*fieldProblem)
 			continue
 		}
-		people = append(people, readPerson{row: number, person: checked})
+		rp := readPerson{row: number, person: checked, tags: tags, addressUnread: unread}
+		if source == SourceMailchimp {
+			rp.mc = mcCols.consentOf(r, now)
+		}
+		people = append(people, rp)
 	}
 
 	// Duplicates: someone already known with an address or number of the
@@ -136,6 +221,7 @@ func read(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, row importsdb
 	// even with on_duplicate create. An import never changes a live
 	// person, so skipping such a row takes nothing from them.
 	seenEmail, seenPhone := map[string]bool{}, map[string]bool{}
+	var tagNamesSeen []string
 	for i := range people {
 		p := &people[i]
 		erased := false
@@ -166,18 +252,68 @@ func read(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, row importsdb
 		if p.duplicate {
 			result.Duplicates++
 		}
+		if p.addressUnread {
+			result.AddressesUnread++
+		}
+		if source == SourceMailchimp {
+			countMailchimp(&result.CheckResult, *p, byEmail)
+		}
+		tagNamesSeen = append(tagNamesSeen, p.tags...)
 		if len(result.Preview) < PreviewRows {
 			result.Preview = append(result.Preview, preview(*p))
 		}
 	}
+	if len(tagNamesSeen) > 0 {
+		_, missing, err := contacts.TagsByName(ctx, tx, tagNamesSeen, false)
+		if err != nil {
+			return readResult{}, nil, err
+		}
+		sort.Strings(missing)
+		result.NewTags = missing
+	}
 	return result, people, nil
+}
+
+// countMailchimp counts what a Mailchimp import will record for a row.
+func countMailchimp(r *CheckResult, p readPerson, byEmail map[string]uuid.UUID) {
+	if r.Mailchimp == nil {
+		r.Mailchimp = &MailchimpCheck{}
+	}
+	c := r.Mailchimp
+	known := false
+	for _, e := range p.person.Emails() {
+		if _, ok := byEmail[strings.ToLower(e)]; ok {
+			known = true
+		}
+	}
+	switch p.mc.kind {
+	case KindSubscribed:
+		if p.mc.at.IsZero() {
+			c.NoOptInTime++
+		} else {
+			c.OptedIn++
+		}
+	case KindUnsubscribed:
+		c.OptedOut++
+		if known {
+			c.KnownOptedOut++
+		}
+	case KindCleaned:
+		c.Suppressed++
+		if known {
+			c.KnownSuppressed++
+		}
+	case KindNonSubscribed:
+		c.NotSubscribed++
+	default:
+		c.UnknownKind++
+	}
 }
 
 // rowInput builds a person from a row. A problem is returned for a cell
 // that cannot be read at all, such as an unknown language.
-func rowInput(r []string, mapping []ColumnMapping) (contacts.PersonInput, *Problem) {
+func rowInput(r []string, mapping []ColumnMapping) (in contacts.PersonInput, tags []string, combined bool, problem *Problem) {
 	var (
-		in      contacts.PersonInput
 		a       contacts.Address
 		address bool
 	)
@@ -199,7 +335,7 @@ func rowInput(r []string, mapping []ColumnMapping) (contacts.PersonInput, *Probl
 		case TargetLanguage:
 			l, ok := language(v)
 			if !ok {
-				return in, &Problem{Target: string(TargetLanguage), Message: "language must be English or French, or empty."}
+				return in, nil, false, &Problem{Target: string(TargetLanguage), Message: "language must be English or French, or empty."}
 			}
 			in.Language = l
 		case TargetLine1:
@@ -214,12 +350,36 @@ func rowInput(r []string, mapping []ColumnMapping) (contacts.PersonInput, *Probl
 			a.PostalCode, address = v, address || v != ""
 		case TargetCountry:
 			a.Country = v
+		case TargetAddress:
+			combined = true
+			if l1, l2, city, prov, postal, country, ok := splitAddress(v); ok {
+				a = contacts.Address{Line1: l1, Line2: l2, City: city, Region: region(prov), PostalCode: postal, Country: country}
+				address = true
+			}
+		case TargetTags:
+			for _, name := range tagNames(v) {
+				clean, err := contacts.CheckTagName(name)
+				if err != nil {
+					return in, nil, false, &Problem{Target: string(TargetTags), Message: "A tag name is too long or holds characters a tag cannot."}
+				}
+				tags = append(tags, clean)
+			}
 		}
 	}
 	if address {
 		in.Address = &a
 	}
-	return in, nil
+	return in, tags, combined, nil
+}
+
+// combinedCell is the row's combined address cell, or "" without one.
+func combinedCell(r []string, mapping []ColumnMapping) string {
+	for _, c := range mapping {
+		if c.Target == TargetAddress {
+			return strings.TrimSpace(cell(r, c.Column))
+		}
+	}
+	return ""
 }
 
 // validMapping checks a mapping against a file of n columns: each column
@@ -251,7 +411,7 @@ func validMapping(mapping []ColumnMapping, n int) error {
 			}
 			fields[c.FieldID] = true
 		case TargetFirstName, TargetLastName, TargetLanguage, TargetLine1, TargetLine2, TargetCity, TargetRegion,
-			TargetPostalCode, TargetCountry:
+			TargetPostalCode, TargetCountry, TargetAddress, TargetTags:
 			if targets[c.Target] {
 				return invalid(name+".target", "%s.target is used by another column.", name)
 			}
@@ -269,6 +429,13 @@ func validMapping(mapping []ColumnMapping, n int) error {
 	}
 	if !identifies {
 		return invalid("mapping", "Map at least a column of names, email addresses or phone numbers.")
+	}
+	if targets[TargetAddress] {
+		for _, t := range []Target{TargetLine1, TargetLine2, TargetCity, TargetRegion, TargetPostalCode, TargetCountry} {
+			if targets[t] {
+				return invalid("mapping", "Map a whole address or its parts, not both.")
+			}
+		}
 	}
 	return nil
 }
@@ -308,11 +475,17 @@ func preview(p readPerson) PreviewRow {
 
 func toImport(row importsdb.Import) (Import, error) {
 	out := Import{
-		ID: row.ID, Status: Status(row.Status), RowCount: int(row.RowCount), CreatedBy: row.CreatedBy,
+		ID: row.ID, Status: Status(row.Status), Source: Source(row.Source), RowCount: int(row.RowCount), CreatedBy: row.CreatedBy,
 		CommittedAt: row.CommittedAt, UndoneAt: row.UndoneAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}
 	if err := json.Unmarshal(row.Columns, &out.Columns); err != nil {
 		return Import{}, err
+	}
+	if row.Mailchimp != nil {
+		out.Mailchimp = &MailchimpFiles{}
+		if err := json.Unmarshal(row.Mailchimp, out.Mailchimp); err != nil {
+			return Import{}, err
+		}
 	}
 	if row.Mapping != nil {
 		if err := json.Unmarshal(row.Mapping, &out.Mapping); err != nil {

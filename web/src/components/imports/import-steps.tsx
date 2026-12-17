@@ -11,7 +11,17 @@ import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
 import { cn } from "@/lib/cn";
-import { initialChoices, targets, toMapping, type Choice, type Import, type ImportTarget, type MappingProblem } from "@/lib/imports/mapping";
+import {
+  initialChoices,
+  mailchimpCounts,
+  mailchimpKinds,
+  targets,
+  toMapping,
+  type Choice,
+  type Import,
+  type ImportTarget,
+  type MappingProblem,
+} from "@/lib/imports/mapping";
 import { consentChannels, displayPhone, type CustomField, type Tag } from "@/lib/people/people";
 
 type Step = (locale: string, importId: string) => Promise<ActionResult>;
@@ -58,6 +68,7 @@ function MatchColumns({ imp, fields, tags, check, onChecked }: { imp: Import; fi
   const [consent, setConsent] = useState<string>(imp.options?.consent ? `${imp.options.consent.channel}:${imp.options.consent.status}` : "");
   const [onDuplicate, setOnDuplicate] = useState<"skip" | "create">(imp.options?.on_duplicate ?? "skip");
   const [problems, setProblems] = useState<MappingProblem[]>([]);
+  const mailchimp = imp.source === "mailchimp";
 
   const submit = async () => {
     const m = toMapping(imp.columns, choices);
@@ -66,7 +77,7 @@ function MatchColumns({ imp, fields, tags, check, onChecked }: { imp: Import; fi
     const [channel, status] = consent.split(":");
     const options = {
       ...(tagIds.length ? { tag_ids: tagIds } : {}),
-      ...(channel && status ? { consent: { channel, status } } : {}),
+      ...(channel && status && !mailchimp ? { consent: { channel, status } } : {}),
       on_duplicate: onDuplicate,
     };
     const result = await run([locale, imp.id, { mapping: m.mapping, options }]);
@@ -76,6 +87,7 @@ function MatchColumns({ imp, fields, tags, check, onChecked }: { imp: Import; fi
 
   return (
     <div className="mt-6 flex flex-col gap-5">
+      {imp.mailchimp && <MailchimpFiles files={imp.mailchimp} />}
       <Card title={t("matchTitle")} hint={t("matchHint")}>
         <table className="w-full text-left text-[15px]">
           <thead>
@@ -128,7 +140,9 @@ function MatchColumns({ imp, fields, tags, check, onChecked }: { imp: Import; fi
               <li key={i}>
                 {p.kind === "nothing"
                   ? t("needSomething")
-                  : t("usedTwice", { columns: p.columns.map((c) => imp.columns.find((col) => col.index === c)?.name || String(c + 1)).join(", ") })}
+                  : p.kind === "addressBoth"
+                    ? t("addressBoth")
+                    : t("usedTwice", { columns: p.columns.map((c) => imp.columns.find((col) => col.index === c)?.name || String(c + 1)).join(", ") })}
               </li>
             ))}
           </ul>
@@ -161,18 +175,25 @@ function MatchColumns({ imp, fields, tags, check, onChecked }: { imp: Import; fi
               </div>
             </fieldset>
           )}
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[14.5px] font-medium text-ink/80">{t("consent")}</span>
-            <Select value={consent} onChange={(e) => setConsent(e.target.value)} className="max-w-sm">
-              <option value="">{t("consentNone")}</option>
-              {consentChannels.map((c) => (
-                <option key={c} value={`${c}:opted_in`}>
-                  {t("consentYes", { channel: tc(`channels.${c}`) })}
-                </option>
-              ))}
-            </Select>
-            <span className="text-[14px] text-muted">{t("consentHint")}</span>
-          </label>
+          {mailchimp ? (
+            <p>
+              <span className="block text-[14.5px] font-medium text-ink/80">{t("consent")}</span>
+              <span className="text-[14px] text-muted">{t("mailchimp.consentFromFile")}</span>
+            </p>
+          ) : (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[14.5px] font-medium text-ink/80">{t("consent")}</span>
+              <Select value={consent} onChange={(e) => setConsent(e.target.value)} className="max-w-sm">
+                <option value="">{t("consentNone")}</option>
+                {consentChannels.map((c) => (
+                  <option key={c} value={`${c}:opted_in`}>
+                    {t("consentYes", { channel: tc(`channels.${c}`) })}
+                  </option>
+                ))}
+              </Select>
+              <span className="text-[14px] text-muted">{t("consentHint")}</span>
+            </label>
+          )}
           <fieldset>
             <legend className="text-[14.5px] font-medium text-ink/80">{t("duplicates")}</legend>
             <div className="mt-2 flex flex-col gap-1.5">
@@ -224,7 +245,24 @@ function Review({ imp, commit, onRematch }: { imp: Import; commit: Step; onRemat
           {imp.options?.on_duplicate === "create" ? t("duplicatesCreated", { count: c.duplicates }) : t("duplicatesSkipped", { count: c.duplicates })}
         </p>
         {c.erased > 0 && <p className="mt-1 text-[14.5px] text-muted">{t("erasedSkipped", { count: c.erased })}</p>}
+        {c.new_tags.length > 0 && <p className="mt-1 text-[14.5px] text-muted">{t("newTags", { count: c.new_tags.length, tags: c.new_tags.join(", ") })}</p>}
+        {c.addresses_unread > 0 && <p className="mt-1 text-[14.5px] text-muted">{t("addressesUnread", { count: c.addresses_unread })}</p>}
       </Card>
+
+      {c.mailchimp && (
+        <Card title={t("mailchimp.reviewTitle")}>
+          <dl className="flex flex-col divide-y divide-line text-[15px]">
+            {mailchimpCounts.map((k) => (
+              <div key={k} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                <dt>{t(`mailchimp.counts.${k}`)}</dt>
+                <dd className="font-semibold tabular-nums">{c.mailchimp![k]}</dd>
+              </div>
+            ))}
+          </dl>
+          {c.mailchimp.known_opted_out > 0 && <p className="mt-3 text-[14.5px] text-muted">{t("mailchimp.knownOptedOut", { count: c.mailchimp.known_opted_out })}</p>}
+          {c.mailchimp.known_suppressed > 0 && <p className="mt-1 text-[14.5px] text-muted">{t("mailchimp.knownSuppressed", { count: c.mailchimp.known_suppressed })}</p>}
+        </Card>
+      )}
 
       {c.preview.length > 0 && (
         <Card title={t("previewTitle")} hint={t("previewHint")}>
@@ -304,7 +342,7 @@ function Done({ imp, undo }: { imp: Import; undo: Step }) {
         <ConfirmButton
           variant="danger-ghost"
           title={t("undoTitle", { count: imp.created_count ?? 0 })}
-          description={t("undoBody")}
+          description={imp.source === "mailchimp" ? t("mailchimp.undoBody") : t("undoBody")}
           confirmLabel={t("undo")}
           danger
           onConfirm={async () => (await run([locale, imp.id], t("undone"))).ok}
@@ -312,6 +350,28 @@ function Done({ imp, undo }: { imp: Import; undo: Step }) {
           {t("undo")}
         </ConfirmButton>
       </div>
+    </Card>
+  );
+}
+
+/** What a Mailchimp upload held (decision 0092), before the columns are matched. */
+function MailchimpFiles({ files }: { files: NonNullable<Import["mailchimp"]> }) {
+  const t = useTranslations("App.imports");
+  return (
+    <Card title={t("mailchimp.filesTitle")}>
+      <dl className="grid grid-cols-2 gap-3 text-center sm:grid-cols-5">
+        {mailchimpKinds
+          .filter((k) => k !== "unknown" || files.unknown > 0)
+          .map((k) => (
+            <div key={k} className="rounded-xl bg-panel px-3 py-3">
+              <dt className="text-[13.5px] text-muted">{t(`mailchimp.kinds.${k}`)}</dt>
+              <dd className="text-[22px] font-semibold tabular-nums">{files[k]}</dd>
+            </div>
+          ))}
+      </dl>
+      {files.unknown > 0 && <p className="mt-3 text-[14.5px] text-warning">{t("mailchimp.unknown", { count: files.unknown })}</p>}
+      {files.left_out > 0 && <p className="mt-2 text-[14.5px] text-muted">{t("mailchimp.leftOut", { count: files.left_out })}</p>}
+      <p className="mt-2 text-[14.5px] text-muted">{t("mailchimp.ruleLeftOut")}</p>
     </Card>
   );
 }

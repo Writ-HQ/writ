@@ -927,9 +927,32 @@ export interface paths {
         put?: never;
         /**
          * Upload a spreadsheet of people
-         * @description Step 1 of 4. Owners and admins only. The body is the CSV file itself, up to 5 MB and 10,000 people, with a header row. Commas, semicolons and tabs are all understood, and a file that is not UTF-8 is read as Windows-1252. The answer lists the columns and what each header suggests it holds. A campaign tenant refuses a file exported from a constituency office.
+         * @description Step 1 of 4. Owners and admins only. The body is the CSV file itself, up to 5 MB and 10,000 people, with a header row. Commas, semicolons and tabs are all understood, and a file that is not UTF-8 is read as Windows-1252. The answer lists the columns and what each header suggests it holds. A campaign tenant refuses a file exported from a constituency office. An audience exported from Mailchimp goes to `uploadMailchimpImport` instead.
          */
         post: operations["uploadImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/imports/mailchimp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an audience exported from Mailchimp
+         * @description Step 1 of 4 of an import whose `source` is `mailchimp` (decision 0092); the other steps are an import's own. Owners and admins only. The body is Mailchimp's ZIP, as downloaded (up to 5 MB, 20 MB unpacked), or one of the CSVs in it, told apart by their bytes. From a ZIP, the CSVs whose names say subscribed, unsubscribed, non-subscribed or cleaned are read and anything else is counted in `mailchimp.left_out`. The files are joined into one of at most 10,000 people, with a `Mailchimp status` column; IP addresses, locations, ratings and Mailchimp's ids are dropped before it is kept. Give a lone CSV's own name in `filename`: it says which kind of people the file holds, as do the columns of the unsubscribed and cleaned files. People of a kind that cannot be told come in with no consent.
+         */
+        post: operations["uploadMailchimpImport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8307,10 +8330,10 @@ export interface components {
          */
         ConsentStatus: "opted_in" | "opted_out" | "not_asked";
         /**
-         * @description How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) are recorded by Writ itself, never sent by a client.
+         * @description How the person gave or withdrew consent. `import`, `unsubscribe_link`, `spam_complaint` (the person reported an email as spam to their mail provider), `volunteer_shift` (ticking "keep me informed" on a volunteer shift's page) and `petition` and `event` (the same on a petition's or an event's page) and `mailchimp` (an audience imported from Mailchimp, with Mailchimp's time) are recorded by Writ itself, never sent by a client.
          * @enum {string}
          */
-        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "spam_complaint" | "volunteer_shift" | "petition" | "event" | "other";
+        ConsentSource: "signup_form" | "in_person" | "phone_call" | "email" | "letter" | "import" | "unsubscribe_link" | "spam_complaint" | "volunteer_shift" | "petition" | "event" | "mailchimp" | "other";
         /** @description A person's consent now, on every channel. */
         Consent: {
             email: components["schemas"]["ConsentStatus"];
@@ -9124,10 +9147,10 @@ export interface components {
          */
         ImportStatus: "uploaded" | "checked" | "committing" | "committed" | "undone" | "failed" | "expired";
         /**
-         * @description What a column holds. `email` and `phone` may be given to several columns; `field` needs `field_id`; `ignore` leaves a column out. Address columns are `line1`, `line2`, `city`, `region` (a province name or code), `postal_code` and `country`.
+         * @description What a column holds. `email` and `phone` may be given to several columns; `field` needs `field_id`; `ignore` leaves a column out. Address columns are `line1`, `line2`, `city`, `region` (a province name or code), `postal_code` and `country`; `address` is a whole address in one cell, its parts separated by two spaces, as Mailchimp writes it. `tags` holds tag names separated by commas, each quoted or not; tags that do not exist yet are made.
          * @enum {string}
          */
-        ImportTarget: "first_name" | "last_name" | "email" | "phone" | "language" | "line1" | "line2" | "city" | "region" | "postal_code" | "country" | "field" | "ignore";
+        ImportTarget: "first_name" | "last_name" | "email" | "phone" | "language" | "line1" | "line2" | "city" | "region" | "postal_code" | "country" | "address" | "tags" | "field" | "ignore";
         ImportColumn: {
             /** Format: int32 */
             index: number;
@@ -9158,6 +9181,7 @@ export interface components {
         ImportOptions: {
             /** @description Tags to put on every person created. Up to 50. */
             tag_ids?: string[];
+            /** @description Consent to record for every person created. Not for a Mailchimp import, whose consent comes from the file. */
             consent?: components["schemas"]["ListConsentCondition"];
             on_duplicate?: components["schemas"]["ImportOnDuplicate"];
         };
@@ -9207,12 +9231,93 @@ export interface components {
             problems: components["schemas"]["ImportProblem"][];
             /** @description The first 10 rows that can be imported, as they will be. */
             preview: components["schemas"]["ImportPreviewRow"][];
+            /** @description Tags named in a `tags` column that do not exist yet and will be made, in lower case. At most 200. */
+            new_tags: string[];
+            /**
+             * Format: int32
+             * @description Rows among `ok` whose `address` cell could not be split into its parts; they come in without an address.
+             */
+            addresses_unread: number;
+            /** @description What a Mailchimp import will record, or `null` for any other. */
+            mailchimp: components["schemas"]["ImportMailchimpCheck"] | null;
+        };
+        /** @description Email consent and suppressions a Mailchimp import will record (decision 0092), counted over the rows among `ok`. */
+        ImportMailchimpCheck: {
+            /**
+             * Format: int32
+             * @description Subscribed people who will be opted in to email, with Mailchimp's time.
+             */
+            opted_in: number;
+            /**
+             * Format: int32
+             * @description Subscribed people with no opt-in time in the file, who come in with no consent.
+             */
+            no_opt_in_time: number;
+            /**
+             * Format: int32
+             * @description Unsubscribed people who will be opted out.
+             */
+            opted_out: number;
+            /**
+             * Format: int32
+             * @description Cleaned (bounced) addresses that mailings will skip.
+             */
+            suppressed: number;
+            /**
+             * Format: int32
+             * @description Non-subscribed people, who come in with no consent.
+             */
+            not_subscribed: number;
+            /**
+             * Format: int32
+             * @description People from a lone file whose kind could not be told, who come in with no consent.
+             */
+            unknown_kind: number;
+            /**
+             * Format: int32
+             * @description Unsubscribed rows that match someone already in Writ, who will be opted out too, whatever `on_duplicate` says.
+             */
+            known_opted_out: number;
+            /**
+             * Format: int32
+             * @description Cleaned rows that match someone already in Writ.
+             */
+            known_suppressed: number;
+        };
+        /**
+         * @description Where the file came from: `csv`, any spreadsheet, or `mailchimp`, an audience exported from Mailchimp (decision 0092).
+         * @enum {string}
+         */
+        ImportSource: "csv" | "mailchimp";
+        /** @description What a Mailchimp upload held, in people of each kind. */
+        ImportMailchimpFiles: {
+            /** Format: int32 */
+            subscribed: number;
+            /** Format: int32 */
+            unsubscribed: number;
+            /** Format: int32 */
+            cleaned: number;
+            /** Format: int32 */
+            non_subscribed: number;
+            /**
+             * Format: int32
+             * @description People in a lone CSV whose kind its name and columns did not tell.
+             */
+            unknown: number;
+            /**
+             * Format: int32
+             * @description Files in the ZIP that were not read, such as SMS contacts.
+             */
+            left_out: number;
         };
         /** @description A spreadsheet import. The preview is personal data. */
         Import: {
             /** Format: uuid */
             id: string;
             status: components["schemas"]["ImportStatus"];
+            source: components["schemas"]["ImportSource"];
+            /** @description What a Mailchimp upload held, or `null` for any other. */
+            mailchimp: components["schemas"]["ImportMailchimpFiles"] | null;
             /**
              * Format: int32
              * @description People in the file.
@@ -13066,6 +13171,43 @@ export interface operations {
         requestBody: {
             content: {
                 "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description The import, uploaded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    uploadMailchimpImport: {
+        parameters: {
+            query?: {
+                /** @description The uploaded file's own name, such as `unsubscribed_email_audience_export.csv`. Read only for a lone CSV's kind, and not kept. */
+                filename?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
             };
         };
         responses: {

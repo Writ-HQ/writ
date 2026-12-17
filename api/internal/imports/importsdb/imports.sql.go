@@ -15,10 +15,10 @@ import (
 
 const createImport = `-- name: CreateImport :one
 
-INSERT INTO imports (id, tenant_id, status, file_key, delimiter, columns, row_count, created_by)
+INSERT INTO imports (id, tenant_id, status, file_key, delimiter, columns, row_count, created_by, source, mailchimp)
 VALUES ($1, current_tenant_id(), 'uploaded', $2, $3, $4,
-	$5, $6)
-RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key
+	$5, $6, $7, $8)
+RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key, source, mailchimp
 `
 
 type CreateImportParams struct {
@@ -28,6 +28,8 @@ type CreateImportParams struct {
 	Columns   json.RawMessage
 	RowCount  int32
 	CreatedBy uuid.UUID
+	Source    string
+	Mailchimp []byte
 }
 
 // The imports module's table is under row-level security with the tenant's
@@ -43,6 +45,8 @@ func (q *Queries) CreateImport(ctx context.Context, arg CreateImportParams) (Imp
 		arg.Columns,
 		arg.RowCount,
 		arg.CreatedBy,
+		arg.Source,
+		arg.Mailchimp,
 	)
 	var i Import
 	err := row.Scan(
@@ -64,12 +68,14 @@ func (q *Queries) CreateImport(ctx context.Context, arg CreateImportParams) (Imp
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FileKey,
+		&i.Source,
+		&i.Mailchimp,
 	)
 	return i, err
 }
 
 const getImport = `-- name: GetImport :one
-SELECT id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key FROM imports WHERE id = $1
+SELECT id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key, source, mailchimp FROM imports WHERE id = $1
 `
 
 func (q *Queries) GetImport(ctx context.Context, id uuid.UUID) (Import, error) {
@@ -94,12 +100,14 @@ func (q *Queries) GetImport(ctx context.Context, id uuid.UUID) (Import, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FileKey,
+		&i.Source,
+		&i.Mailchimp,
 	)
 	return i, err
 }
 
 const getImportForUpdate = `-- name: GetImportForUpdate :one
-SELECT id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key FROM imports WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key, source, mailchimp FROM imports WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetImportForUpdate(ctx context.Context, id uuid.UUID) (Import, error) {
@@ -124,12 +132,14 @@ func (q *Queries) GetImportForUpdate(ctx context.Context, id uuid.UUID) (Import,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FileKey,
+		&i.Source,
+		&i.Mailchimp,
 	)
 	return i, err
 }
 
 const listImports = `-- name: ListImports :many
-SELECT id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key FROM imports
+SELECT id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key, source, mailchimp FROM imports
 WHERE $1::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR id < $1::uuid
 ORDER BY id DESC
 LIMIT $2
@@ -169,6 +179,8 @@ func (q *Queries) ListImports(ctx context.Context, arg ListImportsParams) ([]Imp
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.FileKey,
+			&i.Source,
+			&i.Mailchimp,
 		); err != nil {
 			return nil, err
 		}
@@ -184,7 +196,7 @@ const setChecked = `-- name: SetChecked :one
 UPDATE imports SET status = 'checked', mapping = $1, options = $2,
 	check_result = $3
 WHERE id = $4
-RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key
+RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key, source, mailchimp
 `
 
 type SetCheckedParams struct {
@@ -221,6 +233,8 @@ func (q *Queries) SetChecked(ctx context.Context, arg SetCheckedParams) (Import,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FileKey,
+		&i.Source,
+		&i.Mailchimp,
 	)
 	return i, err
 }
@@ -229,7 +243,7 @@ const setCommitted = `-- name: SetCommitted :one
 UPDATE imports SET status = 'committed', created_count = $1,
 	skipped_count = $2, committed_at = now()
 WHERE id = $3
-RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key
+RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key, source, mailchimp
 `
 
 type SetCommittedParams struct {
@@ -260,13 +274,15 @@ func (q *Queries) SetCommitted(ctx context.Context, arg SetCommittedParams) (Imp
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FileKey,
+		&i.Source,
+		&i.Mailchimp,
 	)
 	return i, err
 }
 
 const setStatus = `-- name: SetStatus :one
 UPDATE imports SET status = $1 WHERE id = $2
-RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key
+RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key, source, mailchimp
 `
 
 type SetStatusParams struct {
@@ -296,6 +312,8 @@ func (q *Queries) SetStatus(ctx context.Context, arg SetStatusParams) (Import, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FileKey,
+		&i.Source,
+		&i.Mailchimp,
 	)
 	return i, err
 }
@@ -303,7 +321,7 @@ func (q *Queries) SetStatus(ctx context.Context, arg SetStatusParams) (Import, e
 const setUndone = `-- name: SetUndone :one
 UPDATE imports SET status = 'undone', undone_count = $1, undone_at = now()
 WHERE id = $2
-RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key
+RETURNING id, tenant_id, status, delimiter, columns, row_count, mapping, options, check_result, created_count, skipped_count, undone_count, committed_at, undone_at, created_by, created_at, updated_at, file_key, source, mailchimp
 `
 
 type SetUndoneParams struct {
@@ -333,6 +351,8 @@ func (q *Queries) SetUndone(ctx context.Context, arg SetUndoneParams) (Import, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FileKey,
+		&i.Source,
+		&i.Mailchimp,
 	)
 	return i, err
 }

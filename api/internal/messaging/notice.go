@@ -110,3 +110,28 @@ func Suppressed(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, address stri
 	got, err := messagingdb.New(tx).SuppressedAmong(ctx, [][]byte{addressHash(tenantID, address)})
 	return len(got) > 0, err
 }
+
+// SuppressImported suppresses addresses an import found bounced, such as
+// Mailchimp's cleaned contacts (decision 0092), for the tenant of tx, in
+// the import's transaction: mailings, tests and automatic emails skip
+// them as they skip a bounce. An address already suppressed stays as it
+// is. It returns how many were new.
+func SuppressImported(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, addresses []string) (int, error) {
+	q := messagingdb.New(tx)
+	n := 0
+	for _, a := range addresses {
+		h := addressHash(tenantID, a)
+		got, err := q.SuppressedAmong(ctx, [][]byte{h})
+		if err != nil {
+			return n, err
+		}
+		if len(got) > 0 {
+			continue
+		}
+		if err := q.Suppress(ctx, messagingdb.SuppressParams{AddressHash: h, Reason: "imported"}); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
+}

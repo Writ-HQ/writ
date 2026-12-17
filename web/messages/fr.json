@@ -2450,7 +2450,8 @@
         "volunteer_shift": "Page d’un quart de bénévolat",
         "petition": "Page de pétition",
         "other": "Autre",
-        "event": "Page d’événement"
+        "event": "Page d’événement",
+        "mailchimp": "Importation de Mailchimp"
       },
       "record": "Consigner un changement",
       "history": "Historique",
@@ -2627,7 +2628,9 @@
         "country": "Pays",
         "field": "Champ personnalisé",
         "mapping": "Association des colonnes",
-        "file": "Fichier"
+        "file": "Fichier",
+        "address": "Adresse complète (une cellule)",
+        "tags": "Étiquettes"
       },
       "needSomething": "Associez au moins une colonne de noms, de courriels ou de téléphones.",
       "usedTwice": "Une seule colonne peut contenir ceci : {columns}.",
@@ -2694,7 +2697,43 @@
           "body": "Les fichiers ne sont conservés que quelques jours. Téléversez le fichier de nouveau pour l’importer."
         }
       },
-      "startAgain": "Commencer une nouvelle importation"
+      "startAgain": "Commencer une nouvelle importation",
+      "addressBoth": "Associez une adresse complète ou ses parties, pas les deux.",
+      "newTags": "{count, plural, one {Cette étiquette sera créée : {tags}.} other {Ces étiquettes seront créées : {tags}.}}",
+      "addressesUnread": "{count, plural, one {# adresse n’a pas pu être lue et est laissée de côté. La personne est quand même importée.} other {# adresses n’ont pas pu être lues et sont laissées de côté. Les personnes sont quand même importées.}}",
+      "mailchimp": {
+        "title": "Depuis Mailchimp",
+        "hint": "Étape 1 sur 4 : choisissez l’exportation de Mailchimp.",
+        "ruleExport": "Dans Mailchimp, exportez votre audience et téléversez le fichier ZIP tel quel, ou l’un des fichiers CSV qu’il contient.",
+        "ruleConsent": "Le consentement aux courriels vient du fichier. Les personnes abonnées sont inscrites avec la date de Mailchimp, les personnes désabonnées sont retirées et les adresses nettoyées (rejetées) ne recevront pas de courriels.",
+        "ruleKnown": "Les personnes déjà dans Writ qui se sont désabonnées dans Mailchimp sont aussi retirées.",
+        "ruleLeftOut": "L’exportation de Mailchimp ne contient pas la langue : elle sera inconnue. Les adresses IP et les emplacements sont laissés de côté.",
+        "file": "Exportation Mailchimp (ZIP ou CSV)",
+        "source": "Depuis Mailchimp",
+        "filesTitle": "Dans l’exportation",
+        "kinds": {
+          "subscribed": "Abonnées",
+          "unsubscribed": "Désabonnées",
+          "cleaned": "Nettoyées (rejetées)",
+          "non_subscribed": "Jamais abonnées",
+          "unknown": "Type inconnu"
+        },
+        "leftOut": "{count, plural, one {# fichier du ZIP n’a pas été lu, comme les contacts SMS.} other {# fichiers du ZIP n’ont pas été lus, comme les contacts SMS.}}",
+        "unknown": "{count, plural, one {Le fichier n’indique pas si cette personne était abonnée : elle est importée sans consentement. Téléversez plutôt le ZIP de Mailchimp, ou gardez le nom d’origine du fichier.} other {Le fichier n’indique pas si ces # personnes étaient abonnées : elles sont importées sans consentement. Téléversez plutôt le ZIP de Mailchimp, ou gardez le nom d’origine du fichier.}}",
+        "consentFromFile": "Le consentement aux courriels vient du fichier, personne par personne.",
+        "reviewTitle": "Consentement aux courriels venant de Mailchimp",
+        "counts": {
+          "opted_in": "Inscrites, avec la date de Mailchimp",
+          "no_opt_in_time": "Abonnées sans date : aucun consentement enregistré",
+          "opted_out": "Retirées",
+          "suppressed": "Rejetées : ne recevront pas de courriels",
+          "not_subscribed": "Jamais abonnées : aucun consentement",
+          "unknown_kind": "Type inconnu : aucun consentement"
+        },
+        "knownOptedOut": "{count, plural, one {# personne déjà dans Writ sera aussi retirée.} other {# personnes déjà dans Writ seront aussi retirées.}}",
+        "knownSuppressed": "{count, plural, one {# personne déjà dans Writ a une adresse qui ne recevra pas de courriels.} other {# personnes déjà dans Writ ont une adresse qui ne recevra pas de courriels.}}",
+        "undoBody": "Les personnes ajoutées par cette importation sont supprimées, avec tout ce qui a été noté pour elles depuis. Les retraits et les adresses rejetées qu’elle a enregistrés restent, pour que personne qui a dit non ne reçoive de courriels."
+      }
     },
     "exports": {
       "title": "Exporter des personnes",

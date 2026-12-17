@@ -172,7 +172,7 @@ func seedTenant(t *testing.T) tenantData {
 		key := files.ImportKey(d.tenant.ID, id)
 		d.imported, err = importsdb.New(tx).CreateImport(ctx, importsdb.CreateImportParams{
 			ID: id, FileKey: &key, Delimiter: ",", Columns: []byte(`[{"index":0,"name":"first"}]`),
-			RowCount: 1, CreatedBy: d.user.ID,
+			RowCount: 1, CreatedBy: d.user.ID, Source: "csv",
 		})
 		if err != nil {
 			return err

@@ -97,6 +97,37 @@ func (h *Handler) UploadImport(ctx context.Context, req oapi.UploadImportRequest
 	return oapi.UploadImport201JSONResponse(toAPIImport(imp)), nil
 }
 
+// UploadMailchimpImport takes an audience exported from Mailchimp: its
+// ZIP or one of its CSVs (decision 0092).
+func (h *Handler) UploadMailchimpImport(ctx context.Context, req oapi.UploadMailchimpImportRequestObject) (oapi.UploadMailchimpImportResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !m.Role.Can(tenants.ImportManage) {
+		return oapi.UploadMailchimpImport403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	}
+	var data []byte
+	if req.Body != nil {
+		if data, err = io.ReadAll(io.LimitReader(req.Body, MaxFileBytes+1)); err != nil {
+			return oapi.UploadMailchimpImport400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "file")}, nil
+		}
+	}
+	filename := ""
+	if req.Params.Filename != nil {
+		filename = *req.Params.Filename
+	}
+	imp, err := h.service.UploadMailchimp(ctx, user, m, data, filename)
+	var invalidErr *InvalidError
+	switch {
+	case errors.As(err, &invalidErr):
+		return oapi.UploadMailchimpImport422JSONResponse{ValidationFailedJSONResponse: validationFailed(ctx, invalidErr)}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.UploadMailchimpImport201JSONResponse(toAPIImport(imp)), nil
+}
+
 // GetImport returns one import.
 func (h *Handler) GetImport(ctx context.Context, req oapi.GetImportRequestObject) (oapi.GetImportResponseObject, error) {
 	user, m, err := userAndMembership(ctx)
@@ -262,7 +293,16 @@ func toAPIImport(imp Import) oapi.Import {
 		Columns: columns, CreatedBy: openapi_types.UUID(imp.CreatedBy),
 		CreatedCount: int32p(imp.Created), SkippedCount: int32p(imp.Skipped), UndoneCount: int32p(imp.Undone),
 		CommittedAt: utc(imp.CommittedAt), UndoneAt: utc(imp.UndoneAt),
-		CreatedAt: imp.CreatedAt.UTC(), UpdatedAt: imp.UpdatedAt.UTC(),
+		CreatedAt: imp.CreatedAt.UTC(), UpdatedAt: imp.UpdatedAt.UTC(), Source: oapi.ImportSource(imp.Source),
+	}
+	if out.Source == "" {
+		out.Source = oapi.ImportSource(SourceCSV)
+	}
+	if f := imp.Mailchimp; f != nil {
+		out.Mailchimp = &oapi.ImportMailchimpFiles{
+			Subscribed: n32(f.Subscribed), Unsubscribed: n32(f.Unsubscribed), Cleaned: n32(f.Cleaned),
+			NonSubscribed: n32(f.NonSubscribed), Unknown: n32(f.Unknown), LeftOut: n32(f.LeftOut),
+		}
 	}
 	if imp.Mapping != nil {
 		mapping := make([]oapi.ImportColumnMapping, len(imp.Mapping))
@@ -299,6 +339,14 @@ func toAPIImport(imp Import) oapi.Import {
 		check := oapi.ImportCheckResult{
 			Ok: int32(c.OK), Errors: int32(c.Errors), Duplicates: int32(c.Duplicates), Erased: int32(c.Erased), //nolint:gosec // at most MaxRows
 			Problems: make([]oapi.ImportProblem, len(c.Problems)), Preview: make([]oapi.ImportPreviewRow, len(c.Preview)),
+			NewTags: orEmpty(c.NewTags), AddressesUnread: n32(c.AddressesUnread),
+		}
+		if mc := c.Mailchimp; mc != nil {
+			check.Mailchimp = &oapi.ImportMailchimpCheck{
+				OptedIn: n32(mc.OptedIn), NoOptInTime: n32(mc.NoOptInTime), OptedOut: n32(mc.OptedOut),
+				Suppressed: n32(mc.Suppressed), NotSubscribed: n32(mc.NotSubscribed), UnknownKind: n32(mc.UnknownKind),
+				KnownOptedOut: n32(mc.KnownOptedOut), KnownSuppressed: n32(mc.KnownSuppressed),
+			}
 		}
 		for i, p := range c.Problems {
 			check.Problems[i] = oapi.ImportProblem{Row: int32(p.Row), Target: p.Target, Message: p.Message} //nolint:gosec // at most MaxRows
@@ -313,6 +361,9 @@ func toAPIImport(imp Import) oapi.Import {
 	}
 	return out
 }
+
+// n32 is a count as the API gives it; every count is at most MaxRows.
+func n32(n int) int32 { return int32(min(n, MaxRows)) } //nolint:gosec // capped at MaxRows
 
 func int32p(n *int) *int32 {
 	if n == nil {

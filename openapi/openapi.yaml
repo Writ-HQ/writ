@@ -2085,7 +2085,8 @@ paths:
         semicolons and tabs are all understood, and a file that is not
         UTF-8 is read as Windows-1252. The answer lists the columns and
         what each header suggests it holds. A campaign tenant refuses a
-        file exported from a constituency office.
+        file exported from a constituency office. An audience exported
+        from Mailchimp goes to `uploadMailchimpImport` instead.
       tags: [imports]
       requestBody:
         required: true
@@ -2093,6 +2094,66 @@ paths:
           text/csv:
             schema:
               type: string
+      responses:
+        "201":
+          description: The import, uploaded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Import"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/imports/mailchimp:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: uploadMailchimpImport
+      summary: Upload an audience exported from Mailchimp
+      description: >-
+        Step 1 of 4 of an import whose `source` is `mailchimp` (decision
+        0092); the other steps are an import's own. Owners and admins
+        only. The body is Mailchimp's ZIP, as downloaded (up to 5 MB, 20
+        MB unpacked), or one of the CSVs in it, told apart by their
+        bytes. From a ZIP, the CSVs whose names say subscribed,
+        unsubscribed, non-subscribed or cleaned are read and anything
+        else is counted in `mailchimp.left_out`. The files are joined
+        into one of at most 10,000 people, with a `Mailchimp status`
+        column; IP addresses, locations, ratings and Mailchimp's ids are
+        dropped before it is kept. Give a lone CSV's own name in
+        `filename`: it says which kind of people the file holds, as do
+        the columns of the unsubscribed and cleaned files. People of a
+        kind that cannot be told come in with no consent.
+      tags: [imports]
+      parameters:
+        - name: filename
+          in: query
+          required: false
+          description: >-
+            The uploaded file's own name, such as
+            `unsubscribed_email_audience_export.csv`. Read only for a
+            lone CSV's kind, and not kept.
+          schema:
+            type: string
+            maxLength: 255
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
       responses:
         "201":
           description: The import, uploaded.
@@ -17196,9 +17257,11 @@ components:
         email as spam to their mail provider), `volunteer_shift`
         (ticking "keep me informed" on a volunteer shift's page) and
         `petition` and `event` (the same on a petition's or an event's
-        page) are recorded by Writ itself, never sent by a client.
+        page) and `mailchimp` (an audience imported from Mailchimp, with
+        Mailchimp's time) are recorded by Writ itself, never sent by a
+        client.
       enum: [signup_form, in_person, phone_call, email, letter, import, unsubscribe_link, spam_complaint, volunteer_shift, petition,
-        event, other]
+        event, mailchimp, other]
     Consent:
       type: object
       description: A person's consent now, on every channel.
@@ -18659,8 +18722,12 @@ components:
         What a column holds. `email` and `phone` may be given to several
         columns; `field` needs `field_id`; `ignore` leaves a column out.
         Address columns are `line1`, `line2`, `city`, `region` (a province
-        name or code), `postal_code` and `country`.
-      enum: [first_name, last_name, email, phone, language, line1, line2, city, region, postal_code, country, field, ignore]
+        name or code), `postal_code` and `country`; `address` is a whole
+        address in one cell, its parts separated by two spaces, as
+        Mailchimp writes it. `tags` holds tag names separated by commas,
+        each quoted or not; tags that do not exist yet are made.
+      enum: [first_name, last_name, email, phone, language, line1, line2, city, region, postal_code, country, address, tags, field,
+        ignore]
     ImportColumn:
       type: object
       required: [index, name, suggested]
@@ -18708,7 +18775,11 @@ components:
             type: string
             format: uuid
         consent:
-          $ref: "#/components/schemas/ListConsentCondition"
+          description: >-
+            Consent to record for every person created. Not for a
+            Mailchimp import, whose consent comes from the file.
+          allOf:
+            - $ref: "#/components/schemas/ListConsentCondition"
         on_duplicate:
           $ref: "#/components/schemas/ImportOnDuplicate"
     ImportProblem:
@@ -18750,7 +18821,7 @@ components:
           type: string
     ImportCheckResult:
       type: object
-      required: [ok, errors, duplicates, erased, problems, preview]
+      required: [ok, errors, duplicates, erased, problems, preview, new_tags, addresses_unread, mailchimp]
       properties:
         ok:
           type: integer
@@ -18780,10 +18851,101 @@ components:
           description: The first 10 rows that can be imported, as they will be.
           items:
             $ref: "#/components/schemas/ImportPreviewRow"
+        new_tags:
+          type: array
+          description: >-
+            Tags named in a `tags` column that do not exist yet and will
+            be made, in lower case. At most 200.
+          items:
+            type: string
+        addresses_unread:
+          type: integer
+          format: int32
+          description: >-
+            Rows among `ok` whose `address` cell could not be split into
+            its parts; they come in without an address.
+        mailchimp:
+          description: What a Mailchimp import will record, or `null` for any other.
+          oneOf:
+            - $ref: "#/components/schemas/ImportMailchimpCheck"
+            - type: "null"
+    ImportMailchimpCheck:
+      type: object
+      description: >-
+        Email consent and suppressions a Mailchimp import will record
+        (decision 0092), counted over the rows among `ok`.
+      required: [opted_in, no_opt_in_time, opted_out, suppressed, not_subscribed, unknown_kind, known_opted_out,
+        known_suppressed]
+      properties:
+        opted_in:
+          type: integer
+          format: int32
+          description: Subscribed people who will be opted in to email, with Mailchimp's time.
+        no_opt_in_time:
+          type: integer
+          format: int32
+          description: Subscribed people with no opt-in time in the file, who come in with no consent.
+        opted_out:
+          type: integer
+          format: int32
+          description: Unsubscribed people who will be opted out.
+        suppressed:
+          type: integer
+          format: int32
+          description: Cleaned (bounced) addresses that mailings will skip.
+        not_subscribed:
+          type: integer
+          format: int32
+          description: Non-subscribed people, who come in with no consent.
+        unknown_kind:
+          type: integer
+          format: int32
+          description: People from a lone file whose kind could not be told, who come in with no consent.
+        known_opted_out:
+          type: integer
+          format: int32
+          description: >-
+            Unsubscribed rows that match someone already in Writ, who
+            will be opted out too, whatever `on_duplicate` says.
+        known_suppressed:
+          type: integer
+          format: int32
+          description: Cleaned rows that match someone already in Writ.
+    ImportSource:
+      type: string
+      description: >-
+        Where the file came from: `csv`, any spreadsheet, or `mailchimp`,
+        an audience exported from Mailchimp (decision 0092).
+      enum: [csv, mailchimp]
+    ImportMailchimpFiles:
+      type: object
+      description: What a Mailchimp upload held, in people of each kind.
+      required: [subscribed, unsubscribed, cleaned, non_subscribed, unknown, left_out]
+      properties:
+        subscribed:
+          type: integer
+          format: int32
+        unsubscribed:
+          type: integer
+          format: int32
+        cleaned:
+          type: integer
+          format: int32
+        non_subscribed:
+          type: integer
+          format: int32
+        unknown:
+          type: integer
+          format: int32
+          description: People in a lone CSV whose kind its name and columns did not tell.
+        left_out:
+          type: integer
+          format: int32
+          description: Files in the ZIP that were not read, such as SMS contacts.
     Import:
       type: object
       description: A spreadsheet import. The preview is personal data.
-      required: [id, status, row_count, columns, mapping, options, check, created_count, skipped_count,
+      required: [id, status, source, mailchimp, row_count, columns, mapping, options, check, created_count, skipped_count,
         undone_count, created_by, committed_at, undone_at, created_at, updated_at]
       properties:
         id:
@@ -18791,6 +18953,13 @@ components:
           format: uuid
         status:
           $ref: "#/components/schemas/ImportStatus"
+        source:
+          $ref: "#/components/schemas/ImportSource"
+        mailchimp:
+          description: What a Mailchimp upload held, or `null` for any other.
+          oneOf:
+            - $ref: "#/components/schemas/ImportMailchimpFiles"
+            - type: "null"
         row_count:
           type: integer
           format: int32

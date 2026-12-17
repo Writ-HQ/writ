@@ -31,4 +31,6 @@ type Import struct {
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	FileKey      *string
+	Source       string
+	Mailchimp    []byte
 }

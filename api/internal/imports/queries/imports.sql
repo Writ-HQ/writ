@@ -5,9 +5,9 @@
 -- CreateImport records an upload whose file is already in the store under
 -- file_key (files.ImportKey of the tenant and id).
 -- name: CreateImport :one
-INSERT INTO imports (id, tenant_id, status, file_key, delimiter, columns, row_count, created_by)
+INSERT INTO imports (id, tenant_id, status, file_key, delimiter, columns, row_count, created_by, source, mailchimp)
 VALUES (sqlc.arg(id), current_tenant_id(), 'uploaded', sqlc.arg(file_key), sqlc.arg(delimiter), sqlc.arg(columns),
-	sqlc.arg(row_count), sqlc.arg(created_by))
+	sqlc.arg(row_count), sqlc.arg(created_by), sqlc.arg(source), sqlc.arg(mailchimp))
 RETURNING *;
 
 -- name: GetImport :one

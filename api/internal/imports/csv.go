@@ -186,6 +186,7 @@ var headerTargets = map[string]Target{
 	"postalcode": TargetPostalCode, "postcode": TargetPostalCode, "zip": TargetPostalCode, "zipcode": TargetPostalCode,
 	"codepostal": TargetPostalCode,
 	"country":    TargetCountry, "pays": TargetCountry,
+	"tags": TargetTags, "tag": TargetTags, "etiquettes": TargetTags, "etiquette": TargetTags,
 }
 
 // suggest guesses what a column holds from its header, or "" for nothing.
@@ -202,6 +203,26 @@ func suggest(header string) Target {
 		}
 	}
 	return ""
+}
+
+// suggestFor is suggest for an import from source. In Mailchimp's
+// export, Address is a whole address in one cell and TAGS its tags;
+// Mailchimp's own columns, read for consent or of no use to Writ, are
+// suggested to be left out.
+func suggestFor(header string, source Source) Target {
+	if source == SourceMailchimp {
+		switch header {
+		case "Address":
+			return TargetAddress
+		case colTags:
+			return TargetTags
+		case MailchimpStatusColumn, colConfirmTime, colOptinTime, colUnsubTime, colCleanTime, colLastChanged, "NOTES",
+			"UNSUB_CAMPAIGN_TITLE", "UNSUB_CAMPAIGN_ID", "UNSUB_REASON", "UNSUB_REASON_OTHER",
+			"CLEAN_CAMPAIGN_TITLE", "CLEAN_CAMPAIGN_ID":
+			return TargetIgnore
+		}
+	}
+	return suggest(header)
 }
 
 // provinces maps province and territory names, in English and French and

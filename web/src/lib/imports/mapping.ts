@@ -26,8 +26,13 @@ export const targets: readonly ImportTarget[] = [
   "region",
   "postal_code",
   "country",
+  "address",
+  "tags",
   "field",
 ];
+
+/** An address's parts, which a whole address in one cell rules out. */
+const addressParts: ReadonlySet<ImportTarget> = new Set(["line1", "line2", "city", "region", "postal_code", "country"]);
 
 /** Targets more than one column may hold. */
 const repeatable: ReadonlySet<ImportTarget> = new Set(["email", "phone", "ignore"]);
@@ -59,7 +64,7 @@ export function initialChoices(columns: readonly ImportColumn[], mapping: readon
   });
 }
 
-export type MappingProblem = { kind: "nothing" } | { kind: "twice"; columns: number[] };
+export type MappingProblem = { kind: "nothing" } | { kind: "twice"; columns: number[] } | { kind: "addressBoth" };
 
 /** The mapping the API takes, or why the choices cannot be sent. */
 export function toMapping(columns: readonly ImportColumn[], choices: readonly Choice[]): { ok: true; mapping: ColumnMapping[] } | { ok: false; problems: MappingProblem[] } {
@@ -74,6 +79,7 @@ export function toMapping(columns: readonly ImportColumn[], choices: readonly Ch
   });
   const problems: MappingProblem[] = [];
   for (const cols of seen.values()) if (cols.length > 1) problems.push({ kind: "twice", columns: cols });
+  if (seen.has("address") && mapping.some((m) => addressParts.has(m.target))) problems.push({ kind: "addressBoth" });
   if (!mapping.some((m) => m.target === "first_name" || m.target === "last_name" || m.target === "email" || m.target === "phone")) problems.unshift({ kind: "nothing" });
   return problems.length ? { ok: false, problems } : { ok: true, mapping };
 }
@@ -85,6 +91,12 @@ export const OFFICE_MARKER = "# Writ office export";
 export function isOfficeExport(start: string): boolean {
   return start.replace(/^﻿/, "").startsWith(OFFICE_MARKER);
 }
+
+/** The counts of a Mailchimp import's check (decision 0092), in the order the page shows them. */
+export const mailchimpCounts = ["opted_in", "no_opt_in_time", "opted_out", "suppressed", "not_subscribed", "unknown_kind"] as const;
+
+/** The kinds of people in a Mailchimp upload, in the order the page shows them. */
+export const mailchimpKinds = ["subscribed", "unsubscribed", "cleaned", "non_subscribed", "unknown"] as const;
 
 /** The API's limit on an upload: 5 MB. */
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;

@@ -392,7 +392,18 @@ imports, /v1/tenants/{tenant_id}/imports): upload (text/csv, 5 MB,
 10,000 rows, semicolons and Windows-1252 understood), check with a
 mapping and preview, commit as a River job written whole or not at all,
 and undo; import.manage is owners and admins; a campaign refuses a file
-marked as an office export. See /docs/decisions/0019. Exports are in
+marked as an office export. See /docs/decisions/0019. An audience
+exported from Mailchimp is an import too (POST .../imports/mailchimp,
+application/octet-stream: Mailchimp's ZIP, 20 MB unpacked, or one of its
+CSVs with ?filename=; source mailchimp): its files are joined with a
+"Mailchimp status" column and IP addresses, locations and ids dropped;
+email consent comes from the file (subscribed opted in at Mailchimp's
+confirmation or opt-in time, never without one; unsubscribed opted out;
+cleaned suppressed through messaging.SuppressImported; consent source
+mailchimp), people already known who unsubscribed are opted out as of
+the import, and undo keeps opt-outs and suppressions. Targets address
+(a whole address in one cell) and tags (made by name, 200 per import)
+work for any import. See /docs/decisions/0092. Exports are in
 (module exports, /v1/tenants/{tenant_id}/exports): everyone or one
 list, as a CSV file in English or French written by a River job, that
 only the person who asked may download, for 24 hours; export.manage is

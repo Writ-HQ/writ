@@ -13,7 +13,7 @@ import { orProblem } from "@/lib/people/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-import { uploadImport } from "./actions";
+import { uploadImport, uploadMailchimpImport } from "./actions";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -46,9 +46,14 @@ export default async function ImportsPage({ params }: Props) {
         <PageTitle title={t("title")} description={t("description")} />
       </div>
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Card title={t("newTitle")} hint={t("newHint")}>
-          <UploadImport upload={uploadImport} campaign={ws.current.kind === "campaign"} />
-        </Card>
+        <div className="flex flex-col gap-5">
+          <Card title={t("newTitle")} hint={t("newHint")}>
+            <UploadImport upload={uploadImport} campaign={ws.current.kind === "campaign"} />
+          </Card>
+          <Card title={t("mailchimp.title")} hint={t("mailchimp.hint")}>
+            <UploadImport upload={uploadMailchimpImport} campaign={ws.current.kind === "campaign"} mailchimp />
+          </Card>
+        </div>
         <Card title={t("pastTitle")}>
           {imports === null ? (
             <p className="text-[15px] text-muted">{t("pastError")}</p>
@@ -63,6 +68,7 @@ export default async function ImportsPage({ params }: Props) {
                       <span className="block font-medium">{format.dateTime(new Date(imp.created_at), { dateStyle: "medium", timeStyle: "short", timeZone: ws.current.timeZone })}</span>
                       <span className="block text-[14px] text-muted">
                         {imp.status === "committed" ? t("createdCount", { count: imp.created_count ?? 0 }) : t("rowCount", { count: imp.row_count })}
+                        {imp.source === "mailchimp" && ` · ${t("mailchimp.source")}`}
                       </span>
                     </span>
                     <span className="text-[13.5px] text-muted">{t(`status.${imp.status}`)}</span>

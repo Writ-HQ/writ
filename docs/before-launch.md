@@ -731,6 +731,21 @@ here as its checks pass.
 
   See decision 0086.
 
+- **Mailchimp import: a real export and the consent evidence.** Before
+  offices and groups switch from Mailchimp:
+  - Make a test audience of fictional contacts in Mailchimp: someone in
+    each kind, with tags, an address, and someone who unsubscribed.
+    Export it and import the ZIP on staging. Check the column names,
+    the time format, how TAGS and Address are written, and the ZIP's
+    file names and folders, against what the import expects (decision
+    0092, "What Mailchimp gives"); fix any that differ.
+  - A lawyer to confirm that Mailchimp's opt-in record (its times,
+    without the IP addresses) is enough evidence of express consent
+    under CASL, and that opting out people already known as of the
+    import is right.
+
+  See decision 0092.
+
 - **Sending domains: tags, permission and a real domain.** Before
   workspaces send from their own domains in a deployed environment:
   - Tag Writ's own SES identities `writ-environment = platform`, then

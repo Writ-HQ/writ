@@ -61,7 +61,10 @@ const (
 	// SourceEvent is ticking "keep me informed" on an event's page
 	// (decision 0071).
 	SourceEvent ConsentSource = "event"
-	SourceOther ConsentSource = "other"
+	// SourceMailchimp is consent read from an audience exported from
+	// Mailchimp, with Mailchimp's time (decision 0092).
+	SourceMailchimp ConsentSource = "mailchimp"
+	SourceOther     ConsentSource = "other"
 )
 
 // sourcesStaffMayRecord are the sources a member of the team may give.
