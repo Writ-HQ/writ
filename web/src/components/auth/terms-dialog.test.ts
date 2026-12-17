@@ -15,13 +15,13 @@ describe("TermsDialog", () => {
     for (const { href } of TERMS_DOCS) expect(LEGAL_DOCS as readonly string[]).toContain(href.slice(1));
   });
 
-  it("names each page as the page itself is titled", () => {
-    expect(TERMS_DOCS.map(({ key }) => en.Auth.terms[key].title)).toEqual(["Terms of service", "Privacy policy", "Acceptable use policy"]);
-    expect(TERMS_DOCS.map(({ key }) => fr.Auth.terms[key].title)).toEqual([
-      "Conditions d’utilisation",
-      "Politique de confidentialité",
-      "Politique d’utilisation acceptable",
-    ]);
+  it("names each page, as it is titled, as a link in the line to tick", () => {
+    const names = { en: ["Terms of service", "Privacy policy", "Acceptable use policy"], fr: ["Conditions d’utilisation", "Politique de confidentialité", "Politique d’utilisation acceptable"] };
+    for (const [lang, messages] of [["en", en], ["fr", fr]] as const) {
+      TERMS_DOCS.forEach(({ key }, i) => expect(messages.Auth.terms.agree).toContain(`<${key}>${names[lang][i]}</${key}>`));
+    }
+    expect(read("terms-dialog.tsx")).toContain('t.rich("agree"');
+    expect(read("terms-dialog.tsx")).not.toContain("<ul");
   });
 
   // Both ways of making an account ask first: the sign-up form before the

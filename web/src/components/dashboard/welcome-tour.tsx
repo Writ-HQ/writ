@@ -120,20 +120,26 @@ export function WelcomeTour({ open, steps, workspaceName, onClose }: { open: boo
           }}
           className={`fixed z-50 w-[calc(100vw-2rem)] max-w-[420px] overflow-hidden rounded-[22px] bg-white shadow-[0_24px_60px_-20px_rgb(15_23_42/0.4)] ring-1 ring-line focus:outline-none motion-safe:animate-[tour-in_180ms_ease-out] motion-safe:transition-[left,top] ${glide}`}
         >
-          {/* The sky only behind the welcome; the steps after it are plain. */}
-          <div className={`flex h-28 items-center justify-center ${index === 0 ? "bg-sky" : ""}`}>
-            <span key={step.key} className="grid size-14 place-items-center rounded-2xl bg-ink text-white shadow-[0_10px_24px_-10px_rgb(15_23_42/0.6)] motion-safe:animate-[tour-in_180ms_ease-out]">
-              {glyph ? <Glyph className="size-6" d={glyph.d} vb={"vb" in glyph ? glyph.vb : 16} /> : <WritMark className="h-5 w-auto" />}
-            </span>
-          </div>
-          <div className="p-6 pt-5">
-            <p className="text-[13px] font-medium text-faint">{t("stepOf", { n: index + 1, total: steps.length })}</p>
-            <RadixDialog.Title className="mt-1.5 text-[19px] font-semibold tracking-[-0.02em]">
-              {step.key === "welcome" ? t("steps.welcome.title", { workspace: workspaceName }) : t(`steps.${step.key}.title`)}
-            </RadixDialog.Title>
+          <div className="p-5">
+            {/* The step and its title, with the section's icon on their right. */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-[13px] font-medium text-faint">{t("stepOf", { n: index + 1, total: steps.length })}</p>
+                <RadixDialog.Title className="mt-1 text-[19px] font-semibold tracking-[-0.02em]">
+                  {step.key === "welcome" ? t("steps.welcome.title", { workspace: workspaceName }) : t(`steps.${step.key}.title`)}
+                </RadixDialog.Title>
+              </div>
+              <span
+                key={step.key}
+                aria-hidden="true"
+                className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink text-white shadow-[0_8px_18px_-8px_rgb(15_23_42/0.6)] motion-safe:animate-[tour-in_180ms_ease-out]"
+              >
+                {glyph ? <Glyph className="size-5" d={glyph.d} vb={"vb" in glyph ? glyph.vb : 16} /> : <WritMark className="h-4 w-auto" />}
+              </span>
+            </div>
             <RadixDialog.Description className="mt-2 text-[15px] leading-[1.55] text-muted">{t(`steps.${step.key}.body`)}</RadixDialog.Description>
 
-            <div className="mt-6 flex items-center justify-between gap-3">
+            <div className="mt-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-1.5" aria-hidden="true">
                 {steps.map((s, i) => (
                   <span key={s.key} className={`h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-ink" : "w-1.5 bg-ink/15"}`} />
