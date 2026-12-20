@@ -1383,6 +1383,100 @@ export interface paths {
         patch: operations["updateActivity"];
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/assistants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's AI assistants and their switches
+         * @description Every assistant Writ has, each with whether it is available on this server and whether the workspace turned it on. A switch never saved is off. Owners and admins (decision 0094).
+         */
+        get: operations["listAssistants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/assistants/{assistant}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                assistant: components["schemas"]["AssistantKind"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn an assistant on or off
+         * @description Turning on an assistant Writ has not finished is 409 `assistant_unavailable`; on a server without an AI model, 503 `provider_not_configured`. Turning off always works. Owners and admins. Recorded in the audit log.
+         */
+        put: operations["putAssistant"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What the assistants suggested
+         * @description Newest first, from the assistants whose work the caller's role may see. Filter by assistant, by what a suggestion is about (both `subject_type` and `subject_id`), and by `pending`. A suggestion waiting past its time is `expired`.
+         */
+        get: operations["listSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Throw a suggestion away
+         * @description Only a waiting suggestion can be dismissed (409 `conflict` otherwise). Needs the role that may act on the assistant's work. Recorded in the audit log.
+         */
+        post: operations["dismissSuggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/breaches": {
         parameters: {
             query?: never;
@@ -7669,7 +7763,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed" | "connection_failed" | "tls_required" | "sign_in_refused" | "sender_refused" | "timeout" | "address_not_allowed" | "mailbox_required" | "mailbox_needs_reconnect" | "domain_unavailable";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed" | "connection_failed" | "tls_required" | "sign_in_refused" | "sender_refused" | "timeout" | "address_not_allowed" | "mailbox_required" | "mailbox_needs_reconnect" | "domain_unavailable" | "assistant_unavailable";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -9620,6 +9714,57 @@ export interface components {
         };
         TaskPage: {
             data: components["schemas"]["Task"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @description One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary.
+         * @enum {string}
+         */
+        AssistantKind: "compliance_check" | "intake" | "briefing";
+        Assistant: {
+            assistant: components["schemas"]["AssistantKind"];
+            /** @description Writ has built it and this server has an AI model. Only then can it be turned on. */
+            available: boolean;
+            enabled: boolean;
+            /**
+             * Format: date-time
+             * @description Null for a switch never saved.
+             */
+            updated_at: string | null;
+        };
+        AssistantList: {
+            data: components["schemas"]["Assistant"][];
+        };
+        AssistantInput: {
+            enabled: boolean;
+        };
+        /** @enum {string} */
+        SuggestionStatus: "pending" | "approved" | "dismissed" | "expired";
+        Suggestion: {
+            /** Format: uuid */
+            id: string;
+            assistant: components["schemas"]["AssistantKind"];
+            subject_type: string;
+            /** Format: uuid */
+            subject_id: string;
+            /** Format: uuid */
+            person_id: string | null;
+            status: components["schemas"]["SuggestionStatus"];
+            /** @description The assistant's work, shaped by the assistant. Written by AI, and labelled so wherever it is shown. */
+            body: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            decided_by: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SuggestionPage: {
+            data: components["schemas"]["Suggestion"][];
             page: components["schemas"]["PageInfo"];
         };
         /** @enum {string} */
@@ -14068,6 +14213,134 @@ export interface operations {
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAssistants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The assistants. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    putAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                assistant: components["schemas"]["AssistantKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantInput"];
+            };
+        };
+        responses: {
+            /** @description The assistant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Assistant"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listSuggestions: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                assistant?: components["schemas"]["AssistantKind"];
+                subject_type?: string;
+                subject_id?: string;
+                pending?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    dismissSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestion, dismissed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
         };
     };
     listBreaches: {

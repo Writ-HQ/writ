@@ -10,6 +10,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/apikeys"
+	"github.com/Writ-HQ/writ/api/internal/assist"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/billing"
@@ -74,6 +75,7 @@ type Handlers struct {
 	// MapTiles serves the basemap; its basemap may be nil (503).
 	MapTiles *maptiles.Handler
 	Breaches *breaches.Handler
+	Assist   *assist.Handler
 	Starter  *starter.Handler
 	SignIn   *signin.Handler
 	Platform *platform.Handler
@@ -109,6 +111,7 @@ type api struct {
 	*placesHandler
 	*mapTilesHandler
 	*breachesHandler
+	*assistHandler
 	*billingHandler
 	*starterHandler
 	*signInHandler
@@ -145,6 +148,7 @@ type (
 	placesHandler      = geo.Handler
 	mapTilesHandler    = maptiles.Handler
 	breachesHandler    = breaches.Handler
+	assistHandler      = assist.Handler
 	starterHandler     = starter.Handler
 	signInHandler      = signin.Handler
 	platformHandler    = platform.Handler
@@ -230,6 +234,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 		placesHandler:    h.Places,
 		mapTilesHandler:  h.MapTiles,
 		breachesHandler:  h.Breaches,
+		assistHandler:    h.Assist,
 		billingHandler:   h.Billing,
 		starterHandler:   h.Starter,
 		signInHandler:    h.SignIn,

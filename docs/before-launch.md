@@ -72,6 +72,14 @@ The steps that put staging in front of the pilot office, in order and
 each with its check, are in runbooks/pilot.md (issue #124). Tick items
 here as its checks pass.
 
+- [ ] **AI assistants: Bedrock set up** (decision 0094), before
+      `assist_enabled` anywhere: set the account's Bedrock data
+      retention to none in ca-central-1 and ca-west-1 (and check that
+      Haiku 5.5 and Sonnet 5.5 accept it), enable the two models,
+      confirm their Canada prices on AWS's Bedrock pricing page, and
+      raise the account's tokens-per-minute quota if the pilot needs
+      it. Each is an account change: ask first.
+
 - [ ] **Production is set up** (decision 0085,
       runbooks/production.md): writhq.ca's DNS in Route 53, the
       `environment` cost allocation tag active, applied, its own

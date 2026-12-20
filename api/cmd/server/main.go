@@ -20,6 +20,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/apikeys"
+	"github.com/Writ-HQ/writ/api/internal/assist"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/billing"
@@ -387,8 +388,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		MapTiles:  maptiles.NewHandler(basemap),
 		// Breaches (decision 0070): with email, owners hear of each report.
 		Breaches: breaches.NewHandler(breaches.NewService(pool, inserter, cfg.MailFrom != "")),
-		Starter:  starter.NewHandler(tenantService.MayCreateKind),
-		SignIn:   signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(signInMethods),
+		// AI assistants (decision 0094): only switches and suggestions here;
+		// the worker calls the model.
+		Assist:  assist.NewHandler(assist.NewService(pool, cfg.AssistConfigured())),
+		Starter: starter.NewHandler(tenantService.MayCreateKind),
+		SignIn:  signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(signInMethods),
 		// The admin panel (decision 0076).
 		Platform: platform.NewHandler(pool, confirmer, notices).WithAccounts(tenantService, closer).WithSystem(system),
 		Errors:   errtrack.NewHandler(pool, cfg.ErrorReportKey, cfg.Environment),
@@ -407,7 +411,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	logger.Info("server started", "addr", ln.Addr().String(),
 		"environment", cfg.Environment, "mfa_required", cfg.OIDCRequireMFA, "token_introspection", cfg.OIDCIntrospectionClientID != "", "docs", cfg.DocsEnabled(),
 		"tenant_self_serve", cfg.TenantSelfServe, "tenant_trials", cfg.TenantTrials, "rate_limiting", limiter != nil, "mail", cfg.MailFrom != "",
-		"social", social.Mode(socialOpts.Meta), "meta_webhook", cfg.MetaAppSecret != "",
+		"social", social.Mode(socialOpts.Meta), "assist", cfg.AssistConfigured(), "meta_webhook", cfg.MetaAppSecret != "",
 		"payments", payments.Mode(paymentProvider),
 		"billing", billing.Mode(billingProvider), "billing_webhook", cfg.BillingWebhookVerifier != "",
 		"error_reporting", reportCfg.DSN != "", "own_sign_in", signInService != nil)

@@ -25,6 +25,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/apikeys"
+	"github.com/Writ-HQ/writ/api/internal/assist"
 	"github.com/Writ-HQ/writ/api/internal/auditlog"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/auth/authdb"
@@ -256,6 +257,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Events:    gatherings.NewHandler(eventService),
 		Places:    geo.NewHandler(geo.NewService(db.App)),
 		Breaches:  breaches.NewHandler(breaches.NewServiceWithClock(db.App, inserter(t), true, api.CaseNow)),
+		Assist:    assist.NewHandler(assist.NewService(db.App, true).WithClock(api.CaseNow)),
 		Platform: platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)).WithAccounts(tenantService, api).WithSystem(platform.System{
 			Providers: []platform.ProviderMode{{Name: oapi.AdminProviderNameFiles, Mode: "folder"}},
 			Jobs:      riverClient(t),

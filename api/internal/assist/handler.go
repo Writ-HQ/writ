@@ -1,0 +1,206 @@
+package assist
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+
+	"github.com/google/uuid"
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	"github.com/Writ-HQ/writ/api/internal/apierror"
+	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/oapi"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
+)
+
+// Handler implements the assistant operations of oapi.StrictServerInterface.
+type Handler struct {
+	service *Service
+}
+
+// NewHandler returns a Handler.
+func NewHandler(s *Service) *Handler {
+	return &Handler{service: s}
+}
+
+var (
+	errNoUser       = errors.New("assist: handler reached without an authenticated user")
+	errNoMembership = errors.New("assist: handler reached without a resolved tenant")
+)
+
+func userAndMembership(ctx context.Context) (auth.User, tenants.Membership, error) {
+	user, ok := auth.UserFromContext(ctx)
+	if !ok {
+		return auth.User{}, tenants.Membership{}, errNoUser
+	}
+	m, ok := tenants.MembershipFromContext(ctx)
+	if !ok {
+		return auth.User{}, tenants.Membership{}, errNoMembership
+	}
+	return user, m, nil
+}
+
+// ListAssistants lists every assistant's switch.
+func (h *Handler) ListAssistants(ctx context.Context, _ oapi.ListAssistantsRequestObject) (oapi.ListAssistantsResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := h.service.Settings(ctx, user, m)
+	if errors.Is(err, ErrForbidden) {
+		return oapi.ListAssistants403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := oapi.AssistantList{Data: make([]oapi.Assistant, len(settings))}
+	for i, s := range settings {
+		out.Data[i] = settingToAPI(s)
+	}
+	return oapi.ListAssistants200JSONResponse(out), nil
+}
+
+// PutAssistant turns an assistant on or off.
+func (h *Handler) PutAssistant(ctx context.Context, req oapi.PutAssistantRequestObject) (oapi.PutAssistantResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil {
+		return oapi.PutAssistant400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
+			apierror.New(ctx, apierror.BadRequest, "The request body is missing."))}, nil
+	}
+	s, err := h.service.Set(ctx, user, m, Kind(req.Assistant), req.Body.Enabled)
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return oapi.PutAssistant403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.PutAssistant404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case errors.Is(err, ErrUnavailable):
+		return oapi.PutAssistant409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.AssistantUnavailable, "This assistant is not available yet."))}, nil
+	case errors.Is(err, ErrNotConfigured):
+		return oapi.PutAssistant503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(apierror.New(ctx,
+			apierror.ProviderNotConfigured, "This server has no AI model."))}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.PutAssistant200JSONResponse(settingToAPI(s)), nil
+}
+
+// ListSuggestions lists the suggestions the caller may see.
+func (h *Handler) ListSuggestions(ctx context.Context, req oapi.ListSuggestionsRequestObject) (oapi.ListSuggestionsResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p := req.Params
+	cursor, limit := "", 0
+	if p.Cursor != nil {
+		cursor = *p.Cursor
+	}
+	if p.Limit != nil {
+		limit = int(*p.Limit)
+		if limit < 1 || limit > MaxPageSize {
+			return oapi.ListSuggestions400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "limit")}, nil
+		}
+	}
+	f := Filter{Pending: p.Pending}
+	if p.Assistant != nil {
+		if _, ok := Lookup(Kind(*p.Assistant)); !ok {
+			return oapi.ListSuggestions400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "assistant")}, nil
+		}
+		f.Kind = Kind(*p.Assistant)
+	}
+	switch {
+	case p.SubjectType != nil && p.SubjectId != nil:
+		f.SubjectType, f.SubjectID = *p.SubjectType, uuid.UUID(*p.SubjectId)
+	case p.SubjectType != nil:
+		return oapi.ListSuggestions400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "subject_id")}, nil
+	case p.SubjectId != nil:
+		return oapi.ListSuggestions400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "subject_type")}, nil
+	}
+	page, next, err := h.service.List(ctx, user, m, f, cursor, limit)
+	switch {
+	case errors.Is(err, ErrInvalidCursor):
+		return oapi.ListSuggestions400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(
+			apierror.New(ctx, apierror.InvalidCursor, "The cursor is not valid for this request."))}, nil
+	case errors.Is(err, ErrForbidden):
+		return oapi.ListSuggestions403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case err != nil:
+		return nil, err
+	}
+	out := oapi.SuggestionPage{Data: make([]oapi.Suggestion, len(page))}
+	for i, s := range page {
+		if out.Data[i], err = suggestionToAPI(s); err != nil {
+			return nil, err
+		}
+	}
+	if next != "" {
+		out.Page.NextCursor = &next
+	}
+	return oapi.ListSuggestions200JSONResponse(out), nil
+}
+
+// DismissSuggestion throws a suggestion away.
+func (h *Handler) DismissSuggestion(ctx context.Context, req oapi.DismissSuggestionRequestObject) (oapi.DismissSuggestionResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	s, err := h.service.Dismiss(ctx, user, m, uuid.UUID(req.SuggestionId))
+	switch {
+	case errors.Is(err, ErrNotFound):
+		return oapi.DismissSuggestion404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case errors.Is(err, ErrForbidden):
+		return oapi.DismissSuggestion403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotPending):
+		return oapi.DismissSuggestion409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.Conflict, "The suggestion is no longer waiting."))}, nil
+	case err != nil:
+		return nil, err
+	}
+	out, err := suggestionToAPI(s)
+	if err != nil {
+		return nil, err
+	}
+	return oapi.DismissSuggestion200JSONResponse(out), nil
+}
+
+func settingToAPI(s Setting) oapi.Assistant {
+	return oapi.Assistant{Assistant: oapi.AssistantKind(s.Kind), Available: s.Available, Enabled: s.Enabled, UpdatedAt: s.UpdatedAt}
+}
+
+func suggestionToAPI(s Suggestion) (oapi.Suggestion, error) {
+	body := map[string]any{}
+	if err := json.Unmarshal(s.Body, &body); err != nil {
+		return oapi.Suggestion{}, errors.New("assist: a stored suggestion is not a JSON object")
+	}
+	return oapi.Suggestion{
+		Id: s.ID, Assistant: oapi.AssistantKind(s.Kind), SubjectType: s.SubjectType, SubjectId: s.SubjectID,
+		PersonId: uuidPtr(s.PersonID), Status: oapi.SuggestionStatus(s.Status), Body: body,
+		DecidedBy: uuidPtr(s.DecidedBy), DecidedAt: s.DecidedAt, ExpiresAt: s.ExpiresAt, CreatedAt: s.CreatedAt,
+	}, nil
+}
+
+func uuidPtr(id *uuid.UUID) *openapi_types.UUID {
+	if id == nil {
+		return nil
+	}
+	return id
+}
+
+func notFound(ctx context.Context) oapi.NotFoundJSONResponse {
+	return oapi.NotFoundJSONResponse(apierror.New(ctx, apierror.NotFound, "The resource was not found."))
+}
+
+func forbidden(ctx context.Context) oapi.ForbiddenJSONResponse {
+	return oapi.ForbiddenJSONResponse(apierror.New(ctx, apierror.PermissionDenied,
+		"The caller is not allowed to perform this action."))
+}
+
+func invalidParam(ctx context.Context, name string) oapi.BadRequestJSONResponse {
+	return oapi.BadRequestJSONResponse(apierror.New(ctx, apierror.BadRequest, "The request is malformed.",
+		apierror.Detail(name, apierror.DetailInvalid, "The parameter is missing or invalid.")))
+}

@@ -307,3 +307,13 @@ sql:
         sql_package: pgx/v5
         emit_empty_slices: true
         omit_unused_structs: true
+  - engine: postgresql
+    schema: db/migrations
+    queries: internal/assist/queries
+    gen:
+      go:
+        package: assistdb
+        out: internal/assist/assistdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        omit_unused_structs: true

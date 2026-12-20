@@ -1923,7 +1923,8 @@
       "address_not_allowed": "That server isn’t on the internet.",
       "mailbox_required": "Connect your own mailbox first, in Settings, Your email.",
       "mailbox_needs_reconnect": "Your mailbox needs connecting again, in Settings, Your email.",
-      "domain_unavailable": "This domain cannot be used."
+      "domain_unavailable": "This domain cannot be used.",
+      "assistant_unavailable": "This assistant isn’t available yet."
     },
     "pager": {
       "label": "Pages",
@@ -4420,6 +4421,7 @@
       },
       "activityLog": "Activity log",
       "apiKeys": "API keys",
+      "assistants": "AI assistants",
       "webhooks": "Webhooks",
       "payments": {
         "title": "Payments",
@@ -4699,6 +4701,7 @@
         "social_thread__linked": "linked a conversation to a person",
         "social_thread__replied": "replied to a conversation",
         "social_thread__unlinked": "unlinked a conversation from a person",
+        "suggestion__dismissed": "dismissed an AI suggestion",
         "tag__deleted": "deleted a tag",
         "tag__renamed": "renamed a tag",
         "task__deleted": "deleted a task",
@@ -4710,6 +4713,8 @@
         "topic__renamed": "renamed a case topic",
         "api_key__created": "made an API key",
         "api_key__revoked": "revoked an API key",
+        "assistant__turned_off": "turned off an AI assistant",
+        "assistant__turned_on": "turned on an AI assistant",
         "webhook__created": "added a webhook endpoint",
         "webhook__updated": "changed a webhook endpoint",
         "webhook__deleted": "removed a webhook endpoint",
@@ -5043,6 +5048,33 @@
       "loadError": "The API keys could not be loaded",
       "loadErrorBody": "Try again in a moment.",
       "workspaceId": "Workspace ID:"
+    },
+    "assistants": {
+      "title": "AI assistants",
+      "description": "Assistants that read, draft and suggest. A person always decides; nothing is sent or changed without one.",
+      "back": "Settings",
+      "privacy": "When an assistant is on, what it reads is sent to an AI model that runs in Canada. It is not used to train models. Every suggestion is marked as written by AI.",
+      "on": "On",
+      "off": "Off",
+      "notYet": "Not available yet.",
+      "turnedOn": "Assistant turned on",
+      "turnedOff": "Assistant turned off",
+      "loadError": "The assistants could not be loaded",
+      "loadErrorBody": "Try again in a moment.",
+      "kinds": {
+        "compliance_check": {
+          "title": "Compliance check",
+          "what": "Reads a mailing or post before it goes and points out what may break the rules, such as a missing unsubscribe link or a missing French version."
+        },
+        "intake": {
+          "title": "Intake",
+          "what": "Reads a new message, finds or suggests the person and the case, and drafts a reply for someone to check."
+        },
+        "briefing": {
+          "title": "Weekly briefing",
+          "what": "Writes a short summary of the week for owners and admins: what came in, what is waiting, and what is overdue."
+        }
+      }
     },
     "signInMethods": {
       "title": "Your sign-in",

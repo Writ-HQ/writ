@@ -98,6 +98,12 @@ variable "own_mailboxes_enabled" {
   default     = false
 }
 
+variable "assist_enabled" {
+  description = "Turn on the AI assistants (see modules/environment). A person sets Bedrock's data retention to none first."
+  type        = bool
+  default     = false
+}
+
 variable "webhooks_enabled" {
   description = "Let workspaces add outgoing webhooks (see modules/environment). A person sets WEBHOOK_SECRET_KEY's value first."
   type        = bool

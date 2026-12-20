@@ -122,6 +122,11 @@ export default async function SettingsPage({ params }: Props) {
                   {ts("apiKeys")}
                 </Link>
               )}
+              {can(current.role, "assist.manage") && (
+                <Link href="/app/settings/assistants" className={buttonStyles({ variant: "primary" })}>
+                  {ts("assistants")}
+                </Link>
+              )}
               {can(current.role, "audit.read") && (
                 <Link href="/app/settings/activity" className={buttonStyles({ variant: "primary" })}>
                   {ts("activityLog")}

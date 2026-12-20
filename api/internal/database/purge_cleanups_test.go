@@ -100,3 +100,70 @@ func TestRetentionRemovesOldFormPicturesAndKeyUses(t *testing.T) {
 		t.Errorf("usage counts left, days old = %v, want [364]", days)
 	}
 }
+
+// Retention deletes AI suggestions older than 90 days and token counts
+// older than 400 days (decision 0094); erasing a person deletes the
+// suggestions about them. Newer ones, and other people's, stay.
+func TestPurgeRemovesAssistData(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	store := newStore(t)
+	now := time.Now()
+	tenant := f.a.tenant.ID
+	var alex, sam uuid.UUID
+	for name, id := range map[string]*uuid.UUID{"Alex": &alex, "Sam": &sam} {
+		if err := db.Superuser.QueryRow(ctx, "INSERT INTO people (tenant_id, first_name) VALUES ($1, $2) RETURNING id", tenant, name).Scan(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	suggest := func(person *uuid.UUID, age time.Duration) uuid.UUID {
+		var id uuid.UUID
+		if err := db.Superuser.QueryRow(ctx, `INSERT INTO assist_suggestions (tenant_id, assistant, subject_type, subject_id, person_id, body, expires_at, created_at)
+			VALUES ($1, 'intake', 'case', gen_random_uuid(), $2, '{}', $3, $3) RETURNING id`, tenant, person, now.Add(-age)).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	old := suggest(nil, 91*24*time.Hour)
+	recent := suggest(nil, 89*24*time.Hour)
+	aboutAlex := suggest(&alex, time.Hour)
+	aboutSam := suggest(&sam, time.Hour)
+	for _, days := range []int{401, 399} {
+		if _, err := db.Superuser.Exec(ctx, "INSERT INTO assist_usage (tenant_id, day, size, calls) VALUES ($1, current_date - $2::int, 'fast', 1)", tenant, days); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	purged, err := purge.Retention(ctx, db.Owner, store, now, purge.DefaultPeriods)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if purged.Suggestions != 1 || purged.AssistUsage != 1 {
+		t.Errorf("purged suggestions = %d, usage = %d; want 1 and 1", purged.Suggestions, purged.AssistUsage)
+	}
+	erased, err := purge.Erase(ctx, db.Owner, store, testErasureKey, tenant, alex, "Ticket 7")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if erased.Suggestions != 1 {
+		t.Errorf("erased suggestions = %d, want 1", erased.Suggestions)
+	}
+	left := map[uuid.UUID]bool{}
+	rows, err := db.Superuser.Query(ctx, "SELECT id FROM assist_suggestions WHERE tenant_id = $1", tenant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		left[id] = true
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if left[old] || left[aboutAlex] || !left[recent] || !left[aboutSam] || len(left) != 2 {
+		t.Errorf("suggestions left = %v", left)
+	}
+}
