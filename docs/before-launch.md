@@ -443,28 +443,31 @@ here as its checks pass.
       permissions (decision 0029; a test pins them). `META_STAND_IN` must stay off in production (it is ignored
       there). See decisions/0027.
 - [ ] **Writ's Meta app is real.** The Graph API client is written
-      (decision 0029) but has never run against Meta. **First:** run
-      docs/runbooks/meta-facebook-test.md, with the product owner's own
-      Page and an app in Development mode on a local Writ. It checks
-      connecting, the history import (decision 0039, above all that the
-      Graph message id equals the webhook's `mid`), live messages,
-      replies, comments and posts, and whether the login dialog accepts
-      `scope` or needs a Login for Business `config_id`. The app exists
-      (2026-12-18: Business type, in Writ's business portfolio, Development
-      mode, with Facebook Login for Business and the redirect URIs for
-      staging and localhost). Remaining: Business Verification (Meta
-      offers it only once the app asks for advanced access); the webhook (callback, verify token, Page fields
-      `messages`, `message_echoes`, `standby`, `feed`, Instagram fields
-      `messages`, `comments`) and "Require App Secret"; App Review for
+      (decision 0029). The app exists (2026-12-18: Business type, in
+      Writ's business portfolio, Development mode, with Facebook Login for
+      Business and the staging redirect URIs; Meta allows `localhost`
+      by itself in Development mode). Staging has Meta on (2026-12-19:
+      Terraform's `meta`, its three secrets filled, the webhook verified
+      with the Page fields `messages`, `message_echoes`, `standby`,
+      `feed`). docs/runbooks/meta-facebook-test.md, run on staging with a
+      test Page, passed: the webhook's verification and signature, the
+      login dialog with `scope`, connecting, the history import, a reply
+      and a scheduled post. **Next:** fill in App settings → Basic and
+      switch the app to Live (still role users only without App Review),
+      then check live messages and comments and that the Graph message
+      id equals the webhook's `mid` (decision 0039). An unpublished app
+      gets only the dashboard's test webhooks. Remaining: Business
+      Verification (Meta offers it only once the app asks for advanced
+      access); the Instagram webhook fields `messages`, `comments`, and
+      "Require App Secret"; App Review for
       every permission in decision 0029, `instagram_content_publish` for
       Instagram posts (decision 0034), and `pages_read_user_content`,
       `pages_manage_engagement` and `instagram_manage_comments` for
       comments (decision 0035), and the Business Asset User Profile Access
       feature;
-      publish the app; set Terraform's `meta` and fill its three secrets
-      (runbooks/staging.md, "Turning on Meta and webhooks"), and put
-      `META_APP_ID` in the web app, the same id in both; and
-      run a real Page and Instagram account end to end on staging,
+      publish the app; for production, a second Meta app for staging,
+      since an app has one webhook callback; and
+      run a real Instagram account end to end on staging,
       checking against real answers: the webhook payloads and signature,
       the error codes in decision 0029, that subscribing the Page brings
       Instagram messages, and Messenger names. See decisions/0024 and
@@ -473,6 +476,14 @@ here as its checks pass.
       Pages' earlier Messenger conversations are (decision 0039). Meta lets
       only apps of a verified business read Instagram conversations
       (`platform=instagram`), so this waits for Business Verification.
+- [ ] **Connecting a Page without Instagram.** Writ's login dialog asks
+      for the Instagram permissions too, so Facebook shows an Instagram
+      step; a person with no Instagram account who picks "only current
+      Instagram accounts" cannot continue (found on staging, 2026-12-19;
+      "all current and future" gets past it). Decide whether to offer
+      a Facebook-only connect that asks only for the Pages permissions
+      (META_SCOPES and social.Permissions would then have two sets), or
+      to explain the choice on Writ's connect page.
 - [ ] **Meta's data deletion page is reviewed and filled in.** Meta will
       not let an app that uses Facebook Login go Live without a Data
       Deletion Request URL or a page of instructions. The page is written
@@ -481,8 +492,10 @@ here as its checks pass.
       person who wrote to a Page, or who connected one, has it deleted.
       Before App Review: fill the facts it uses (entity, address,
       privacyEmail; facts.ts), have the lawyer review it with the privacy
-      policy, and put its address in Facebook Login for Business's settings
-      as the instructions URL. A signed deletion callback is not built;
+      policy, and put its address in App settings → Basic → User data
+      deletion as the "Data deletion instructions URL" (Facebook Login
+      for Business's "Data Deletion Request URL" is for a callback, and
+      stays empty). A signed deletion callback is not built;
       Writ keeps no Facebook profile of the person who connects a Page
       beyond the Page's key. The Deauthorize callback URL is optional; Writ
       already marks an account whose token stops working (decision 0029).

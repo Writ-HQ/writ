@@ -610,9 +610,11 @@ WEBHOOK_SECRET_KEY with `webhooks_enabled`), as empty secrets a person
 fills first (runbooks/staging.md, "Turning on Meta and webhooks"). An account whose token Meta refuses gets needs_reconnect_since
 (set by the workers, cleared by connecting again or disconnecting), and
 the inbox and posts pages say which accounts need connecting again. The web app's META_SCOPES must equal the client's permissions
-(a test pins it). See /docs/decisions/0029. Neither has run against real
-AWS or Meta: the account setup, verification and App Review are in
-/docs/before-launch.md.
+(a test pins it). See /docs/decisions/0029. Staging runs against Writ's
+real Meta app (Development mode, 2026-12-19): connecting a Page, the
+history import, replies and posts passed; live webhooks need the app
+Live (runbooks/meta-facebook-test.md). Business Verification and App
+Review are in /docs/before-launch.md.
 Payments are in (module payments; /v1/tenants/{tenant_id}/payment-account
 and /payments; public POST /v1/payment/preview, /checkout and /finish;
 web /app/payments, /app/settings/payments and the public /[locale]/pay):
