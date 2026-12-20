@@ -4370,7 +4370,46 @@
       "delete": "Delete",
       "deleteTitle": "Delete this email?",
       "deleteBody": "It is removed from Writ. Documents already added to a case from it stay on the case.",
-      "deleted": "The email was deleted."
+      "deleted": "The email was deleted.",
+      "intake": {
+        "title": "Intake assistant",
+        "what": "The assistant reads this email, finds who wrote it among your people and their open cases, and proposes a case and a reply. Nothing changes until you approve.",
+        "ask": "Read this email",
+        "reading": "Reading…",
+        "slow": "This is taking longer than usual. You can leave this page; the proposal will be here when it is ready.",
+        "off": "The intake assistant is off. An owner or admin can turn it on in Settings, under AI assistants.",
+        "notConfigured": "This server isn’t set up for AI assistants yet.",
+        "proposal": "The assistant’s proposal",
+        "byAI": "Written by AI: check it before you approve",
+        "outcome": {
+          "over_allowance": "Your workspace has used its AI allowance for this month, so the assistant didn’t read this email.",
+          "failed": "The assistant couldn’t read this email. File it by hand, or ask again."
+        },
+        "notCasework": "Not casework: {reason}",
+        "person": "From",
+        "newPerson": "{name} (new person)",
+        "case": "Case",
+        "existingCase": "Case #{number}",
+        "newCase": "A new case",
+        "summary": "Summary",
+        "topic": "Topic: {name}",
+        "agency": "Agency: {name}",
+        "due": "Due {day}",
+        "reply": "Drafted reply ({language})",
+        "language": {
+          "en": "English",
+          "fr": "French"
+        },
+        "copy": "Copy reply",
+        "copied": "Copied",
+        "replyNote": "Writ doesn’t send it: send it yourself, from your own email.",
+        "dismiss": "Dismiss",
+        "approveFile": "File on case #{number}",
+        "approveOpen": "Open case and file",
+        "done": "Done: the email is filed.",
+        "refused": "A step couldn’t be done. What was already made is kept; check the proposal and try again.",
+        "stale": "This proposal was already handled, or the email was filed."
+      }
     },
     "settings": {
       "index": {
@@ -4746,6 +4785,7 @@
         "social_thread__linked": "linked a conversation to a person",
         "social_thread__replied": "replied to a conversation",
         "social_thread__unlinked": "unlinked a conversation from a person",
+        "suggestion__approved": "approved an AI suggestion",
         "suggestion__dismissed": "dismissed an AI suggestion",
         "tag__deleted": "deleted a tag",
         "tag__renamed": "renamed a tag",

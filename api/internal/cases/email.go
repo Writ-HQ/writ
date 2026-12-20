@@ -199,6 +199,10 @@ type Receiver struct {
 	// Scanning is whether documents wait for the malware scan.
 	Scanning bool
 	Logger   *slog.Logger
+	// OnUnfiled, if set, runs in the transaction that records an email
+	// waiting to be filed: the intake assistant queues itself there
+	// (decision 0096). Ids only.
+	OnUnfiled func(ctx context.Context, tx pgx.Tx, tenantID, emailID, forwardedBy uuid.UUID) error
 }
 
 // The reasons a message is refused, for the log and the audit log.
@@ -312,6 +316,10 @@ func (r *Receiver) Receive(ctx context.Context, in Inbound) error {
 		}
 		if kase != nil {
 			if err := fileOn(ctx, tx, q, tenantID, kase.ID, sender, row.ID, docs, r.status()); err != nil {
+				return err
+			}
+		} else if r.OnUnfiled != nil {
+			if err := r.OnUnfiled(ctx, tx, tenantID, row.ID, sender); err != nil {
 				return err
 			}
 		}

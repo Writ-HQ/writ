@@ -56,3 +56,15 @@ ON CONFLICT (tenant_id, day, size) DO UPDATE SET calls = assist_usage.calls + 1,
 -- TokensSince is the workspace's tokens, input and output, since a day.
 -- name: TokensSince :one
 SELECT coalesce(sum(input_tokens + output_tokens), 0)::bigint FROM assist_usage WHERE day >= sqlc.arg(since);
+
+-- ReopenSuggestion puts an approved suggestion back to waiting, when
+-- applying it failed.
+-- name: ReopenSuggestion :exec
+UPDATE assist_suggestions SET status = 'pending', decided_by = NULL, decided_at = NULL
+WHERE id = sqlc.arg(id) AND status = 'approved';
+
+-- SetSuggestionBody records what applying part of a suggestion made, so
+-- applying it again does not make it twice.
+-- name: SetSuggestionBody :exec
+UPDATE assist_suggestions SET body = sqlc.arg(body), person_id = sqlc.narg(person_id)
+WHERE id = sqlc.arg(id);

@@ -116,16 +116,23 @@ func TestPurgeRemovesAssistData(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	suggest := func(person *uuid.UUID, age time.Duration) uuid.UUID {
+	suggestBy := func(assistant string, person *uuid.UUID, age time.Duration) uuid.UUID {
 		var id uuid.UUID
 		if err := db.Superuser.QueryRow(ctx, `INSERT INTO assist_suggestions (tenant_id, assistant, subject_type, subject_id, person_id, body, expires_at, created_at)
-			VALUES ($1, 'intake', 'case', gen_random_uuid(), $2, '{}', $3, $3) RETURNING id`, tenant, person, now.Add(-age)).Scan(&id); err != nil {
+			VALUES ($1, $4, 'case', gen_random_uuid(), $2, '{}', $3, $3) RETURNING id`, tenant, person, now.Add(-age), assistant).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		return id
 	}
+	suggest := func(person *uuid.UUID, age time.Duration) uuid.UUID {
+		return suggestBy("compliance_check", person, age)
+	}
 	old := suggest(nil, 91*24*time.Hour)
 	recent := suggest(nil, 89*24*time.Hour)
+	// Intake proposals hold what an email said: they go with it, after 30
+	// days.
+	oldIntake := suggestBy("intake", nil, 31*24*time.Hour)
+	recentIntake := suggestBy("intake", nil, 29*24*time.Hour)
 	aboutAlex := suggest(&alex, time.Hour)
 	aboutSam := suggest(&sam, time.Hour)
 	for _, days := range []int{401, 399} {
@@ -138,8 +145,8 @@ func TestPurgeRemovesAssistData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if purged.Suggestions != 1 || purged.AssistUsage != 1 {
-		t.Errorf("purged suggestions = %d, usage = %d; want 1 and 1", purged.Suggestions, purged.AssistUsage)
+	if purged.Suggestions != 2 || purged.AssistUsage != 1 {
+		t.Errorf("purged suggestions = %d, usage = %d; want 2 and 1", purged.Suggestions, purged.AssistUsage)
 	}
 	erased, err := purge.Erase(ctx, db.Owner, store, testErasureKey, tenant, alex, "Ticket 7")
 	if err != nil {
@@ -163,7 +170,7 @@ func TestPurgeRemovesAssistData(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if left[old] || left[aboutAlex] || !left[recent] || !left[aboutSam] || len(left) != 2 {
+	if left[old] || left[aboutAlex] || left[oldIntake] || !left[recent] || !left[aboutSam] || !left[recentIntake] || len(left) != 3 {
 		t.Errorf("suggestions left = %v", left)
 	}
 }

@@ -48,7 +48,7 @@ type Definition struct {
 // them (decision 0094).
 var Assistants = []Definition{
 	{Kind: ComplianceCheck, Built: true, Read: tenants.MailingWrite, Act: tenants.MailingWrite},
-	{Kind: Intake, Read: tenants.CaseRead, Act: tenants.CaseWrite},
+	{Kind: Intake, Built: true, Read: tenants.CaseRead, Act: tenants.CaseWrite},
 	{Kind: Briefing, Read: tenants.AssistManage, Act: tenants.AssistManage},
 }
 
@@ -132,6 +132,7 @@ type Service struct {
 	inserter   jobs.Inserter
 	configured bool
 	now        func() time.Time
+	intake     IntakeServices
 }
 
 // NewService returns a Service. inserter queues the assistants' jobs;

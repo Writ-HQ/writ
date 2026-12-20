@@ -239,3 +239,47 @@ export async function deleteEmail(locale: string, emailId: string): Promise<Acti
   if (result.ok) refresh();
   return result;
 }
+
+/** Asks the intake assistant to read an email waiting to be filed (decision 0096). */
+export async function askIntake(locale: string, emailId: string): Promise<ActionResult<string>> {
+  if (!id.safeParse(emailId).success) return badInput;
+  const ctx = await withRole(locale, "case.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/case-emails/{email_id}/intake", { params: { path: { tenant_id: ctx.current.id, email_id: emailId } } }),
+  );
+  return settle(got, ctx.session, ctx.locale, (q) => q.requested_at);
+}
+
+/** Does what the intake assistant proposed: the person, the case, and filing the email. */
+export async function approveIntake(locale: string, suggestionId: string, summary: string): Promise<ActionResult<{ caseId: string }>> {
+  const trimmed = summary.trim();
+  if (!id.safeParse(suggestionId).success || trimmed.length > 200) return badInput;
+  const ctx = await withRole(locale, "case.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/approve", {
+      params: { path: { tenant_id: ctx.current.id, suggestion_id: suggestionId } },
+      body: trimmed ? { summary: trimmed } : {},
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, (a) => ({ caseId: a.case_id }));
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Puts the intake assistant's proposal away. */
+export async function dismissIntake(locale: string, suggestionId: string): Promise<ActionResult> {
+  if (!id.safeParse(suggestionId).success) return badInput;
+  const ctx = await withRole(locale, "case.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss", { params: { path: { tenant_id: ctx.current.id, suggestion_id: suggestionId } } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}

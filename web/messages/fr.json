@@ -4370,7 +4370,46 @@
       "delete": "Supprimer",
       "deleteTitle": "Supprimer ce courriel?",
       "deleteBody": "Il est retiré de Writ. Les documents déjà ajoutés à un dossier à partir de celui-ci y restent.",
-      "deleted": "Le courriel a été supprimé."
+      "deleted": "Le courriel a été supprimé.",
+      "intake": {
+        "title": "Assistant d’accueil",
+        "what": "L’assistant lit ce courriel, trouve qui l’a écrit parmi vos personnes et leurs dossiers ouverts, et propose un dossier et une réponse. Rien ne change avant que vous approuviez.",
+        "ask": "Lire ce courriel",
+        "reading": "Lecture…",
+        "slow": "C’est plus long que d’habitude. Vous pouvez quitter cette page : la proposition sera ici quand elle sera prête.",
+        "off": "L’assistant d’accueil est désactivé. Un propriétaire ou un administrateur peut l’activer dans Paramètres, sous Assistants IA.",
+        "notConfigured": "Ce serveur n’est pas encore configuré pour les assistants IA.",
+        "proposal": "La proposition de l’assistant",
+        "byAI": "Rédigé par l’IA : vérifiez avant d’approuver",
+        "outcome": {
+          "over_allowance": "Votre espace a utilisé son allocation d’IA pour ce mois-ci : l’assistant n’a pas lu ce courriel.",
+          "failed": "L’assistant n’a pas pu lire ce courriel. Classez-le vous-même ou demandez de nouveau."
+        },
+        "notCasework": "Pas un dossier : {reason}",
+        "person": "De",
+        "newPerson": "{name} (nouvelle personne)",
+        "case": "Dossier",
+        "existingCase": "Dossier no {number}",
+        "newCase": "Un nouveau dossier",
+        "summary": "Résumé",
+        "topic": "Sujet : {name}",
+        "agency": "Organisme : {name}",
+        "due": "Échéance le {day}",
+        "reply": "Réponse proposée ({language})",
+        "language": {
+          "en": "anglais",
+          "fr": "français"
+        },
+        "copy": "Copier la réponse",
+        "copied": "Copiée",
+        "replyNote": "Writ ne l’envoie pas : envoyez-la vous-même, depuis votre courriel.",
+        "dismiss": "Écarter",
+        "approveFile": "Classer dans le dossier no {number}",
+        "approveOpen": "Ouvrir le dossier et classer",
+        "done": "C’est fait : le courriel est classé.",
+        "refused": "Une étape n’a pas pu être faite. Ce qui a été créé est conservé ; vérifiez la proposition et réessayez.",
+        "stale": "Cette proposition a déjà été traitée, ou le courriel a été classé."
+      }
     },
     "settings": {
       "index": {
@@ -4746,6 +4785,7 @@
         "social_thread__linked": "a lié une conversation à une personne",
         "social_thread__replied": "a répondu à une conversation",
         "social_thread__unlinked": "a délié une conversation d’une personne",
+        "suggestion__approved": "a approuvé une suggestion de l’IA",
         "suggestion__dismissed": "a écarté une suggestion de l’IA",
         "tag__deleted": "a supprimé une étiquette",
         "tag__renamed": "a renommé une étiquette",

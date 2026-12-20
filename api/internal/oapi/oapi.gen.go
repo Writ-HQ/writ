@@ -2142,6 +2142,66 @@ func (e ImportTarget) Valid() bool {
 	}
 }
 
+// Defines values for IntakeBodyOutcome.
+const (
+	IntakeBodyOutcomeFailed        IntakeBodyOutcome = "failed"
+	IntakeBodyOutcomeOverAllowance IntakeBodyOutcome = "over_allowance"
+	IntakeBodyOutcomeProposed      IntakeBodyOutcome = "proposed"
+)
+
+// Valid indicates whether the value is a known member of the IntakeBodyOutcome enum.
+func (e IntakeBodyOutcome) Valid() bool {
+	switch e {
+	case IntakeBodyOutcomeFailed:
+		return true
+	case IntakeBodyOutcomeOverAllowance:
+		return true
+	case IntakeBodyOutcomeProposed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntakeBodyReplyLanguage.
+const (
+	IntakeBodyReplyLanguageEn IntakeBodyReplyLanguage = "en"
+	IntakeBodyReplyLanguageFr IntakeBodyReplyLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the IntakeBodyReplyLanguage enum.
+func (e IntakeBodyReplyLanguage) Valid() bool {
+	switch e {
+	case IntakeBodyReplyLanguageEn:
+		return true
+	case IntakeBodyReplyLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntakePersonNewLanguage.
+const (
+	IntakePersonNewLanguageEmpty IntakePersonNewLanguage = ""
+	IntakePersonNewLanguageEn    IntakePersonNewLanguage = "en"
+	IntakePersonNewLanguageFr    IntakePersonNewLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the IntakePersonNewLanguage enum.
+func (e IntakePersonNewLanguage) Valid() bool {
+	switch e {
+	case IntakePersonNewLanguageEmpty:
+		return true
+	case IntakePersonNewLanguageEn:
+		return true
+	case IntakePersonNewLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InvitationDelivery.
 const (
 	InvitationDeliveryEmail InvitationDelivery = "email"
@@ -4971,6 +5031,12 @@ type ApiKeyPage struct {
 // ApiKeyRole The most a key may do: the permissions of this role. A key never does more than the member who made it can do now.
 type ApiKeyRole string
 
+// ApproveSuggestionInput defines model for ApproveSuggestionInput.
+type ApproveSuggestionInput struct {
+	// Summary The case's summary, instead of the one drafted.
+	Summary *string `json:"summary,omitempty"`
+}
+
 // Assistant defines model for Assistant.
 type Assistant struct {
 	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary.
@@ -4995,6 +5061,12 @@ type AssistantKind string
 // AssistantList defines model for AssistantList.
 type AssistantList struct {
 	Data []Assistant `json:"data"`
+}
+
+// AssistantQueued defines model for AssistantQueued.
+type AssistantQueued struct {
+	RequestedAt time.Time          `json:"requested_at"`
+	SubjectId   openapi_types.UUID `json:"subject_id"`
 }
 
 // AuditEvent One sensitive action in the workspace.
@@ -6707,6 +6779,58 @@ type InboxSummary struct {
 	// Unread Open conversations and comment threads that are unread, on connected accounts: `messages` and `comments` together.
 	Unread int `json:"unread"`
 }
+
+// IntakeBody The body of an `intake` suggestion. `outcome` is `proposed` when the assistant read the email, otherwise `over_allowance` or `failed` and nothing else is set. When `casework` is false, `reason` says why and there is no person or case.
+type IntakeBody struct {
+	// Case An open case of the person (id, number, summary), or a new one (new).
+	Case     *IntakeCase       `json:"case,omitempty"`
+	Casework *bool             `json:"casework,omitempty"`
+	Outcome  IntakeBodyOutcome `json:"outcome"`
+
+	// Person An existing person (id and name), or a new one (new).
+	Person *IntakePerson `json:"person,omitempty"`
+	Reason *string       `json:"reason,omitempty"`
+	Reply  *struct {
+		Language IntakeBodyReplyLanguage `json:"language"`
+		Text     string                  `json:"text"`
+	} `json:"reply,omitempty"`
+}
+
+// IntakeBodyOutcome defines model for IntakeBody.Outcome.
+type IntakeBodyOutcome string
+
+// IntakeBodyReplyLanguage defines model for IntakeBody.Reply.Language.
+type IntakeBodyReplyLanguage string
+
+// IntakeCase An open case of the person (id, number, summary), or a new one (new).
+type IntakeCase struct {
+	Id  *openapi_types.UUID `json:"id,omitempty"`
+	New *struct {
+		Agency  string              `json:"agency"`
+		DueOn   *openapi_types.Date `json:"due_on"`
+		Summary string              `json:"summary"`
+		Topic   string              `json:"topic"`
+		TopicId *openapi_types.UUID `json:"topic_id"`
+	} `json:"new,omitempty"`
+	Number  *int64  `json:"number,omitempty"`
+	Summary *string `json:"summary,omitempty"`
+}
+
+// IntakePerson An existing person (id and name), or a new one (new).
+type IntakePerson struct {
+	Id   *openapi_types.UUID `json:"id,omitempty"`
+	Name *string             `json:"name,omitempty"`
+	New  *struct {
+		Email     string                  `json:"email"`
+		FirstName string                  `json:"first_name"`
+		Language  IntakePersonNewLanguage `json:"language"`
+		LastName  string                  `json:"last_name"`
+		Phone     string                  `json:"phone"`
+	} `json:"new,omitempty"`
+}
+
+// IntakePersonNewLanguage defines model for IntakePerson.New.Language.
+type IntakePersonNewLanguage string
 
 // Invitation An invitation to join a tenant's team.
 type Invitation struct {
@@ -9206,6 +9330,14 @@ type Suggestion struct {
 	SubjectType string                 `json:"subject_type"`
 }
 
+// SuggestionApplied defines model for SuggestionApplied.
+type SuggestionApplied struct {
+	CaseId     openapi_types.UUID `json:"case_id"`
+	CaseNumber int64              `json:"case_number"`
+	PersonId   openapi_types.UUID `json:"person_id"`
+	Suggestion Suggestion         `json:"suggestion"`
+}
+
 // SuggestionPage defines model for SuggestionPage.
 type SuggestionPage struct {
 	Data []Suggestion `json:"data"`
@@ -11543,6 +11675,9 @@ type ModerateSocialCommentJSONRequestBody = ModerateSocialCommentRequest
 // ReplySocialThreadJSONRequestBody defines body for ReplySocialThread for application/json ContentType.
 type ReplySocialThreadJSONRequestBody = ReplySocialThreadRequest
 
+// ApproveSuggestionJSONRequestBody defines body for ApproveSuggestion for application/json ContentType.
+type ApproveSuggestionJSONRequestBody = ApproveSuggestionInput
+
 // CreateTagJSONRequestBody defines body for CreateTag for application/json ContentType.
 type CreateTagJSONRequestBody = TagRequest
 
@@ -11923,6 +12058,9 @@ type ServerInterface interface {
 	// FileCaseEmail File a forwarded email on a case
 	// (POST /v1/tenants/{tenant_id}/case-emails/{email_id}/file)
 	FileCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId)
+	// AskIntake Ask the intake assistant to read an email waiting to be filed
+	// (POST /v1/tenants/{tenant_id}/case-emails/{email_id}/intake)
+	AskIntake(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId openapi_types.UUID)
 	// GetCaseMailbox The address the team forwards email to
 	// (GET /v1/tenants/{tenant_id}/case-mailbox)
 	GetCaseMailbox(w http.ResponseWriter, r *http.Request, tenantId TenantId)
@@ -12529,6 +12667,9 @@ type ServerInterface interface {
 	// ListSuggestions What the assistants suggested
 	// (GET /v1/tenants/{tenant_id}/suggestions)
 	ListSuggestions(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSuggestionsParams)
+	// ApproveSuggestion Do what a suggestion proposes
+	// (POST /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/approve)
+	ApproveSuggestion(w http.ResponseWriter, r *http.Request, tenantId TenantId, suggestionId openapi_types.UUID)
 	// DismissSuggestion Throw a suggestion away
 	// (POST /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss)
 	DismissSuggestion(w http.ResponseWriter, r *http.Request, tenantId TenantId, suggestionId openapi_types.UUID)
@@ -13309,6 +13450,12 @@ func (_ Unimplemented) GetCaseEmail(w http.ResponseWriter, r *http.Request, tena
 // FileCaseEmail File a forwarded email on a case
 // (POST /v1/tenants/{tenant_id}/case-emails/{email_id}/file)
 func (_ Unimplemented) FileCaseEmail(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId EmailId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AskIntake Ask the intake assistant to read an email waiting to be filed
+// (POST /v1/tenants/{tenant_id}/case-emails/{email_id}/intake)
+func (_ Unimplemented) AskIntake(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -14521,6 +14668,12 @@ func (_ Unimplemented) ReplySocialThread(w http.ResponseWriter, r *http.Request,
 // ListSuggestions What the assistants suggested
 // (GET /v1/tenants/{tenant_id}/suggestions)
 func (_ Unimplemented) ListSuggestions(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSuggestionsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApproveSuggestion Do what a suggestion proposes
+// (POST /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/approve)
+func (_ Unimplemented) ApproveSuggestion(w http.ResponseWriter, r *http.Request, tenantId TenantId, suggestionId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -18627,6 +18780,41 @@ func (siw *ServerInterfaceWrapper) FileCaseEmail(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FileCaseEmail(w, r, tenantId, emailId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AskIntake operation middleware
+func (siw *ServerInterfaceWrapper) AskIntake(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "email_id" -------------
+	var emailId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "email_id", chi.URLParam(r, "email_id"), &emailId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "email_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskIntake(w, r, tenantId, emailId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -26698,6 +26886,41 @@ func (siw *ServerInterfaceWrapper) ListSuggestions(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ApproveSuggestion operation middleware
+func (siw *ServerInterfaceWrapper) ApproveSuggestion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "suggestion_id" -------------
+	var suggestionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "suggestion_id", chi.URLParam(r, "suggestion_id"), &suggestionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "suggestion_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApproveSuggestion(w, r, tenantId, suggestionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DismissSuggestion operation middleware
 func (siw *ServerInterfaceWrapper) DismissSuggestion(w http.ResponseWriter, r *http.Request) {
 
@@ -28422,10 +28645,16 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/suggestions", wrapper.ListSuggestions)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/approve", wrapper.ApproveSuggestion)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss", wrapper.DismissSuggestion)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/compliance-check", wrapper.CheckMailingCompliance)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/case-emails/{email_id}/intake", wrapper.AskIntake)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/breaches", wrapper.ListBreaches)
@@ -40995,6 +41224,113 @@ func (response FileCaseEmail500JSONResponse) VisitFileCaseEmailResponse(w http.R
 type FileCaseEmail503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response FileCaseEmail503JSONResponse) VisitFileCaseEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskIntakeRequestObject struct {
+	TenantId TenantId           `json:"tenant_id"`
+	EmailId  openapi_types.UUID `json:"email_id"`
+}
+
+type AskIntakeResponseObject interface {
+	VisitAskIntakeResponse(w http.ResponseWriter) error
+}
+
+type AskIntake202JSONResponse AssistantQueued
+
+func (response AskIntake202JSONResponse) VisitAskIntakeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskIntake401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AskIntake401JSONResponse) VisitAskIntakeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskIntake403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response AskIntake403JSONResponse) VisitAskIntakeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskIntake404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AskIntake404JSONResponse) VisitAskIntakeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskIntake409JSONResponse struct{ ConflictJSONResponse }
+
+func (response AskIntake409JSONResponse) VisitAskIntakeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskIntake500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response AskIntake500JSONResponse) VisitAskIntakeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskIntake503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response AskIntake503JSONResponse) VisitAskIntakeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -63817,6 +64153,114 @@ func (response ListSuggestions500JSONResponse) VisitListSuggestionsResponse(w ht
 	return err
 }
 
+type ApproveSuggestionRequestObject struct {
+	TenantId     TenantId           `json:"tenant_id"`
+	SuggestionId openapi_types.UUID `json:"suggestion_id"`
+	Body         *ApproveSuggestionJSONRequestBody
+}
+
+type ApproveSuggestionResponseObject interface {
+	VisitApproveSuggestionResponse(w http.ResponseWriter) error
+}
+
+type ApproveSuggestion200JSONResponse SuggestionApplied
+
+func (response ApproveSuggestion200JSONResponse) VisitApproveSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveSuggestion401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ApproveSuggestion401JSONResponse) VisitApproveSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveSuggestion403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ApproveSuggestion403JSONResponse) VisitApproveSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveSuggestion404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ApproveSuggestion404JSONResponse) VisitApproveSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveSuggestion409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ApproveSuggestion409JSONResponse) VisitApproveSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveSuggestion422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response ApproveSuggestion422JSONResponse) VisitApproveSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveSuggestion500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ApproveSuggestion500JSONResponse) VisitApproveSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DismissSuggestionRequestObject struct {
 	TenantId     TenantId           `json:"tenant_id"`
 	SuggestionId openapi_types.UUID `json:"suggestion_id"`
@@ -67870,6 +68314,9 @@ type StrictServerInterface interface {
 	// FileCaseEmail File a forwarded email on a case
 	// (POST /v1/tenants/{tenant_id}/case-emails/{email_id}/file)
 	FileCaseEmail(ctx context.Context, request FileCaseEmailRequestObject) (FileCaseEmailResponseObject, error)
+	// AskIntake Ask the intake assistant to read an email waiting to be filed
+	// (POST /v1/tenants/{tenant_id}/case-emails/{email_id}/intake)
+	AskIntake(ctx context.Context, request AskIntakeRequestObject) (AskIntakeResponseObject, error)
 	// GetCaseMailbox The address the team forwards email to
 	// (GET /v1/tenants/{tenant_id}/case-mailbox)
 	GetCaseMailbox(ctx context.Context, request GetCaseMailboxRequestObject) (GetCaseMailboxResponseObject, error)
@@ -68476,6 +68923,9 @@ type StrictServerInterface interface {
 	// ListSuggestions What the assistants suggested
 	// (GET /v1/tenants/{tenant_id}/suggestions)
 	ListSuggestions(ctx context.Context, request ListSuggestionsRequestObject) (ListSuggestionsResponseObject, error)
+	// ApproveSuggestion Do what a suggestion proposes
+	// (POST /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/approve)
+	ApproveSuggestion(ctx context.Context, request ApproveSuggestionRequestObject) (ApproveSuggestionResponseObject, error)
 	// DismissSuggestion Throw a suggestion away
 	// (POST /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss)
 	DismissSuggestion(ctx context.Context, request DismissSuggestionRequestObject) (DismissSuggestionResponseObject, error)
@@ -71891,6 +72341,33 @@ func (sh *strictHandler) FileCaseEmail(w http.ResponseWriter, r *http.Request, t
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(FileCaseEmailResponseObject); ok {
 		if err := validResponse.VisitFileCaseEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AskIntake operation middleware
+func (sh *strictHandler) AskIntake(w http.ResponseWriter, r *http.Request, tenantId TenantId, emailId openapi_types.UUID) {
+	var request AskIntakeRequestObject
+
+	request.TenantId = tenantId
+	request.EmailId = emailId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AskIntake(ctx, request.(AskIntakeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AskIntake")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AskIntakeResponseObject); ok {
+		if err := validResponse.VisitAskIntakeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -77843,6 +78320,43 @@ func (sh *strictHandler) ListSuggestions(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListSuggestionsResponseObject); ok {
 		if err := validResponse.VisitListSuggestionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApproveSuggestion operation middleware
+func (sh *strictHandler) ApproveSuggestion(w http.ResponseWriter, r *http.Request, tenantId TenantId, suggestionId openapi_types.UUID) {
+	var request ApproveSuggestionRequestObject
+
+	request.TenantId = tenantId
+	request.SuggestionId = suggestionId
+
+	var body ApproveSuggestionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ApproveSuggestion(ctx, request.(ApproveSuggestionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApproveSuggestion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApproveSuggestionResponseObject); ok {
+		if err := validResponse.VisitApproveSuggestionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

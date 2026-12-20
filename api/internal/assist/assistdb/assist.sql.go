@@ -286,6 +286,18 @@ func (q *Queries) ListSuggestions(ctx context.Context, arg ListSuggestionsParams
 	return items, nil
 }
 
+const reopenSuggestion = `-- name: ReopenSuggestion :exec
+UPDATE assist_suggestions SET status = 'pending', decided_by = NULL, decided_at = NULL
+WHERE id = $1 AND status = 'approved'
+`
+
+// ReopenSuggestion puts an approved suggestion back to waiting, when
+// applying it failed.
+func (q *Queries) ReopenSuggestion(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, reopenSuggestion, id)
+	return err
+}
+
 const setSetting = `-- name: SetSetting :one
 INSERT INTO assist_settings (tenant_id, assistant, enabled, changed_by)
 VALUES (current_tenant_id(), $1, $2, $3)
@@ -312,6 +324,24 @@ func (q *Queries) SetSetting(ctx context.Context, arg SetSettingParams) (AssistS
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const setSuggestionBody = `-- name: SetSuggestionBody :exec
+UPDATE assist_suggestions SET body = $1, person_id = $2
+WHERE id = $3
+`
+
+type SetSuggestionBodyParams struct {
+	Body     json.RawMessage
+	PersonID uuid.NullUUID
+	ID       uuid.UUID
+}
+
+// SetSuggestionBody records what applying part of a suggestion made, so
+// applying it again does not make it twice.
+func (q *Queries) SetSuggestionBody(ctx context.Context, arg SetSuggestionBodyParams) error {
+	_, err := q.db.Exec(ctx, setSuggestionBody, arg.Body, arg.PersonID, arg.ID)
+	return err
 }
 
 const tokensSince = `-- name: TokensSince :one

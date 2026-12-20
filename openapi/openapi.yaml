@@ -3144,6 +3144,55 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+  /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/approve:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: suggestion_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: approveSuggestion
+      summary: Do what a suggestion proposes
+      description: >-
+        For an `intake` suggestion that is casework (decision 0096): adds
+        the person if they are new, opens the case if it is new, and files
+        the email on it, each as the caller, with the caller's permissions
+        (`case.write`, and `person.write` for a new person). `summary`
+        replaces the drafted case summary. The drafted reply is not sent:
+        the caller sends it. A suggestion that is not waiting, has run
+        out, or proposes nothing to do is 409 `conflict`. When a step is
+        refused (422 `validation_failed`), what was already made stays and
+        the suggestion waits again, so approving it again does not make
+        it twice. Recorded in the audit log.
+      tags: [assistants]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApproveSuggestionInput"
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuggestionApplied"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -3217,6 +3266,46 @@ paths:
           $ref: "#/components/responses/Conflict"
         "429":
           $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/case-emails/{email_id}/intake:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: email_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: askIntake
+      summary: Ask the intake assistant to read an email waiting to be filed
+      description: >-
+        Queues the intake assistant (decision 0096) on a forwarded email
+        that is not filed yet. With the assistant on, Writ also does this by
+        itself for each new email that waits to be filed. The result
+        arrives as a suggestion of the assistant `intake` about subject
+        `case_email` with this id. Needs `case.write` and the assistant
+        turned on (409 `assistant_off`); a filed email is 409 `conflict`.
+        503 `provider_not_configured` on a server without an AI model.
+      tags: [assistants]
+      responses:
+        "202":
+          description: The assistant is queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantQueued"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -19752,6 +19841,121 @@ components:
             $ref: "#/components/schemas/Suggestion"
         page:
           $ref: "#/components/schemas/PageInfo"
+    AssistantQueued:
+      type: object
+      required: [subject_id, requested_at]
+      properties:
+        subject_id:
+          type: string
+          format: uuid
+        requested_at:
+          type: string
+          format: date-time
+    ApproveSuggestionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The case's summary, instead of the one drafted.
+    SuggestionApplied:
+      type: object
+      required: [suggestion, person_id, case_id, case_number]
+      properties:
+        suggestion:
+          $ref: "#/components/schemas/Suggestion"
+        person_id:
+          type: string
+          format: uuid
+        case_id:
+          type: string
+          format: uuid
+        case_number:
+          type: integer
+          format: int64
+    IntakeBody:
+      type: object
+      description: >-
+        The body of an `intake` suggestion. `outcome` is `proposed` when the
+        assistant read the email, otherwise `over_allowance` or `failed`
+        and nothing else is set. When `casework` is false, `reason` says
+        why and there is no person or case.
+      required: [outcome]
+      properties:
+        outcome:
+          type: string
+          enum: [proposed, over_allowance, failed]
+        casework:
+          type: boolean
+        reason:
+          type: string
+        person:
+          $ref: "#/components/schemas/IntakePerson"
+        case:
+          $ref: "#/components/schemas/IntakeCase"
+        reply:
+          type: object
+          required: [language, text]
+          properties:
+            language:
+              type: string
+              enum: [en, fr]
+            text:
+              type: string
+    IntakePerson:
+      type: object
+      description: An existing person (id and name), or a new one (new).
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        new:
+          type: object
+          required: [first_name, last_name, email, phone, language]
+          properties:
+            first_name:
+              type: string
+            last_name:
+              type: string
+            email:
+              type: string
+            phone:
+              type: string
+            language:
+              type: string
+              enum: [en, fr, ""]
+    IntakeCase:
+      type: object
+      description: An open case of the person (id, number, summary), or a new one (new).
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int64
+        summary:
+          type: string
+        new:
+          type: object
+          required: [summary, topic_id, topic, agency, due_on]
+          properties:
+            summary:
+              type: string
+            topic_id:
+              type: [string, "null"]
+              format: uuid
+            topic:
+              type: string
+            agency:
+              type: string
+            due_on:
+              type: [string, "null"]
+              format: date
     ComplianceCheckQueued:
       type: object
       required: [mailing_id, requested_at]
