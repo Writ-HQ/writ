@@ -1138,3 +1138,21 @@ func wrap(what string, err error) error {
 	}
 	return fmt.Errorf("messaging: %s: %w", what, err)
 }
+
+// MailingTx returns one mailing, without its counts, inside the caller's
+// tenant transaction: for other modules' background work, such as the
+// compliance check (decision 0095), which has no Membership. ErrNotFound
+// for none.
+func MailingTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (Mailing, error) {
+	row, err := messagingdb.New(tx).GetMailing(ctx, id)
+	if err != nil {
+		return Mailing{}, notFoundIfNoRows(err)
+	}
+	return toMailing(row, nil), nil
+}
+
+// Editable says whether a mailing's text can still change: a draft, or
+// one scheduled (changing it returns it to draft).
+func (m Mailing) Editable() bool {
+	return m.Status == StatusDraft || m.Status == StatusScheduled
+}

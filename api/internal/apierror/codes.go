@@ -179,6 +179,9 @@ const (
 	// AssistantUnavailable: the AI assistant is not built yet, so it
 	// cannot be turned on (409; decision 0094).
 	AssistantUnavailable Code = oapi.ErrorCodeAssistantUnavailable
+	// AssistantOff: the workspace has not turned the assistant on (409;
+	// decision 0095).
+	AssistantOff Code = oapi.ErrorCodeAssistantOff
 )
 
 // Codes lists every error code.
@@ -243,6 +246,7 @@ var Codes = []Code{
 	MailboxNeedsReconnect,
 	DomainUnavailable,
 	AssistantUnavailable,
+	AssistantOff,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

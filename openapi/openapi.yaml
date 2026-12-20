@@ -3178,6 +3178,49 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+  /v1/tenants/{tenant_id}/mailings/{mailing_id}/compliance-check:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: mailing_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: checkMailingCompliance
+      summary: Ask the compliance check to read a draft
+      description: >-
+        Queues the compliance check (decision 0095) on the mailing's text as
+        it is now. The result arrives as a suggestion of the assistant
+        `compliance_check` about subject `mailing` with this id, usually
+        within a minute: list them with GET .../suggestions. The check
+        explains and suggests; it never blocks a send. Needs
+        `mailing.write` and the assistant turned on in the workspace (409
+        `assistant_off`); only a draft can be checked (409 `conflict`). 503
+        `provider_not_configured` on a server without an AI model.
+      tags: [assistants]
+      responses:
+        "202":
+          description: The check is queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceCheckQueued"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/breaches:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -16313,6 +16356,7 @@ components:
         - mailbox_needs_reconnect
         - domain_unavailable
         - assistant_unavailable
+        - assistant_off
     ErrorDetailCode:
       type: string
       description: >-
@@ -19708,6 +19752,69 @@ components:
             $ref: "#/components/schemas/Suggestion"
         page:
           $ref: "#/components/schemas/PageInfo"
+    ComplianceCheckQueued:
+      type: object
+      required: [mailing_id, requested_at]
+      properties:
+        mailing_id:
+          type: string
+          format: uuid
+        requested_at:
+          type: string
+          format: date-time
+    ComplianceFindingCheck:
+      type: string
+      description: >-
+        What a finding is about. `one_language`, `picture_alt` and
+        `opt_in` come from Writ's own rules and carry no explanation (the
+        app words them); `language_match`, `partisan` and `plain_language`
+        come from the model, which explains them in the workspace's
+        language.
+      enum: [one_language, picture_alt, opt_in, language_match, partisan, plain_language]
+    ComplianceFinding:
+      type: object
+      required: [check, severity, language, excerpt, explanation]
+      properties:
+        check:
+          $ref: "#/components/schemas/ComplianceFindingCheck"
+        severity:
+          type: string
+          enum: [warning, note]
+        language:
+          type: [string, "null"]
+          enum: [en, fr, null]
+          description: The version it is about, or null for both or neither.
+        excerpt:
+          type: string
+          description: The words it is about, quoted from the draft; empty for none.
+        explanation:
+          type: string
+    ComplianceCheckBody:
+      type: object
+      description: The body of a `compliance_check` suggestion.
+      required: [outcome, mailing_updated_at, language, summary, findings]
+      properties:
+        outcome:
+          type: string
+          enum: [checked, over_allowance, failed]
+          description: >-
+            `checked` when the model read the draft; otherwise only Writ's own
+            rules ran: the workspace used its monthly AI allowance, or the
+            model could not answer.
+        mailing_updated_at:
+          type: string
+          format: date-time
+          description: The draft's updated_at when it was read; a later change makes the check out of date.
+        language:
+          type: string
+          enum: [en, fr]
+          description: The language the explanations are written in.
+        summary:
+          type: string
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComplianceFinding"
     BreachStatus:
       type: string
       enum: [open, closed]

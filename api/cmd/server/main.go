@@ -390,7 +390,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Breaches: breaches.NewHandler(breaches.NewService(pool, inserter, cfg.MailFrom != "")),
 		// AI assistants (decision 0094): only switches and suggestions here;
 		// the worker calls the model.
-		Assist:  assist.NewHandler(assist.NewService(pool, cfg.AssistConfigured())),
+		Assist:  assist.NewHandler(assist.NewService(pool, inserter, cfg.AssistConfigured())),
 		Starter: starter.NewHandler(tenantService.MayCreateKind),
 		SignIn:  signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(signInMethods),
 		// The admin panel (decision 0076).

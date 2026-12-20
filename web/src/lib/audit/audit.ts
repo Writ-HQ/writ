@@ -7,6 +7,7 @@ export const knownActions = [
   "activity.deleted",
   "api_key.created",
   "api_key.revoked",
+  "assistant.asked",
   "assistant.turned_off",
   "assistant.turned_on",
   "automatic_message.sent",

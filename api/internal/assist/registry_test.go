@@ -23,12 +23,15 @@ func TestAssistantsMatchTheSpec(t *testing.T) {
 	}
 }
 
-// No assistant is built in the groundwork; the first to be built changes
-// this test.
-func TestNoAssistantIsBuiltYet(t *testing.T) {
+// The assistants built so far; each new one changes this test.
+func TestBuiltAssistants(t *testing.T) {
+	var built []Kind
 	for _, d := range Assistants {
 		if d.Built {
-			t.Errorf("%s is marked built", d.Kind)
+			built = append(built, d.Kind)
 		}
+	}
+	if len(built) != 1 || built[0] != ComplianceCheck {
+		t.Errorf("built = %v", built)
 	}
 }

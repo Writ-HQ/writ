@@ -204,3 +204,30 @@ func invalidParam(ctx context.Context, name string) oapi.BadRequestJSONResponse 
 	return oapi.BadRequestJSONResponse(apierror.New(ctx, apierror.BadRequest, "The request is malformed.",
 		apierror.Detail(name, apierror.DetailInvalid, "The parameter is missing or invalid.")))
 }
+
+// CheckMailingCompliance queues the compliance check of a mailing.
+func (h *Handler) CheckMailingCompliance(ctx context.Context, req oapi.CheckMailingComplianceRequestObject) (oapi.CheckMailingComplianceResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	at, err := h.service.CheckMailing(ctx, user, m, uuid.UUID(req.MailingId))
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return oapi.CheckMailingCompliance403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.CheckMailingCompliance404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case errors.Is(err, ErrAssistantOff):
+		return oapi.CheckMailingCompliance409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.AssistantOff, "The compliance check is off in this workspace."))}, nil
+	case errors.Is(err, ErrNotDraft):
+		return oapi.CheckMailingCompliance409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.Conflict, "Only a mailing that can still change is checked."))}, nil
+	case errors.Is(err, ErrNotConfigured):
+		return oapi.CheckMailingCompliance503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(apierror.New(ctx,
+			apierror.ProviderNotConfigured, "This server has no AI model."))}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.CheckMailingCompliance202JSONResponse{MailingId: req.MailingId, RequestedAt: at}, nil
+}
