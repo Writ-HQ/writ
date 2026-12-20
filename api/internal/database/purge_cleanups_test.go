@@ -124,7 +124,9 @@ func TestPurgeRemovesAssistData(t *testing.T) {
 		}
 		return id
 	}
-	suggest := func(person *uuid.UUID, age time.Duration) uuid.UUID { return suggestBy("compliance_check", person, age) }
+	suggest := func(person *uuid.UUID, age time.Duration) uuid.UUID {
+		return suggestBy("compliance_check", person, age)
+	}
 	old := suggest(nil, 91*24*time.Hour)
 	recent := suggest(nil, 89*24*time.Hour)
 	// Intake proposals hold what an email said: they go with it, after 30
