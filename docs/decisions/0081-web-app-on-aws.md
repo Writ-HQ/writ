@@ -41,6 +41,10 @@ What is given up: a preview address for every pull request.
   (`api/`, `web/`), the API first; a run by hand deploys both. The web
   build takes the API's address from the web app's task definition, so
   the image and Terraform agree.
+  (2026-12-17: "what it changed" is now each part's changes since
+  staging last deployed it successfully, from GitHub's Deployments, not
+  since the push's previous commit. Deploys that failed while staging
+  was off had left the web app's changes from #281 to #289 behind.)
 - **Deploys show in GitHub's Deployments** (`staging-api`,
   `staging-web`), recorded through the REST API. A job `environment`
   would change the OIDC subject GitHub presents
