@@ -176,6 +176,10 @@ tags:
     description: >-
       Writ's own sign-in pages, with Zitadel behind them (decision 0069).
       For the web app's server only.
+  - name: assistants
+    description: >-
+      AI assistants that suggest and a person who decides (decision 0094).
+      Off until an owner or admin turns each on.
 security:
   - bearerAuth: []
 paths:
@@ -3016,6 +3020,164 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/assistants:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listAssistants
+      summary: The workspace's AI assistants and their switches
+      description: >-
+        Every assistant Writ has, each with whether it is available on this
+        server and whether the workspace turned it on. A switch never saved
+        is off. Owners and admins (decision 0094).
+      tags: [assistants]
+      responses:
+        "200":
+          description: The assistants.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/tenants/{tenant_id}/assistants/{assistant}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: assistant
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/AssistantKind"
+    put:
+      operationId: putAssistant
+      summary: Turn an assistant on or off
+      description: >-
+        Turning on an assistant Writ has not finished is 409
+        `assistant_unavailable`; on a server without an AI model, 503
+        `provider_not_configured`. Turning off always works. Owners and
+        admins. Recorded in the audit log.
+      tags: [assistants]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantInput"
+      responses:
+        "200":
+          description: The assistant.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assistant"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/suggestions:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listSuggestions
+      summary: What the assistants suggested
+      description: >-
+        Newest first, from the assistants whose work the caller's role may
+        see. Filter by assistant, by what a suggestion is about (both
+        `subject_type` and `subject_id`), and by `pending`. A suggestion
+        waiting past its time is `expired`.
+      tags: [assistants]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: assistant
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AssistantKind"
+        - name: subject_type
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: "^[a-z][a-z_]{1,39}$"
+        - name: subject_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: pending
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of suggestions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuggestionPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: suggestion_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: dismissSuggestion
+      summary: Throw a suggestion away
+      description: >-
+        Only a waiting suggestion can be dismissed (409 `conflict`
+        otherwise). Needs the role that may act on the assistant's work.
+        Recorded in the audit log.
+      tags: [assistants]
+      responses:
+        "200":
+          description: The suggestion, dismissed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Suggestion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v1/tenants/{tenant_id}/breaches:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -16150,6 +16312,7 @@ components:
         - mailbox_required
         - mailbox_needs_reconnect
         - domain_unavailable
+        - assistant_unavailable
     ErrorDetailCode:
       type: string
       description: >-
@@ -19458,6 +19621,91 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Task"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    AssistantKind:
+      type: string
+      description: >-
+        One of Writ's assistants (decision 0094): `compliance_check` reads
+        mailings and posts before they go; `intake` turns an incoming
+        message into a person, a case and a drafted reply; `briefing`
+        writes the weekly summary.
+      enum: [compliance_check, intake, briefing]
+    Assistant:
+      type: object
+      required: [assistant, available, enabled, updated_at]
+      properties:
+        assistant:
+          $ref: "#/components/schemas/AssistantKind"
+        available:
+          type: boolean
+          description: Writ has built it and this server has an AI model. Only then can it be turned on.
+        enabled:
+          type: boolean
+        updated_at:
+          type: [string, "null"]
+          format: date-time
+          description: Null for a switch never saved.
+    AssistantList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Assistant"
+    AssistantInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+    SuggestionStatus:
+      type: string
+      enum: [pending, approved, dismissed, expired]
+    Suggestion:
+      type: object
+      required: [id, assistant, subject_type, subject_id, person_id, status, body, decided_by, decided_at, expires_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        assistant:
+          $ref: "#/components/schemas/AssistantKind"
+        subject_type:
+          type: string
+        subject_id:
+          type: string
+          format: uuid
+        person_id:
+          type: [string, "null"]
+          format: uuid
+        status:
+          $ref: "#/components/schemas/SuggestionStatus"
+        body:
+          type: object
+          additionalProperties: true
+          description: The assistant's work, shaped by the assistant. Written by AI, and labelled so wherever it is shown.
+        decided_by:
+          type: [string, "null"]
+          format: uuid
+        decided_at:
+          type: [string, "null"]
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    SuggestionPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Suggestion"
         page:
           $ref: "#/components/schemas/PageInfo"
     BreachStatus:

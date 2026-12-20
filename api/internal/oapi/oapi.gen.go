@@ -414,6 +414,27 @@ func (e ApiKeyRole) Valid() bool {
 	}
 }
 
+// Defines values for AssistantKind.
+const (
+	Briefing        AssistantKind = "briefing"
+	ComplianceCheck AssistantKind = "compliance_check"
+	Intake          AssistantKind = "intake"
+)
+
+// Valid indicates whether the value is a known member of the AssistantKind enum.
+func (e AssistantKind) Valid() bool {
+	switch e {
+	case Briefing:
+		return true
+	case ComplianceCheck:
+		return true
+	case Intake:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AutoReplyKind.
 const (
 	Away    AutoReplyKind = "away"
@@ -1415,6 +1436,7 @@ const (
 	ErrorCodeAddressNotAllowed      ErrorCode = "address_not_allowed"
 	ErrorCodeAlreadyMember          ErrorCode = "already_member"
 	ErrorCodeAlreadySubscribed      ErrorCode = "already_subscribed"
+	ErrorCodeAssistantUnavailable   ErrorCode = "assistant_unavailable"
 	ErrorCodeAudienceTooSmall       ErrorCode = "audience_too_small"
 	ErrorCodeBadRequest             ErrorCode = "bad_request"
 	ErrorCodeBillingNotNeeded       ErrorCode = "billing_not_needed"
@@ -1484,6 +1506,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeAlreadyMember:
 		return true
 	case ErrorCodeAlreadySubscribed:
+		return true
+	case ErrorCodeAssistantUnavailable:
 		return true
 	case ErrorCodeAudienceTooSmall:
 		return true
@@ -3681,6 +3705,30 @@ func (e SubscriptionStatus) Valid() bool {
 	}
 }
 
+// Defines values for SuggestionStatus.
+const (
+	SuggestionStatusApproved  SuggestionStatus = "approved"
+	SuggestionStatusDismissed SuggestionStatus = "dismissed"
+	SuggestionStatusExpired   SuggestionStatus = "expired"
+	SuggestionStatusPending   SuggestionStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the SuggestionStatus enum.
+func (e SuggestionStatus) Valid() bool {
+	switch e {
+	case SuggestionStatusApproved:
+		return true
+	case SuggestionStatusDismissed:
+		return true
+	case SuggestionStatusExpired:
+		return true
+	case SuggestionStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskStatus.
 const (
 	TaskStatusDone TaskStatus = "done"
@@ -4811,6 +4859,32 @@ type ApiKeyPage struct {
 
 // ApiKeyRole The most a key may do: the permissions of this role. A key never does more than the member who made it can do now.
 type ApiKeyRole string
+
+// Assistant defines model for Assistant.
+type Assistant struct {
+	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary.
+	Assistant AssistantKind `json:"assistant"`
+
+	// Available Writ has built it and this server has an AI model. Only then can it be turned on.
+	Available bool `json:"available"`
+	Enabled   bool `json:"enabled"`
+
+	// UpdatedAt Null for a switch never saved.
+	UpdatedAt *time.Time `json:"updated_at"`
+}
+
+// AssistantInput defines model for AssistantInput.
+type AssistantInput struct {
+	Enabled bool `json:"enabled"`
+}
+
+// AssistantKind One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary.
+type AssistantKind string
+
+// AssistantList defines model for AssistantList.
+type AssistantList struct {
+	Data []Assistant `json:"data"`
+}
 
 // AuditEvent One sensitive action in the workspace.
 type AuditEvent struct {
@@ -8953,6 +9027,35 @@ type StarterItemType string
 // SubscriptionStatus `starting`: paid, and Writ is setting up the later months in Helcim; `active`: Helcim takes a payment every month; `cancelled`: stopped, in Writ or in Helcim; `failed`: Helcim did not take the later months, so only the first was paid (decision 0089).
 type SubscriptionStatus string
 
+// Suggestion defines model for Suggestion.
+type Suggestion struct {
+	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary.
+	Assistant AssistantKind `json:"assistant"`
+
+	// Body The assistant's work, shaped by the assistant. Written by AI, and labelled so wherever it is shown.
+	Body        map[string]interface{} `json:"body"`
+	CreatedAt   time.Time              `json:"created_at"`
+	DecidedAt   *time.Time             `json:"decided_at"`
+	DecidedBy   *openapi_types.UUID    `json:"decided_by"`
+	ExpiresAt   time.Time              `json:"expires_at"`
+	Id          openapi_types.UUID     `json:"id"`
+	PersonId    *openapi_types.UUID    `json:"person_id"`
+	Status      SuggestionStatus       `json:"status"`
+	SubjectId   openapi_types.UUID     `json:"subject_id"`
+	SubjectType string                 `json:"subject_type"`
+}
+
+// SuggestionPage defines model for SuggestionPage.
+type SuggestionPage struct {
+	Data []Suggestion `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// SuggestionStatus defines model for SuggestionStatus.
+type SuggestionStatus string
+
 // Tag defines model for Tag.
 type Tag struct {
 	CreatedAt time.Time          `json:"created_at"`
@@ -10767,6 +10870,19 @@ type ListSocialMessagesParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListSuggestionsParams defines parameters for ListSuggestions.
+type ListSuggestionsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit       *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+	Assistant   *AssistantKind      `form:"assistant,omitempty" json:"assistant,omitempty"`
+	SubjectType *string             `form:"subject_type,omitempty" json:"subject_type,omitempty"`
+	SubjectId   *openapi_types.UUID `form:"subject_id,omitempty" json:"subject_id,omitempty"`
+	Pending     *bool               `form:"pending,omitempty" json:"pending,omitempty"`
+}
+
 // ListTagsParams defines parameters for ListTags.
 type ListTagsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
@@ -11025,6 +11141,9 @@ type UpdateActivityJSONRequestBody = UpdateActivityRequest
 
 // CreateAPIKeyJSONRequestBody defines body for CreateAPIKey for application/json ContentType.
 type CreateAPIKeyJSONRequestBody = CreateApiKeyRequest
+
+// PutAssistantJSONRequestBody defines body for PutAssistant for application/json ContentType.
+type PutAssistantJSONRequestBody = AssistantInput
 
 // PutAutomaticMessageJSONRequestBody defines body for PutAutomaticMessage for application/json ContentType.
 type PutAutomaticMessageJSONRequestBody = AutomaticMessageInput
@@ -11577,6 +11696,12 @@ type ServerInterface interface {
 	// RevokeAPIKey Revoke an API key
 	// (DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id})
 	RevokeAPIKey(w http.ResponseWriter, r *http.Request, tenantId TenantId, apiKeyId ApiKeyId)
+	// ListAssistants The workspace's AI assistants and their switches
+	// (GET /v1/tenants/{tenant_id}/assistants)
+	ListAssistants(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// PutAssistant Turn an assistant on or off
+	// (PUT /v1/tenants/{tenant_id}/assistants/{assistant})
+	PutAssistant(w http.ResponseWriter, r *http.Request, tenantId TenantId, assistant AssistantKind)
 	// ListAuditEvents The workspace's audit log
 	// (GET /v1/tenants/{tenant_id}/audit-events)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAuditEventsParams)
@@ -12237,6 +12362,12 @@ type ServerInterface interface {
 	// ReplySocialThread Reply
 	// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
 	ReplySocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId)
+	// ListSuggestions What the assistants suggested
+	// (GET /v1/tenants/{tenant_id}/suggestions)
+	ListSuggestions(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSuggestionsParams)
+	// DismissSuggestion Throw a suggestion away
+	// (POST /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss)
+	DismissSuggestion(w http.ResponseWriter, r *http.Request, tenantId TenantId, suggestionId openapi_types.UUID)
 	// ListTags The tenant's tags
 	// (GET /v1/tenants/{tenant_id}/tags)
 	ListTags(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListTagsParams)
@@ -12882,6 +13013,18 @@ func (_ Unimplemented) CreateAPIKey(w http.ResponseWriter, r *http.Request, tena
 // RevokeAPIKey Revoke an API key
 // (DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id})
 func (_ Unimplemented) RevokeAPIKey(w http.ResponseWriter, r *http.Request, tenantId TenantId, apiKeyId ApiKeyId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAssistants The workspace's AI assistants and their switches
+// (GET /v1/tenants/{tenant_id}/assistants)
+func (_ Unimplemented) ListAssistants(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutAssistant Turn an assistant on or off
+// (PUT /v1/tenants/{tenant_id}/assistants/{assistant})
+func (_ Unimplemented) PutAssistant(w http.ResponseWriter, r *http.Request, tenantId TenantId, assistant AssistantKind) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -14202,6 +14345,18 @@ func (_ Unimplemented) ListSocialMessages(w http.ResponseWriter, r *http.Request
 // ReplySocialThread Reply
 // (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
 func (_ Unimplemented) ReplySocialThread(w http.ResponseWriter, r *http.Request, tenantId TenantId, threadId SocialThreadId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSuggestions What the assistants suggested
+// (GET /v1/tenants/{tenant_id}/suggestions)
+func (_ Unimplemented) ListSuggestions(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSuggestionsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DismissSuggestion Throw a suggestion away
+// (POST /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss)
+func (_ Unimplemented) DismissSuggestion(w http.ResponseWriter, r *http.Request, tenantId TenantId, suggestionId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -17466,6 +17621,67 @@ func (siw *ServerInterfaceWrapper) RevokeAPIKey(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RevokeAPIKey(w, r, tenantId, apiKeyId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAssistants operation middleware
+func (siw *ServerInterfaceWrapper) ListAssistants(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssistants(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutAssistant operation middleware
+func (siw *ServerInterfaceWrapper) PutAssistant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "assistant" -------------
+	var assistant AssistantKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "assistant", chi.URLParam(r, "assistant"), &assistant, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assistant", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutAssistant(w, r, tenantId, assistant)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -26170,6 +26386,148 @@ func (siw *ServerInterfaceWrapper) ReplySocialThread(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListSuggestions operation middleware
+func (siw *ServerInterfaceWrapper) ListSuggestions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSuggestionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "assistant" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "assistant", r.URL.Query(), &params.Assistant, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "assistant"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assistant", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "subject_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "subject_type", r.URL.Query(), &params.SubjectType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "subject_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subject_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "subject_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "subject_id", r.URL.Query(), &params.SubjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "subject_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subject_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "pending" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "pending", r.URL.Query(), &params.Pending, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pending"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pending", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSuggestions(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DismissSuggestion operation middleware
+func (siw *ServerInterfaceWrapper) DismissSuggestion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "suggestion_id" -------------
+	var suggestionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "suggestion_id", chi.URLParam(r, "suggestion_id"), &suggestionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "suggestion_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DismissSuggestion(w, r, tenantId, suggestionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTags operation middleware
 func (siw *ServerInterfaceWrapper) ListTags(w http.ResponseWriter, r *http.Request) {
 
@@ -27848,6 +28206,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/v1/tenants/{tenant_id}/activities/{activity_id}", wrapper.UpdateActivity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/assistants", wrapper.ListAssistants)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/assistants/{assistant}", wrapper.PutAssistant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/suggestions", wrapper.ListSuggestions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss", wrapper.DismissSuggestion)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/breaches", wrapper.ListBreaches)
@@ -37942,6 +38312,206 @@ func (response RevokeAPIKey500JSONResponse) VisitRevokeAPIKeyResponse(w http.Res
 type RevokeAPIKey503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response RevokeAPIKey503JSONResponse) VisitRevokeAPIKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistantsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type ListAssistantsResponseObject interface {
+	VisitListAssistantsResponse(w http.ResponseWriter) error
+}
+
+type ListAssistants200JSONResponse AssistantList
+
+func (response ListAssistants200JSONResponse) VisitListAssistantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistants401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAssistants401JSONResponse) VisitListAssistantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistants403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAssistants403JSONResponse) VisitListAssistantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistants404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListAssistants404JSONResponse) VisitListAssistantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistants500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAssistants500JSONResponse) VisitListAssistantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAssistantRequestObject struct {
+	TenantId  TenantId      `json:"tenant_id"`
+	Assistant AssistantKind `json:"assistant"`
+	Body      *PutAssistantJSONRequestBody
+}
+
+type PutAssistantResponseObject interface {
+	VisitPutAssistantResponse(w http.ResponseWriter) error
+}
+
+type PutAssistant200JSONResponse Assistant
+
+func (response PutAssistant200JSONResponse) VisitPutAssistantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAssistant400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutAssistant400JSONResponse) VisitPutAssistantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAssistant401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutAssistant401JSONResponse) VisitPutAssistantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAssistant403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response PutAssistant403JSONResponse) VisitPutAssistantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAssistant404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PutAssistant404JSONResponse) VisitPutAssistantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAssistant409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PutAssistant409JSONResponse) VisitPutAssistantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAssistant500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PutAssistant500JSONResponse) VisitPutAssistantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAssistant503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response PutAssistant503JSONResponse) VisitPutAssistantResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -62822,6 +63392,192 @@ func (response ReplySocialThread503JSONResponse) VisitReplySocialThreadResponse(
 	return err
 }
 
+type ListSuggestionsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListSuggestionsParams
+}
+
+type ListSuggestionsResponseObject interface {
+	VisitListSuggestionsResponse(w http.ResponseWriter) error
+}
+
+type ListSuggestions200JSONResponse SuggestionPage
+
+func (response ListSuggestions200JSONResponse) VisitListSuggestionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSuggestions400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListSuggestions400JSONResponse) VisitListSuggestionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSuggestions401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListSuggestions401JSONResponse) VisitListSuggestionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSuggestions403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListSuggestions403JSONResponse) VisitListSuggestionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSuggestions404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListSuggestions404JSONResponse) VisitListSuggestionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSuggestions500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListSuggestions500JSONResponse) VisitListSuggestionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissSuggestionRequestObject struct {
+	TenantId     TenantId           `json:"tenant_id"`
+	SuggestionId openapi_types.UUID `json:"suggestion_id"`
+}
+
+type DismissSuggestionResponseObject interface {
+	VisitDismissSuggestionResponse(w http.ResponseWriter) error
+}
+
+type DismissSuggestion200JSONResponse Suggestion
+
+func (response DismissSuggestion200JSONResponse) VisitDismissSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissSuggestion401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DismissSuggestion401JSONResponse) VisitDismissSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissSuggestion403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DismissSuggestion403JSONResponse) VisitDismissSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissSuggestion404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DismissSuggestion404JSONResponse) VisitDismissSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissSuggestion409JSONResponse struct{ ConflictJSONResponse }
+
+func (response DismissSuggestion409JSONResponse) VisitDismissSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissSuggestion500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DismissSuggestion500JSONResponse) VisitDismissSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTagsRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListTagsParams
@@ -66716,6 +67472,12 @@ type StrictServerInterface interface {
 	// RevokeAPIKey Revoke an API key
 	// (DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id})
 	RevokeAPIKey(ctx context.Context, request RevokeAPIKeyRequestObject) (RevokeAPIKeyResponseObject, error)
+	// ListAssistants The workspace's AI assistants and their switches
+	// (GET /v1/tenants/{tenant_id}/assistants)
+	ListAssistants(ctx context.Context, request ListAssistantsRequestObject) (ListAssistantsResponseObject, error)
+	// PutAssistant Turn an assistant on or off
+	// (PUT /v1/tenants/{tenant_id}/assistants/{assistant})
+	PutAssistant(ctx context.Context, request PutAssistantRequestObject) (PutAssistantResponseObject, error)
 	// ListAuditEvents The workspace's audit log
 	// (GET /v1/tenants/{tenant_id}/audit-events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
@@ -67376,6 +68138,12 @@ type StrictServerInterface interface {
 	// ReplySocialThread Reply
 	// (POST /v1/tenants/{tenant_id}/social-threads/{thread_id}/messages)
 	ReplySocialThread(ctx context.Context, request ReplySocialThreadRequestObject) (ReplySocialThreadResponseObject, error)
+	// ListSuggestions What the assistants suggested
+	// (GET /v1/tenants/{tenant_id}/suggestions)
+	ListSuggestions(ctx context.Context, request ListSuggestionsRequestObject) (ListSuggestionsResponseObject, error)
+	// DismissSuggestion Throw a suggestion away
+	// (POST /v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss)
+	DismissSuggestion(ctx context.Context, request DismissSuggestionRequestObject) (DismissSuggestionResponseObject, error)
 	// ListTags The tenant's tags
 	// (GET /v1/tenants/{tenant_id}/tags)
 	ListTags(ctx context.Context, request ListTagsRequestObject) (ListTagsResponseObject, error)
@@ -70139,6 +70907,66 @@ func (sh *strictHandler) RevokeAPIKey(w http.ResponseWriter, r *http.Request, te
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RevokeAPIKeyResponseObject); ok {
 		if err := validResponse.VisitRevokeAPIKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAssistants operation middleware
+func (sh *strictHandler) ListAssistants(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ListAssistantsRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAssistants(ctx, request.(ListAssistantsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssistants")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssistantsResponseObject); ok {
+		if err := validResponse.VisitListAssistantsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutAssistant operation middleware
+func (sh *strictHandler) PutAssistant(w http.ResponseWriter, r *http.Request, tenantId TenantId, assistant AssistantKind) {
+	var request PutAssistantRequestObject
+
+	request.TenantId = tenantId
+	request.Assistant = assistant
+
+	var body PutAssistantJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutAssistant(ctx, request.(PutAssistantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutAssistant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutAssistantResponseObject); ok {
+		if err := validResponse.VisitPutAssistantResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -76626,6 +77454,60 @@ func (sh *strictHandler) ReplySocialThread(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReplySocialThreadResponseObject); ok {
 		if err := validResponse.VisitReplySocialThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSuggestions operation middleware
+func (sh *strictHandler) ListSuggestions(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListSuggestionsParams) {
+	var request ListSuggestionsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSuggestions(ctx, request.(ListSuggestionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSuggestions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSuggestionsResponseObject); ok {
+		if err := validResponse.VisitListSuggestionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DismissSuggestion operation middleware
+func (sh *strictHandler) DismissSuggestion(w http.ResponseWriter, r *http.Request, tenantId TenantId, suggestionId openapi_types.UUID) {
+	var request DismissSuggestionRequestObject
+
+	request.TenantId = tenantId
+	request.SuggestionId = suggestionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DismissSuggestion(ctx, request.(DismissSuggestionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DismissSuggestion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DismissSuggestionResponseObject); ok {
+		if err := validResponse.VisitDismissSuggestionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -168,6 +168,10 @@ const (
 	// its register. Owners only, as the activity log is: a breach is often
 	// someone on the team's mistake, and working it reads who exported what.
 	BreachManage Permission = "breach.manage"
+	// AssistManage: turn the workspace's AI assistants on and off
+	// (decision 0094). Each assistant's work is seen and decided with the
+	// permissions of what it works on.
+	AssistManage Permission = "assist.manage"
 )
 
 // rolePermissions is the whole permission table: what each role may do.
@@ -183,7 +187,7 @@ var rolePermissions = map[Role][]Permission{
 		PaymentRead, PaymentRequest, PaymentManage, APIKeyManage, WebhookManage, MailboxManageOwn,
 		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage,
 		PetitionRead, PetitionWrite, PetitionManage, BillingManage, BreachReport, BreachManage,
-		EventRead, EventWrite, EventManage, MapRead},
+		EventRead, EventWrite, EventManage, MapRead, AssistManage},
 	RoleAdmin: {TenantRead, TenantUpdate, MemberRead, MemberManage,
 		PersonRead, PersonWrite, PersonDelete, ActivityManage, TagManage, FieldManage,
 		CaseRead, CaseWrite, CaseDelete, TopicManage, ListRead, ListManage, ImportManage, ExportManage,
@@ -192,7 +196,7 @@ var rolePermissions = map[Role][]Permission{
 		PaymentRead, PaymentRequest, APIKeyManage, WebhookManage, MailboxManageOwn,
 		MembershipRead, MembershipWrite, MembershipManage, ShiftRead, ShiftWrite, ShiftManage,
 		PetitionRead, PetitionWrite, PetitionManage, BreachReport,
-		EventRead, EventWrite, EventManage, MapRead},
+		EventRead, EventWrite, EventManage, MapRead, AssistManage},
 	RoleStaff: {TenantRead, MemberRead,
 		PersonRead, PersonWrite, PersonDelete,
 		CaseRead, CaseWrite, ListRead, ListManage, MailingWrite, FormRead,

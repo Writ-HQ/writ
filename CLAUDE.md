@@ -952,6 +952,21 @@ is off: the host is not chosen (sentry.io has no Canadian region). See
 for "Accept all" in the cookie box (cookie writ-cookie-choice, 180 days;
 "Cookie settings" in the footer; not on /app, /preview or embeds); see
 /docs/decisions/0072.
+The AI groundwork is in (module assist; GET and PUT
+/v1/tenants/{tenant_id}/assistants, GET .../suggestions, POST
+.../suggestions/{id}/dismiss; web Settings -> AI assistants): tables
+assist_settings, assist_suggestions and assist_usage; every assistant
+off until an owner or admin turns it on (assist.manage; 409
+assistant_unavailable until built: none is yet), suggestions that a
+person approves (assist.Approve, in the owning module's transaction)
+or dismisses, seen with the permissions of what they are about.
+assist.Model is the one interface: bedrock.Model (Claude through
+Bedrock's ca. inference profiles, Haiku 5.5 fast and Sonnet 5.5
+strong; ASSIST_MODEL=bedrock) or StandIn (ASSIST_DIR). Only the worker
+calls it, in River jobs; assist.Agent runs the tool loop (8 steps,
+outside text through assist.Untrusted) and assist.Metered keeps each
+workspace to ASSIST_MONTHLY_TOKENS a month. Terraform assist_enabled is
+off. See /docs/decisions/0094.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
@@ -980,8 +995,8 @@ for "Accept all" in the cookie box (cookie writ-cookie-choice, 180 days;
 ## Architecture rules
 - Modular monolith. Modules: auth, tenants, audit, contacts, cases,
   imports, messaging, social, activities, tasks, memberships, shifts,
-  petitions, breaches, events (package gatherings), geo, adminlog (more
-  later).
+  petitions, breaches, events (package gatherings), geo, adminlog,
+  assist (more later).
 - Each module owns its tables. A module never queries another module's
   tables; it calls that module's Go interface.
 - All business logic lives in Go. Next.js only renders and calls the API.
@@ -1032,7 +1047,9 @@ for "Accept all" in the cookie box (cookie writ-cookie-choice, 180 days;
 ## Canadian requirements
 - English and French for every user-facing string, email template, and
   error message, via next-intl. A test fails if a key is missing in fr.
-- All data stays in AWS ca-central-1.
+- All data stays in AWS ca-central-1. One exception: the AI assistants'
+  calls to Claude go through Bedrock's ca. profiles, which also use
+  ca-west-1 (Calgary); nothing is stored there (decision 0094).
 - Design for: consent records, data retention and deletion, breach
   notification, and no sale of personal data (voter data included).
 - Stay non-partisan in naming, copy, examples, and colours.

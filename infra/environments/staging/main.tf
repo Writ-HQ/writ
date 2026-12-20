@@ -83,6 +83,10 @@ module "staging" {
   meta             = var.meta
   webhooks_enabled = var.webhooks_enabled
 
+  # The AI assistants (decision 0094), once Bedrock is set up
+  # (docs/before-launch.md). Off until then.
+  assist_enabled = var.assist_enabled
+
   # Team members' own mailboxes, once MAILBOX_SECRET_KEY is set
   # (decision 0086). Off until then.
   own_mailboxes_enabled = var.own_mailboxes_enabled

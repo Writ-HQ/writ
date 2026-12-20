@@ -1923,7 +1923,8 @@
       "address_not_allowed": "Ce serveur n’est pas sur Internet.",
       "mailbox_required": "Connectez d’abord votre propre boîte courriel, dans Paramètres, Votre courriel.",
       "mailbox_needs_reconnect": "Votre boîte courriel doit être connectée de nouveau, dans Paramètres, Votre courriel.",
-      "domain_unavailable": "Ce domaine ne peut pas être utilisé."
+      "domain_unavailable": "Ce domaine ne peut pas être utilisé.",
+      "assistant_unavailable": "Cet assistant n’est pas encore offert."
     },
     "pager": {
       "label": "Pagination",
@@ -4420,6 +4421,7 @@
       },
       "activityLog": "Journal d’activité",
       "apiKeys": "Clés d’API",
+      "assistants": "Assistants IA",
       "webhooks": "Webhooks",
       "payments": {
         "title": "Paiements",
@@ -4699,6 +4701,7 @@
         "social_thread__linked": "a lié une conversation à une personne",
         "social_thread__replied": "a répondu à une conversation",
         "social_thread__unlinked": "a délié une conversation d’une personne",
+        "suggestion__dismissed": "a écarté une suggestion de l’IA",
         "tag__deleted": "a supprimé une étiquette",
         "tag__renamed": "a renommé une étiquette",
         "task__deleted": "a supprimé une tâche",
@@ -4710,6 +4713,8 @@
         "topic__renamed": "a renommé un sujet de dossier",
         "api_key__created": "a créé une clé d’API",
         "api_key__revoked": "a révoqué une clé d’API",
+        "assistant__turned_off": "a désactivé un assistant IA",
+        "assistant__turned_on": "a activé un assistant IA",
         "webhook__created": "a ajouté un point de terminaison de webhook",
         "webhook__updated": "a modifié un point de terminaison de webhook",
         "webhook__deleted": "a retiré un point de terminaison de webhook",
@@ -5043,6 +5048,33 @@
       "loadError": "Les clés d’API n’ont pas pu être chargées",
       "loadErrorBody": "Réessayez dans un instant.",
       "workspaceId": "Identifiant de l’espace de travail :"
+    },
+    "assistants": {
+      "title": "Assistants IA",
+      "description": "Des assistants qui lisent, rédigent et suggèrent. Une personne décide toujours; rien n’est envoyé ni modifié sans elle.",
+      "back": "Paramètres",
+      "privacy": "Lorsqu’un assistant est activé, ce qu’il lit est transmis à un modèle d’IA hébergé au Canada. Ces données ne servent pas à entraîner des modèles. Chaque suggestion est indiquée comme rédigée par l’IA.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "notYet": "Pas encore offert.",
+      "turnedOn": "Assistant activé",
+      "turnedOff": "Assistant désactivé",
+      "loadError": "Impossible de charger les assistants",
+      "loadErrorBody": "Réessayez dans un instant.",
+      "kinds": {
+        "compliance_check": {
+          "title": "Vérification de conformité",
+          "what": "Lit un envoi ou une publication avant sa diffusion et signale ce qui pourrait enfreindre les règles, comme un lien de désabonnement ou une version anglaise manquants."
+        },
+        "intake": {
+          "title": "Accueil",
+          "what": "Lit un nouveau message, trouve ou propose la personne et le dossier, et rédige une réponse qu’une personne vérifie."
+        },
+        "briefing": {
+          "title": "Bilan de la semaine",
+          "what": "Rédige un court résumé de la semaine pour les propriétaires et les administrateurs : ce qui est arrivé, ce qui attend et ce qui est en retard."
+        }
+      }
     },
     "signInMethods": {
       "title": "Votre connexion",

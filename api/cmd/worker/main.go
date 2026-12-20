@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/Writ-HQ/writ/api/internal/assist/bedrock"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/billing"
 	"github.com/Writ-HQ/writ/api/internal/cases"
@@ -106,6 +107,16 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		AppSecret:    strings.TrimSpace(getenv("META_APP_SECRET")),
 		GraphVersion: strings.TrimSpace(getenv("META_GRAPH_VERSION")),
 		TokenKey:     strings.TrimSpace(getenv("SOCIAL_TOKEN_KEY")),
+	})
+	if err != nil {
+		return err
+	}
+
+	// The AI assistants' model (decision 0094): Bedrock with
+	// ASSIST_MODEL=bedrock, the stand-in with ASSIST_DIR. No assistant
+	// is built yet, so nothing calls it; a half setup still stops here.
+	assistModel, _, err := bedrock.Setup(ctx, bedrock.Settings{
+		Model: getenv("ASSIST_MODEL"), Dir: getenv("ASSIST_DIR"), MonthlyTokens: getenv("ASSIST_MONTHLY_TOKENS"),
 	})
 	if err != nil {
 		return err
@@ -460,7 +471,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		logger.Warn("the worker's setup was not recorded for the admin panel", "error", err)
 	}
 	logger.Info("worker started", "concurrency", concurrency, "mail", mailer.Sender != nil,
-		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta), "malware_scan", scanQueueURL != "", "case_email", inboundProvider(inbound),
+		"mail_provider", mailProvider(sesOn, dir), "social", social.Mode(meta), "assist", bedrock.Mode(assistModel), "malware_scan", scanQueueURL != "", "case_email", inboundProvider(inbound),
 		"payments", payments.Mode(paymentProvider), "error_reporting", reportCfg.DSN != "")
 
 	<-ctx.Done()

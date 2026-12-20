@@ -296,6 +296,22 @@ variable "webhooks_enabled" {
   default     = false
 }
 
+variable "assist_enabled" {
+  description = "Turn on the AI assistants (decision 0094): ASSIST_MODEL=bedrock for the API and the worker, and let the worker call Claude through Bedrock's Canada inference profiles. Each workspace still turns each assistant on. A person sets Bedrock's data retention to none first."
+  type        = bool
+  default     = false
+}
+
+variable "assist_monthly_tokens" {
+  description = "Each workspace's AI allowance a month, in tokens (input and output together)."
+  type        = number
+  default     = 20000000
+  validation {
+    condition     = var.assist_monthly_tokens >= 1 && floor(var.assist_monthly_tokens) == var.assist_monthly_tokens
+    error_message = "assist_monthly_tokens must be a whole number, 1 or more."
+  }
+}
+
 variable "own_mailboxes_enabled" {
   description = "Create the MAILBOX_SECRET_KEY secret, give it to the API and the worker, and let the tasks reach mail servers on 465 and 587, so team members can send invitations from their own mailboxes (decision 0086). A person sets its value before deploying."
   type        = bool

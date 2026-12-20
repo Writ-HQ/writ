@@ -57,6 +57,7 @@ export type Permission =
   | "breach.report"
   | "breach.manage"
   | "map.read"
+  | "assist.manage"
   | "audit.read";
 
 const manager: readonly Permission[] = [
@@ -107,6 +108,7 @@ const manager: readonly Permission[] = [
   "event.write",
   "event.manage",
   "map.read",
+  "assist.manage",
 ];
 
 export const rolePermissions: Record<Role, readonly Permission[]> = {

@@ -20,6 +20,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/activities"
 	"github.com/Writ-HQ/writ/api/internal/apikeys"
+	"github.com/Writ-HQ/writ/api/internal/assist"
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/cases"
@@ -97,6 +98,9 @@ type Erased struct {
 	Petitions int64
 	// Events are their answers to events (decision 0071).
 	Events int64
+	// Suggestions are what AI assistants proposed about them (decision
+	// 0094).
+	Suggestions int64
 	// Conversations are the threads in the social inbox linked to them,
 	// conversations and comment threads, with the commenter's other
 	// comment threads on the same account (decision 0035).
@@ -174,6 +178,9 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 		if out.Tasks, err = tasks.PurgeTasksOf(ctx, tx, ids); err != nil {
 			return err
 		}
+		if out.Suggestions, err = assist.PurgeSuggestionsOf(ctx, tx, ids); err != nil {
+			return err
+		}
 		if out.Memberships, err = memberships.PurgeMembershipsOf(ctx, tx, ids); err != nil {
 			return err
 		}
@@ -207,7 +214,7 @@ func Erase(ctx context.Context, db database.Beginner, store files.Store, key con
 			TenantID: tenantID, Action: "person.erased", EntityType: "person", EntityID: personID,
 			Metadata: map[string]any{
 				"reason": reason, "people": out.People, "cases": out.Cases, "documents": out.Documents, "conversations": out.Conversations,
-				"activities": out.Activities, "tasks": out.Tasks, "memberships": out.Memberships, "volunteering": out.Volunteering, "petitions": out.Petitions, "events": out.Events, "imports": out.Imports, "exports": out.Exports, "fingerprints": out.Fingerprints,
+				"activities": out.Activities, "tasks": out.Tasks, "memberships": out.Memberships, "volunteering": out.Volunteering, "petitions": out.Petitions, "events": out.Events, "suggestions": out.Suggestions, "imports": out.Imports, "exports": out.Exports, "fingerprints": out.Fingerprints,
 			},
 		})
 	})
@@ -288,6 +295,13 @@ type Purged struct {
 	// (decision 0059). They hold ids only, so their removal is not
 	// recorded in the audit log.
 	WebhookDeliveries int64
+	// Suggestions are AI assistants' suggestions older than
+	// assist.SuggestionsKept, and those about people purged (decision
+	// 0094).
+	Suggestions int64
+	// AssistUsage is the per-day token counts older than
+	// assist.UsageKept. Numbers only, so not recorded in the audit log.
+	AssistUsage int64
 	// APIKeyUses are API keys' per-day request counts older than
 	// apikeys.UsesKept (decision 0056). They hold ids only, so their
 	// removal is not recorded in the audit log.
@@ -354,6 +368,8 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 		out.AuditEvents += got.AuditEvents
 		out.WebhookDeliveries += got.WebhookDeliveries
 		out.APIKeyUses += got.APIKeyUses
+		out.Suggestions += got.Suggestions
+		out.AssistUsage += got.AssistUsage
 	}
 	err = database.WithPurge(ctx, db, uuid.Nil, func(tx pgx.Tx) error {
 		var err error
@@ -436,6 +452,14 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 			return err
 		}
 		out.Tasks += deletedTasks
+		if out.Suggestions, err = assist.PurgeSuggestionsOf(ctx, tx, people); err != nil {
+			return err
+		}
+		oldSuggestions, err := assist.PurgeOldSuggestions(ctx, tx, now)
+		if err != nil {
+			return err
+		}
+		out.Suggestions += oldSuggestions
 		if out.Memberships, err = memberships.PurgeMembershipsOf(ctx, tx, people); err != nil {
 			return err
 		}
@@ -527,7 +551,10 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.APIKeyUses, err = apikeys.PurgeUses(ctx, tx, now); err != nil {
 			return err
 		}
-		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations+out.Activities+out.Tasks+out.Memberships+out.Volunteering+out.Petitions+out.Events == 0 {
+		if out.AssistUsage, err = assist.PurgeUsage(ctx, tx, now); err != nil {
+			return err
+		}
+		if out.People+out.Cases+out.Documents+out.Emails+out.ImportFiles+out.Signups+out.Conversations+out.Posts+out.Pictures+out.AuditEvents+out.Organisations+out.Activities+out.Tasks+out.Memberships+out.Volunteering+out.Petitions+out.Events+out.Suggestions == 0 {
 			return nil
 		}
 		return audit.Record(ctx, tx, audit.Event{
@@ -538,7 +565,8 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 				"posts": out.Posts, "pictures": out.Pictures, "audit_events": out.AuditEvents,
 				"organisations": out.Organisations, "activities": out.Activities, "tasks": out.Tasks,
 				"memberships": out.Memberships, "volunteering": out.Volunteering, "petitions": out.Petitions,
-				"events": out.Events,
+				"suggestions": out.Suggestions,
+				"events":      out.Events,
 			},
 		})
 	})

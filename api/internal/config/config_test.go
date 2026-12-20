@@ -542,3 +542,31 @@ func TestLoadErrorReportKey(t *testing.T) {
 		t.Errorf("a short key: %v, want refused without the key in the error", err)
 	}
 }
+
+func TestLoadAssist(t *testing.T) {
+	cfg, err := Load(required(nil))
+	if err != nil || cfg.AssistConfigured() || cfg.AssistMonthlyTokens != defaultAssistMonthlyTokens {
+		t.Errorf("by default the assistants should be off: %+v %v", cfg.AssistConfigured(), err)
+	}
+	for _, overrides := range []map[string]string{
+		{"ASSIST_MODEL": "bedrock"},
+		{"ASSIST_DIR": "/tmp/assist", "ASSIST_MONTHLY_TOKENS": "1000"},
+	} {
+		cfg, err := Load(required(overrides))
+		if err != nil || !cfg.AssistConfigured() {
+			t.Errorf("Load(%v): configured %v, error %v", overrides, cfg.AssistConfigured(), err)
+		}
+	}
+	if cfg, _ := Load(required(map[string]string{"ASSIST_DIR": "/tmp/a", "ASSIST_MONTHLY_TOKENS": "1000"})); cfg.AssistMonthlyTokens != 1000 {
+		t.Errorf("AssistMonthlyTokens = %d", cfg.AssistMonthlyTokens)
+	}
+	for name, overrides := range map[string]map[string]string{
+		"ASSIST_MODEL and ASSIST_DIR": {"ASSIST_MODEL": "bedrock", "ASSIST_DIR": "/tmp/assist"},
+		"ASSIST_MODEL":                {"ASSIST_MODEL": "openai"},
+		"ASSIST_MONTHLY_TOKENS":       {"ASSIST_MONTHLY_TOKENS": "-5"},
+	} {
+		if _, err := Load(required(overrides)); err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("Load(%v) error = %v, want one about %s", overrides, err, name)
+		}
+	}
+}

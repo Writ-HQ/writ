@@ -176,6 +176,9 @@ const (
 	// DomainUnavailable: the sending domain cannot be used; it never says
 	// why (decision 0091).
 	DomainUnavailable Code = oapi.ErrorCodeDomainUnavailable
+	// AssistantUnavailable: the AI assistant is not built yet, so it
+	// cannot be turned on (409; decision 0094).
+	AssistantUnavailable Code = oapi.ErrorCodeAssistantUnavailable
 )
 
 // Codes lists every error code.
@@ -239,6 +242,7 @@ var Codes = []Code{
 	MailboxRequired,
 	MailboxNeedsReconnect,
 	DomainUnavailable,
+	AssistantUnavailable,
 }
 
 // DetailCode is the value of the `code` field of an error detail: the reason

@@ -138,6 +138,16 @@ type Config struct {
 	BillingWebhookVerifier string
 	BillingDir             string
 	BillingPlans           billing.Plans
+	// AssistModel is "bedrock" to give the AI assistants Claude on Amazon
+	// Bedrock through its Canada profiles (ASSIST_MODEL, decision 0094),
+	// with credentials from the AWS chain; AssistDir puts the stand-in
+	// model in its place for development (ASSIST_DIR), writing each call
+	// to a file there. Set one, not both; neither leaves the assistants
+	// off. AssistMonthlyTokens is each workspace's allowance a month
+	// (ASSIST_MONTHLY_TOKENS; assist.DefaultMonthlyTokens without it).
+	AssistModel         string
+	AssistDir           string
+	AssistMonthlyTokens int64
 	// SocialDir is where the stand-in for Meta writes replies (SOCIAL_DIR,
 	// decision 0024), for development: it connects made-up accounts and
 	// takes replies. Empty, and without MetaAppID, both are off. It needs
@@ -364,6 +374,23 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, errors.New("META_VERIFY_TOKEN: must be at least 16 characters"))
 	}
 
+	cfg.AssistModel = strings.TrimSpace(getenv("ASSIST_MODEL"))
+	cfg.AssistDir = strings.TrimSpace(getenv("ASSIST_DIR"))
+	switch {
+	case cfg.AssistModel != "" && cfg.AssistModel != "bedrock":
+		errs = append(errs, fmt.Errorf("ASSIST_MODEL: %q is not a model Writ knows (bedrock)", cfg.AssistModel))
+	case cfg.AssistModel != "" && cfg.AssistDir != "":
+		errs = append(errs, errors.New("ASSIST_MODEL and ASSIST_DIR: set one, not both (Bedrock or the stand-in)"))
+	}
+	cfg.AssistMonthlyTokens = defaultAssistMonthlyTokens
+	if v := strings.TrimSpace(getenv("ASSIST_MONTHLY_TOKENS")); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n < 1 {
+			errs = append(errs, errors.New("ASSIST_MONTHLY_TOKENS: must be a whole number of tokens, 1 or more"))
+		}
+		cfg.AssistMonthlyTokens = n
+	}
+
 	cfg.SocialDir = strings.TrimSpace(getenv("SOCIAL_DIR"))
 	if v := strings.TrimSpace(getenv("SOCIAL_TOKEN_KEY")); v != "" {
 		key, err := base64.StdEncoding.DecodeString(v)
@@ -539,6 +566,10 @@ func loadSignIn(cfg *Config, getenv func(string) string) []error {
 // accepted.
 const minErasureKeyBytes = 32
 
+// defaultAssistMonthlyTokens is assist.DefaultMonthlyTokens, which config
+// cannot import.
+const defaultAssistMonthlyTokens = 20_000_000
+
 var (
 	metaAppIDShape = regexp.MustCompile(`^[0-9]{5,20}$`)
 	// passkeyDomainShape is a host name: WebAuthn's relying party id.
@@ -555,6 +586,12 @@ func webOrigin(v string) (string, error) {
 		return "", fmt.Errorf("%q is not a web address with nothing after the host, such as https://app.example.org", v)
 	}
 	return u.Scheme + "://" + strings.ToLower(u.Host), nil
+}
+
+// AssistConfigured says whether this server has an AI model for the
+// assistants: Bedrock or the stand-in.
+func (c Config) AssistConfigured() bool {
+	return c.AssistModel != "" || c.AssistDir != ""
 }
 
 // ClicksCounted says whether clicks on mailings' links are counted: the

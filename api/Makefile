@@ -36,6 +36,9 @@ export MAIL_FROM MAIL_DIR PUBLIC_API_URL WEB_URL
 # Facebook and Instagram (decisions 0024 and 0029): the stand-in
 # (SOCIAL_DIR) or the real Meta app, as set in ../.env.
 export SOCIAL_DIR SOCIAL_TOKEN_KEY META_APP_ID META_APP_SECRET META_VERIFY_TOKEN META_GRAPH_VERSION
+# AI assistants (decision 0094): the stand-in (ASSIST_DIR) or Bedrock,
+# as set in ../.env.
+export ASSIST_DIR ASSIST_MODEL ASSIST_MONTHLY_TOKENS
 # Webhooks (decision 0059), as set in ../.env.
 export WEBHOOK_SECRET_KEY
 # Own mailboxes (decision 0086): the same key for the API and the worker.

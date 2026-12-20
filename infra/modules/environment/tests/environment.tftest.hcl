@@ -1500,3 +1500,51 @@ run "own_mailboxes_on" {
     error_message = "The tasks reach mail servers on 465 and 587 only, never 25."
   }
 }
+
+run "assist_off_by_default" {
+  command = plan
+
+  variables {
+    worker_enabled = true
+  }
+
+  assert {
+    condition = (length(aws_iam_role_policy.worker_assist) == 0 &&
+      !contains(keys(local.api_environment), "ASSIST_MODEL") &&
+    !contains(keys(local.worker_environment), "ASSIST_MODEL"))
+    error_message = "Without assist_enabled nothing may call Bedrock and the assistants stay off."
+  }
+}
+
+run "assist_on" {
+  command = plan
+
+  variables {
+    assist_enabled        = true
+    assist_monthly_tokens = 5000000
+    worker_enabled        = true
+  }
+
+  assert {
+    condition = (local.api_environment["ASSIST_MODEL"] == "bedrock" &&
+      local.worker_environment["ASSIST_MODEL"] == "bedrock" &&
+    local.worker_environment["ASSIST_MONTHLY_TOKENS"] == "5000000")
+    error_message = "The API and the worker both know the model is Bedrock."
+  }
+  assert {
+    condition = (length(aws_iam_role_policy.worker_assist) == 1 &&
+      alltrue([for r in flatten([for s in data.aws_iam_policy_document.worker_assist[0].statement : s.resources]) :
+    startswith(r, "arn:aws:bedrock:ca-central-1:") || startswith(r, "arn:aws:bedrock:ca-west-1:")]))
+    error_message = "The worker may call models in Canada only."
+  }
+}
+
+run "assist_monthly_tokens_must_be_whole" {
+  command = plan
+
+  variables {
+    assist_monthly_tokens = 0
+  }
+
+  expect_failures = [var.assist_monthly_tokens]
+}
