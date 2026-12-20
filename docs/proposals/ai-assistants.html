@@ -517,6 +517,7 @@
     <li><b>One new module, <code>assist</code>,</b> owning its own tables (suggestions and their outcome), under row-level security like every other tenant table, with a test proving another tenant can't read or write them.</li>
     <li><b>The model sits behind Writ's own Go interface,</b> like SES and Meta do today, with a stand-in for development and tests. Switching provider is a change in one place.</li>
     <li><b>Assistants run as River jobs,</b> enqueued in the same transaction as the change that triggers them, with ids only in their arguments, never personal data.</li>
+    <li><b>No Step Functions, Lambda or Bedrock Agents.</b> Model calls are Bedrock's Converse API from the worker, in Go. River already gives retries, steps scheduled weeks ahead and at-most-once; a Lambda would need its own copy of tenant isolation and permission checks.</li>
     <li><b>Their tools are Writ's own services:</b> find a person, check duplicates, read a case, build a filter. They call these as the user, through the same permission checks, never by reading tables directly.</li>
     <li><b>A suggestion is data, not an action.</b> Approving it runs the normal path, such as opening a case or sending through the existing job, so sending at most once, consent checks and the audit log all still apply.</li>
     <li><b>API first.</b> New endpoints go in the OpenAPI spec before code, as always; every new screen and string in English and French.</li>
@@ -537,7 +538,7 @@
       <tr><td class="name">Proposed choice</td><td><b>Sonnet 5.5 for drafting, checking and the case agent; Haiku 5.5 for sorting and short jobs</b>, both through the <code>ca.</code> profiles, behind Writ's own Go interface (section 5).</td></tr>
     </tbody>
   </table>
-  <p class="verify">Before the first real use: set retention to <code>none</code> in ca-central-1 (an account change, by a person) and confirm Sonnet 5.5 and Haiku 5.5 accept it (Bedrock lists each model's allowed modes); request access to both models; and decide whether Calgary is acceptable. CLAUDE.md says all data stays in ca-central-1, and the Canada profile may answer from ca-west-1. Both are in Canada, which is the landing page's promise, but it widens CLAUDE.md's rule and needs a decision note. Prices per word are on AWS's Bedrock pricing page; cost per office is still to estimate from pilot volumes (section 9).</p>
+  <p class="verify">Before the first real use: set retention to <code>none</code> in ca-central-1 (an account change, by a person) and confirm Sonnet 5.5 and Haiku 5.5 accept it (Bedrock lists each model's allowed modes); and request access to both models. <b>Calgary is agreed</b> (21 December 2026): the Canada profile may answer from ca-west-1. Both Regions are in Canada, which is the landing page's promise; it widens CLAUDE.md's ca-central-1 rule for model calls only, so a decision note and CLAUDE.md change come with phase 0. Prices per word are on AWS's Bedrock pricing page; cost per office is still to estimate from pilot volumes (section 9).</p>
 </section>
 
 <!-- 6 Phasing -->
@@ -583,7 +584,7 @@
   <table>
     <thead><tr><th>Risk or question</th><th>Detail and response</th></tr></thead>
     <tbody>
-      <tr><td class="name">Model hosted in Canada</td><td>The promise that data stays in Canada must hold for the model too. Checked 21 December 2026 (5a): Claude Sonnet 5.5 and Haiku 5.5 run through Bedrock's Canada profile (Montreal and Calgary only), and neither AWS nor Anthropic trains on the data. <span class="verify">Still to do: set retention to <code>none</code> and decide on Calgary.</span></td></tr>
+      <tr><td class="name">Model hosted in Canada</td><td>The promise that data stays in Canada must hold for the model too. Checked 21 December 2026 (5a): Claude Sonnet 5.5 and Haiku 5.5 run through Bedrock's Canada profile (Montreal and Calgary only), and neither AWS nor Anthropic trains on the data. Calgary is agreed. <span class="verify">Still to do: set retention to <code>none</code>.</span></td></tr>
       <tr><td class="name">Sign-in still in the US</td><td>Separate from this proposal, but the same promise: Zitadel moves to Canada first (issue #86).</td></tr>
       <tr><td class="name">Wrong suggestions</td><td>An assistant may pick the wrong person or topic. Answer: low-confidence guesses are questions, nothing leaves without approval unless the office allowed it, and the approval rate is measured.</td></tr>
       <tr><td class="name">The case agent acts alone wrongly</td><td>A routine message goes out that the office would not have sent. Answer: only low-stakes kinds can be trusted, levels drop back on any edit or undo, every such step is in the daily digest, and messages per case are capped. The office stays responsible for what it sends, and the setting says so. <span class="verify">Wording to review with the lawyers.</span></td></tr>
@@ -596,7 +597,7 @@
     </tbody>
   </table>
   <div class="note">
-    <p><b>Decision wanted.</b> Agree the rules in section 3, agree Claude Sonnet 5.5 and Haiku 5.5 through Bedrock's Canada profile, with Calgary allowed (5a), approve phase 0 and phase 1 (compliance checker and inbox drafts) to start once the pilot is running, and agree in principle to earned autonomy for the case agent (4.7).</p>
+    <p><b>Decision wanted.</b> Agree the rules in section 3, agree Claude Sonnet 5.5 and Haiku 5.5 through Bedrock's Canada profile (5a; Calgary already agreed), approve phase 0 and phase 1 (compliance checker and inbox drafts) to start once the pilot is running, and agree in principle to earned autonomy for the case agent (4.7).</p>
   </div>
 </section>
 
