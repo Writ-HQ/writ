@@ -265,11 +265,23 @@ func (h *Handler) ApproveSuggestion(ctx context.Context, req oapi.ApproveSuggest
 	if err != nil {
 		return nil, err
 	}
-	summary := ""
-	if req.Body != nil && req.Body.Summary != nil {
-		summary = *req.Body.Summary
+	var in ApproveInput
+	if b := req.Body; b != nil {
+		if b.Summary != nil {
+			in.Summary = *b.Summary
+		}
+		in.Briefing.Headline = b.Headline
+		if b.Themes != nil {
+			in.Briefing.HasThemes = true
+			for _, t := range *b.Themes {
+				in.Briefing.Themes = append(in.Briefing.Themes, BriefingTheme{Theme: t.Theme, Cases: int64(t.Cases)})
+			}
+		}
+		if b.Solved != nil {
+			in.Briefing.HasSolved, in.Briefing.Solved = true, *b.Solved
+		}
 	}
-	out, err := h.service.Approve(ctx, user, m, uuid.UUID(req.SuggestionId), summary)
+	out, err := h.service.Approve(ctx, user, m, uuid.UUID(req.SuggestionId), in)
 	var applyErr *ApplyError
 	switch {
 	case errors.As(err, &applyErr):
@@ -282,6 +294,9 @@ func (h *Handler) ApproveSuggestion(ctx context.Context, req oapi.ApproveSuggest
 	case errors.Is(err, ErrNotPending):
 		return oapi.ApproveSuggestion409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
 			apierror.Conflict, "The suggestion is no longer waiting."))}, nil
+	case errors.Is(err, ErrNoMail):
+		return oapi.ApproveSuggestion503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(apierror.New(ctx,
+			apierror.ProviderNotConfigured, "This server cannot send email."))}, nil
 	case errors.Is(err, ErrNothingToApprove):
 		return oapi.ApproveSuggestion409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
 			apierror.Conflict, "The suggestion proposes nothing to do."))}, nil
@@ -292,5 +307,31 @@ func (h *Handler) ApproveSuggestion(ctx context.Context, req oapi.ApproveSuggest
 	if err != nil {
 		return nil, err
 	}
-	return oapi.ApproveSuggestion200JSONResponse{Suggestion: s, PersonId: out.PersonID, CaseId: out.CaseID, CaseNumber: out.CaseNumber}, nil
+	resp := oapi.ApproveSuggestion200JSONResponse{Suggestion: s}
+	if out.CaseID != uuid.Nil {
+		resp.PersonId, resp.CaseId, resp.CaseNumber = &out.PersonID, &out.CaseID, &out.CaseNumber
+	}
+	return resp, nil
+}
+
+// WriteBriefing queues this week's briefing.
+func (h *Handler) WriteBriefing(ctx context.Context, _ oapi.WriteBriefingRequestObject) (oapi.WriteBriefingResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	subject, at, err := h.service.WriteBriefing(ctx, user, m)
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return oapi.WriteBriefing403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrAssistantOff):
+		return oapi.WriteBriefing409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.AssistantOff, "The weekly briefing is off in this workspace."))}, nil
+	case errors.Is(err, ErrNotConfigured):
+		return oapi.WriteBriefing503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(apierror.New(ctx,
+			apierror.ProviderNotConfigured, "This server has no AI model."))}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.WriteBriefing202JSONResponse{SubjectId: subject, RequestedAt: at}, nil
 }

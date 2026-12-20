@@ -41,6 +41,84 @@ func (q *Queries) AddCaseNote(ctx context.Context, arg AddCaseNoteParams) (CaseN
 	return i, err
 }
 
+const caseSummariesClosedSince = `-- name: CaseSummariesClosedSince :many
+SELECT c.summary, t.name AS topic
+FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
+WHERE c.deleted_at IS NULL AND c.closed_at >= $1::timestamptz
+ORDER BY c.closed_at DESC
+LIMIT $2
+`
+
+type CaseSummariesClosedSinceParams struct {
+	Since    time.Time
+	PageSize int32
+}
+
+type CaseSummariesClosedSinceRow struct {
+	Summary string
+	Topic   *string
+}
+
+func (q *Queries) CaseSummariesClosedSince(ctx context.Context, arg CaseSummariesClosedSinceParams) ([]CaseSummariesClosedSinceRow, error) {
+	rows, err := q.db.Query(ctx, caseSummariesClosedSince, arg.Since, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CaseSummariesClosedSinceRow{}
+	for rows.Next() {
+		var i CaseSummariesClosedSinceRow
+		if err := rows.Scan(&i.Summary, &i.Topic); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const caseSummariesOpenedSince = `-- name: CaseSummariesOpenedSince :many
+SELECT c.summary, t.name AS topic
+FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
+WHERE c.deleted_at IS NULL AND c.created_at >= $1::timestamptz
+ORDER BY c.id DESC
+LIMIT $2
+`
+
+type CaseSummariesOpenedSinceParams struct {
+	Since    time.Time
+	PageSize int32
+}
+
+type CaseSummariesOpenedSinceRow struct {
+	Summary string
+	Topic   *string
+}
+
+// CaseSummariesOpenedSince and ...ClosedSince return the summaries of cases opened or closed
+// from a time, newest first, with their topic.
+func (q *Queries) CaseSummariesOpenedSince(ctx context.Context, arg CaseSummariesOpenedSinceParams) ([]CaseSummariesOpenedSinceRow, error) {
+	rows, err := q.db.Query(ctx, caseSummariesOpenedSince, arg.Since, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CaseSummariesOpenedSinceRow{}
+	for rows.Next() {
+		var i CaseSummariesOpenedSinceRow
+		if err := rows.Scan(&i.Summary, &i.Topic); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countCaseActivity = `-- name: CountCaseActivity :one
 SELECT
 	count(*) FILTER (WHERE created_at >= $1::timestamptz) AS opened_this,
@@ -114,6 +192,66 @@ func (q *Queries) CountCasesNeedingAttention(ctx context.Context, arg CountCases
 	var i CountCasesNeedingAttentionRow
 	err := row.Scan(&i.Overdue, &i.Quiet, &i.Unassigned)
 	return i, err
+}
+
+const countCasesOpenNow = `-- name: CountCasesOpenNow :one
+SELECT
+	count(*) FILTER (WHERE status = 'waiting') AS waiting,
+	count(*) FILTER (WHERE due_on < $1::date) AS overdue,
+	count(*) AS open
+FROM cases
+WHERE deleted_at IS NULL AND status <> 'closed'
+`
+
+type CountCasesOpenNowRow struct {
+	Waiting int64
+	Overdue int64
+	Open    int64
+}
+
+// CountCasesOpenNow counts the open cases, those waiting (on an agency or the
+// person) and those past their due date, for the weekly briefing.
+func (q *Queries) CountCasesOpenNow(ctx context.Context, today time.Time) (CountCasesOpenNowRow, error) {
+	row := q.db.QueryRow(ctx, countCasesOpenNow, today)
+	var i CountCasesOpenNowRow
+	err := row.Scan(&i.Waiting, &i.Overdue, &i.Open)
+	return i, err
+}
+
+const countCasesOpenedByTopic = `-- name: CountCasesOpenedByTopic :many
+SELECT t.name AS topic, count(*) AS cases
+FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
+WHERE c.deleted_at IS NULL AND c.created_at >= $1::timestamptz
+GROUP BY t.name
+ORDER BY count(*) DESC, t.name
+LIMIT 20
+`
+
+type CountCasesOpenedByTopicRow struct {
+	Topic *string
+	Cases int64
+}
+
+// CountCasesOpenedByTopic counts the cases opened from a time, by topic
+// (null for none), most first.
+func (q *Queries) CountCasesOpenedByTopic(ctx context.Context, since time.Time) ([]CountCasesOpenedByTopicRow, error) {
+	rows, err := q.db.Query(ctx, countCasesOpenedByTopic, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountCasesOpenedByTopicRow{}
+	for rows.Next() {
+		var i CountCasesOpenedByTopicRow
+		if err := rows.Scan(&i.Topic, &i.Cases); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const createCase = `-- name: CreateCase :one

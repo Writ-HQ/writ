@@ -347,6 +347,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Cases: cases.NewService(pool),
 	}
 	river.AddWorker(workers, &assist.IntakeWorker{DB: pool, Model: assistModel, Monthly: assistMonthly, Services: intakeServices})
+	// The weekly briefing (decision 0097): written on Monday mornings,
+	// emailed to the owners once approved.
+	river.AddWorker(workers, &assist.BriefingScanWorker{DB: pool})
+	river.AddWorker(workers, &assist.BriefingWorker{DB: pool, Model: assistModel, Monthly: assistMonthly})
+	river.AddWorker(workers, &assist.BriefingSendWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.SuspensionNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.ErrorAlertWorker{DB: pool, Mailer: mailer})
 	// Attempts to pay through Helcim whose page closed are looked for
@@ -380,6 +385,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &billing.TransactionWorker{DB: pool, Provider: billingProvider, Plans: billingPlans})
 
 	periodic := []*river.PeriodicJob{messaging.AutomaticScanJob(), geo.ScanJob()}
+	if assistModel != nil {
+		periodic = append(periodic, assist.BriefingScanJob())
+	}
 	if billingProvider != nil {
 		periodic = append(periodic, billing.SyncJob())
 	}

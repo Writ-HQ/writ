@@ -891,6 +891,45 @@ func (e BreachStatus) Valid() bool {
 	}
 }
 
+// Defines values for BriefingBodyLanguage.
+const (
+	BriefingBodyLanguageEn BriefingBodyLanguage = "en"
+	BriefingBodyLanguageFr BriefingBodyLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the BriefingBodyLanguage enum.
+func (e BriefingBodyLanguage) Valid() bool {
+	switch e {
+	case BriefingBodyLanguageEn:
+		return true
+	case BriefingBodyLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BriefingBodyOutcome.
+const (
+	BriefingBodyOutcomeFailed        BriefingBodyOutcome = "failed"
+	BriefingBodyOutcomeOverAllowance BriefingBodyOutcome = "over_allowance"
+	BriefingBodyOutcomePrepared      BriefingBodyOutcome = "prepared"
+)
+
+// Valid indicates whether the value is a known member of the BriefingBodyOutcome enum.
+func (e BriefingBodyOutcome) Valid() bool {
+	switch e {
+	case BriefingBodyOutcomeFailed:
+		return true
+	case BriefingBodyOutcomeOverAllowance:
+		return true
+	case BriefingBodyOutcomePrepared:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaseClearableField.
 const (
 	CaseClearableFieldAgency          CaseClearableField = "agency"
@@ -5033,8 +5072,13 @@ type ApiKeyRole string
 
 // ApproveSuggestionInput defines model for ApproveSuggestionInput.
 type ApproveSuggestionInput struct {
-	// Summary The case's summary, instead of the one drafted.
-	Summary *string `json:"summary,omitempty"`
+	// Headline The briefing's opening line, instead of the one written.
+	Headline *string   `json:"headline,omitempty"`
+	Solved   *[]string `json:"solved,omitempty"`
+
+	// Summary The case's summary, instead of the one drafted (intake).
+	Summary *string          `json:"summary,omitempty"`
+	Themes  *[]BriefingTheme `json:"themes,omitempty"`
 }
 
 // Assistant defines model for Assistant.
@@ -5387,6 +5431,45 @@ type BreachPart string
 
 // BreachStatus defines model for BreachStatus.
 type BreachStatus string
+
+// BriefingBody The body of a `briefing` suggestion. Counts and topics are Writ's; headline, themes and solved are written by AI from the summaries of the week's cases, without names, and are empty when `outcome` is `over_allowance` or `failed`.
+type BriefingBody struct {
+	Counts struct {
+		Closed     int `json:"closed"`
+		ClosedLast int `json:"closed_last"`
+		Open       int `json:"open"`
+		Opened     int `json:"opened"`
+		OpenedLast int `json:"opened_last"`
+		Overdue    int `json:"overdue"`
+		Waiting    int `json:"waiting"`
+	} `json:"counts"`
+	Headline string               `json:"headline"`
+	Language BriefingBodyLanguage `json:"language"`
+	Outcome  BriefingBodyOutcome  `json:"outcome"`
+	Solved   []string             `json:"solved"`
+	Themes   []BriefingTheme      `json:"themes"`
+	Topics   []struct {
+		Cases int `json:"cases"`
+
+		// Topic Empty for cases with no topic.
+		Topic string `json:"topic"`
+	} `json:"topics"`
+
+	// WeekOf The Monday the week started.
+	WeekOf openapi_types.Date `json:"week_of"`
+}
+
+// BriefingBodyLanguage defines model for BriefingBody.Language.
+type BriefingBodyLanguage string
+
+// BriefingBodyOutcome defines model for BriefingBody.Outcome.
+type BriefingBodyOutcome string
+
+// BriefingTheme defines model for BriefingTheme.
+type BriefingTheme struct {
+	Cases int    `json:"cases"`
+	Theme string `json:"theme"`
+}
 
 // Case A case. Everything here is personal data.
 type Case struct {
@@ -9330,12 +9413,12 @@ type Suggestion struct {
 	SubjectType string                 `json:"subject_type"`
 }
 
-// SuggestionApplied defines model for SuggestionApplied.
+// SuggestionApplied The suggestion, and for intake the person and case it used.
 type SuggestionApplied struct {
-	CaseId     openapi_types.UUID `json:"case_id"`
-	CaseNumber int64              `json:"case_number"`
-	PersonId   openapi_types.UUID `json:"person_id"`
-	Suggestion Suggestion         `json:"suggestion"`
+	CaseId     *openapi_types.UUID `json:"case_id,omitempty"`
+	CaseNumber *int64              `json:"case_number,omitempty"`
+	PersonId   *openapi_types.UUID `json:"person_id,omitempty"`
+	Suggestion Suggestion          `json:"suggestion"`
 }
 
 // SuggestionPage defines model for SuggestionPage.
@@ -12046,6 +12129,9 @@ type ServerInterface interface {
 	// ReopenBreach Reopen a closed breach
 	// (POST /v1/tenants/{tenant_id}/breaches/{breach_id}/reopen)
 	ReopenBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId)
+	// WriteBriefing Write this week's briefing now
+	// (POST /v1/tenants/{tenant_id}/briefing)
+	WriteBriefing(w http.ResponseWriter, r *http.Request, tenantId TenantId)
 	// ListCaseEmails Email forwarded to the team
 	// (GET /v1/tenants/{tenant_id}/case-emails)
 	ListCaseEmails(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListCaseEmailsParams)
@@ -13426,6 +13512,12 @@ func (_ Unimplemented) ListBreachEvents(w http.ResponseWriter, r *http.Request, 
 // ReopenBreach Reopen a closed breach
 // (POST /v1/tenants/{tenant_id}/breaches/{breach_id}/reopen)
 func (_ Unimplemented) ReopenBreach(w http.ResponseWriter, r *http.Request, tenantId TenantId, breachId BreachId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// WriteBriefing Write this week's briefing now
+// (POST /v1/tenants/{tenant_id}/briefing)
+func (_ Unimplemented) WriteBriefing(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -18594,6 +18686,32 @@ func (siw *ServerInterfaceWrapper) ReopenBreach(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReopenBreach(w, r, tenantId, breachId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WriteBriefing operation middleware
+func (siw *ServerInterfaceWrapper) WriteBriefing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WriteBriefing(w, r, tenantId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -28643,6 +28761,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/suggestions", wrapper.ListSuggestions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/briefing", wrapper.WriteBriefing)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/approve", wrapper.ApproveSuggestion)
@@ -40773,6 +40894,112 @@ func (response ReopenBreach500JSONResponse) VisitReopenBreachResponse(w http.Res
 type ReopenBreach503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response ReopenBreach503JSONResponse) VisitReopenBreachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteBriefingRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type WriteBriefingResponseObject interface {
+	VisitWriteBriefingResponse(w http.ResponseWriter) error
+}
+
+type WriteBriefing202JSONResponse AssistantQueued
+
+func (response WriteBriefing202JSONResponse) VisitWriteBriefingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteBriefing401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response WriteBriefing401JSONResponse) VisitWriteBriefingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteBriefing403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response WriteBriefing403JSONResponse) VisitWriteBriefingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteBriefing404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response WriteBriefing404JSONResponse) VisitWriteBriefingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteBriefing409JSONResponse struct{ ConflictJSONResponse }
+
+func (response WriteBriefing409JSONResponse) VisitWriteBriefingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteBriefing500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response WriteBriefing500JSONResponse) VisitWriteBriefingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteBriefing503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response WriteBriefing503JSONResponse) VisitWriteBriefingResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -64261,6 +64488,20 @@ func (response ApproveSuggestion500JSONResponse) VisitApproveSuggestionResponse(
 	return err
 }
 
+type ApproveSuggestion503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ApproveSuggestion503JSONResponse) VisitApproveSuggestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DismissSuggestionRequestObject struct {
 	TenantId     TenantId           `json:"tenant_id"`
 	SuggestionId openapi_types.UUID `json:"suggestion_id"`
@@ -68302,6 +68543,9 @@ type StrictServerInterface interface {
 	// ReopenBreach Reopen a closed breach
 	// (POST /v1/tenants/{tenant_id}/breaches/{breach_id}/reopen)
 	ReopenBreach(ctx context.Context, request ReopenBreachRequestObject) (ReopenBreachResponseObject, error)
+	// WriteBriefing Write this week's briefing now
+	// (POST /v1/tenants/{tenant_id}/briefing)
+	WriteBriefing(ctx context.Context, request WriteBriefingRequestObject) (WriteBriefingResponseObject, error)
 	// ListCaseEmails Email forwarded to the team
 	// (GET /v1/tenants/{tenant_id}/case-emails)
 	ListCaseEmails(ctx context.Context, request ListCaseEmailsRequestObject) (ListCaseEmailsResponseObject, error)
@@ -72226,6 +72470,32 @@ func (sh *strictHandler) ReopenBreach(w http.ResponseWriter, r *http.Request, te
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReopenBreachResponseObject); ok {
 		if err := validResponse.VisitReopenBreachResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WriteBriefing operation middleware
+func (sh *strictHandler) WriteBriefing(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request WriteBriefingRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.WriteBriefing(ctx, request.(WriteBriefingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WriteBriefing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WriteBriefingResponseObject); ok {
+		if err := validResponse.VisitWriteBriefingResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

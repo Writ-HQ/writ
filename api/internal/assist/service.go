@@ -49,7 +49,7 @@ type Definition struct {
 var Assistants = []Definition{
 	{Kind: ComplianceCheck, Built: true, Read: tenants.MailingWrite, Act: tenants.MailingWrite},
 	{Kind: Intake, Built: true, Read: tenants.CaseRead, Act: tenants.CaseWrite},
-	{Kind: Briefing, Read: tenants.AssistManage, Act: tenants.AssistManage},
+	{Kind: Briefing, Built: true, Read: tenants.AssistManage, Act: tenants.AssistManage},
 }
 
 // Lookup returns the assistant named kind.
@@ -133,6 +133,7 @@ type Service struct {
 	configured bool
 	now        func() time.Time
 	intake     IntakeServices
+	mail       bool
 }
 
 // NewService returns a Service. inserter queues the assistants' jobs;

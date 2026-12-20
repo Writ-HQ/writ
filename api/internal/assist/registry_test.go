@@ -31,7 +31,7 @@ func TestBuiltAssistants(t *testing.T) {
 			built = append(built, d.Kind)
 		}
 	}
-	if len(built) != 2 || built[0] != ComplianceCheck || built[1] != Intake {
+	if len(built) != 3 || built[0] != ComplianceCheck || built[1] != Intake || built[2] != Briefing {
 		t.Errorf("built = %v", built)
 	}
 }

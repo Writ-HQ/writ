@@ -265,7 +265,7 @@ export async function approveIntake(locale: string, suggestionId: string, summar
       body: trimmed ? { summary: trimmed } : {},
     }),
   );
-  const result = settle(got, ctx.session, ctx.locale, (a) => ({ caseId: a.case_id }));
+  const result = settle(got, ctx.session, ctx.locale, (a) => ({ caseId: a.case_id ?? "" }));
   if (result.ok) refresh();
   return result;
 }

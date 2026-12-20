@@ -20,6 +20,17 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
+// ErrNoMail means this server cannot send the email approving would send
+// (MAIL_FROM).
+var ErrNoMail = errors.New("assist: this server cannot send email")
+
+// ApproveInput is what the approver changes. Summary is a new case's
+// summary (intake); Briefing are changes to a briefing.
+type ApproveInput struct {
+	Summary  string
+	Briefing BriefingEdits
+}
+
 // ErrNothingToApprove means the suggestion proposes nothing Writ can do:
 // not casework, or the assistant could not read the email.
 var ErrNothingToApprove = errors.New("assist: the suggestion proposes nothing to do")
@@ -30,7 +41,8 @@ type ApplyError struct{ Message string }
 
 func (e *ApplyError) Error() string { return "assist: " + e.Message }
 
-// Applied is what approving an intake suggestion made or used.
+// Applied is what approving a suggestion did: for intake, the person and
+// case it made or used.
 type Applied struct {
 	Suggestion Suggestion
 	PersonID   uuid.UUID
@@ -38,18 +50,22 @@ type Applied struct {
 	CaseNumber int64
 }
 
-// Approve does what a suggestion proposes, as the caller: for intake, it
-// adds the person if new, opens the case if new, and files the email on
-// it. summary, if not empty, replaces the drafted case summary.
+// Approve does what a suggestion proposes, as the caller. For a briefing
+// (decision 0097) it queues the email to the owners. For intake it adds
+// the person if new, opens the case if new, and files the email on it;
+// in.Summary, if not empty, replaces the drafted case summary.
 //
 // Each step runs through its own module, in that module's transaction,
 // with the caller's permissions. The suggestion is taken first (approved,
 // so no one else applies it at the same time); when a step fails, what
 // was made is written into it and it waits again, so approving it again
 // goes on from there.
-func (s *Service) Approve(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID, summary string) (Applied, error) {
-	summary = strings.TrimSpace(summary)
-	var body IntakeBody
+func (s *Service) Approve(ctx context.Context, user auth.User, m tenants.Membership, id uuid.UUID, in ApproveInput) (Applied, error) {
+	summary := strings.TrimSpace(in.Summary)
+	var (
+		body     IntakeBody
+		briefing bool
+	)
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		row, err := assistdb.New(tx).GetSuggestionForUpdate(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -64,6 +80,10 @@ func (s *Service) Approve(ctx context.Context, user auth.User, m tenants.Members
 		}
 		if !m.Role.Can(d.Act) {
 			return ErrForbidden
+		}
+		if d.Kind == Briefing {
+			briefing = true
+			return s.approveBriefing(ctx, tx, user, m, row, in.Briefing)
 		}
 		if d.Kind != Intake {
 			return ErrNothingToApprove
@@ -81,8 +101,8 @@ func (s *Service) Approve(ctx context.Context, user auth.User, m tenants.Members
 		return Applied{}, err
 	}
 	sug, err := s.suggestionOf(ctx, user, m, id)
-	if err != nil {
-		return Applied{}, err
+	if err != nil || briefing {
+		return Applied{Suggestion: sug}, err
 	}
 	emailID := sug.SubjectID
 

@@ -68,3 +68,16 @@ WHERE id = sqlc.arg(id) AND status = 'approved';
 -- name: SetSuggestionBody :exec
 UPDATE assist_suggestions SET body = sqlc.arg(body), person_id = sqlc.narg(person_id)
 WHERE id = sqlc.arg(id);
+
+-- AssistantsOn lists the live workspaces with an assistant on, across
+-- workspaces, through the database function.
+-- name: AssistantsOn :many
+SELECT tenant_id::uuid AS tenant_id, time_zone::text AS time_zone FROM assistants_on(sqlc.arg(assistant)::text);
+
+-- SuggestionExists says whether the workspace has a suggestion from an
+-- assistant about a subject, decided or not.
+-- name: SuggestionExists :one
+SELECT EXISTS (
+	SELECT 1 FROM assist_suggestions
+	WHERE assistant = sqlc.arg(assistant) AND subject_type = sqlc.arg(subject_type) AND subject_id = sqlc.arg(subject_id)
+) AS found;

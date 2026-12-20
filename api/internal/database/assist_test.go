@@ -10,6 +10,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/assist"
 	"github.com/Writ-HQ/writ/api/internal/assist/assistdb"
+	"github.com/Writ-HQ/writ/api/internal/database"
 )
 
 func TestTenantCannotReadOrWriteAnotherTenantsAssistData(t *testing.T) {
@@ -154,5 +155,47 @@ func TestMeteredKeepsToTheMonthlyAllowance(t *testing.T) {
 	other := assist.Metered{Model: assist.NewStandIn(""), DB: db.App, TenantID: f.b.tenant.ID, Monthly: 1000, Now: now}
 	if _, err := other.Respond(ctx, req); err != nil {
 		t.Errorf("another workspace: %v", err)
+	}
+}
+
+// The Monday scan sees, across workspaces, only which live workspaces have
+// an assistant on and their time zone; afterwards the transaction sees no
+// one's settings.
+func TestAssistantsOnSaysOnlyWhichAreOn(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	for tenant, on := range map[uuid.UUID]bool{f.a.tenant.ID: true, f.b.tenant.ID: false} {
+		if _, err := db.Superuser.Exec(ctx,
+			"INSERT INTO assist_settings (tenant_id, assistant, enabled) VALUES ($1, 'briefing', $2)", tenant, on); err != nil {
+			t.Fatal(err)
+		}
+	}
+	err := database.WithSystem(ctx, db.App, uuid.Nil, func(tx pgx.Tx) error {
+		q := assistdb.New(tx)
+		rows, err := q.AssistantsOn(ctx, "briefing")
+		if err != nil {
+			return err
+		}
+		var found []uuid.UUID
+		for _, r := range rows {
+			found = append(found, r.TenantID)
+			if r.TenantID == f.a.tenant.ID && r.TimeZone == "" {
+				t.Error("no time zone")
+			}
+		}
+		if len(found) != 1 || found[0] != f.a.tenant.ID {
+			t.Errorf("on = %v, want only tenant A", found)
+		}
+		var seen int
+		if err := tx.QueryRow(ctx, "SELECT count(*) FROM assist_settings").Scan(&seen); err != nil {
+			return err
+		}
+		if seen != 0 {
+			t.Errorf("after the scan the transaction sees %d settings", seen)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

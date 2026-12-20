@@ -5160,6 +5160,43 @@
           "title": "Weekly briefing",
           "what": "Writes a short summary of the week for owners and admins: what came in, what is waiting, and what is overdue."
         }
+      },
+      "briefingLink": "This week’s briefing",
+      "briefing": {
+        "title": "Weekly briefing",
+        "description": "Every Monday at 7 a.m., Writ counts your office’s week and the AI sums up what people raised and what was solved. Read it, change it, then send it to the workspace’s owners.",
+        "back": "AI assistants",
+        "thisWeek": "This week",
+        "what": "There is no briefing waiting. Writ writes one every Monday morning while the briefing is on, or you can write this week’s now.",
+        "lastSent": "The briefing for the week of {week} was sent.",
+        "write": "Write this week’s briefing",
+        "writing": "Writing…",
+        "slow": "This is taking longer than usual. You can leave this page; the briefing will be here when it is ready.",
+        "off": "The weekly briefing is off. Turn it on in AI assistants.",
+        "notConfigured": "This server isn’t set up for AI assistants yet.",
+        "week": "Week of {week}",
+        "outcome": {
+          "over_allowance": "Your workspace has used its AI allowance for this month, so this briefing has Writ’s counts only.",
+          "failed": "The AI part couldn’t be written this time, so this briefing has Writ’s counts only."
+        },
+        "counts": "Writ’s counts",
+        "opened": "Cases opened: {now} (the week before: {before})",
+        "closed": "Cases closed: {now} (the week before: {before})",
+        "openNow": "Open now: {open}, of which {waiting} waiting and {overdue} past their due date",
+        "topics": "New cases by topic: {list}",
+        "noTopic": "no topic",
+        "byAI": "Written by AI from your case summaries: check it before sending",
+        "headline": "Opening line",
+        "themes": "What people raised most",
+        "solved": "Solved",
+        "solvedItem": "Solved item {n}",
+        "none": "Nothing.",
+        "remove": "Remove",
+        "checkNames": "The AI is told to leave out names and anything that identifies a person. Check, and remove anything that does.",
+        "dismiss": "Dismiss",
+        "send": "Send to the owners",
+        "sent": "The briefing is on its way to the owners.",
+        "noMail": "This server isn’t set up to send email yet."
       }
     },
     "signInMethods": {

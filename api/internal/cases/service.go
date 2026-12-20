@@ -948,3 +948,70 @@ func (s *Service) CaseActivity(ctx context.Context, user auth.User, m tenants.Me
 	}
 	return out, nil
 }
+
+// Week is a workspace's casework over a week, for the weekly briefing
+// (decision 0097): counts, topics, and the summaries of cases opened and
+// closed. Summaries are the team's words and may name people.
+type Week struct {
+	Activity
+	Open, Waiting, Overdue int64
+	// Topics are the cases opened this week by topic, most first; "" is
+	// none.
+	Topics []TopicCount
+	// Opened and Closed are summaries, newest first, at most WeekSummaries.
+	Opened, Closed []Summary
+}
+
+// TopicCount is a number of cases with one topic.
+type TopicCount struct {
+	Topic string
+	Cases int64
+}
+
+// Summary is a case's summary and topic.
+type Summary struct {
+	Summary, Topic string
+}
+
+// WeekSummaries is the most summaries Week gives of each kind.
+const WeekSummaries = 100
+
+// WeekTx reads the week that started at start (and the one before) in the
+// caller's tenant transaction. today is the day on the tenant's clock.
+func WeekTx(ctx context.Context, tx pgx.Tx, start, today time.Time) (Week, error) {
+	q := casesdb.New(tx)
+	act, err := q.CountCaseActivity(ctx, casesdb.CountCaseActivityParams{ThisStart: start, LastStart: start.AddDate(0, 0, -7)})
+	if err != nil {
+		return Week{}, err
+	}
+	now, err := q.CountCasesOpenNow(ctx, today)
+	if err != nil {
+		return Week{}, err
+	}
+	out := Week{
+		Activity: Activity{OpenedThis: act.OpenedThis, OpenedLast: act.OpenedLast, ClosedThis: act.ClosedThis, ClosedLast: act.ClosedLast},
+		Open:     now.Open, Waiting: now.Waiting, Overdue: now.Overdue,
+	}
+	topics, err := q.CountCasesOpenedByTopic(ctx, start)
+	if err != nil {
+		return Week{}, err
+	}
+	for _, t := range topics {
+		out.Topics = append(out.Topics, TopicCount{Topic: deref(t.Topic), Cases: t.Cases})
+	}
+	opened, err := q.CaseSummariesOpenedSince(ctx, casesdb.CaseSummariesOpenedSinceParams{Since: start, PageSize: WeekSummaries})
+	if err != nil {
+		return Week{}, err
+	}
+	for _, s := range opened {
+		out.Opened = append(out.Opened, Summary{Summary: s.Summary, Topic: deref(s.Topic)})
+	}
+	closed, err := q.CaseSummariesClosedSince(ctx, casesdb.CaseSummariesClosedSinceParams{Since: start, PageSize: WeekSummaries})
+	if err != nil {
+		return Week{}, err
+	}
+	for _, s := range closed {
+		out.Closed = append(out.Closed, Summary{Summary: s.Summary, Topic: deref(s.Topic)})
+	}
+	return out, nil
+}

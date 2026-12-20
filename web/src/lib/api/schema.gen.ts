@@ -1453,6 +1453,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write this week's briefing now
+         * @description Queues the weekly briefing (decision 0097) for the week that ended last Monday on the workspace's clock, as Writ does by itself every Monday at 7 a.m. with the assistant on. The result arrives as a suggestion of the assistant `briefing` about subject `week`. Owners and admins (`assist.manage`); 409 `assistant_off` until it is turned on; 503 `provider_not_configured` on a server without an AI model. Recorded in the audit log.
+         */
+        post: operations["writeBriefing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/approve": {
         parameters: {
             query?: never;
@@ -1468,7 +1491,7 @@ export interface paths {
         put?: never;
         /**
          * Do what a suggestion proposes
-         * @description For an `intake` suggestion that is casework (decision 0096): adds the person if they are new, opens the case if it is new, and files the email on it, each as the caller, with the caller's permissions (`case.write`, and `person.write` for a new person). `summary` replaces the drafted case summary. The drafted reply is not sent: the caller sends it. A suggestion that is not waiting, has run out, or proposes nothing to do is 409 `conflict`. When a step is refused (422 `validation_failed`), what was already made stays and the suggestion waits again, so approving it again does not make it twice. Recorded in the audit log.
+         * @description For an `intake` suggestion that is casework (decision 0096): adds the person if they are new, opens the case if it is new, and files the email on it, each as the caller, with the caller's permissions (`case.write`, and `person.write` for a new person). `summary` replaces the drafted case summary. The drafted reply is not sent: the caller sends it. A suggestion that is not waiting, has run out, or proposes nothing to do is 409 `conflict`. When a step is refused (422 `validation_failed`), what was already made stays and the suggestion waits again, so approving it again does not make it twice. For a `briefing` suggestion (decision 0097; owners and admins): `headline`, `themes` and `solved` replace the written ones, and the briefing is emailed to the workspace's owners, once each (503 `provider_not_configured` on a server that cannot send email). Recorded in the audit log.
          */
         post: operations["approveSuggestion"];
         delete?: never;
@@ -9846,17 +9869,55 @@ export interface components {
             requested_at: string;
         };
         ApproveSuggestionInput: {
-            /** @description The case's summary, instead of the one drafted. */
+            /** @description The case's summary, instead of the one drafted (intake). */
             summary?: string;
+            /** @description The briefing's opening line, instead of the one written. */
+            headline?: string;
+            themes?: components["schemas"]["BriefingTheme"][];
+            solved?: string[];
         };
+        /** @description The suggestion, and for intake the person and case it used. */
         SuggestionApplied: {
             suggestion: components["schemas"]["Suggestion"];
             /** Format: uuid */
-            person_id: string;
+            person_id?: string;
             /** Format: uuid */
-            case_id: string;
+            case_id?: string;
             /** Format: int64 */
-            case_number: number;
+            case_number?: number;
+        };
+        BriefingTheme: {
+            theme: string;
+            cases: number;
+        };
+        /** @description The body of a `briefing` suggestion. Counts and topics are Writ's; headline, themes and solved are written by AI from the summaries of the week's cases, without names, and are empty when `outcome` is `over_allowance` or `failed`. */
+        BriefingBody: {
+            /** @enum {string} */
+            outcome: "prepared" | "over_allowance" | "failed";
+            /**
+             * Format: date
+             * @description The Monday the week started.
+             */
+            week_of: string;
+            /** @enum {string} */
+            language: "en" | "fr";
+            counts: {
+                opened: number;
+                opened_last: number;
+                closed: number;
+                closed_last: number;
+                open: number;
+                waiting: number;
+                overdue: number;
+            };
+            topics: {
+                /** @description Empty for cases with no topic. */
+                topic: string;
+                cases: number;
+            }[];
+            headline: string;
+            themes: components["schemas"]["BriefingTheme"][];
+            solved: string[];
         };
         /** @description The body of an `intake` suggestion. `outcome` is `proposed` when the assistant read the email, otherwise `over_allowance` or `failed` and nothing else is set. When `casework` is false, `reason` says why and there is no person or case. */
         IntakeBody: {
@@ -14494,6 +14555,35 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    writeBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The briefing is queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantQueued"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     approveSuggestion: {
         parameters: {
             query?: never;
@@ -14526,6 +14616,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     dismissSuggestion: {
