@@ -8,7 +8,7 @@
     size: Letter;
     margin: 0.7in 0.8in 0.8in 0.8in;
     @bottom-left {
-      content: "Writ · AI assistants proposal · Draft 0.2";
+      content: "Writ · AI assistants proposal · Draft 0.3";
       font-family: "Times New Roman", Times, serif;
       font-size: 9pt;
       color: #777;
@@ -238,8 +238,8 @@
   <h1>Proposal: AI assistants that do the legwork</h1>
   <p class="lede">Seven assistants that read, sort, draft, check and see cases through, so a constituency office answers people faster, in English and French, without compliance mistakes. A person approves what leaves the office, except the routine steps the office chooses to trust.</p>
   <dl class="meta">
-    <dt>Status</dt><dd>Draft 0.2, proposal for discussion. Adds the case agent and earned autonomy (4.7). Not approved and not scheduled. Nothing in it is built.</dd>
-    <dt>Date</dt><dd>4 December 2026</dd>
+    <dt>Status</dt><dd>Draft 0.3, proposal for discussion. Settles which model can run in Canada (5a). Draft 0.2 added the case agent and earned autonomy (4.7). Not approved and not scheduled. Nothing in it is built.</dd>
+    <dt>Date</dt><dd>4 December 2026; model facts checked 21 December 2026</dd>
     <dt>For</dt><dd>Writ's team and advisers</dd>
     <dt>Builds on</dt><dd>Product requirements draft 0.4 and the modules already in the repository: people, cases, lists, imports, mailings, the social inbox and Today.</dd>
   </dl>
@@ -523,13 +523,30 @@
   </ul>
 </section>
 
+<!-- 5a Model -->
+<section class="keep">
+  <h2><span class="n">5a</span>Which model, and where it runs</h2>
+  <p>Checked on 21 December 2026 against Writ's own AWS account (Amazon Bedrock in ca-central-1) and AWS's documentation.</p>
+  <table>
+    <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td class="name">Which Claude models stay in Canada?</td><td><b>Claude Sonnet 5.5 and Claude Haiku 5.5.</b> Bedrock offers them through a Canada inference profile (<code>ca.anthropic.claude-sonnet-5-5</code>, <code>ca.anthropic.claude-haiku-5-5</code>) whose only destinations are ca-central-1 (Montreal) and ca-west-1 (Calgary). No Claude model is served from ca-central-1 alone: every one is reached through a profile.</td></tr>
+      <tr><td class="name">Which do not?</td><td>Claude Opus and Fable models are offered in Canada only through the <code>us.</code> and <code>global.</code> profiles, which send requests outside Canada. They are out, under rule 5 of the product plan.</td></tr>
+      <tr><td class="name">Training</td><td>AWS's Bedrock FAQ says inputs and outputs are not used to train the base models and are not shared with model providers. Anthropic's terms on Bedrock say it may not train models on customer content. Anthropic has no access to prompts or answers.</td></tr>
+      <tr><td class="name">What is kept</td><td>Bedrock has a data retention setting per account and Region, with a mode <code>none</code> that writes no inputs or outputs to storage (content flagged as child abuse material excepted). Writ's account is on <code>inherit</code>, each model's default. Logs (CloudTrail) stay in the source Region and hold no prompts.</td></tr>
+      <tr><td class="name">Proposed choice</td><td><b>Sonnet 5.5 for drafting, checking and the case agent; Haiku 5.5 for sorting and short jobs</b>, both through the <code>ca.</code> profiles, behind Writ's own Go interface (section 5).</td></tr>
+    </tbody>
+  </table>
+  <p class="verify">Before the first real use: set retention to <code>none</code> in ca-central-1 (an account change, by a person) and confirm Sonnet 5.5 and Haiku 5.5 accept it (Bedrock lists each model's allowed modes); request access to both models; and decide whether Calgary is acceptable. CLAUDE.md says all data stays in ca-central-1, and the Canada profile may answer from ca-west-1. Both are in Canada, which is the landing page's promise, but it widens CLAUDE.md's rule and needs a decision note. Prices per word are on AWS's Bedrock pricing page; cost per office is still to estimate from pilot volumes (section 9).</p>
+</section>
+
 <!-- 6 Phasing -->
 <section class="keep">
   <h2><span class="n">6</span>Order of work</h2>
   <table>
     <thead><tr><th>Phase</th><th>What</th><th>When</th></tr></thead>
     <tbody>
-      <tr><td class="name">0&nbsp; Groundwork</td><td>Choose and confirm the model hosted in Canada; the <code>assist</code> module, the provider interface and its stand-in; the suggestion record and approval card; owner switches.</td><td>After the pilot starts</td></tr>
+      <tr><td class="name">0&nbsp; Groundwork</td><td>Set Bedrock retention to <code>none</code> and request access to Sonnet 5.5 and Haiku 5.5 (5a); the <code>assist</code> module, the provider interface and its stand-in; the suggestion record and approval card; owner switches.</td><td>After the pilot starts</td></tr>
       <tr><td class="name">1&nbsp; Checker and inbox</td><td>Compliance checker (4.3) on mailings and posts; inbox sorting and drafts (4.2). The quickest to show value to pilot offices.</td><td>Pilot weeks 2–5</td></tr>
       <tr><td class="name">2&nbsp; Casework intake</td><td>Reading the office's incoming email; intake and follow-ups (4.1).</td><td>After phase 1</td></tr>
       <tr><td class="name">3&nbsp; The rest</td><td>Weekly briefing (4.6), lists from plain words (4.4), import cleanup (4.5).</td><td>Guided by pilot feedback</td></tr>
@@ -566,7 +583,7 @@
   <table>
     <thead><tr><th>Risk or question</th><th>Detail and response</th></tr></thead>
     <tbody>
-      <tr><td class="name">Model hosted in Canada</td><td>The promise that data stays in Canada must hold for the model too. A candidate is Claude through Amazon Bedrock in ca-central-1, which fits Writ's AWS setup. <span class="verify">To verify: that the chosen model is served in ca-central-1 without routing requests to other regions, and that the terms forbid training on the data.</span></td></tr>
+      <tr><td class="name">Model hosted in Canada</td><td>The promise that data stays in Canada must hold for the model too. Checked 21 December 2026 (5a): Claude Sonnet 5.5 and Haiku 5.5 run through Bedrock's Canada profile (Montreal and Calgary only), and neither AWS nor Anthropic trains on the data. <span class="verify">Still to do: set retention to <code>none</code> and decide on Calgary.</span></td></tr>
       <tr><td class="name">Sign-in still in the US</td><td>Separate from this proposal, but the same promise: Zitadel moves to Canada first (issue #86).</td></tr>
       <tr><td class="name">Wrong suggestions</td><td>An assistant may pick the wrong person or topic. Answer: low-confidence guesses are questions, nothing leaves without approval unless the office allowed it, and the approval rate is measured.</td></tr>
       <tr><td class="name">The case agent acts alone wrongly</td><td>A routine message goes out that the office would not have sent. Answer: only low-stakes kinds can be trusted, levels drop back on any edit or undo, every such step is in the daily digest, and messages per case are capped. The office stays responsible for what it sends, and the setting says so. <span class="verify">Wording to review with the lawyers.</span></td></tr>
@@ -579,7 +596,7 @@
     </tbody>
   </table>
   <div class="note">
-    <p><b>Decision wanted.</b> Agree the rules in section 3, confirm a model hosted in Canada, approve phase 0 and phase 1 (compliance checker and inbox drafts) to start once the pilot is running, and agree in principle to earned autonomy for the case agent (4.7).</p>
+    <p><b>Decision wanted.</b> Agree the rules in section 3, agree Claude Sonnet 5.5 and Haiku 5.5 through Bedrock's Canada profile, with Calgary allowed (5a), approve phase 0 and phase 1 (compliance checker and inbox drafts) to start once the pilot is running, and agree in principle to earned autonomy for the case agent (4.7).</p>
   </div>
 </section>
 
