@@ -973,7 +973,17 @@ assistant_off when off; job assist.compliance_check): Writ's own rules
 English and French that disagree, partisan wording in an office and hard
 reading; the answer is checked before it is kept, and the result is a
 suggestion shown on the draft (outcome checked, over_allowance or
-failed). It never blocks a send. See /docs/decisions/0095.
+failed). It never blocks a send. See /docs/decisions/0095. The intake assistant is in (the first agent; Built): with it on,
+each forwarded email waiting to be filed queues `assist.intake`
+(cases.Receiver.OnUnfiled, set by the worker), or anyone with case.write
+asks (POST .../case-emails/{id}/intake). As the member who forwarded it,
+Sonnet 5.5 calls find_people, person_cases, case_topics and propose (at
+most 8 steps); Writ refuses a proposal naming anything its tools did not
+show. POST .../suggestions/{id}/approve adds the person and opens the
+case if new and files the email, each through its module as the
+approver; a refused step keeps what was made and the suggestion waits
+again. The reply is drafted, never sent. Intake proposals are purged
+after 30 days. See /docs/decisions/0096.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

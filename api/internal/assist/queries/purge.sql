@@ -10,6 +10,11 @@ WHERE tenant_id = current_tenant_id() AND person_id = ANY(sqlc.arg(person_ids)::
 DELETE FROM assist_suggestions
 WHERE tenant_id = current_tenant_id() AND created_at < sqlc.arg(before);
 
+-- PurgeAssistantBefore deletes one assistant's suggestions made before a time.
+-- name: PurgeAssistantBefore :execrows
+DELETE FROM assist_suggestions
+WHERE tenant_id = current_tenant_id() AND assistant = sqlc.arg(assistant) AND created_at < sqlc.arg(before);
+
 -- name: PurgeUsageBefore :execrows
 DELETE FROM assist_usage
 WHERE tenant_id = current_tenant_id() AND day < sqlc.arg(before);

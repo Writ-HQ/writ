@@ -148,6 +148,7 @@ export const knownActions = [
   "social_thread.linked",
   "social_thread.replied",
   "social_thread.unlinked",
+  "suggestion.approved",
   "suggestion.dismissed",
   "tag.deleted",
   "tag.renamed",

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { NoAccess } from "@/components/app/states";
 import { Attachments, DeleteEmail, FileEmail } from "@/components/cases/case-email";
+import { Intake } from "@/components/cases/intake";
 import { Card } from "@/components/dashboard/kit";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -14,7 +15,7 @@ import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
-import { deleteEmail, fileEmail } from "../../actions";
+import { approveIntake, askIntake, deleteEmail, dismissIntake, fileEmail } from "../../actions";
 
 type Props = { params: Promise<{ locale: string; emailId: string }> };
 
@@ -40,6 +41,17 @@ export default async function CaseEmailDetailPage({ params }: Props) {
   if (!got.ok && got.status === 404) notFound();
   const email = orProblem(got, ctx);
   if (!email) throw new Error("case email: could not be loaded");
+  // The intake assistant's newest proposal for an email waiting to be
+  // filed, if any (decision 0096).
+  const proposals =
+    !email.case && can(role, "case.write")
+      ? await callApi(() =>
+          ws.api.GET("/v1/tenants/{tenant_id}/suggestions", {
+            params: { path: { tenant_id: ws.current.id }, query: { assistant: "intake", subject_type: "case_email", subject_id: email.id, limit: 1 } },
+          }),
+        )
+      : null;
+  const latestProposal = proposals?.ok ? (proposals.data.data[0] ?? null) : null;
   const format = await getFormatter();
 
   return (
@@ -81,6 +93,11 @@ export default async function CaseEmailDetailPage({ params }: Props) {
               <p className="text-[15px] text-muted">{t("waitingToBeFiled")}</p>
             )}
           </Card>
+          {!email.case && can(role, "case.write") && (
+            <Card title={t("intake.title")}>
+              <Intake key={latestProposal?.id ?? "none"} emailId={email.id} latest={latestProposal} ask={askIntake} approve={approveIntake} dismiss={dismissIntake} />
+            </Card>
+          )}
           <Card title={t("attachments")}>
             <Attachments email={email} />
           </Card>

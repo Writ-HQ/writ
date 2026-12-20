@@ -47,6 +47,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/signin"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
 
@@ -338,6 +339,14 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.ReviewNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.BreachNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &assist.ComplianceWorker{DB: pool, Model: assistModel, Monthly: assistMonthly})
+	// The intake assistant (decision 0096) reads forwarded email as the
+	// member who sent it, through the modules' own services; it changes
+	// nothing.
+	intakeServices := assist.IntakeServices{
+		Tenants: tenants.NewService(pool, tenants.Options{}), People: contacts.NewService(pool, erasureKey),
+		Cases: cases.NewService(pool),
+	}
+	river.AddWorker(workers, &assist.IntakeWorker{DB: pool, Model: assistModel, Monthly: assistMonthly, Services: intakeServices})
 	river.AddWorker(workers, &messaging.SuspensionNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.ErrorAlertWorker{DB: pool, Mailer: mailer})
 	// Attempts to pay through Helcim whose page closed are looked for
@@ -439,6 +448,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if inbound.Domain != "" {
 		_, scanning := store.(*files.S3)
 		receiver := &cases.Receiver{DB: pool, Files: store, Domain: inbound.Domain, Scanning: scanning, Logger: logger}
+		if assistModel != nil {
+			receiver.OnUnfiled = assist.QueueIntake(inserter)
+		}
 		var run func(context.Context)
 		if inbound.SES() {
 			sqsClient, s3Client, err := mailin.Clients(ctx)

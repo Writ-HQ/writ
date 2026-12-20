@@ -1453,6 +1453,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Do what a suggestion proposes
+         * @description For an `intake` suggestion that is casework (decision 0096): adds the person if they are new, opens the case if it is new, and files the email on it, each as the caller, with the caller's permissions (`case.write`, and `person.write` for a new person). `summary` replaces the drafted case summary. The drafted reply is not sent: the caller sends it. A suggestion that is not waiting, has run out, or proposes nothing to do is 409 `conflict`. When a step is refused (422 `validation_failed`), what was already made stays and the suggestion waits again, so approving it again does not make it twice. Recorded in the audit log.
+         */
+        post: operations["approveSuggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss": {
         parameters: {
             query?: never;
@@ -1495,6 +1519,30 @@ export interface paths {
          * @description Queues the compliance check (decision 0095) on the mailing's text as it is now. The result arrives as a suggestion of the assistant `compliance_check` about subject `mailing` with this id, usually within a minute: list them with GET .../suggestions. The check explains and suggests; it never blocks a send. Needs `mailing.write` and the assistant turned on in the workspace (409 `assistant_off`); only a draft can be checked (409 `conflict`). 503 `provider_not_configured` on a server without an AI model.
          */
         post: operations["checkMailingCompliance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/case-emails/{email_id}/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                email_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the intake assistant to read an email waiting to be filed
+         * @description Queues the intake assistant (decision 0096) on a forwarded email that is not filed yet. With the assistant on, Writ also does this by itself for each new email that waits to be filed. The result arrives as a suggestion of the assistant `intake` about subject `case_email` with this id. Needs `case.write` and the assistant turned on (409 `assistant_off`); a filed email is 409 `conflict`. 503 `provider_not_configured` on a server without an AI model.
+         */
+        post: operations["askIntake"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9791,6 +9839,70 @@ export interface components {
             data: components["schemas"]["Suggestion"][];
             page: components["schemas"]["PageInfo"];
         };
+        AssistantQueued: {
+            /** Format: uuid */
+            subject_id: string;
+            /** Format: date-time */
+            requested_at: string;
+        };
+        ApproveSuggestionInput: {
+            /** @description The case's summary, instead of the one drafted. */
+            summary?: string;
+        };
+        SuggestionApplied: {
+            suggestion: components["schemas"]["Suggestion"];
+            /** Format: uuid */
+            person_id: string;
+            /** Format: uuid */
+            case_id: string;
+            /** Format: int64 */
+            case_number: number;
+        };
+        /** @description The body of an `intake` suggestion. `outcome` is `proposed` when the assistant read the email, otherwise `over_allowance` or `failed` and nothing else is set. When `casework` is false, `reason` says why and there is no person or case. */
+        IntakeBody: {
+            /** @enum {string} */
+            outcome: "proposed" | "over_allowance" | "failed";
+            casework?: boolean;
+            reason?: string;
+            person?: components["schemas"]["IntakePerson"];
+            case?: components["schemas"]["IntakeCase"];
+            reply?: {
+                /** @enum {string} */
+                language: "en" | "fr";
+                text: string;
+            };
+        };
+        /** @description An existing person (id and name), or a new one (new). */
+        IntakePerson: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            new?: {
+                first_name: string;
+                last_name: string;
+                email: string;
+                phone: string;
+                /** @enum {string} */
+                language: "en" | "fr" | "";
+            };
+        };
+        /** @description An open case of the person (id, number, summary), or a new one (new). */
+        IntakeCase: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int64 */
+            number?: number;
+            summary?: string;
+            new?: {
+                summary: string;
+                /** Format: uuid */
+                topic_id: string | null;
+                topic: string;
+                agency: string;
+                /** Format: date */
+                due_on: string | null;
+            };
+        };
         ComplianceCheckQueued: {
             /** Format: uuid */
             mailing_id: string;
@@ -14382,6 +14494,40 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    approveSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApproveSuggestionInput"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionApplied"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     dismissSuggestion: {
         parameters: {
             query?: never;
@@ -14438,6 +14584,36 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    askIntake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                email_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The assistant is queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantQueued"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

@@ -231,3 +231,66 @@ func (h *Handler) CheckMailingCompliance(ctx context.Context, req oapi.CheckMail
 	}
 	return oapi.CheckMailingCompliance202JSONResponse{MailingId: req.MailingId, RequestedAt: at}, nil
 }
+
+// AskIntake queues the intake assistant on an email waiting to be filed.
+func (h *Handler) AskIntake(ctx context.Context, req oapi.AskIntakeRequestObject) (oapi.AskIntakeResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	at, err := h.service.AskIntake(ctx, user, m, uuid.UUID(req.EmailId))
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return oapi.AskIntake403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.AskIntake404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case errors.Is(err, ErrAssistantOff):
+		return oapi.AskIntake409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.AssistantOff, "The intake assistant is off in this workspace."))}, nil
+	case errors.Is(err, ErrNotPending):
+		return oapi.AskIntake409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.Conflict, "The email is filed already."))}, nil
+	case errors.Is(err, ErrNotConfigured):
+		return oapi.AskIntake503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(apierror.New(ctx,
+			apierror.ProviderNotConfigured, "This server has no AI model."))}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.AskIntake202JSONResponse{SubjectId: req.EmailId, RequestedAt: at}, nil
+}
+
+// ApproveSuggestion does what a suggestion proposes.
+func (h *Handler) ApproveSuggestion(ctx context.Context, req oapi.ApproveSuggestionRequestObject) (oapi.ApproveSuggestionResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	summary := ""
+	if req.Body != nil && req.Body.Summary != nil {
+		summary = *req.Body.Summary
+	}
+	out, err := h.service.Approve(ctx, user, m, uuid.UUID(req.SuggestionId), summary)
+	var applyErr *ApplyError
+	switch {
+	case errors.As(err, &applyErr):
+		return oapi.ApproveSuggestion422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(apierror.New(ctx,
+			apierror.ValidationFailed, applyErr.Message))}, nil
+	case errors.Is(err, ErrForbidden):
+		return oapi.ApproveSuggestion403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.ApproveSuggestion404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case errors.Is(err, ErrNotPending):
+		return oapi.ApproveSuggestion409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.Conflict, "The suggestion is no longer waiting."))}, nil
+	case errors.Is(err, ErrNothingToApprove):
+		return oapi.ApproveSuggestion409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.Conflict, "The suggestion proposes nothing to do."))}, nil
+	case err != nil:
+		return nil, err
+	}
+	s, err := suggestionToAPI(out.Suggestion)
+	if err != nil {
+		return nil, err
+	}
+	return oapi.ApproveSuggestion200JSONResponse{Suggestion: s, PersonId: out.PersonID, CaseId: out.CaseID, CaseNumber: out.CaseNumber}, nil
+}

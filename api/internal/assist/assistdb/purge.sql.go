@@ -12,6 +12,25 @@ import (
 	"github.com/google/uuid"
 )
 
+const purgeAssistantBefore = `-- name: PurgeAssistantBefore :execrows
+DELETE FROM assist_suggestions
+WHERE tenant_id = current_tenant_id() AND assistant = $1 AND created_at < $2
+`
+
+type PurgeAssistantBeforeParams struct {
+	Assistant string
+	Before    time.Time
+}
+
+// PurgeAssistantBefore deletes one assistant's suggestions made before a time.
+func (q *Queries) PurgeAssistantBefore(ctx context.Context, arg PurgeAssistantBeforeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeAssistantBefore, arg.Assistant, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const purgeSuggestionsBefore = `-- name: PurgeSuggestionsBefore :execrows
 DELETE FROM assist_suggestions
 WHERE tenant_id = current_tenant_id() AND created_at < $1
