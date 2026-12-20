@@ -52,12 +52,11 @@ func TestAssistants(t *testing.T) {
 	owner, admin, staff, volunteer := tm.people["owner"], tm.people["admin"], tm.people["staff"], tm.people["volunteer"]
 	tenant := tm.tenant.Id
 
-	// Owners and admins see every switch, all off; the briefing is not
-	// built yet.
+	// Owners and admins see every switch, all built and all off.
 	rec := call(t, api, admin, http.MethodGet, assistantsPath(tenant), nil)
 	requireStatus(t, rec, http.StatusOK)
 	list := decode[oapi.AssistantList](t, rec).Data
-	if len(list) != 3 || list[0].Assistant != oapi.ComplianceCheck || !list[0].Available || list[0].Enabled || list[0].UpdatedAt != nil || !list[1].Available || list[2].Available {
+	if len(list) != 3 || list[0].Assistant != oapi.ComplianceCheck || !list[0].Available || list[0].Enabled || list[0].UpdatedAt != nil || !list[1].Available || !list[2].Available || list[2].Enabled {
 		t.Errorf("assistants = %+v", list)
 	}
 	for _, p := range []person{staff, volunteer} {
@@ -65,9 +64,7 @@ func TestAssistants(t *testing.T) {
 		requireError(t, call(t, api, p, http.MethodPut, assistantsPath(tenant)+"/intake", map[string]any{"enabled": false}), http.StatusForbidden, apierror.PermissionDenied)
 	}
 
-	// One not built cannot be turned on; turning off is always allowed,
-	// and recorded.
-	requireError(t, call(t, api, owner, http.MethodPut, assistantsPath(tenant)+"/briefing", map[string]any{"enabled": true}), http.StatusConflict, apierror.AssistantUnavailable)
+	// Turning off is always allowed, and recorded.
 	rec = call(t, api, owner, http.MethodPut, assistantsPath(tenant)+"/briefing", map[string]any{"enabled": false})
 	requireStatus(t, rec, http.StatusOK)
 	if got := decode[oapi.Assistant](t, rec); got.Enabled || got.UpdatedAt == nil {

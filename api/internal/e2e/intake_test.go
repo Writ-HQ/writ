@@ -158,7 +158,7 @@ func TestIntake(t *testing.T) {
 	rec = call(t, api, staff, http.MethodPost, approvePath(tenant, got[0].Id), nil)
 	requireStatus(t, rec, http.StatusOK)
 	applied := decode[oapi.SuggestionApplied](t, rec)
-	if applied.CaseId != kase.Id || applied.PersonId != alex.Id || applied.Suggestion.Status != oapi.SuggestionStatusApproved {
+	if applied.CaseId == nil || *applied.CaseId != kase.Id || *applied.PersonId != alex.Id || applied.Suggestion.Status != oapi.SuggestionStatusApproved {
 		t.Errorf("applied = %+v", applied)
 	}
 	if on := listEmails(t, api, staff, tenant, "?case_id="+kase.Id.String()); len(on) != 1 || on[0].Id != email.Id {
@@ -192,8 +192,11 @@ func TestIntake(t *testing.T) {
 	rec = call(t, api, staff, http.MethodPost, approvePath(tenant, got[0].Id), map[string]any{"summary": "Passport renewal delayed"})
 	requireStatus(t, rec, http.StatusOK)
 	applied = decode[oapi.SuggestionApplied](t, rec)
-	opened := decode[oapi.Case](t, call(t, api, staff, http.MethodGet, casePath(tenant, applied.CaseId), nil))
-	if opened.Summary != "Passport renewal delayed" || opened.Topic == nil || opened.Topic.Id != topic.Id || opened.Person.Id != applied.PersonId ||
+	if applied.CaseId == nil || applied.PersonId == nil {
+		t.Fatalf("applied = %+v", applied)
+	}
+	opened := decode[oapi.Case](t, call(t, api, staff, http.MethodGet, casePath(tenant, *applied.CaseId), nil))
+	if opened.Summary != "Passport renewal delayed" || opened.Topic == nil || opened.Topic.Id != topic.Id || opened.Person.Id != *applied.PersonId ||
 		opened.Agency == nil || *opened.Agency != "Passport Program" {
 		t.Errorf("opened = %+v", opened)
 	}

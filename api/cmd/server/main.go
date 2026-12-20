@@ -392,7 +392,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		// the worker calls the model.
 		Assist: assist.NewHandler(assist.NewService(pool, inserter, cfg.AssistConfigured()).WithIntake(assist.IntakeServices{
 			Tenants: tenantService, People: contactService, Cases: caseService,
-		})),
+		}).WithBriefing(cfg.MailFrom != "")),
 		Starter: starter.NewHandler(tenantService.MayCreateKind),
 		SignIn:  signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(signInMethods),
 		// The admin panel (decision 0076).

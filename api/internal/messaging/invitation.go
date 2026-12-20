@@ -218,7 +218,7 @@ var writPage = template.Must(template.New("writ").Parse(`<!doctype html>
 <hr style="border:none;border-top:1px solid #dddddd;margin:32px 0">{{end}}
 <div lang="{{$s.Lang}}">
 {{- range $s.Paragraphs}}
-<p style="margin:0 0 16px">{{.}}</p>{{end}}
+<p style="margin:0 0 16px;white-space:pre-line">{{.}}</p>{{end}}
 {{- if $s.Button}}
 <p style="margin:24px 0"><a ses:no-track href="{{$s.Link}}" style="display:inline-block;padding:12px 20px;background:#111111;color:#ffffff;text-decoration:none;border-radius:6px">{{$s.Button}}</a></p>{{end}}
 <p style="margin:0 0 16px;color:#555555">{{$s.After}}</p>

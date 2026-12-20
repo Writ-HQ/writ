@@ -259,7 +259,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Breaches:  breaches.NewHandler(breaches.NewServiceWithClock(db.App, inserter(t), true, api.CaseNow)),
 		Assist: assist.NewHandler(assist.NewService(db.App, inserter(t), true).WithClock(api.CaseNow).WithIntake(assist.IntakeServices{
 			Tenants: tenantService, People: contactService, Cases: caseService,
-		})),
+		}).WithBriefing(true)),
 		Platform: platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)).WithAccounts(tenantService, api).WithSystem(platform.System{
 			Providers: []platform.ProviderMode{{Name: oapi.AdminProviderNameFiles, Mode: "folder"}},
 			Jobs:      riverClient(t),

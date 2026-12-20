@@ -983,7 +983,16 @@ show. POST .../suggestions/{id}/approve adds the person and opens the
 case if new and files the email, each through its module as the
 approver; a refused step keeps what was made and the suggestion waits
 again. The reply is drafted, never sent. Intake proposals are purged
-after 30 days. See /docs/decisions/0096.
+after 30 days. See /docs/decisions/0096. The weekly briefing is in: an hourly
+scan (assistants_on database function) queues `assist.briefing` for
+workspaces with it on whose clock reads Monday 7 a.m., or owners and
+admins write one now (POST .../briefing); Writ counts the week through
+cases.WeekTx and Haiku 5.5 adds a headline, themes and solved cases from
+the week's case summaries, without names. Owners and admins edit and
+approve it (Settings -> AI assistants -> Weekly briefing; approve with
+headline, themes, solved), which queues `assist.briefing_send` to email
+each owner once (automatic send kind briefing). See
+/docs/decisions/0097.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

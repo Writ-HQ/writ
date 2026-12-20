@@ -46,6 +46,11 @@ export default async function AssistantsPage({ params }: Props) {
       <div className="mt-6">
         {assistants.ok ? <AssistantList assistants={assistants.data.data} save={setAssistant} /> : <LoadError title={t("loadError")} body={t("loadErrorBody")} />}
       </div>
+      <p className="mt-6 text-[15px]">
+        <Link href="/app/settings/assistants/briefing" className="font-medium underline-offset-2 hover:underline">
+          {t("briefingLink")} →
+        </Link>
+      </p>
     </div>
   );
 }

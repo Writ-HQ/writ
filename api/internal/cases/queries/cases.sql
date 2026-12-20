@@ -161,3 +161,39 @@ WHERE c.deleted_at IS NULL
   AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
 ORDER BY c.person_id
 LIMIT sqlc.arg(max_people);
+
+-- CountCasesOpenNow counts the open cases, those waiting (on an agency or the
+-- person) and those past their due date, for the weekly briefing.
+-- name: CountCasesOpenNow :one
+SELECT
+	count(*) FILTER (WHERE status = 'waiting') AS waiting,
+	count(*) FILTER (WHERE due_on < sqlc.arg(today)::date) AS overdue,
+	count(*) AS open
+FROM cases
+WHERE deleted_at IS NULL AND status <> 'closed';
+
+-- CountCasesOpenedByTopic counts the cases opened from a time, by topic
+-- (null for none), most first.
+-- name: CountCasesOpenedByTopic :many
+SELECT t.name AS topic, count(*) AS cases
+FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
+WHERE c.deleted_at IS NULL AND c.created_at >= sqlc.arg(since)::timestamptz
+GROUP BY t.name
+ORDER BY count(*) DESC, t.name
+LIMIT 20;
+
+-- CaseSummariesOpenedSince and ...ClosedSince return the summaries of cases opened or closed
+-- from a time, newest first, with their topic.
+-- name: CaseSummariesOpenedSince :many
+SELECT c.summary, t.name AS topic
+FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
+WHERE c.deleted_at IS NULL AND c.created_at >= sqlc.arg(since)::timestamptz
+ORDER BY c.id DESC
+LIMIT sqlc.arg(page_size);
+
+-- name: CaseSummariesClosedSince :many
+SELECT c.summary, t.name AS topic
+FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
+WHERE c.deleted_at IS NULL AND c.closed_at >= sqlc.arg(since)::timestamptz
+ORDER BY c.closed_at DESC
+LIMIT sqlc.arg(page_size);

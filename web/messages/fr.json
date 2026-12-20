@@ -5160,6 +5160,43 @@
           "title": "Bilan de la semaine",
           "what": "Rédige un court résumé de la semaine pour les propriétaires et les administrateurs : ce qui est arrivé, ce qui attend et ce qui est en retard."
         }
+      },
+      "briefingLink": "Le bilan de cette semaine",
+      "briefing": {
+        "title": "Bilan hebdomadaire",
+        "description": "Chaque lundi à 7 h, Writ compte la semaine de votre bureau et l’IA résume ce que les gens ont soulevé et ce qui a été réglé. Lisez-le, modifiez-le, puis envoyez-le aux propriétaires de l’espace.",
+        "back": "Assistants IA",
+        "thisWeek": "Cette semaine",
+        "what": "Aucun bilan n’attend. Writ en rédige un chaque lundi matin tant que le bilan est activé, ou vous pouvez rédiger celui de cette semaine maintenant.",
+        "lastSent": "Le bilan de la semaine du {week} a été envoyé.",
+        "write": "Rédiger le bilan de cette semaine",
+        "writing": "Rédaction…",
+        "slow": "C’est plus long que d’habitude. Vous pouvez quitter cette page : le bilan sera ici quand il sera prêt.",
+        "off": "Le bilan hebdomadaire est désactivé. Activez-le dans Assistants IA.",
+        "notConfigured": "Ce serveur n’est pas encore configuré pour les assistants IA.",
+        "week": "Semaine du {week}",
+        "outcome": {
+          "over_allowance": "Votre espace a utilisé son allocation d’IA pour ce mois-ci : ce bilan ne contient que les chiffres de Writ.",
+          "failed": "La partie rédigée par l’IA n’a pas pu être écrite cette fois : ce bilan ne contient que les chiffres de Writ."
+        },
+        "counts": "Les chiffres de Writ",
+        "opened": "Dossiers ouverts : {now} (la semaine d’avant : {before})",
+        "closed": "Dossiers fermés : {now} (la semaine d’avant : {before})",
+        "openNow": "Ouverts maintenant : {open}, dont {waiting} en attente et {overdue} en retard",
+        "topics": "Nouveaux dossiers par sujet : {list}",
+        "noTopic": "sans sujet",
+        "byAI": "Rédigé par l’IA à partir de vos résumés de dossiers : vérifiez avant d’envoyer",
+        "headline": "Phrase d’ouverture",
+        "themes": "Ce qui revenait le plus",
+        "solved": "Réglés",
+        "solvedItem": "Élément réglé {n}",
+        "none": "Rien.",
+        "remove": "Retirer",
+        "checkNames": "L’IA doit omettre les noms et tout ce qui identifie une personne. Vérifiez, et retirez ce qui en contient.",
+        "dismiss": "Écarter",
+        "send": "Envoyer aux propriétaires",
+        "sent": "Le bilan est en route vers les propriétaires.",
+        "noMail": "Ce serveur n’est pas encore configuré pour envoyer des courriels."
       }
     },
     "signInMethods": {

@@ -39,6 +39,37 @@ func (q *Queries) AddUsage(ctx context.Context, arg AddUsageParams) error {
 	return err
 }
 
+const assistantsOn = `-- name: AssistantsOn :many
+SELECT tenant_id::uuid AS tenant_id, time_zone::text AS time_zone FROM assistants_on($1::text)
+`
+
+type AssistantsOnRow struct {
+	TenantID uuid.UUID
+	TimeZone string
+}
+
+// AssistantsOn lists the live workspaces with an assistant on, across
+// workspaces, through the database function.
+func (q *Queries) AssistantsOn(ctx context.Context, assistant string) ([]AssistantsOnRow, error) {
+	rows, err := q.db.Query(ctx, assistantsOn, assistant)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AssistantsOnRow{}
+	for rows.Next() {
+		var i AssistantsOnRow
+		if err := rows.Scan(&i.TenantID, &i.TimeZone); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createSuggestion = `-- name: CreateSuggestion :one
 INSERT INTO assist_suggestions (tenant_id, assistant, subject_type, subject_id, person_id, body, requested_by, expires_at)
 VALUES (current_tenant_id(), $1, $2, $3, $4,
@@ -342,6 +373,28 @@ type SetSuggestionBodyParams struct {
 func (q *Queries) SetSuggestionBody(ctx context.Context, arg SetSuggestionBodyParams) error {
 	_, err := q.db.Exec(ctx, setSuggestionBody, arg.Body, arg.PersonID, arg.ID)
 	return err
+}
+
+const suggestionExists = `-- name: SuggestionExists :one
+SELECT EXISTS (
+	SELECT 1 FROM assist_suggestions
+	WHERE assistant = $1 AND subject_type = $2 AND subject_id = $3
+) AS found
+`
+
+type SuggestionExistsParams struct {
+	Assistant   string
+	SubjectType string
+	SubjectID   uuid.UUID
+}
+
+// SuggestionExists says whether the workspace has a suggestion from an
+// assistant about a subject, decided or not.
+func (q *Queries) SuggestionExists(ctx context.Context, arg SuggestionExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, suggestionExists, arg.Assistant, arg.SubjectType, arg.SubjectID)
+	var found bool
+	err := row.Scan(&found)
+	return found, err
 }
 
 const tokensSince = `-- name: TokensSince :one
