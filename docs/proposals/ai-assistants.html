@@ -535,9 +535,23 @@
       <tr><td class="name">Which do not?</td><td>Claude Opus and Fable models are offered in Canada only through the <code>us.</code> and <code>global.</code> profiles, which send requests outside Canada. They are out, under rule 5 of the product plan.</td></tr>
       <tr><td class="name">Training</td><td>AWS's Bedrock FAQ says inputs and outputs are not used to train the base models and are not shared with model providers. Anthropic's terms on Bedrock say it may not train models on customer content. Anthropic has no access to prompts or answers.</td></tr>
       <tr><td class="name">What is kept</td><td>Bedrock has a data retention setting per account and Region, with a mode <code>none</code> that writes no inputs or outputs to storage (content flagged as child abuse material excepted). Writ's account is on <code>inherit</code>, each model's default. Logs (CloudTrail) stay in the source Region and hold no prompts.</td></tr>
-      <tr><td class="name">Proposed choice</td><td><b>Sonnet 5.5 for drafting, checking and the case agent; Haiku 5.5 for sorting and short jobs</b>, both through the <code>ca.</code> profiles, behind Writ's own Go interface (section 5).</td></tr>
+      <tr><td class="name">Proposed choice</td><td><b>Haiku 5.5 for most jobs</b> (sorting, matching people, short summaries, lists from plain words); <b>Sonnet 5.5 where quality matters</b> (replies to constituents, French, the compliance checker, the case agent). Both through the <code>ca.</code> profiles, behind Writ's own Go interface (section 5), so changing model is one setting.</td></tr>
     </tbody>
   </table>
+  <h3>Cheaper models that also run in Canada</h3>
+  <p>Every text model Bedrock serves with data kept in Canada, checked 21 December 2026. US dollars per million tokens (about 750,000 words).</p>
+  <table>
+    <thead><tr><th>Model</th><th>Input</th><th>Output</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td class="name">Amazon Nova Lite</td><td>$0.064</td><td>$0.26</td><td>Cheapest. Fine for simple sorting; weaker at writing, French and following rules. Worth testing on sorting in the pilot.</td></tr>
+      <tr><td class="name">Claude Haiku 5.5</td><td>about $0.11</td><td>about $0.55</td><td>About twice Nova Lite and far more capable. The default.</td></tr>
+      <tr><td class="name">Meta Llama 3 (8B, 70B)</td><td>$0.35, $3.05</td><td>$0.69, $4.03</td><td>Legacy at AWS (being retired). Not to build on.</td></tr>
+      <tr><td class="name">Mistral Large (2024)</td><td>$4.60</td><td>$13.80</td><td>Older and dearer than Sonnet. No.</td></tr>
+      <tr><td class="name">Claude Sonnet 5.5</td><td>about $2.20</td><td>about $11</td><td>The strongest model that stays in Canada.</td></tr>
+    </tbody>
+  </table>
+  <p>Nova, Llama and Mistral prices are from AWS's price list for ca-central-1. Claude prices are Anthropic's list prices plus the 10 percent Bedrock charges for regional endpoints. <span class="verify">To confirm on AWS's Bedrock pricing page.</span> Google's and OpenAI's models are not offered in Canada.</p>
+  <p><b>Rough cost per office.</b> A busy office in a month: sorting 2,000 incoming messages with Haiku, about $0.50; drafting 500 replies with Sonnet, about $5 to $6. Under $10 a month per office, so model cost is small next to Writ's price; using Nova Lite everywhere would save a few dollars. <span class="verify">An estimate; to measure in the pilot (section 9, cost per office).</span></p>
   <p class="verify">Before the first real use: set retention to <code>none</code> in ca-central-1 (an account change, by a person) and confirm Sonnet 5.5 and Haiku 5.5 accept it (Bedrock lists each model's allowed modes); and request access to both models. <b>Calgary is agreed</b> (21 December 2026): the Canada profile may answer from ca-west-1. Both Regions are in Canada, which is the landing page's promise; it widens CLAUDE.md's ca-central-1 rule for model calls only, so a decision note and CLAUDE.md change come with phase 0. Prices per word are on AWS's Bedrock pricing page; cost per office is still to estimate from pilot volumes (section 9).</p>
 </section>
 
