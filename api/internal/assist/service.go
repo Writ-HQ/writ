@@ -16,6 +16,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/audit"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/jobs"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
@@ -44,9 +45,9 @@ type Definition struct {
 }
 
 // Assistants is every assistant, in the order the settings page shows
-// them (decision 0094). None is built yet: the groundwork comes first.
+// them (decision 0094).
 var Assistants = []Definition{
-	{Kind: ComplianceCheck, Read: tenants.MailingWrite, Act: tenants.MailingWrite},
+	{Kind: ComplianceCheck, Built: true, Read: tenants.MailingWrite, Act: tenants.MailingWrite},
 	{Kind: Intake, Read: tenants.CaseRead, Act: tenants.CaseWrite},
 	{Kind: Briefing, Read: tenants.AssistManage, Act: tenants.AssistManage},
 }
@@ -128,14 +129,16 @@ type Filter struct {
 // Service implements the assist module.
 type Service struct {
 	db         database.Beginner
+	inserter   jobs.Inserter
 	configured bool
 	now        func() time.Time
 }
 
-// NewService returns a Service. configured says whether this server has
-// an AI model (ASSIST_MODEL or ASSIST_DIR).
-func NewService(db database.Beginner, configured bool) *Service {
-	return &Service{db: db, configured: configured, now: time.Now}
+// NewService returns a Service. inserter queues the assistants' jobs;
+// configured says whether this server has an AI model (ASSIST_MODEL or
+// ASSIST_DIR).
+func NewService(db database.Beginner, inserter jobs.Inserter, configured bool) *Service {
+	return &Service{db: db, inserter: inserter, configured: configured, now: time.Now}
 }
 
 // WithClock sets the service's clock, for tests.

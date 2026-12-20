@@ -1924,7 +1924,8 @@
       "mailbox_required": "Connectez d’abord votre propre boîte courriel, dans Paramètres, Votre courriel.",
       "mailbox_needs_reconnect": "Votre boîte courriel doit être connectée de nouveau, dans Paramètres, Votre courriel.",
       "domain_unavailable": "Ce domaine ne peut pas être utilisé.",
-      "assistant_unavailable": "Cet assistant n’est pas encore offert."
+      "assistant_unavailable": "Cet assistant n’est pas encore offert.",
+      "assistant_off": "Cet assistant est désactivé dans cet espace de travail."
     },
     "pager": {
       "label": "Pagination",
@@ -3664,6 +3665,50 @@
         },
         "cardHint": "Envoyez depuis votre propre domaine plutôt que depuis l’adresse de Writ.",
         "open": "Domaine d’envoi"
+      },
+      "compliance": {
+        "title": "Vérification de conformité",
+        "what": "Un assistant IA lit l’ébauche pour repérer des versions qui ne concordent pas, des propos partisans et une lecture difficile. Il explique; vous décidez.",
+        "check": "Vérifier cette ébauche",
+        "again": "Vérifier de nouveau",
+        "checking": "Vérification…",
+        "slow": "Cela prend plus de temps que d’habitude. Le résultat s’affichera ici dès qu’il sera prêt.",
+        "off": "La vérification de conformité est désactivée. Un propriétaire ou un administrateur peut l’activer dans Paramètres, Assistants IA.",
+        "notConfigured": "Les assistants IA ne sont pas encore configurés sur ce serveur Writ.",
+        "result": "Ce que la vérification a trouvé",
+        "byAI": "Rédigé par l’IA",
+        "outdated": "L’ébauche a changé depuis cette vérification. Vérifiez de nouveau pour voir la plus récente.",
+        "outcome": {
+          "over_allowance": "Cet espace de travail a utilisé son allocation d’IA du mois; seules les règles de Writ ont été appliquées.",
+          "failed": "L’IA n’a pas pu lire l’ébauche cette fois-ci; seules les règles de Writ ont été appliquées. Réessayez plus tard."
+        },
+        "nothing": "Rien à signaler.",
+        "severity": {
+          "warning": "À vérifier",
+          "note": "Remarque"
+        },
+        "checks": {
+          "one_language": "Une seule langue",
+          "picture_alt": "Description de l’image",
+          "opt_in": "Consentement",
+          "language_match": "L’anglais et le français diffèrent",
+          "partisan": "Propos partisans",
+          "plain_language": "Langage clair"
+        },
+        "language": {
+          "en": "Version anglaise",
+          "fr": "Version française"
+        },
+        "languageName": {
+          "en": "anglais",
+          "fr": "français"
+        },
+        "rules": {
+          "one_language": "Il n’y a pas de version en {language}. C’est correct si tous les destinataires lisent une seule langue.",
+          "picture_alt": "L’image n’a pas de description en {language}. Les personnes qui utilisent un lecteur d’écran ne sauront pas ce qu’elle montre.",
+          "opt_in": "Cet envoi va à toutes les personnes qui ne se sont pas désabonnées, pas seulement à celles qui y ont consenti."
+        },
+        "dismiss": "Écarter"
       }
     },
     "posts": {
@@ -4713,6 +4758,7 @@
         "topic__renamed": "a renommé un sujet de dossier",
         "api_key__created": "a créé une clé d’API",
         "api_key__revoked": "a révoqué une clé d’API",
+        "assistant__asked": "a sollicité un assistant IA",
         "assistant__turned_off": "a désactivé un assistant IA",
         "assistant__turned_on": "a activé un assistant IA",
         "webhook__created": "a ajouté un point de terminaison de webhook",

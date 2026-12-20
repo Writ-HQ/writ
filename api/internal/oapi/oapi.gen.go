@@ -1059,6 +1059,114 @@ func (e ChecklistItemKind) Valid() bool {
 	}
 }
 
+// Defines values for ComplianceCheckBodyLanguage.
+const (
+	ComplianceCheckBodyLanguageEn ComplianceCheckBodyLanguage = "en"
+	ComplianceCheckBodyLanguageFr ComplianceCheckBodyLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the ComplianceCheckBodyLanguage enum.
+func (e ComplianceCheckBodyLanguage) Valid() bool {
+	switch e {
+	case ComplianceCheckBodyLanguageEn:
+		return true
+	case ComplianceCheckBodyLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComplianceCheckBodyOutcome.
+const (
+	ComplianceCheckBodyOutcomeChecked       ComplianceCheckBodyOutcome = "checked"
+	ComplianceCheckBodyOutcomeFailed        ComplianceCheckBodyOutcome = "failed"
+	ComplianceCheckBodyOutcomeOverAllowance ComplianceCheckBodyOutcome = "over_allowance"
+)
+
+// Valid indicates whether the value is a known member of the ComplianceCheckBodyOutcome enum.
+func (e ComplianceCheckBodyOutcome) Valid() bool {
+	switch e {
+	case ComplianceCheckBodyOutcomeChecked:
+		return true
+	case ComplianceCheckBodyOutcomeFailed:
+		return true
+	case ComplianceCheckBodyOutcomeOverAllowance:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComplianceFindingLanguage.
+const (
+	ComplianceFindingLanguageEn          ComplianceFindingLanguage = "en"
+	ComplianceFindingLanguageFr          ComplianceFindingLanguage = "fr"
+	ComplianceFindingLanguageLessThannil ComplianceFindingLanguage = "<nil>"
+)
+
+// Valid indicates whether the value is a known member of the ComplianceFindingLanguage enum.
+func (e ComplianceFindingLanguage) Valid() bool {
+	switch e {
+	case ComplianceFindingLanguageEn:
+		return true
+	case ComplianceFindingLanguageFr:
+		return true
+	case ComplianceFindingLanguageLessThannil:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComplianceFindingSeverity.
+const (
+	ComplianceFindingSeverityNote    ComplianceFindingSeverity = "note"
+	ComplianceFindingSeverityWarning ComplianceFindingSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the ComplianceFindingSeverity enum.
+func (e ComplianceFindingSeverity) Valid() bool {
+	switch e {
+	case ComplianceFindingSeverityNote:
+		return true
+	case ComplianceFindingSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComplianceFindingCheck.
+const (
+	LanguageMatch ComplianceFindingCheck = "language_match"
+	OneLanguage   ComplianceFindingCheck = "one_language"
+	OptIn         ComplianceFindingCheck = "opt_in"
+	Partisan      ComplianceFindingCheck = "partisan"
+	PictureAlt    ComplianceFindingCheck = "picture_alt"
+	PlainLanguage ComplianceFindingCheck = "plain_language"
+)
+
+// Valid indicates whether the value is a known member of the ComplianceFindingCheck enum.
+func (e ComplianceFindingCheck) Valid() bool {
+	switch e {
+	case LanguageMatch:
+		return true
+	case OneLanguage:
+		return true
+	case OptIn:
+		return true
+	case Partisan:
+		return true
+	case PictureAlt:
+		return true
+	case PlainLanguage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConnectMailboxRequestPort.
 const (
 	ConnectMailboxRequestPortN465 ConnectMailboxRequestPort = 465
@@ -1436,6 +1544,7 @@ const (
 	ErrorCodeAddressNotAllowed      ErrorCode = "address_not_allowed"
 	ErrorCodeAlreadyMember          ErrorCode = "already_member"
 	ErrorCodeAlreadySubscribed      ErrorCode = "already_subscribed"
+	ErrorCodeAssistantOff           ErrorCode = "assistant_off"
 	ErrorCodeAssistantUnavailable   ErrorCode = "assistant_unavailable"
 	ErrorCodeAudienceTooSmall       ErrorCode = "audience_too_small"
 	ErrorCodeBadRequest             ErrorCode = "bad_request"
@@ -1506,6 +1615,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeAlreadyMember:
 		return true
 	case ErrorCodeAlreadySubscribed:
+		return true
+	case ErrorCodeAssistantOff:
 		return true
 	case ErrorCodeAssistantUnavailable:
 		return true
@@ -5460,6 +5571,56 @@ type ChooseMailingWinnerRequest struct {
 	// Variant `a`, the mailing's own subject, or `b`, the one tested against it.
 	Variant MailingVariant `json:"variant"`
 }
+
+// ComplianceCheckBody The body of a `compliance_check` suggestion.
+type ComplianceCheckBody struct {
+	Findings []ComplianceFinding `json:"findings"`
+
+	// Language The language the explanations are written in.
+	Language ComplianceCheckBodyLanguage `json:"language"`
+
+	// MailingUpdatedAt The draft's updated_at when it was read; a later change makes the check out of date.
+	MailingUpdatedAt time.Time `json:"mailing_updated_at"`
+
+	// Outcome `checked` when the model read the draft; otherwise only Writ's own rules ran: the workspace used its monthly AI allowance, or the model could not answer.
+	Outcome ComplianceCheckBodyOutcome `json:"outcome"`
+	Summary string                     `json:"summary"`
+}
+
+// ComplianceCheckBodyLanguage The language the explanations are written in.
+type ComplianceCheckBodyLanguage string
+
+// ComplianceCheckBodyOutcome `checked` when the model read the draft; otherwise only Writ's own rules ran: the workspace used its monthly AI allowance, or the model could not answer.
+type ComplianceCheckBodyOutcome string
+
+// ComplianceCheckQueued defines model for ComplianceCheckQueued.
+type ComplianceCheckQueued struct {
+	MailingId   openapi_types.UUID `json:"mailing_id"`
+	RequestedAt time.Time          `json:"requested_at"`
+}
+
+// ComplianceFinding defines model for ComplianceFinding.
+type ComplianceFinding struct {
+	// Check What a finding is about. `one_language`, `picture_alt` and `opt_in` come from Writ's own rules and carry no explanation (the app words them); `language_match`, `partisan` and `plain_language` come from the model, which explains them in the workspace's language.
+	Check ComplianceFindingCheck `json:"check"`
+
+	// Excerpt The words it is about, quoted from the draft; empty for none.
+	Excerpt     string `json:"excerpt"`
+	Explanation string `json:"explanation"`
+
+	// Language The version it is about, or null for both or neither.
+	Language *ComplianceFindingLanguage `json:"language"`
+	Severity ComplianceFindingSeverity  `json:"severity"`
+}
+
+// ComplianceFindingLanguage The version it is about, or null for both or neither.
+type ComplianceFindingLanguage string
+
+// ComplianceFindingSeverity defines model for ComplianceFinding.Severity.
+type ComplianceFindingSeverity string
+
+// ComplianceFindingCheck What a finding is about. `one_language`, `picture_alt` and `opt_in` come from Writ's own rules and carry no explanation (the app words them); `language_match`, `partisan` and `plain_language` come from the model, which explains them in the workspace's language.
+type ComplianceFindingCheck string
 
 // ConnectMailboxRequest defines model for ConnectMailboxRequest.
 type ConnectMailboxRequest struct {
@@ -11996,6 +12157,9 @@ type ServerInterface interface {
 	// CancelMailing Stop sending a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
 	CancelMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
+	// CheckMailingCompliance Ask the compliance check to read a draft
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/compliance-check)
+	CheckMailingCompliance(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId openapi_types.UUID)
 	// RemoveMailingPicture Take a draft's picture away
 	// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
 	RemoveMailingPicture(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId)
@@ -13613,6 +13777,12 @@ func (_ Unimplemented) GetMailingAudience(w http.ResponseWriter, r *http.Request
 // CancelMailing Stop sending a mailing
 // (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
 func (_ Unimplemented) CancelMailing(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId MailingId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckMailingCompliance Ask the compliance check to read a draft
+// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/compliance-check)
+func (_ Unimplemented) CheckMailingCompliance(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -21556,6 +21726,41 @@ func (siw *ServerInterfaceWrapper) CancelMailing(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// CheckMailingCompliance operation middleware
+func (siw *ServerInterfaceWrapper) CheckMailingCompliance(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "mailing_id" -------------
+	var mailingId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "mailing_id", chi.URLParam(r, "mailing_id"), &mailingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mailing_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckMailingCompliance(w, r, tenantId, mailingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RemoveMailingPicture operation middleware
 func (siw *ServerInterfaceWrapper) RemoveMailingPicture(w http.ResponseWriter, r *http.Request) {
 
@@ -28218,6 +28423,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss", wrapper.DismissSuggestion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/mailings/{mailing_id}/compliance-check", wrapper.CheckMailingCompliance)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/breaches", wrapper.ListBreaches)
@@ -49694,6 +49902,130 @@ func (response CancelMailing503JSONResponse) VisitCancelMailingResponse(w http.R
 	return err
 }
 
+type CheckMailingComplianceRequestObject struct {
+	TenantId  TenantId           `json:"tenant_id"`
+	MailingId openapi_types.UUID `json:"mailing_id"`
+}
+
+type CheckMailingComplianceResponseObject interface {
+	VisitCheckMailingComplianceResponse(w http.ResponseWriter) error
+}
+
+type CheckMailingCompliance202JSONResponse ComplianceCheckQueued
+
+func (response CheckMailingCompliance202JSONResponse) VisitCheckMailingComplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckMailingCompliance401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CheckMailingCompliance401JSONResponse) VisitCheckMailingComplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckMailingCompliance403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CheckMailingCompliance403JSONResponse) VisitCheckMailingComplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckMailingCompliance404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CheckMailingCompliance404JSONResponse) VisitCheckMailingComplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckMailingCompliance409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CheckMailingCompliance409JSONResponse) VisitCheckMailingComplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckMailingCompliance429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response CheckMailingCompliance429JSONResponse) VisitCheckMailingComplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckMailingCompliance500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CheckMailingCompliance500JSONResponse) VisitCheckMailingComplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckMailingCompliance503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CheckMailingCompliance503JSONResponse) VisitCheckMailingComplianceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RemoveMailingPictureRequestObject struct {
 	TenantId  TenantId  `json:"tenant_id"`
 	MailingId MailingId `json:"mailing_id"`
@@ -67772,6 +68104,9 @@ type StrictServerInterface interface {
 	// CancelMailing Stop sending a mailing
 	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/cancel)
 	CancelMailing(ctx context.Context, request CancelMailingRequestObject) (CancelMailingResponseObject, error)
+	// CheckMailingCompliance Ask the compliance check to read a draft
+	// (POST /v1/tenants/{tenant_id}/mailings/{mailing_id}/compliance-check)
+	CheckMailingCompliance(ctx context.Context, request CheckMailingComplianceRequestObject) (CheckMailingComplianceResponseObject, error)
 	// RemoveMailingPicture Take a draft's picture away
 	// (DELETE /v1/tenants/{tenant_id}/mailings/{mailing_id}/picture)
 	RemoveMailingPicture(ctx context.Context, request RemoveMailingPictureRequestObject) (RemoveMailingPictureResponseObject, error)
@@ -73838,6 +74173,33 @@ func (sh *strictHandler) CancelMailing(w http.ResponseWriter, r *http.Request, t
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CancelMailingResponseObject); ok {
 		if err := validResponse.VisitCancelMailingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckMailingCompliance operation middleware
+func (sh *strictHandler) CheckMailingCompliance(w http.ResponseWriter, r *http.Request, tenantId TenantId, mailingId openapi_types.UUID) {
+	var request CheckMailingComplianceRequestObject
+
+	request.TenantId = tenantId
+	request.MailingId = mailingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CheckMailingCompliance(ctx, request.(CheckMailingComplianceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckMailingCompliance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckMailingComplianceResponseObject); ok {
+		if err := validResponse.VisitCheckMailingComplianceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

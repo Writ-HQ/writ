@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/Writ-HQ/writ/api/internal/assist"
 	"github.com/Writ-HQ/writ/api/internal/assist/bedrock"
 	"github.com/Writ-HQ/writ/api/internal/auth"
 	"github.com/Writ-HQ/writ/api/internal/billing"
@@ -113,9 +114,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 
 	// The AI assistants' model (decision 0094): Bedrock with
-	// ASSIST_MODEL=bedrock, the stand-in with ASSIST_DIR. No assistant
-	// is built yet, so nothing calls it; a half setup still stops here.
-	assistModel, _, err := bedrock.Setup(ctx, bedrock.Settings{
+	// ASSIST_MODEL=bedrock, the stand-in with ASSIST_DIR. Only the worker
+	// calls it, in every assistant's job; a half setup stops here.
+	assistModel, assistMonthly, err := bedrock.Setup(ctx, bedrock.Settings{
 		Model: getenv("ASSIST_MODEL"), Dir: getenv("ASSIST_DIR"), MonthlyTokens: getenv("ASSIST_MONTHLY_TOKENS"),
 	})
 	if err != nil {
@@ -336,6 +337,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &messaging.TrialScanWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.ReviewNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.BreachNoticeWorker{DB: pool, Mailer: mailer})
+	river.AddWorker(workers, &assist.ComplianceWorker{DB: pool, Model: assistModel, Monthly: assistMonthly})
 	river.AddWorker(workers, &messaging.SuspensionNoticeWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.ErrorAlertWorker{DB: pool, Mailer: mailer})
 	// Attempts to pay through Helcim whose page closed are looked for

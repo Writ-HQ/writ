@@ -1477,6 +1477,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/mailings/{mailing_id}/compliance-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                mailing_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the compliance check to read a draft
+         * @description Queues the compliance check (decision 0095) on the mailing's text as it is now. The result arrives as a suggestion of the assistant `compliance_check` about subject `mailing` with this id, usually within a minute: list them with GET .../suggestions. The check explains and suggests; it never blocks a send. Needs `mailing.write` and the assistant turned on in the workspace (409 `assistant_off`); only a draft can be checked (409 `conflict`). 503 `provider_not_configured` on a server without an AI model.
+         */
+        post: operations["checkMailingCompliance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/breaches": {
         parameters: {
             query?: never;
@@ -7763,7 +7787,7 @@ export interface components {
          * @description Stable, machine-readable error code. Clients use it to choose a translated message. `service_unavailable` (503) is a temporary outage and may be retried; `provider_not_configured` (also 503) means this server is not set up for the provider the request needs (email, or Meta for Facebook and Instagram), and retrying does not help. This list is the complete set the API returns; the Go constants live in `api/internal/apierror/codes.go`. New codes may be added, so clients must handle unknown values.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed" | "connection_failed" | "tls_required" | "sign_in_refused" | "sender_refused" | "timeout" | "address_not_allowed" | "mailbox_required" | "mailbox_needs_reconnect" | "domain_unavailable" | "assistant_unavailable";
+        ErrorCode: "bad_request" | "invalid_cursor" | "unauthenticated" | "account_disabled" | "mfa_required" | "session_ended" | "permission_denied" | "not_found" | "method_not_allowed" | "conflict" | "last_owner" | "already_member" | "too_many_invitations" | "too_many_api_keys" | "too_many_webhooks" | "validation_failed" | "mail_settings_required" | "no_recipients" | "audience_too_small" | "shift_full" | "event_full" | "reply_window_closed" | "person_erased" | "comment_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "provider_not_configured" | "payment_account_required" | "workspace_read_only" | "already_subscribed" | "billing_not_needed" | "no_billing_customer" | "not_subscribed" | "checkout_failed" | "payment_closed" | "workspace_limit" | "email_not_verified" | "sign_in_failed" | "sign_in_locked" | "sign_in_expired" | "wrong_code" | "last_sign_in_method" | "password_not_accepted" | "sign_up_closed" | "account_exists" | "breach_closed" | "breach_incomplete" | "workspace_suspended" | "account_closed" | "connection_failed" | "tls_required" | "sign_in_refused" | "sender_refused" | "timeout" | "address_not_allowed" | "mailbox_required" | "mailbox_needs_reconnect" | "domain_unavailable" | "assistant_unavailable" | "assistant_off";
         /**
          * @description Stable, machine-readable reason a field or parameter was rejected. New codes may be added, so clients must handle unknown values.
          * @enum {string}
@@ -9766,6 +9790,50 @@ export interface components {
         SuggestionPage: {
             data: components["schemas"]["Suggestion"][];
             page: components["schemas"]["PageInfo"];
+        };
+        ComplianceCheckQueued: {
+            /** Format: uuid */
+            mailing_id: string;
+            /** Format: date-time */
+            requested_at: string;
+        };
+        /**
+         * @description What a finding is about. `one_language`, `picture_alt` and `opt_in` come from Writ's own rules and carry no explanation (the app words them); `language_match`, `partisan` and `plain_language` come from the model, which explains them in the workspace's language.
+         * @enum {string}
+         */
+        ComplianceFindingCheck: "one_language" | "picture_alt" | "opt_in" | "language_match" | "partisan" | "plain_language";
+        ComplianceFinding: {
+            check: components["schemas"]["ComplianceFindingCheck"];
+            /** @enum {string} */
+            severity: "warning" | "note";
+            /**
+             * @description The version it is about, or null for both or neither.
+             * @enum {string|null}
+             */
+            language: "en" | "fr" | null;
+            /** @description The words it is about, quoted from the draft; empty for none. */
+            excerpt: string;
+            explanation: string;
+        };
+        /** @description The body of a `compliance_check` suggestion. */
+        ComplianceCheckBody: {
+            /**
+             * @description `checked` when the model read the draft; otherwise only Writ's own rules ran: the workspace used its monthly AI allowance, or the model could not answer.
+             * @enum {string}
+             */
+            outcome: "checked" | "over_allowance" | "failed";
+            /**
+             * Format: date-time
+             * @description The draft's updated_at when it was read; a later change makes the check out of date.
+             */
+            mailing_updated_at: string;
+            /**
+             * @description The language the explanations are written in.
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            summary: string;
+            findings: components["schemas"]["ComplianceFinding"][];
         };
         /** @enum {string} */
         BreachStatus: "open" | "closed";
@@ -14341,6 +14409,37 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    checkMailingCompliance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                mailing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The check is queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplianceCheckQueued"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     listBreaches: {

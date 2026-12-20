@@ -1924,7 +1924,8 @@
       "mailbox_required": "Connect your own mailbox first, in Settings, Your email.",
       "mailbox_needs_reconnect": "Your mailbox needs connecting again, in Settings, Your email.",
       "domain_unavailable": "This domain cannot be used.",
-      "assistant_unavailable": "This assistant isn’t available yet."
+      "assistant_unavailable": "This assistant isn’t available yet.",
+      "assistant_off": "This assistant is turned off in this workspace."
     },
     "pager": {
       "label": "Pages",
@@ -3664,6 +3665,50 @@
         },
         "cardHint": "Send from your own domain instead of Writ's address.",
         "open": "Sending domain"
+      },
+      "compliance": {
+        "title": "Compliance check",
+        "what": "An AI assistant reads the draft for versions that disagree, partisan wording and hard reading. It explains; you decide.",
+        "check": "Check this draft",
+        "again": "Check again",
+        "checking": "Checking…",
+        "slow": "This is taking longer than usual. The result will appear here when it is ready.",
+        "off": "The compliance check is off. An owner or admin can turn it on in Settings, AI assistants.",
+        "notConfigured": "AI assistants aren’t set up on this Writ server yet.",
+        "result": "What the check found",
+        "byAI": "Written by AI",
+        "outdated": "The draft has changed since this check. Check again to see the latest.",
+        "outcome": {
+          "over_allowance": "This workspace has used its AI allowance for the month, so only Writ’s own rules ran.",
+          "failed": "The AI could not read the draft this time, so only Writ’s own rules ran. Try again later."
+        },
+        "nothing": "Nothing to report.",
+        "severity": {
+          "warning": "Check",
+          "note": "Note"
+        },
+        "checks": {
+          "one_language": "One language",
+          "picture_alt": "Picture description",
+          "opt_in": "Consent",
+          "language_match": "English and French differ",
+          "partisan": "Partisan wording",
+          "plain_language": "Plain language"
+        },
+        "language": {
+          "en": "English version",
+          "fr": "French version"
+        },
+        "languageName": {
+          "en": "English",
+          "fr": "French"
+        },
+        "rules": {
+          "one_language": "There is no {language} version. That’s fine if everyone on the list reads one language.",
+          "picture_alt": "The picture has no description in {language}. People using screen readers won’t know what it shows.",
+          "opt_in": "This goes to everyone who hasn’t opted out, not only people who opted in."
+        },
+        "dismiss": "Dismiss"
       }
     },
     "posts": {
@@ -4713,6 +4758,7 @@
         "topic__renamed": "renamed a case topic",
         "api_key__created": "made an API key",
         "api_key__revoked": "revoked an API key",
+        "assistant__asked": "asked an AI assistant",
         "assistant__turned_off": "turned off an AI assistant",
         "assistant__turned_on": "turned on an AI assistant",
         "webhook__created": "added a webhook endpoint",

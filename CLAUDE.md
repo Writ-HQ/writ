@@ -966,7 +966,14 @@ strong; ASSIST_MODEL=bedrock) or StandIn (ASSIST_DIR). Only the worker
 calls it, in River jobs; assist.Agent runs the tool loop (8 steps,
 outside text through assist.Untrusted) and assist.Metered keeps each
 workspace to ASSIST_MONTHLY_TOKENS a month. Terraform assist_enabled is
-off. See /docs/decisions/0094.
+off. See /docs/decisions/0094. The compliance check is the first assistant
+(POST .../mailings/{id}/compliance-check, mailing.write, 409
+assistant_off when off; job assist.compliance_check): Writ's own rules
+(one language, picture descriptions, opt-in) plus one Sonnet call for
+English and French that disagree, partisan wording in an office and hard
+reading; the answer is checked before it is kept, and the result is a
+suggestion shown on the draft (outcome checked, over_allowance or
+failed). It never blocks a send. See /docs/decisions/0095.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

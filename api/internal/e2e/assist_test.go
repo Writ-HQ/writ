@@ -52,11 +52,12 @@ func TestAssistants(t *testing.T) {
 	owner, admin, staff, volunteer := tm.people["owner"], tm.people["admin"], tm.people["staff"], tm.people["volunteer"]
 	tenant := tm.tenant.Id
 
-	// Owners and admins see every switch; none is built, so none is on.
+	// Owners and admins see every switch, all off; only the compliance
+	// check is built.
 	rec := call(t, api, admin, http.MethodGet, assistantsPath(tenant), nil)
 	requireStatus(t, rec, http.StatusOK)
 	list := decode[oapi.AssistantList](t, rec).Data
-	if len(list) != 3 || list[0].Assistant != oapi.ComplianceCheck || list[0].Available || list[0].Enabled || list[0].UpdatedAt != nil {
+	if len(list) != 3 || list[0].Assistant != oapi.ComplianceCheck || !list[0].Available || list[0].Enabled || list[0].UpdatedAt != nil || list[1].Available {
 		t.Errorf("assistants = %+v", list)
 	}
 	for _, p := range []person{staff, volunteer} {

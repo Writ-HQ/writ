@@ -419,3 +419,29 @@ export async function removeSendingDomain(locale: string): Promise<ActionResult>
   if (result.ok) refresh();
   return result;
 }
+
+/** Asks the compliance check (decision 0095) to read a draft as it is now; the result arrives as a suggestion. */
+export async function checkCompliance(locale: string, mailingId: string): Promise<ActionResult<string>> {
+  if (!id.safeParse(mailingId).success) return badInput;
+  const ctx = await withRole(locale, "mailing.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/mailings/{mailing_id}/compliance-check", { params: { path: { tenant_id: ctx.current.id, mailing_id: mailingId } } }),
+  );
+  return settle(got, ctx.session, ctx.locale, (q) => q.requested_at);
+}
+
+/** Puts a compliance check away once it has been read. */
+export async function dismissCheck(locale: string, suggestionId: string): Promise<ActionResult> {
+  if (!id.safeParse(suggestionId).success) return badInput;
+  const ctx = await withRole(locale, "mailing.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/dismiss", { params: { path: { tenant_id: ctx.current.id, suggestion_id: suggestionId } } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}

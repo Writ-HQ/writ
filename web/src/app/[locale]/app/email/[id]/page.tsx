@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { RefreshWhile } from "@/components/app/refresh-while";
 import { NoAccess } from "@/components/app/states";
 import { Card } from "@/components/dashboard/kit";
+import { ComplianceCheck } from "@/components/email/compliance-check";
 import { MailingEditor } from "@/components/email/mailing-editor";
 import { MailingPicture } from "@/components/email/mailing-picture";
 import { MailingContentView, MailingResults } from "@/components/email/mailing-results";
@@ -25,10 +26,12 @@ import { isId } from "@/lib/workspace/workspace";
 
 import {
   cancelMailing,
+  checkCompliance,
   chooseWinner,
   countAudience,
   createMailing,
   deleteMailing,
+  dismissCheck,
   removeMailingPicture,
   saveAsTemplate,
   scheduleMailing,
@@ -67,7 +70,16 @@ export default async function MailingPage({ params }: Props) {
   if (!mailing) throw new Error("mailing: could not be loaded");
   // Who a draft would go to is counted after the page renders, from the
   // send panel (decision 0031), so a large audience never holds it up.
-  const [settings, lists] = await Promise.all([loadMailSettings(ctx), loadLists(ctx)]);
+  // The newest compliance check of the draft, if any (decision 0095).
+  const checking = isUnsent(mailing.status)
+    ? callApi(() =>
+        ws.api.GET("/v1/tenants/{tenant_id}/suggestions", {
+          params: { path: { tenant_id: ws.current.id }, query: { assistant: "compliance_check", subject_type: "mailing", subject_id: mailing.id, limit: 1 } },
+        }),
+      )
+    : null;
+  const [settings, lists, checks] = await Promise.all([loadMailSettings(ctx), loadLists(ctx), checking]);
+  const latestCheck = checks?.ok ? (checks.data.data[0] ?? null) : null;
   const format = await getFormatter();
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short", timeZone: ws.current.timeZone });
   const audience = audienceOf(mailing.list_id, lists);
@@ -108,6 +120,13 @@ export default async function MailingPage({ params }: Props) {
             }}
             actions={{ create: createMailing, update: updateMailing, test: testMailing, send: sendMailing, remove: deleteMailing, count: countAudience, schedule: scheduleMailing, unschedule: unscheduleMailing, saveAsTemplate }}
           />
+        ) : null}
+        {isUnsent(mailing.status) && checks?.ok ? (
+          <div className="mt-5">
+            <Card title={t("compliance.title")}>
+              <ComplianceCheck mailingId={mailing.id} mailingUpdatedAt={mailing.updated_at} latest={latestCheck} check={checkCompliance} dismiss={dismissCheck} />
+            </Card>
+          </div>
         ) : null}
         {mailing.status === "draft" ? (
           <div className="mt-5">
