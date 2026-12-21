@@ -92,7 +92,7 @@ func TestComplianceCheck(t *testing.T) {
 	w := &assist.ComplianceWorker{DB: db.App, Model: model, Monthly: 1_000_000}
 	runComplianceCheck(t, w, tenant, staff.id, draft.Id)
 	got := complianceChecksOf(t, api, staff, tenant, draft.Id)
-	if len(got) != 1 || got[0].Status != oapi.SuggestionStatusPending || got[0].Assistant != oapi.ComplianceCheck {
+	if len(got) != 1 || got[0].Status != oapi.SuggestionStatusPending || got[0].Assistant != oapi.AssistantKindComplianceCheck {
 		t.Fatalf("checks = %+v", got)
 	}
 	body := got[0].Body

@@ -258,6 +258,9 @@ func (s *Service) UpdateCase(ctx context.Context, user auth.User, m tenants.Memb
 		if err := recordEvent(ctx, q, id, user.ID, "changed", changes); err != nil {
 			return err
 		}
+		if err := s.changed(ctx, tx, m.Tenant.ID, id); err != nil {
+			return err
+		}
 		ev := events.CaseUpdated
 		if row.Status == "closed" && current.Status != "closed" {
 			ev = events.CaseClosed
@@ -354,6 +357,9 @@ func (s *Service) AddNote(ctx context.Context, user auth.User, m tenants.Members
 			return err
 		}
 		if err := recordEvent(ctx, q, caseID, user.ID, "note_added", map[string]Change{"note_id": {To: row.ID}}); err != nil {
+			return err
+		}
+		if err := s.changed(ctx, tx, m.Tenant.ID, caseID); err != nil {
 			return err
 		}
 		notes, err := toNotes(ctx, tx, []casesdb.CaseNote{row})

@@ -283,3 +283,94 @@ export async function dismissIntake(locale: string, suggestionId: string): Promi
   if (result.ok) refresh();
   return result;
 }
+
+// Agencies (decision 0098): owners and admins keep the list the case
+// agent writes to.
+const agencyInput = z
+  .object({ name: z.string().trim().min(1).max(100), email: z.string().trim().min(3).max(254), response_days: z.number().int().min(1).max(90) })
+  .strict();
+
+export type AgencyFields = z.input<typeof agencyInput>;
+
+/** Adds an agency: owners and admins. */
+export async function createAgency(locale: string, input: AgencyFields): Promise<ActionResult> {
+  const a = agencyInput.safeParse(input);
+  if (!a.success) return { ok: false, error: "validation_failed" };
+  const ctx = await withRole(locale, "topic.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() => ctx.api.POST("/v1/tenants/{tenant_id}/agencies", { params: { path: { tenant_id: ctx.current.id } }, body: a.data }));
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Changes an agency: owners and admins. */
+export async function updateAgency(locale: string, agencyId: string, input: AgencyFields): Promise<ActionResult> {
+  const a = agencyInput.safeParse(input);
+  if (!id.safeParse(agencyId).success) return badInput;
+  if (!a.success) return { ok: false, error: "validation_failed" };
+  const ctx = await withRole(locale, "topic.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.PUT("/v1/tenants/{tenant_id}/agencies/{agency_id}", { params: { path: { tenant_id: ctx.current.id, agency_id: agencyId } }, body: a.data }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Takes an agency off the list: owners and admins. */
+export async function deleteAgency(locale: string, agencyId: string): Promise<ActionResult> {
+  if (!id.safeParse(agencyId).success) return badInput;
+  const ctx = await withRole(locale, "topic.manage");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.DELETE("/v1/tenants/{tenant_id}/agencies/{agency_id}", { params: { path: { tenant_id: ctx.current.id, agency_id: agencyId } } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+/** Starts, pauses or stops the case agent on a case (decision 0098). */
+export async function setCaseAgent(locale: string, caseId: string, state: "active" | "paused" | "stopped"): Promise<ActionResult> {
+  if (!id.safeParse(caseId).success || !["active", "paused", "stopped"].includes(state)) return badInput;
+  const ctx = await withRole(locale, "case.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.PUT("/v1/tenants/{tenant_id}/cases/{case_id}/agent", { params: { path: { tenant_id: ctx.current.id, case_id: caseId } }, body: { state } }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}
+
+const stepEdits = z
+  .object({ subject: z.string().trim().max(200), text: z.string().trim().max(4000), note: z.string().trim().max(2000) })
+  .partial()
+  .strict();
+
+export type StepEdits = z.input<typeof stepEdits>;
+
+/** Does the case agent's step, with the person's changes. */
+export async function approveStep(locale: string, suggestionId: string, edits: StepEdits): Promise<ActionResult> {
+  const e = stepEdits.safeParse(edits);
+  if (!id.safeParse(suggestionId).success || !e.success) return badInput;
+  const body = Object.fromEntries(Object.entries(e.data).filter(([, v]) => v));
+  const ctx = await withRole(locale, "case.write");
+  if (!ctx) return badInput;
+  if (ctx === "denied") return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/suggestions/{suggestion_id}/approve", {
+      params: { path: { tenant_id: ctx.current.id, suggestion_id: suggestionId } },
+      body,
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  if (result.ok) refresh();
+  return result;
+}

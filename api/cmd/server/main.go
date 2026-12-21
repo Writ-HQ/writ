@@ -266,6 +266,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	caseService.WithInbound(inbound.Domain)
+	if cfg.AssistConfigured() {
+		caseService.WithChangeHook(assist.QueueCaseAgent(inserter, time.Now))
+	}
 	mailService := messaging.NewService(pool, inserter, cfg.MailFrom != "").WithFiles(store).WithEvents(webhookService).WithClicks(cfg.ClicksCounted())
 	// Workspaces' own sending domains (decision 0091), only with
 	// SENDING_DOMAINS: the worker must be allowed to make SES identities.
@@ -392,7 +395,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		// the worker calls the model.
 		Assist: assist.NewHandler(assist.NewService(pool, inserter, cfg.AssistConfigured()).WithIntake(assist.IntakeServices{
 			Tenants: tenantService, People: contactService, Cases: caseService,
-		}).WithBriefing(cfg.MailFrom != "")),
+		}).WithBriefing(cfg.MailFrom != "").WithCaseAgent(assist.CaseAgentServices{
+			Tenants: tenantService, People: contactService, Cases: caseService, Mail: mailboxService,
+		})),
 		Starter: starter.NewHandler(tenantService.MayCreateKind),
 		SignIn:  signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(signInMethods),
 		// The admin panel (decision 0076).

@@ -280,6 +280,14 @@ func (h *Handler) ApproveSuggestion(ctx context.Context, req oapi.ApproveSuggest
 		if b.Solved != nil {
 			in.Briefing.HasSolved, in.Briefing.Solved = true, *b.Solved
 		}
+		for _, f := range []struct {
+			from *string
+			to   *string
+		}{{b.Subject, &in.Step.Subject}, {b.Text, &in.Step.Text}, {b.Note, &in.Step.Note}} {
+			if f.from != nil {
+				*f.to = *f.from
+			}
+		}
 	}
 	out, err := h.service.Approve(ctx, user, m, uuid.UUID(req.SuggestionId), in)
 	var applyErr *ApplyError
@@ -297,6 +305,12 @@ func (h *Handler) ApproveSuggestion(ctx context.Context, req oapi.ApproveSuggest
 	case errors.Is(err, ErrNoMail):
 		return oapi.ApproveSuggestion503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(apierror.New(ctx,
 			apierror.ProviderNotConfigured, "This server cannot send email."))}, nil
+	case errors.Is(err, ErrMailboxRequired):
+		return oapi.ApproveSuggestion409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.MailboxRequired, "Connect your mailbox to send this email."))}, nil
+	case errors.Is(err, ErrMailboxNeedsReconnect):
+		return oapi.ApproveSuggestion409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.MailboxNeedsReconnect, "Your mailbox needs connecting again."))}, nil
 	case errors.Is(err, ErrNothingToApprove):
 		return oapi.ApproveSuggestion409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
 			apierror.Conflict, "The suggestion proposes nothing to do."))}, nil
@@ -334,4 +348,65 @@ func (h *Handler) WriteBriefing(ctx context.Context, _ oapi.WriteBriefingRequest
 		return nil, err
 	}
 	return oapi.WriteBriefing202JSONResponse{SubjectId: subject, RequestedAt: at}, nil
+}
+
+// GetCaseAgent returns the case agent on a case (decision 0098).
+func (h *Handler) GetCaseAgent(ctx context.Context, req oapi.GetCaseAgentRequestObject) (oapi.GetCaseAgentResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	a, err := h.service.GetCaseAgent(ctx, user, m, uuid.UUID(req.CaseId))
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return oapi.GetCaseAgent403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.GetCaseAgent404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.GetCaseAgent200JSONResponse(caseAgentToAPI(a)), nil
+}
+
+// SetCaseAgent starts, pauses or stops the case agent on a case.
+func (h *Handler) SetCaseAgent(ctx context.Context, req oapi.SetCaseAgentRequestObject) (oapi.SetCaseAgentResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil {
+		return oapi.SetCaseAgent400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "state")}, nil
+	}
+	a, err := h.service.SetCaseAgent(ctx, user, m, uuid.UUID(req.CaseId), string(req.Body.State))
+	var applyErr *ApplyError
+	switch {
+	case errors.As(err, &applyErr):
+		return oapi.SetCaseAgent422JSONResponse{ValidationFailedJSONResponse: oapi.ValidationFailedJSONResponse(apierror.New(ctx,
+			apierror.ValidationFailed, applyErr.Message))}, nil
+	case errors.Is(err, ErrForbidden):
+		return oapi.SetCaseAgent403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.SetCaseAgent404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case errors.Is(err, ErrAssistantOff):
+		return oapi.SetCaseAgent409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.AssistantOff, "The case agent is off in this workspace."))}, nil
+	case errors.Is(err, ErrNotConfigured):
+		return oapi.SetCaseAgent503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(apierror.New(ctx,
+			apierror.ProviderNotConfigured, "This server has no AI model."))}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.SetCaseAgent200JSONResponse(caseAgentToAPI(a)), nil
+}
+
+func caseAgentToAPI(a CaseAgent) oapi.CaseAgent {
+	out := oapi.CaseAgent{
+		State: oapi.CaseAgentState(a.State), StartedBy: uuidPtr(a.StartedBy), AgencyId: uuidPtr(a.AgencyID),
+		NextCheckAt: a.NextCheckAt, WaitReason: a.WaitReason, LastRunAt: a.LastRunAt,
+	}
+	if a.LastOutcome != nil {
+		o := oapi.CaseAgentLastOutcome(*a.LastOutcome)
+		out.LastOutcome = &o
+	}
+	return out
 }

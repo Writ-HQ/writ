@@ -2912,7 +2912,79 @@
       "deleted": "Le dossier no {number} a été supprimé.",
       "undo": "Annuler",
       "restored": "Le dossier no {number} a été restauré.",
-      "email": "Courriels"
+      "email": "Courriels",
+      "agent": {
+        "title": "Agent de dossier",
+        "state": {
+          "off": "L’agent de dossier ne suit pas ce dossier. Lancez-le et il propose la prochaine étape; rien ne part sans votre approbation.",
+          "active": "L’agent de dossier suit ce dossier.",
+          "paused": "L’agent de dossier est en pause sur ce dossier.",
+          "stopped": "L’agent de dossier s’est arrêté sur ce dossier."
+        },
+        "start": "Lancer l’agent de dossier",
+        "resume": "Reprendre",
+        "lookNow": "Revoir maintenant",
+        "pause": "Mettre en pause",
+        "stop": "Arrêter",
+        "reading": "Lecture du dossier…",
+        "slow": "Cela prend plus de temps que d’habitude. L’étape s’affichera ici dès qu’elle sera prête.",
+        "waiting": "En attente jusqu’au {day} : {reason}",
+        "outcome": {
+          "over_allowance": "L’allocation d’IA du mois est épuisée; l’agent de dossier attend.",
+          "failed": "L’agent de dossier n’a pas pu choisir d’étape. Réessayez plus tard ou poursuivez vous-même."
+        },
+        "off": "L’agent de dossier est désactivé. Un propriétaire ou un administrateur peut l’activer dans Paramètres, sous Assistants IA.",
+        "notConfigured": "L’IA n’est pas configurée sur ce serveur.",
+        "closedCase": "Ce dossier est fermé. Rouvrez-le pour lancer l’agent de dossier.",
+        "proposed": "Étape proposée",
+        "byAI": "Rédigé par l’IA : vérifiez avant d’approuver",
+        "steps": {
+          "update_person": "Informer la personne",
+          "ask_document": "Demander quelque chose à la personne",
+          "agency_enquiry": "Écrire à un organisme",
+          "agency_reminder": "Relancer un organisme",
+          "record_reply": "Inscrire une réponse",
+          "close_case": "Fermer le dossier"
+        },
+        "why": "Pourquoi : {reason}",
+        "toAgency": "À {name} ({address})",
+        "toPerson": "À {address}",
+        "language": {
+          "en": "anglais",
+          "fr": "français"
+        },
+        "subject": "Objet",
+        "text": "Texte du message",
+        "fromYours": "Envoyé de votre propre boîte quand vous l’approuvez.",
+        "note": "Note au dossier",
+        "closing": "Résumé de fermeture",
+        "setStatus": "Le statut devient {status}",
+        "setDue": "Échéance le {day}",
+        "status": {
+          "open": "ouvert",
+          "waiting": "en attente"
+        },
+        "dismiss": "Écarter",
+        "send": "Approuver et envoyer",
+        "close": "Approuver et fermer",
+        "approve": "Approuver",
+        "sent": "Courriel mis en file depuis votre boîte.",
+        "done": "Étape faite.",
+        "mailboxRequired": "Connectez d’abord votre propre boîte : les courriels de l’agent en partent.",
+        "mailboxReconnect": "Votre boîte doit être reconnectée avant cet envoi.",
+        "refused": "Cette étape ne peut pas être faite telle quelle : le dossier ou l’organisme a changé, ou les courriels de la semaine sont épuisés.",
+        "stale": "Cette étape a déjà été décidée ou est expirée.",
+        "noMail": "Le courriel n’est pas configuré sur ce serveur.",
+        "before": "Étapes précédentes",
+        "unknown": "Une étape",
+        "decided": {
+          "approved": "approuvée",
+          "dismissed": "écartée",
+          "expired": "expirée",
+          "failed": "échouée",
+          "pending": "en attente"
+        }
+      }
     },
     "caseForm": {
       "openTitle": "Ouvrir un dossier",
@@ -4423,7 +4495,8 @@
         "tags": "Étiquettes",
         "topics": "Sujets de dossiers",
         "payments": "Paiements",
-        "riding": "Circonscription"
+        "riding": "Circonscription",
+        "agencies": "Organismes"
       },
       "sections": {
         "title": "Sections du menu",
@@ -4515,7 +4588,26 @@
       "signInMethods": "Votre connexion",
       "breaches": "Atteintes",
       "reportBreach": "Signaler une atteinte",
-      "ownMailbox": "Votre courriel"
+      "ownMailbox": "Votre courriel",
+      "agencies": {
+        "title": "Organismes",
+        "body": "Les bureaux et organismes gouvernementaux auxquels vous écrivez pour les personnes que vous aidez. L’agent de dossier n’écrit qu’à ceux-ci et attend le délai de réponse habituel de chacun.",
+        "empty": "Aucun organisme pour l’instant.",
+        "add": "Ajouter un organisme",
+        "added": "Organisme ajouté.",
+        "save": "Enregistrer",
+        "saved": "Organisme enregistré.",
+        "edit": "Modifier",
+        "cancel": "Annuler",
+        "remove": "Retirer",
+        "removed": "Organisme retiré.",
+        "name": "Nom",
+        "email": "Adresse courriel",
+        "responseDays": "Délai de réponse (jours)",
+        "days": "répond en {days, plural, one {# jour} other {# jours}} environ",
+        "conflict": "Un organisme de ce nom figure déjà dans la liste.",
+        "invalid": "Vérifiez le nom, l’adresse et le nombre de jours (de 1 à 90)."
+      }
     },
     "trial": {
       "readOnlyTitle": "Cet espace de travail est en lecture seule : son essai gratuit est terminé.",
@@ -4868,7 +4960,13 @@
         "sending_domain__verified": "a trouvé les enregistrements du domaine d’envoi",
         "sending_domain__failed": "n’a pas pu configurer le domaine d’envoi",
         "sending_domain__broken": "a constaté que les enregistrements du domaine d’envoi sont introuvables",
-        "sending_domain__removed": "a retiré le domaine d’envoi"
+        "sending_domain__removed": "a retiré le domaine d’envoi",
+        "agency__created": "a ajouté un organisme",
+        "agency__deleted": "a retiré un organisme",
+        "agency__updated": "a modifié un organisme",
+        "case_agent__started": "a lancé l’agent de dossier sur un dossier",
+        "case_agent__paused": "a mis en pause l’agent de dossier sur un dossier",
+        "case_agent__stopped": "a arrêté l’agent de dossier sur un dossier"
       }
     },
     "tasks": {
@@ -5159,6 +5257,10 @@
         "briefing": {
           "title": "Bilan de la semaine",
           "what": "Rédige un court résumé de la semaine pour les propriétaires et les administrateurs : ce qui est arrivé, ce qui attend et ce qui est en retard."
+        },
+        "case_agent": {
+          "title": "Agent de dossier",
+          "what": "Suit un dossier sur lequel vous le lancez : il propose la prochaine étape, comme un courriel à la personne ou à un organisme, un rappel ou l’inscription d’une réponse. Chaque étape attend l’approbation d’un membre de l’équipe, et les courriels partent de sa propre boîte."
         }
       },
       "briefingLink": "Le bilan de cette semaine",
@@ -7255,6 +7357,7 @@
         "read_only": "Non envoyé : l’espace de travail est passé en lecture seule.",
         "person_gone": "Non envoyé : la personne a été supprimée.",
         "address_gone": "Non envoyé : l’adresse a été retirée de sa fiche.",
+        "agency_gone": "Non envoyé : l’organisme a été retiré de la liste, ou son adresse a changé.",
         "uncertain": "Peut-être envoyé : Writ s’est arrêté pendant l’envoi et n’envoie jamais deux fois. Vérifiez les messages envoyés de votre boîte.",
         "failed": "Non envoyé : le serveur de votre boîte a échoué à répétition."
       }

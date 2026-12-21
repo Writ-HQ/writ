@@ -12,6 +12,8 @@ import { choosableSections } from "@/components/dashboard/sections";
 import { PlanSetting } from "@/components/settings/plan-setting";
 import { RidingSetting } from "@/components/settings/riding-setting";
 import { CustomFieldSettings } from "@/components/settings/custom-fields";
+import { AgencySettings } from "@/components/settings/agencies";
+import { callApi } from "@/lib/api/call";
 import { TagSettings, TopicSettings } from "@/components/settings/tags-and-topics";
 import { buttonStyles } from "@/components/app/button";
 import { Link } from "@/i18n/navigation";
@@ -26,7 +28,7 @@ import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 import type { ChosenSection } from "@/lib/workspace/workspace";
 
-import { createTopic, deleteTopic, renameTopic } from "../casework/actions";
+import { createAgency, createTopic, deleteAgency, deleteTopic, renameTopic, updateAgency } from "../casework/actions";
 import {
   createField,
   deleteField,
@@ -69,12 +71,16 @@ export default async function SettingsPage({ params }: Props) {
   // One's own passkeys and second steps, where Writ runs its own sign-in.
   const ownSignIn = ownSignInConfigured();
   const payments = takesPayments(ws) && can(current.role, "payment.read");
-  const [fields, tags, topics, riding, districtSets] = await Promise.all([
+  const [fields, tags, topics, riding, districtSets, agencies] = await Promise.all([
     managesFields ? loadFields(ctx) : [],
     managesTags ? loadTags(ctx) : [],
     managesTopics ? loadTopics(ctx) : [],
     loadRiding(ctx),
     can(current.role, "tenant.update") ? loadDistrictSets(ctx) : [],
+    // The agencies the case agent writes to (decision 0098).
+    managesTopics
+      ? callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/agencies", { params: { path: { tenant_id: current.id } } })).then((r) => (r.ok ? r.data.data : []))
+      : [],
   ]);
 
   // The page's sections, for the index at its top.
@@ -92,6 +98,7 @@ export default async function SettingsPage({ params }: Props) {
     ...(managesFields ? [{ id: "custom-fields", label: ts("index.fields") }] : []),
     ...(managesTags ? [{ id: "tags", label: ts("index.tags") }] : []),
     ...(managesTopics ? [{ id: "topics", label: ts("index.topics") }] : []),
+    ...(managesTopics ? [{ id: "agencies", label: ts("index.agencies") }] : []),
     ...(payments ? [{ id: "payments", label: ts("index.payments") }] : []),
   ];
 
@@ -209,6 +216,11 @@ export default async function SettingsPage({ params }: Props) {
       {managesTopics && (
         <section id="topics" aria-labelledby="topics-heading" className="mt-8 scroll-mt-20">
           <TopicSettings headingId="topics-heading" topics={topics} create={createTopic} rename={renameTopic} remove={deleteTopic} />
+        </section>
+      )}
+      {managesTopics && (
+        <section id="agencies" aria-labelledby="agencies-heading" className="mt-8 scroll-mt-20">
+          <AgencySettings headingId="agencies-heading" agencies={agencies} create={createAgency} update={updateAgency} remove={deleteAgency} />
         </section>
       )}
       {payments && (

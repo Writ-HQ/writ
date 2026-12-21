@@ -29,6 +29,7 @@ var ErrNoMail = errors.New("assist: this server cannot send email")
 type ApproveInput struct {
 	Summary  string
 	Briefing BriefingEdits
+	Step     StepEdits
 }
 
 // ErrNothingToApprove means the suggestion proposes nothing Writ can do:
@@ -65,6 +66,7 @@ func (s *Service) Approve(ctx context.Context, user auth.User, m tenants.Members
 	var (
 		body     IntakeBody
 		briefing bool
+		caseStep bool
 	)
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
 		row, err := assistdb.New(tx).GetSuggestionForUpdate(ctx, id)
@@ -80,6 +82,10 @@ func (s *Service) Approve(ctx context.Context, user auth.User, m tenants.Members
 		}
 		if !m.Role.Can(d.Act) {
 			return ErrForbidden
+		}
+		if d.Kind == CaseAgentKind {
+			caseStep = true
+			return nil
 		}
 		if d.Kind == Briefing {
 			briefing = true
@@ -99,6 +105,9 @@ func (s *Service) Approve(ctx context.Context, user auth.User, m tenants.Members
 	})
 	if err != nil {
 		return Applied{}, err
+	}
+	if caseStep {
+		return s.approveCaseStep(ctx, user, m, id, in.Step)
 	}
 	sug, err := s.suggestionOf(ctx, user, m, id)
 	if err != nil || briefing {

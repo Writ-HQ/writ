@@ -29,6 +29,7 @@ const (
 	ComplianceCheck Kind = "compliance_check"
 	Intake          Kind = "intake"
 	Briefing        Kind = "briefing"
+	CaseAgentKind   Kind = "case_agent"
 )
 
 // Definition is what Writ knows about an assistant: whether it is built,
@@ -50,6 +51,7 @@ var Assistants = []Definition{
 	{Kind: ComplianceCheck, Built: true, Read: tenants.MailingWrite, Act: tenants.MailingWrite},
 	{Kind: Intake, Built: true, Read: tenants.CaseRead, Act: tenants.CaseWrite},
 	{Kind: Briefing, Built: true, Read: tenants.AssistManage, Act: tenants.AssistManage},
+	{Kind: CaseAgentKind, Built: true, Read: tenants.CaseRead, Act: tenants.CaseWrite},
 }
 
 // Lookup returns the assistant named kind.
@@ -133,6 +135,7 @@ type Service struct {
 	configured bool
 	now        func() time.Time
 	intake     IntakeServices
+	caseAgent  CaseAgentServices
 	mail       bool
 }
 

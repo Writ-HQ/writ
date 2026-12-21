@@ -47,4 +47,5 @@ type MailboxEmail struct {
 	FinishedAt *time.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+	AgencyID   uuid.NullUUID
 }

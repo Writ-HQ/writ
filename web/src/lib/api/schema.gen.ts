@@ -3001,6 +3001,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/cases/{case_id}/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The case agent on a case
+         * @description Whether the case agent (decision 0098) works this case, and when it looks again. `off` for a case it was never started on. Its proposed steps are suggestions of the `case_agent` assistant about the case (subject_type `case`). Owners, admins and staff (`case.read`).
+         */
+        get: operations["getCaseAgent"];
+        /**
+         * Start, pause or stop the case agent on a case
+         * @description `active` starts the agent (decision 0098), or starts it again, and it reads the case within a minute: it then proposes one step at a time, each approved through the suggestion's approve. Starting needs the assistant on (409 `assistant_off`), a case that is not closed (422 `validation_failed`) and an AI model on this server (503 `provider_not_configured`). `paused` and `stopped` stop it looking. Owners, admins and staff (`case.write`). Recorded in the audit log.
+         */
+        put: operations["setCaseAgent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/agencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's agencies
+         * @description The government offices and services the office writes to for the people it helps (decision 0098), in name order, at most 200. Owners, admins and staff (`case.read`).
+         */
+        get: operations["listAgencies"];
+        put?: never;
+        /**
+         * Add an agency
+         * @description Owners and admins (`topic.manage`). Names are unique in a workspace, ignoring case (409 `conflict`). Recorded in the audit log.
+         */
+        post: operations["createAgency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/agencies/{agency_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change an agency
+         * @description Owners and admins (`topic.manage`). An email waiting to go to the agency's old address does not go. Recorded in the audit log.
+         */
+        put: operations["updateAgency"];
+        post?: never;
+        /**
+         * Take an agency off the list
+         * @description Owners and admins (`topic.manage`). Emails waiting to go to it do not go. Recorded in the audit log.
+         */
+        delete: operations["deleteAgency"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/case-topics": {
         parameters: {
             query?: never;
@@ -8763,7 +8847,7 @@ export interface components {
             /** @enum {string} */
             status: "queued" | "waiting" | "sending" | "sent" | "failed";
             /** @description Why it failed: the mailbox needs connecting again or was disconnected, the provider refused the recipient or the sender, the workspace became read-only, the person or the address is gone, it may have been sent (`uncertain`: Writ stopped while sending, and does not send twice), or something else. */
-            failure: ("mailbox_needs_reconnect" | "mailbox_disconnected" | "recipient_refused" | "sender_refused" | "read_only" | "person_gone" | "address_gone" | "uncertain" | "failed") | null;
+            failure: ("mailbox_needs_reconnect" | "mailbox_disconnected" | "recipient_refused" | "sender_refused" | "read_only" | "person_gone" | "address_gone" | "agency_gone" | "uncertain" | "failed") | null;
             /** Format: date-time */
             send_after: string | null;
             /** Format: date-time */
@@ -9203,6 +9287,82 @@ export interface components {
         CaseEventList: {
             data: components["schemas"]["CaseEvent"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** @description The case agent on a case (decision 0098). */
+        CaseAgent: {
+            /** @enum {string} */
+            state: "off" | "active" | "paused" | "stopped";
+            /**
+             * Format: uuid
+             * @description The member it reads the case as.
+             */
+            started_by?: string;
+            /**
+             * Format: uuid
+             * @description The agency it writes to about the case, once one email to it was approved.
+             */
+            agency_id?: string;
+            /**
+             * Format: date-time
+             * @description When it looks again, if it chose to wait.
+             */
+            next_check_at?: string;
+            /** @description Why it waits, as it wrote it; empty when not waiting. */
+            wait_reason: string;
+            /** Format: date-time */
+            last_run_at?: string;
+            /** @enum {string} */
+            last_outcome?: "proposed" | "waiting" | "over_allowance" | "failed";
+        };
+        CaseAgentInput: {
+            /** @enum {string} */
+            state: "active" | "paused" | "stopped";
+        };
+        /** @description A `case_agent` suggestion's body (decision 0098): one proposed step on a case. */
+        CaseStepBody: {
+            /** @enum {string} */
+            outcome: "proposed";
+            /** @enum {string} */
+            step: "update_person" | "ask_document" | "agency_enquiry" | "agency_reminder" | "record_reply" | "close_case";
+            reason: string;
+            /** Format: int64 */
+            case_number: number;
+            email?: {
+                to: string;
+                /** Format: uuid */
+                agency_id?: string;
+                agency?: string;
+                /** @enum {string} */
+                language: "en" | "fr";
+                subject: string;
+                text: string;
+            };
+            note?: string;
+            /** @enum {string} */
+            status?: "open" | "waiting" | "";
+            /** Format: date */
+            due_on?: string;
+        };
+        Agency: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            /** @description How many days the agency usually takes to answer. */
+            response_days: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        AgencyInput: {
+            name: string;
+            email: string;
+            /** @description 15 when not given. */
+            response_days?: number;
+        };
+        AgencyList: {
+            data: components["schemas"]["Agency"][];
         };
         CaseTopic: {
             /** Format: uuid */
@@ -9812,10 +9972,10 @@ export interface components {
             page: components["schemas"]["PageInfo"];
         };
         /**
-         * @description One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary.
+         * @description One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098).
          * @enum {string}
          */
-        AssistantKind: "compliance_check" | "intake" | "briefing";
+        AssistantKind: "compliance_check" | "intake" | "briefing" | "case_agent";
         Assistant: {
             assistant: components["schemas"]["AssistantKind"];
             /** @description Writ has built it and this server has an AI model. Only then can it be turned on. */
@@ -9875,6 +10035,12 @@ export interface components {
             headline?: string;
             themes?: components["schemas"]["BriefingTheme"][];
             solved?: string[];
+            /** @description A case agent email's subject, instead of the one drafted. */
+            subject?: string;
+            /** @description A case agent email's text, instead of the one drafted. */
+            text?: string;
+            /** @description A case agent note, instead of the one drafted. */
+            note?: string;
         };
         /** @description The suggestion, and for intake the person and case it used. */
         SuggestionApplied: {
@@ -17603,6 +17769,206 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCaseAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The agent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseAgent"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setCaseAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                /** @description A case's `id`. `404` unless it is a case of this tenant. */
+                case_id: components["parameters"]["CaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseAgentInput"];
+            };
+        };
+        responses: {
+            /** @description The agent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseAgent"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAgencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The agencies. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createAgency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Passport Program",
+                 *       "email": "mp-enquiries@example.ca",
+                 *       "response_days": 15
+                 *     }
+                 */
+                "application/json": components["schemas"]["AgencyInput"];
+            };
+        };
+        responses: {
+            /** @description The agency. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agency"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateAgency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyInput"];
+            };
+        };
+        responses: {
+            /** @description The agency. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agency"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteAgency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Taken off. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

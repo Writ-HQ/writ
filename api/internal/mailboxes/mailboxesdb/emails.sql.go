@@ -14,16 +14,17 @@ import (
 
 const createEmail = `-- name: CreateEmail :one
 
-INSERT INTO mailbox_emails (tenant_id, user_id, person_id, case_id, to_address, subject, body, status, send_after)
-VALUES (current_tenant_id(), $1, $2, $3, $4,
-	$5, $6, $7, $8)
-RETURNING id, tenant_id, user_id, person_id, case_id, to_address, subject, body, status, failure, send_after, activity_id, sent_at, finished_at, created_at, updated_at
+INSERT INTO mailbox_emails (tenant_id, user_id, person_id, case_id, agency_id, to_address, subject, body, status, send_after)
+VALUES (current_tenant_id(), $1, $2, $3, $4, $5,
+	$6, $7, $8, $9)
+RETURNING id, tenant_id, user_id, person_id, case_id, to_address, subject, body, status, failure, send_after, activity_id, sent_at, finished_at, created_at, updated_at, agency_id
 `
 
 type CreateEmailParams struct {
 	UserID    uuid.UUID
 	PersonID  uuid.UUID
 	CaseID    uuid.NullUUID
+	AgencyID  uuid.NullUUID
 	ToAddress string
 	Subject   string
 	Body      string
@@ -38,6 +39,7 @@ func (q *Queries) CreateEmail(ctx context.Context, arg CreateEmailParams) (Mailb
 		arg.UserID,
 		arg.PersonID,
 		arg.CaseID,
+		arg.AgencyID,
 		arg.ToAddress,
 		arg.Subject,
 		arg.Body,
@@ -62,12 +64,13 @@ func (q *Queries) CreateEmail(ctx context.Context, arg CreateEmailParams) (Mailb
 		&i.FinishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AgencyID,
 	)
 	return i, err
 }
 
 const getEmailForUpdate = `-- name: GetEmailForUpdate :one
-SELECT id, tenant_id, user_id, person_id, case_id, to_address, subject, body, status, failure, send_after, activity_id, sent_at, finished_at, created_at, updated_at FROM mailbox_emails WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, user_id, person_id, case_id, to_address, subject, body, status, failure, send_after, activity_id, sent_at, finished_at, created_at, updated_at, agency_id FROM mailbox_emails WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetEmailForUpdate(ctx context.Context, id uuid.UUID) (MailboxEmail, error) {
@@ -90,6 +93,7 @@ func (q *Queries) GetEmailForUpdate(ctx context.Context, id uuid.UUID) (MailboxE
 		&i.FinishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AgencyID,
 	)
 	return i, err
 }
@@ -178,7 +182,7 @@ func (q *Queries) MovePersonEmails(ctx context.Context, arg MovePersonEmailsPara
 }
 
 const pendingEmails = `-- name: PendingEmails :many
-SELECT id, tenant_id, user_id, person_id, case_id, to_address, subject, body, status, failure, send_after, activity_id, sent_at, finished_at, created_at, updated_at FROM mailbox_emails
+SELECT id, tenant_id, user_id, person_id, case_id, to_address, subject, body, status, failure, send_after, activity_id, sent_at, finished_at, created_at, updated_at, agency_id FROM mailbox_emails
 WHERE person_id = $1 AND user_id = $2 AND status <> 'sent'
 	AND created_at >= $3
 ORDER BY created_at DESC, id DESC
@@ -225,6 +229,7 @@ func (q *Queries) PendingEmails(ctx context.Context, arg PendingEmailsParams) ([
 			&i.FinishedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AgencyID,
 		); err != nil {
 			return nil, err
 		}

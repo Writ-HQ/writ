@@ -84,3 +84,11 @@ func purgeCases(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (int64, []strin
 	n, err := q.PurgeCases(ctx, ids)
 	return n, keys, err
 }
+
+// PurgeDeletedAgencies deletes for good the agencies deleted before a
+// time (decision 0098). Emails and case agents that named one keep
+// nothing of it.
+func PurgeDeletedAgencies(ctx context.Context, tx pgx.Tx, before time.Time) error {
+	_, err := casesdb.New(tx).PurgeAgenciesDeletedBefore(ctx, &before)
+	return err
+}

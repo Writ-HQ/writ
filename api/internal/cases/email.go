@@ -203,6 +203,9 @@ type Receiver struct {
 	// waiting to be filed: the intake assistant queues itself there
 	// (decision 0096). Ids only.
 	OnUnfiled func(ctx context.Context, tx pgx.Tx, tenantID, emailID, forwardedBy uuid.UUID) error
+	// OnFiled, if set, runs in the transaction that files an email on a
+	// case by its subject: the case agent looks again (decision 0098).
+	OnFiled ChangeHook
 }
 
 // The reasons a message is refused, for the log and the audit log.
@@ -317,6 +320,11 @@ func (r *Receiver) Receive(ctx context.Context, in Inbound) error {
 		if kase != nil {
 			if err := fileOn(ctx, tx, q, tenantID, kase.ID, sender, row.ID, docs, r.status()); err != nil {
 				return err
+			}
+			if r.OnFiled != nil {
+				if err := r.OnFiled(ctx, tx, tenantID, kase.ID); err != nil {
+					return err
+				}
 			}
 		} else if r.OnUnfiled != nil {
 			if err := r.OnUnfiled(ctx, tx, tenantID, row.ID, sender); err != nil {
@@ -626,6 +634,9 @@ func (s *Service) FileEmail(ctx context.Context, user auth.User, m tenants.Membe
 			return err
 		}
 		if err := fileOn(ctx, tx, q, m.Tenant.ID, kase.ID, user.ID, id, docs, status); err != nil {
+			return err
+		}
+		if err := s.changed(ctx, tx, m.Tenant.ID, kase.ID); err != nil {
 			return err
 		}
 		got, err := toEmails(ctx, tx, q, []casesdb.CaseEmail{filed}, true)

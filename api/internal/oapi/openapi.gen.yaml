@@ -6330,6 +6330,213 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/cases/{case_id}/agent:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      operationId: getCaseAgent
+      summary: The case agent on a case
+      description: >-
+        Whether the case agent (decision 0098) works this case, and when it
+        looks again. `off` for a case it was never started on. Its
+        proposed steps are suggestions of the `case_agent` assistant about
+        the case (subject_type `case`). Owners, admins and staff
+        (`case.read`).
+      tags: [assistants]
+      responses:
+        "200":
+          description: The agent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseAgent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    put:
+      operationId: setCaseAgent
+      summary: Start, pause or stop the case agent on a case
+      description: >-
+        `active` starts the agent (decision 0098), or starts it again, and
+        it reads the case within a minute: it then proposes one step at a
+        time, each approved through the suggestion's approve. Starting
+        needs the assistant on (409 `assistant_off`), a case that is not
+        closed (422 `validation_failed`) and an AI model on this server
+        (503 `provider_not_configured`). `paused` and `stopped` stop it
+        looking. Owners, admins and staff (`case.write`). Recorded in the
+        audit log.
+      tags: [assistants]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CaseAgentInput"
+      responses:
+        "200":
+          description: The agent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseAgent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/agencies:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listAgencies
+      summary: The workspace's agencies
+      description: >-
+        The government offices and services the office writes to for the
+        people it helps (decision 0098), in name order, at most 200.
+        Owners, admins and staff (`case.read`).
+      tags: [cases]
+      responses:
+        "200":
+          description: The agencies.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgencyList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createAgency
+      summary: Add an agency
+      description: >-
+        Owners and admins (`topic.manage`). Names are unique in a
+        workspace, ignoring case (409 `conflict`). Recorded in the audit
+        log.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgencyInput"
+            example:
+              name: Passport Program
+              email: mp-enquiries@example.ca
+              response_days: 15
+      responses:
+        "201":
+          description: The agency.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agency"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/agencies/{agency_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - name: agency_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: updateAgency
+      summary: Change an agency
+      description: >-
+        Owners and admins (`topic.manage`). An email waiting to go to the
+        agency's old address does not go. Recorded in the audit log.
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgencyInput"
+      responses:
+        "200":
+          description: The agency.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agency"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteAgency
+      summary: Take an agency off the list
+      description: >-
+        Owners and admins (`topic.manage`). Emails waiting to go to it do
+        not go. Recorded in the audit log.
+      tags: [cases]
+      responses:
+        "204":
+          description: Taken off.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/case-topics:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -18027,7 +18234,7 @@ components:
             sending, and does not send twice), or something else.
           oneOf:
             - type: string
-              enum: [mailbox_needs_reconnect, mailbox_disconnected, recipient_refused, sender_refused, read_only, person_gone, address_gone, uncertain, failed]
+              enum: [mailbox_needs_reconnect, mailbox_disconnected, recipient_refused, sender_refused, read_only, person_gone, address_gone, agency_gone, uncertain, failed]
             - type: "null"
         send_after:
           type: [string, "null"]
@@ -18786,6 +18993,133 @@ components:
             $ref: "#/components/schemas/CaseEvent"
         page:
           $ref: "#/components/schemas/PageInfo"
+    CaseAgent:
+      type: object
+      description: The case agent on a case (decision 0098).
+      required: [state, wait_reason]
+      properties:
+        state:
+          type: string
+          enum: [off, active, paused, stopped]
+        started_by:
+          type: string
+          format: uuid
+          description: The member it reads the case as.
+        agency_id:
+          type: string
+          format: uuid
+          description: The agency it writes to about the case, once one email to it was approved.
+        next_check_at:
+          type: string
+          format: date-time
+          description: When it looks again, if it chose to wait.
+        wait_reason:
+          type: string
+          description: Why it waits, as it wrote it; empty when not waiting.
+        last_run_at:
+          type: string
+          format: date-time
+        last_outcome:
+          type: string
+          enum: [proposed, waiting, over_allowance, failed]
+    CaseAgentInput:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state:
+          type: string
+          enum: [active, paused, stopped]
+    CaseStepBody:
+      type: object
+      description: >-
+        A `case_agent` suggestion's body (decision 0098): one proposed
+        step on a case.
+      required: [outcome, step, reason, case_number]
+      properties:
+        outcome:
+          type: string
+          enum: [proposed]
+        step:
+          type: string
+          enum: [update_person, ask_document, agency_enquiry, agency_reminder, record_reply, close_case]
+        reason:
+          type: string
+        case_number:
+          type: integer
+          format: int64
+        email:
+          type: object
+          required: [to, language, subject, text]
+          properties:
+            to:
+              type: string
+            agency_id:
+              type: string
+              format: uuid
+            agency:
+              type: string
+            language:
+              type: string
+              enum: [en, fr]
+            subject:
+              type: string
+            text:
+              type: string
+        note:
+          type: string
+        status:
+          type: string
+          enum: [open, waiting, ""]
+        due_on:
+          type: string
+          format: date
+    Agency:
+      type: object
+      required: [id, name, email, response_days, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        response_days:
+          type: integer
+          description: How many days the agency usually takes to answer.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AgencyInput:
+      type: object
+      additionalProperties: false
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+        response_days:
+          type: integer
+          minimum: 1
+          maximum: 90
+          description: 15 when not given.
+    AgencyList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Agency"
     CaseTopic:
       type: object
       required: [id, name, created_at, updated_at]
@@ -19802,8 +20136,9 @@ components:
         One of Writ's assistants (decision 0094): `compliance_check` reads
         mailings and posts before they go; `intake` turns an incoming
         message into a person, a case and a drafted reply; `briefing`
-        writes the weekly summary.
-      enum: [compliance_check, intake, briefing]
+        writes the weekly summary; `case_agent` proposes a case's next
+        step, one at a time (decision 0098).
+      enum: [compliance_check, intake, briefing, case_agent]
     Assistant:
       type: object
       required: [assistant, available, enabled, updated_at]
@@ -19916,6 +20251,18 @@ components:
             type: string
             minLength: 1
             maxLength: 200
+        subject:
+          type: string
+          maxLength: 200
+          description: A case agent email's subject, instead of the one drafted.
+        text:
+          type: string
+          maxLength: 4000
+          description: A case agent email's text, instead of the one drafted.
+        note:
+          type: string
+          maxLength: 2000
+          description: A case agent note, instead of the one drafted.
     SuggestionApplied:
       type: object
       description: The suggestion, and for intake the person and case it used.

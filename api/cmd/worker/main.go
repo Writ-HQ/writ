@@ -347,6 +347,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Cases: cases.NewService(pool),
 	}
 	river.AddWorker(workers, &assist.IntakeWorker{DB: pool, Model: assistModel, Monthly: assistMonthly, Services: intakeServices})
+	// The case agent (decision 0098) reads a case as the member who
+	// started it and proposes one step; it changes nothing.
+	caseAgentWorker := &assist.CaseAgentWorker{DB: pool, Model: assistModel, Monthly: assistMonthly, Services: assist.CaseAgentServices{
+		Tenants: intakeServices.Tenants, People: intakeServices.People, Cases: intakeServices.Cases,
+	}}
+	river.AddWorker(workers, caseAgentWorker)
 	// The weekly briefing (decision 0097): written on Monday mornings,
 	// emailed to the owners once approved.
 	river.AddWorker(workers, &assist.BriefingScanWorker{DB: pool})
@@ -362,6 +368,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	if err != nil {
 		return err
 	}
+	caseAgentWorker.Inserter = inserter
 	webhookService := webhooks.NewService(pool, inserter, webhookSealer, environment(getenv) == "local")
 	importCommit.Events = webhookService
 	mailboxService := mailboxes.NewService(pool, inserter, mailboxSealer, environment(getenv) == "local", logger)
@@ -458,6 +465,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		receiver := &cases.Receiver{DB: pool, Files: store, Domain: inbound.Domain, Scanning: scanning, Logger: logger}
 		if assistModel != nil {
 			receiver.OnUnfiled = assist.QueueIntake(inserter)
+			receiver.OnFiled = assist.QueueCaseAgent(inserter, time.Now)
 		}
 		var run func(context.Context)
 		if inbound.SES() {
