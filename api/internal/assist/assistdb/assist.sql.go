@@ -70,6 +70,96 @@ func (q *Queries) AssistantsOn(ctx context.Context, assistant string) ([]Assista
 	return items, nil
 }
 
+const caseAgentSteps = `-- name: CaseAgentSteps :many
+SELECT id, tenant_id, assistant, subject_type, subject_id, person_id, status, body, requested_by, decided_by, decided_at, expires_at, created_at, updated_at FROM assist_suggestions
+WHERE assistant = 'case_agent' AND subject_type = 'case' AND subject_id = $1
+ORDER BY created_at DESC, id DESC
+LIMIT $2
+`
+
+type CaseAgentStepsParams struct {
+	CaseID   uuid.UUID
+	PageSize int32
+}
+
+// CaseAgentSteps is the agent's last steps on a case, newest first.
+func (q *Queries) CaseAgentSteps(ctx context.Context, arg CaseAgentStepsParams) ([]AssistSuggestion, error) {
+	rows, err := q.db.Query(ctx, caseAgentSteps, arg.CaseID, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AssistSuggestion{}
+	for rows.Next() {
+		var i AssistSuggestion
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.Assistant,
+			&i.SubjectType,
+			&i.SubjectID,
+			&i.PersonID,
+			&i.Status,
+			&i.Body,
+			&i.RequestedBy,
+			&i.DecidedBy,
+			&i.DecidedAt,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const caseAgentSuggestionsSince = `-- name: CaseAgentSuggestionsSince :one
+SELECT count(*)::bigint AS made,
+	count(*) FILTER (WHERE status = 'approved' AND body->>'step' IN ('update_person', 'ask_document', 'agency_enquiry', 'agency_reminder'))::bigint AS emails
+FROM assist_suggestions
+WHERE assistant = 'case_agent' AND subject_type = 'case' AND subject_id = $1 AND created_at >= $2
+`
+
+type CaseAgentSuggestionsSinceParams struct {
+	CaseID uuid.UUID
+	Since  time.Time
+}
+
+type CaseAgentSuggestionsSinceRow struct {
+	Made   int64
+	Emails int64
+}
+
+// CaseAgentSuggestionsSince counts the agent's suggestions on a case made
+// since a time, and those of them approved that sent an email.
+func (q *Queries) CaseAgentSuggestionsSince(ctx context.Context, arg CaseAgentSuggestionsSinceParams) (CaseAgentSuggestionsSinceRow, error) {
+	row := q.db.QueryRow(ctx, caseAgentSuggestionsSince, arg.CaseID, arg.Since)
+	var i CaseAgentSuggestionsSinceRow
+	err := row.Scan(&i.Made, &i.Emails)
+	return i, err
+}
+
+const caseAgentWaiting = `-- name: CaseAgentWaiting :one
+SELECT EXISTS (
+	SELECT 1 FROM assist_suggestions
+	WHERE assistant = 'case_agent' AND subject_type = 'case' AND subject_id = $1
+		AND status = 'pending' AND expires_at > now()
+) AS waiting
+`
+
+// CaseAgentWaiting says whether a step of the agent waits on a case.
+func (q *Queries) CaseAgentWaiting(ctx context.Context, caseID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, caseAgentWaiting, caseID)
+	var waiting bool
+	err := row.Scan(&waiting)
+	return waiting, err
+}
+
 const createSuggestion = `-- name: CreateSuggestion :one
 INSERT INTO assist_suggestions (tenant_id, assistant, subject_type, subject_id, person_id, body, requested_by, expires_at)
 VALUES (current_tenant_id(), $1, $2, $3, $4,
@@ -147,6 +237,56 @@ func (q *Queries) DecideSuggestion(ctx context.Context, arg DecideSuggestionPara
 		&i.DecidedBy,
 		&i.DecidedAt,
 		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getCaseAgent = `-- name: GetCaseAgent :one
+
+SELECT id, tenant_id, case_id, started_by, state, agency_id, next_check_at, wait_reason, last_run_at, last_outcome, created_at, updated_at FROM case_agents WHERE case_id = $1
+`
+
+// The case agent (decision 0098).
+func (q *Queries) GetCaseAgent(ctx context.Context, caseID uuid.UUID) (CaseAgent, error) {
+	row := q.db.QueryRow(ctx, getCaseAgent, caseID)
+	var i CaseAgent
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.CaseID,
+		&i.StartedBy,
+		&i.State,
+		&i.AgencyID,
+		&i.NextCheckAt,
+		&i.WaitReason,
+		&i.LastRunAt,
+		&i.LastOutcome,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getCaseAgentForUpdate = `-- name: GetCaseAgentForUpdate :one
+SELECT id, tenant_id, case_id, started_by, state, agency_id, next_check_at, wait_reason, last_run_at, last_outcome, created_at, updated_at FROM case_agents WHERE case_id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetCaseAgentForUpdate(ctx context.Context, caseID uuid.UUID) (CaseAgent, error) {
+	row := q.db.QueryRow(ctx, getCaseAgentForUpdate, caseID)
+	var i CaseAgent
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.CaseID,
+		&i.StartedBy,
+		&i.State,
+		&i.AgencyID,
+		&i.NextCheckAt,
+		&i.WaitReason,
+		&i.LastRunAt,
+		&i.LastOutcome,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -329,6 +469,76 @@ func (q *Queries) ReopenSuggestion(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const setCaseAgentAgency = `-- name: SetCaseAgentAgency :exec
+UPDATE case_agents SET agency_id = $1 WHERE case_id = $2
+`
+
+type SetCaseAgentAgencyParams struct {
+	AgencyID uuid.NullUUID
+	CaseID   uuid.UUID
+}
+
+func (q *Queries) SetCaseAgentAgency(ctx context.Context, arg SetCaseAgentAgencyParams) error {
+	_, err := q.db.Exec(ctx, setCaseAgentAgency, arg.AgencyID, arg.CaseID)
+	return err
+}
+
+const setCaseAgentRun = `-- name: SetCaseAgentRun :exec
+UPDATE case_agents SET last_run_at = $1, last_outcome = $2,
+	next_check_at = $3, wait_reason = $4
+WHERE case_id = $5
+`
+
+type SetCaseAgentRunParams struct {
+	At          *time.Time
+	Outcome     *string
+	NextCheckAt *time.Time
+	WaitReason  string
+	CaseID      uuid.UUID
+}
+
+// SetCaseAgentRun records how a run ended, and when to look again.
+func (q *Queries) SetCaseAgentRun(ctx context.Context, arg SetCaseAgentRunParams) error {
+	_, err := q.db.Exec(ctx, setCaseAgentRun,
+		arg.At,
+		arg.Outcome,
+		arg.NextCheckAt,
+		arg.WaitReason,
+		arg.CaseID,
+	)
+	return err
+}
+
+const setCaseAgentState = `-- name: SetCaseAgentState :one
+UPDATE case_agents SET state = $1 WHERE case_id = $2
+RETURNING id, tenant_id, case_id, started_by, state, agency_id, next_check_at, wait_reason, last_run_at, last_outcome, created_at, updated_at
+`
+
+type SetCaseAgentStateParams struct {
+	State  string
+	CaseID uuid.UUID
+}
+
+func (q *Queries) SetCaseAgentState(ctx context.Context, arg SetCaseAgentStateParams) (CaseAgent, error) {
+	row := q.db.QueryRow(ctx, setCaseAgentState, arg.State, arg.CaseID)
+	var i CaseAgent
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.CaseID,
+		&i.StartedBy,
+		&i.State,
+		&i.AgencyID,
+		&i.NextCheckAt,
+		&i.WaitReason,
+		&i.LastRunAt,
+		&i.LastOutcome,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const setSetting = `-- name: SetSetting :one
 INSERT INTO assist_settings (tenant_id, assistant, enabled, changed_by)
 VALUES (current_tenant_id(), $1, $2, $3)
@@ -373,6 +583,40 @@ type SetSuggestionBodyParams struct {
 func (q *Queries) SetSuggestionBody(ctx context.Context, arg SetSuggestionBodyParams) error {
 	_, err := q.db.Exec(ctx, setSuggestionBody, arg.Body, arg.PersonID, arg.ID)
 	return err
+}
+
+const startCaseAgent = `-- name: StartCaseAgent :one
+INSERT INTO case_agents (tenant_id, case_id, started_by, state)
+VALUES (current_tenant_id(), $1, $2, 'active')
+ON CONFLICT (tenant_id, case_id) DO UPDATE SET state = 'active', started_by = EXCLUDED.started_by,
+	next_check_at = NULL, wait_reason = ''
+RETURNING id, tenant_id, case_id, started_by, state, agency_id, next_check_at, wait_reason, last_run_at, last_outcome, created_at, updated_at
+`
+
+type StartCaseAgentParams struct {
+	CaseID    uuid.UUID
+	StartedBy uuid.UUID
+}
+
+// StartCaseAgent starts the agent on a case, or starts it again.
+func (q *Queries) StartCaseAgent(ctx context.Context, arg StartCaseAgentParams) (CaseAgent, error) {
+	row := q.db.QueryRow(ctx, startCaseAgent, arg.CaseID, arg.StartedBy)
+	var i CaseAgent
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.CaseID,
+		&i.StartedBy,
+		&i.State,
+		&i.AgencyID,
+		&i.NextCheckAt,
+		&i.WaitReason,
+		&i.LastRunAt,
+		&i.LastOutcome,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const suggestionExists = `-- name: SuggestionExists :one

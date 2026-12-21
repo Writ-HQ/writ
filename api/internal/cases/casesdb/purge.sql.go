@@ -12,6 +12,20 @@ import (
 	"github.com/google/uuid"
 )
 
+const purgeAgenciesDeletedBefore = `-- name: PurgeAgenciesDeletedBefore :execrows
+DELETE FROM agencies
+WHERE tenant_id = current_tenant_id() AND deleted_at < $1
+`
+
+// PurgeAgenciesDeletedBefore removes agencies deleted before a time.
+func (q *Queries) PurgeAgenciesDeletedBefore(ctx context.Context, before *time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeAgenciesDeletedBefore, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const purgeCaseEvents = `-- name: PurgeCaseEvents :execrows
 DELETE FROM case_events
 WHERE tenant_id = current_tenant_id() AND case_id = ANY($1::uuid[])

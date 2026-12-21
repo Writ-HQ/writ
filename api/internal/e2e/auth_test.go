@@ -196,6 +196,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 	_, folder := store.(*files.Dir)
 	caseService.WithFiles(store, !folder)
 	caseService.WithInbound(inboundDomain)
+	caseService.WithChangeHook(assist.QueueCaseAgent(inserter(t), api.CaseNow))
 	contactService := contacts.NewService(db.App, testErasureKey).WithEvents(webhookService)
 	contactService.OnMerge(cases.MovePersonCases)
 	contactService.OnMerge(social.MovePersonThreads)
@@ -259,7 +260,9 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 		Breaches:  breaches.NewHandler(breaches.NewServiceWithClock(db.App, inserter(t), true, api.CaseNow)),
 		Assist: assist.NewHandler(assist.NewService(db.App, inserter(t), true).WithClock(api.CaseNow).WithIntake(assist.IntakeServices{
 			Tenants: tenantService, People: contactService, Cases: caseService,
-		}).WithBriefing(true)),
+		}).WithBriefing(true).WithCaseAgent(assist.CaseAgentServices{
+			Tenants: tenantService, People: contactService, Cases: caseService, Mail: mailboxService,
+		})),
 		Platform: platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)).WithAccounts(tenantService, api).WithSystem(platform.System{
 			Providers: []platform.ProviderMode{{Name: oapi.AdminProviderNameFiles, Mode: "folder"}},
 			Jobs:      riverClient(t),

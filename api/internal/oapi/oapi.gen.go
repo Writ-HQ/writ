@@ -416,19 +416,22 @@ func (e ApiKeyRole) Valid() bool {
 
 // Defines values for AssistantKind.
 const (
-	Briefing        AssistantKind = "briefing"
-	ComplianceCheck AssistantKind = "compliance_check"
-	Intake          AssistantKind = "intake"
+	AssistantKindBriefing        AssistantKind = "briefing"
+	AssistantKindCaseAgent       AssistantKind = "case_agent"
+	AssistantKindComplianceCheck AssistantKind = "compliance_check"
+	AssistantKindIntake          AssistantKind = "intake"
 )
 
 // Valid indicates whether the value is a known member of the AssistantKind enum.
 func (e AssistantKind) Valid() bool {
 	switch e {
-	case Briefing:
+	case AssistantKindBriefing:
 		return true
-	case ComplianceCheck:
+	case AssistantKindCaseAgent:
 		return true
-	case Intake:
+	case AssistantKindComplianceCheck:
+		return true
+	case AssistantKindIntake:
 		return true
 	default:
 		return false
@@ -930,6 +933,75 @@ func (e BriefingBodyOutcome) Valid() bool {
 	}
 }
 
+// Defines values for CaseAgentLastOutcome.
+const (
+	CaseAgentLastOutcomeFailed        CaseAgentLastOutcome = "failed"
+	CaseAgentLastOutcomeOverAllowance CaseAgentLastOutcome = "over_allowance"
+	CaseAgentLastOutcomeProposed      CaseAgentLastOutcome = "proposed"
+	CaseAgentLastOutcomeWaiting       CaseAgentLastOutcome = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the CaseAgentLastOutcome enum.
+func (e CaseAgentLastOutcome) Valid() bool {
+	switch e {
+	case CaseAgentLastOutcomeFailed:
+		return true
+	case CaseAgentLastOutcomeOverAllowance:
+		return true
+	case CaseAgentLastOutcomeProposed:
+		return true
+	case CaseAgentLastOutcomeWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CaseAgentState.
+const (
+	CaseAgentStateActive  CaseAgentState = "active"
+	CaseAgentStateOff     CaseAgentState = "off"
+	CaseAgentStatePaused  CaseAgentState = "paused"
+	CaseAgentStateStopped CaseAgentState = "stopped"
+)
+
+// Valid indicates whether the value is a known member of the CaseAgentState enum.
+func (e CaseAgentState) Valid() bool {
+	switch e {
+	case CaseAgentStateActive:
+		return true
+	case CaseAgentStateOff:
+		return true
+	case CaseAgentStatePaused:
+		return true
+	case CaseAgentStateStopped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CaseAgentInputState.
+const (
+	CaseAgentInputStateActive  CaseAgentInputState = "active"
+	CaseAgentInputStatePaused  CaseAgentInputState = "paused"
+	CaseAgentInputStateStopped CaseAgentInputState = "stopped"
+)
+
+// Valid indicates whether the value is a known member of the CaseAgentInputState enum.
+func (e CaseAgentInputState) Valid() bool {
+	switch e {
+	case CaseAgentInputStateActive:
+		return true
+	case CaseAgentInputStatePaused:
+		return true
+	case CaseAgentInputStateStopped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaseClearableField.
 const (
 	CaseClearableFieldAgency          CaseClearableField = "agency"
@@ -1065,6 +1137,90 @@ func (e CaseStatus) Valid() bool {
 	case CaseStatusOpen:
 		return true
 	case CaseStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CaseStepBodyEmailLanguage.
+const (
+	CaseStepBodyEmailLanguageEn CaseStepBodyEmailLanguage = "en"
+	CaseStepBodyEmailLanguageFr CaseStepBodyEmailLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the CaseStepBodyEmailLanguage enum.
+func (e CaseStepBodyEmailLanguage) Valid() bool {
+	switch e {
+	case CaseStepBodyEmailLanguageEn:
+		return true
+	case CaseStepBodyEmailLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CaseStepBodyOutcome.
+const (
+	CaseStepBodyOutcomeProposed CaseStepBodyOutcome = "proposed"
+)
+
+// Valid indicates whether the value is a known member of the CaseStepBodyOutcome enum.
+func (e CaseStepBodyOutcome) Valid() bool {
+	switch e {
+	case CaseStepBodyOutcomeProposed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CaseStepBodyStatus.
+const (
+	CaseStepBodyStatusEmpty   CaseStepBodyStatus = ""
+	CaseStepBodyStatusOpen    CaseStepBodyStatus = "open"
+	CaseStepBodyStatusWaiting CaseStepBodyStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the CaseStepBodyStatus enum.
+func (e CaseStepBodyStatus) Valid() bool {
+	switch e {
+	case CaseStepBodyStatusEmpty:
+		return true
+	case CaseStepBodyStatusOpen:
+		return true
+	case CaseStepBodyStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CaseStepBodyStep.
+const (
+	AgencyEnquiry  CaseStepBodyStep = "agency_enquiry"
+	AgencyReminder CaseStepBodyStep = "agency_reminder"
+	AskDocument    CaseStepBodyStep = "ask_document"
+	CloseCase      CaseStepBodyStep = "close_case"
+	RecordReply    CaseStepBodyStep = "record_reply"
+	UpdatePerson   CaseStepBodyStep = "update_person"
+)
+
+// Valid indicates whether the value is a known member of the CaseStepBodyStep enum.
+func (e CaseStepBodyStep) Valid() bool {
+	switch e {
+	case AgencyEnquiry:
+		return true
+	case AgencyReminder:
+		return true
+	case AskDocument:
+		return true
+	case CloseCase:
+		return true
+	case RecordReply:
+		return true
+	case UpdatePerson:
 		return true
 	default:
 		return false
@@ -2541,6 +2697,7 @@ func (e MembershipStatus) Valid() bool {
 // Defines values for OwnEmailFailure.
 const (
 	OwnEmailFailureAddressGone           OwnEmailFailure = "address_gone"
+	OwnEmailFailureAgencyGone            OwnEmailFailure = "agency_gone"
 	OwnEmailFailureFailed                OwnEmailFailure = "failed"
 	OwnEmailFailureMailboxDisconnected   OwnEmailFailure = "mailbox_disconnected"
 	OwnEmailFailureMailboxNeedsReconnect OwnEmailFailure = "mailbox_needs_reconnect"
@@ -2555,6 +2712,8 @@ const (
 func (e OwnEmailFailure) Valid() bool {
 	switch e {
 	case OwnEmailFailureAddressGone:
+		return true
+	case OwnEmailFailureAgencyGone:
 		return true
 	case OwnEmailFailureFailed:
 		return true
@@ -5026,6 +5185,32 @@ type AdminWorkspacePage struct {
 	Page PageInfo `json:"page"`
 }
 
+// Agency defines model for Agency.
+type Agency struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Email     string             `json:"email"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
+
+	// ResponseDays How many days the agency usually takes to answer.
+	ResponseDays int       `json:"response_days"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+// AgencyInput defines model for AgencyInput.
+type AgencyInput struct {
+	Email string `json:"email"`
+	Name  string `json:"name"`
+
+	// ResponseDays 15 when not given.
+	ResponseDays *int `json:"response_days,omitempty"`
+}
+
+// AgencyList defines model for AgencyList.
+type AgencyList struct {
+	Data []Agency `json:"data"`
+}
+
 // ApiKey defines model for ApiKey.
 type ApiKey struct {
 	CreatedAt time.Time `json:"created_at"`
@@ -5073,17 +5258,26 @@ type ApiKeyRole string
 // ApproveSuggestionInput defines model for ApproveSuggestionInput.
 type ApproveSuggestionInput struct {
 	// Headline The briefing's opening line, instead of the one written.
-	Headline *string   `json:"headline,omitempty"`
-	Solved   *[]string `json:"solved,omitempty"`
+	Headline *string `json:"headline,omitempty"`
+
+	// Note A case agent note, instead of the one drafted.
+	Note   *string   `json:"note,omitempty"`
+	Solved *[]string `json:"solved,omitempty"`
+
+	// Subject A case agent email's subject, instead of the one drafted.
+	Subject *string `json:"subject,omitempty"`
 
 	// Summary The case's summary, instead of the one drafted (intake).
-	Summary *string          `json:"summary,omitempty"`
-	Themes  *[]BriefingTheme `json:"themes,omitempty"`
+	Summary *string `json:"summary,omitempty"`
+
+	// Text A case agent email's text, instead of the one drafted.
+	Text   *string          `json:"text,omitempty"`
+	Themes *[]BriefingTheme `json:"themes,omitempty"`
 }
 
 // Assistant defines model for Assistant.
 type Assistant struct {
-	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary.
+	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098).
 	Assistant AssistantKind `json:"assistant"`
 
 	// Available Writ has built it and this server has an AI model. Only then can it be turned on.
@@ -5099,7 +5293,7 @@ type AssistantInput struct {
 	Enabled bool `json:"enabled"`
 }
 
-// AssistantKind One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary.
+// AssistantKind One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098).
 type AssistantKind string
 
 // AssistantList defines model for AssistantList.
@@ -5513,6 +5707,38 @@ type Case struct {
 	UpdatedAt time.Time         `json:"updated_at"`
 }
 
+// CaseAgent The case agent on a case (decision 0098).
+type CaseAgent struct {
+	// AgencyId The agency it writes to about the case, once one email to it was approved.
+	AgencyId    *openapi_types.UUID   `json:"agency_id,omitempty"`
+	LastOutcome *CaseAgentLastOutcome `json:"last_outcome,omitempty"`
+	LastRunAt   *time.Time            `json:"last_run_at,omitempty"`
+
+	// NextCheckAt When it looks again, if it chose to wait.
+	NextCheckAt *time.Time `json:"next_check_at,omitempty"`
+
+	// StartedBy The member it reads the case as.
+	StartedBy *openapi_types.UUID `json:"started_by,omitempty"`
+	State     CaseAgentState      `json:"state"`
+
+	// WaitReason Why it waits, as it wrote it; empty when not waiting.
+	WaitReason string `json:"wait_reason"`
+}
+
+// CaseAgentLastOutcome defines model for CaseAgent.LastOutcome.
+type CaseAgentLastOutcome string
+
+// CaseAgentState defines model for CaseAgent.State.
+type CaseAgentState string
+
+// CaseAgentInput defines model for CaseAgentInput.
+type CaseAgentInput struct {
+	State CaseAgentInputState `json:"state"`
+}
+
+// CaseAgentInputState defines model for CaseAgentInput.State.
+type CaseAgentInputState string
+
 // CaseClearableField defines model for CaseClearableField.
 type CaseClearableField string
 
@@ -5667,6 +5893,37 @@ type CasePerson struct {
 
 // CaseStatus `open`, `waiting` (on the agency or the person) or `closed`.
 type CaseStatus string
+
+// CaseStepBody A `case_agent` suggestion's body (decision 0098): one proposed step on a case.
+type CaseStepBody struct {
+	CaseNumber int64               `json:"case_number"`
+	DueOn      *openapi_types.Date `json:"due_on,omitempty"`
+	Email      *struct {
+		Agency   *string                   `json:"agency,omitempty"`
+		AgencyId *openapi_types.UUID       `json:"agency_id,omitempty"`
+		Language CaseStepBodyEmailLanguage `json:"language"`
+		Subject  string                    `json:"subject"`
+		Text     string                    `json:"text"`
+		To       string                    `json:"to"`
+	} `json:"email,omitempty"`
+	Note    *string             `json:"note,omitempty"`
+	Outcome CaseStepBodyOutcome `json:"outcome"`
+	Reason  string              `json:"reason"`
+	Status  *CaseStepBodyStatus `json:"status,omitempty"`
+	Step    CaseStepBodyStep    `json:"step"`
+}
+
+// CaseStepBodyEmailLanguage defines model for CaseStepBody.Email.Language.
+type CaseStepBodyEmailLanguage string
+
+// CaseStepBodyOutcome defines model for CaseStepBody.Outcome.
+type CaseStepBodyOutcome string
+
+// CaseStepBodyStatus defines model for CaseStepBody.Status.
+type CaseStepBodyStatus string
+
+// CaseStepBodyStep defines model for CaseStepBody.Step.
+type CaseStepBodyStep string
 
 // CaseTopic defines model for CaseTopic.
 type CaseTopic struct {
@@ -9397,7 +9654,7 @@ type SubscriptionStatus string
 
 // Suggestion defines model for Suggestion.
 type Suggestion struct {
-	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary.
+	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098).
 	Assistant AssistantKind `json:"assistant"`
 
 	// Body The assistant's work, shaped by the assistant. Written by AI, and labelled so wherever it is shown.
@@ -11515,6 +11772,12 @@ type UpdateTenantJSONRequestBody = UpdateTenantRequest
 // UpdateActivityJSONRequestBody defines body for UpdateActivity for application/json ContentType.
 type UpdateActivityJSONRequestBody = UpdateActivityRequest
 
+// CreateAgencyJSONRequestBody defines body for CreateAgency for application/json ContentType.
+type CreateAgencyJSONRequestBody = AgencyInput
+
+// UpdateAgencyJSONRequestBody defines body for UpdateAgency for application/json ContentType.
+type UpdateAgencyJSONRequestBody = AgencyInput
+
 // CreateAPIKeyJSONRequestBody defines body for CreateAPIKey for application/json ContentType.
 type CreateAPIKeyJSONRequestBody = CreateApiKeyRequest
 
@@ -11556,6 +11819,9 @@ type CreateCaseJSONRequestBody = CreateCaseRequest
 
 // UpdateCaseJSONRequestBody defines body for UpdateCase for application/json ContentType.
 type UpdateCaseJSONRequestBody = UpdateCaseRequest
+
+// SetCaseAgentJSONRequestBody defines body for SetCaseAgent for application/json ContentType.
+type SetCaseAgentJSONRequestBody = CaseAgentInput
 
 // AddCaseNoteJSONRequestBody defines body for AddCaseNote for application/json ContentType.
 type AddCaseNoteJSONRequestBody = AddCaseNoteRequest
@@ -12066,6 +12332,18 @@ type ServerInterface interface {
 	// UpdateActivity Change an activity
 	// (PATCH /v1/tenants/{tenant_id}/activities/{activity_id})
 	UpdateActivity(w http.ResponseWriter, r *http.Request, tenantId TenantId, activityId ActivityId)
+	// ListAgencies The workspace's agencies
+	// (GET /v1/tenants/{tenant_id}/agencies)
+	ListAgencies(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// CreateAgency Add an agency
+	// (POST /v1/tenants/{tenant_id}/agencies)
+	CreateAgency(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// DeleteAgency Take an agency off the list
+	// (DELETE /v1/tenants/{tenant_id}/agencies/{agency_id})
+	DeleteAgency(w http.ResponseWriter, r *http.Request, tenantId TenantId, agencyId openapi_types.UUID)
+	// UpdateAgency Change an agency
+	// (PUT /v1/tenants/{tenant_id}/agencies/{agency_id})
+	UpdateAgency(w http.ResponseWriter, r *http.Request, tenantId TenantId, agencyId openapi_types.UUID)
 	// ListAPIKeys The workspace's API keys
 	// (GET /v1/tenants/{tenant_id}/api-keys)
 	ListAPIKeys(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAPIKeysParams)
@@ -12180,6 +12458,12 @@ type ServerInterface interface {
 	// UpdateCase Change a case
 	// (PATCH /v1/tenants/{tenant_id}/cases/{case_id})
 	UpdateCase(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId)
+	// GetCaseAgent The case agent on a case
+	// (GET /v1/tenants/{tenant_id}/cases/{case_id}/agent)
+	GetCaseAgent(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId)
+	// SetCaseAgent Start, pause or stop the case agent on a case
+	// (PUT /v1/tenants/{tenant_id}/cases/{case_id}/agent)
+	SetCaseAgent(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId)
 	// ListCaseDocuments A case's documents
 	// (GET /v1/tenants/{tenant_id}/cases/{case_id}/documents)
 	ListCaseDocuments(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId, params ListCaseDocumentsParams)
@@ -13389,6 +13673,30 @@ func (_ Unimplemented) UpdateActivity(w http.ResponseWriter, r *http.Request, te
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListAgencies The workspace's agencies
+// (GET /v1/tenants/{tenant_id}/agencies)
+func (_ Unimplemented) ListAgencies(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateAgency Add an agency
+// (POST /v1/tenants/{tenant_id}/agencies)
+func (_ Unimplemented) CreateAgency(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteAgency Take an agency off the list
+// (DELETE /v1/tenants/{tenant_id}/agencies/{agency_id})
+func (_ Unimplemented) DeleteAgency(w http.ResponseWriter, r *http.Request, tenantId TenantId, agencyId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAgency Change an agency
+// (PUT /v1/tenants/{tenant_id}/agencies/{agency_id})
+func (_ Unimplemented) UpdateAgency(w http.ResponseWriter, r *http.Request, tenantId TenantId, agencyId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListAPIKeys The workspace's API keys
 // (GET /v1/tenants/{tenant_id}/api-keys)
 func (_ Unimplemented) ListAPIKeys(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAPIKeysParams) {
@@ -13614,6 +13922,18 @@ func (_ Unimplemented) GetCase(w http.ResponseWriter, r *http.Request, tenantId 
 // UpdateCase Change a case
 // (PATCH /v1/tenants/{tenant_id}/cases/{case_id})
 func (_ Unimplemented) UpdateCase(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCaseAgent The case agent on a case
+// (GET /v1/tenants/{tenant_id}/cases/{case_id}/agent)
+func (_ Unimplemented) GetCaseAgent(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetCaseAgent Start, pause or stop the case agent on a case
+// (PUT /v1/tenants/{tenant_id}/cases/{case_id}/agent)
+func (_ Unimplemented) SetCaseAgent(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -17929,6 +18249,128 @@ func (siw *ServerInterfaceWrapper) UpdateActivity(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListAgencies operation middleware
+func (siw *ServerInterfaceWrapper) ListAgencies(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAgencies(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAgency operation middleware
+func (siw *ServerInterfaceWrapper) CreateAgency(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAgency(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAgency operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAgency(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "agency_id" -------------
+	var agencyId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "agency_id", chi.URLParam(r, "agency_id"), &agencyId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "agency_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAgency(w, r, tenantId, agencyId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAgency operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAgency(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "agency_id" -------------
+	var agencyId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "agency_id", chi.URLParam(r, "agency_id"), &agencyId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "agency_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAgency(w, r, tenantId, agencyId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListAPIKeys operation middleware
 func (siw *ServerInterfaceWrapper) ListAPIKeys(w http.ResponseWriter, r *http.Request) {
 
@@ -19413,6 +19855,76 @@ func (siw *ServerInterfaceWrapper) UpdateCase(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateCase(w, r, tenantId, caseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCaseAgent operation middleware
+func (siw *ServerInterfaceWrapper) GetCaseAgent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "case_id" -------------
+	var caseId CaseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "case_id", chi.URLParam(r, "case_id"), &caseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "case_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCaseAgent(w, r, tenantId, caseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetCaseAgent operation middleware
+func (siw *ServerInterfaceWrapper) SetCaseAgent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "case_id" -------------
+	var caseId CaseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "case_id", chi.URLParam(r, "case_id"), &caseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "case_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetCaseAgent(w, r, tenantId, caseId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -29030,6 +29542,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/case-emails/{email_id}/file", wrapper.FileCaseEmail)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/cases/{case_id}/agent", wrapper.GetCaseAgent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/cases/{case_id}/agent", wrapper.SetCaseAgent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/agencies", wrapper.ListAgencies)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/agencies", wrapper.CreateAgency)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tenants/{tenant_id}/agencies/{agency_id}", wrapper.DeleteAgency)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/agencies/{agency_id}", wrapper.UpdateAgency)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/case-topics", wrapper.ListCaseTopics)
 	})
 	r.Group(func(r chi.Router) {
@@ -38538,6 +39068,456 @@ func (response UpdateActivity503JSONResponse) VisitUpdateActivityResponse(w http
 	return err
 }
 
+type ListAgenciesRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+}
+
+type ListAgenciesResponseObject interface {
+	VisitListAgenciesResponse(w http.ResponseWriter) error
+}
+
+type ListAgencies200JSONResponse AgencyList
+
+func (response ListAgencies200JSONResponse) VisitListAgenciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAgencies401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAgencies401JSONResponse) VisitListAgenciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAgencies403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAgencies403JSONResponse) VisitListAgenciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAgencies404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListAgencies404JSONResponse) VisitListAgenciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAgencies500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAgencies500JSONResponse) VisitListAgenciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAgencies503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListAgencies503JSONResponse) VisitListAgenciesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAgencyRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *CreateAgencyJSONRequestBody
+}
+
+type CreateAgencyResponseObject interface {
+	VisitCreateAgencyResponse(w http.ResponseWriter) error
+}
+
+type CreateAgency201JSONResponse Agency
+
+func (response CreateAgency201JSONResponse) VisitCreateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAgency400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateAgency400JSONResponse) VisitCreateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAgency401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateAgency401JSONResponse) VisitCreateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAgency403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateAgency403JSONResponse) VisitCreateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAgency404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateAgency404JSONResponse) VisitCreateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAgency409JSONResponse struct{ ConflictJSONResponse }
+
+func (response CreateAgency409JSONResponse) VisitCreateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAgency422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateAgency422JSONResponse) VisitCreateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAgency500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateAgency500JSONResponse) VisitCreateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAgency503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateAgency503JSONResponse) VisitCreateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAgencyRequestObject struct {
+	TenantId TenantId           `json:"tenant_id"`
+	AgencyId openapi_types.UUID `json:"agency_id"`
+}
+
+type DeleteAgencyResponseObject interface {
+	VisitDeleteAgencyResponse(w http.ResponseWriter) error
+}
+
+type DeleteAgency204Response struct {
+}
+
+func (response DeleteAgency204Response) VisitDeleteAgencyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteAgency401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteAgency401JSONResponse) VisitDeleteAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAgency403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response DeleteAgency403JSONResponse) VisitDeleteAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAgency404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteAgency404JSONResponse) VisitDeleteAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAgency500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteAgency500JSONResponse) VisitDeleteAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAgency503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response DeleteAgency503JSONResponse) VisitDeleteAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgencyRequestObject struct {
+	TenantId TenantId           `json:"tenant_id"`
+	AgencyId openapi_types.UUID `json:"agency_id"`
+	Body     *UpdateAgencyJSONRequestBody
+}
+
+type UpdateAgencyResponseObject interface {
+	VisitUpdateAgencyResponse(w http.ResponseWriter) error
+}
+
+type UpdateAgency200JSONResponse Agency
+
+func (response UpdateAgency200JSONResponse) VisitUpdateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgency400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateAgency400JSONResponse) VisitUpdateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgency401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateAgency401JSONResponse) VisitUpdateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgency403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UpdateAgency403JSONResponse) VisitUpdateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgency404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateAgency404JSONResponse) VisitUpdateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgency409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpdateAgency409JSONResponse) VisitUpdateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgency422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response UpdateAgency422JSONResponse) VisitUpdateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgency500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UpdateAgency500JSONResponse) VisitUpdateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAgency503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response UpdateAgency503JSONResponse) VisitUpdateAgencyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListAPIKeysRequestObject struct {
 	TenantId TenantId `json:"tenant_id"`
 	Params   ListAPIKeysParams
@@ -42779,6 +43759,235 @@ func (response UpdateCase500JSONResponse) VisitUpdateCaseResponse(w http.Respons
 type UpdateCase503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response UpdateCase503JSONResponse) VisitUpdateCaseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseAgentRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	CaseId   CaseId   `json:"case_id"`
+}
+
+type GetCaseAgentResponseObject interface {
+	VisitGetCaseAgentResponse(w http.ResponseWriter) error
+}
+
+type GetCaseAgent200JSONResponse CaseAgent
+
+func (response GetCaseAgent200JSONResponse) VisitGetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseAgent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetCaseAgent401JSONResponse) VisitGetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseAgent403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetCaseAgent403JSONResponse) VisitGetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseAgent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetCaseAgent404JSONResponse) VisitGetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseAgent500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetCaseAgent500JSONResponse) VisitGetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCaseAgent503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response GetCaseAgent503JSONResponse) VisitGetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetCaseAgentRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	CaseId   CaseId   `json:"case_id"`
+	Body     *SetCaseAgentJSONRequestBody
+}
+
+type SetCaseAgentResponseObject interface {
+	VisitSetCaseAgentResponse(w http.ResponseWriter) error
+}
+
+type SetCaseAgent200JSONResponse CaseAgent
+
+func (response SetCaseAgent200JSONResponse) VisitSetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetCaseAgent400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SetCaseAgent400JSONResponse) VisitSetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetCaseAgent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SetCaseAgent401JSONResponse) VisitSetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetCaseAgent403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response SetCaseAgent403JSONResponse) VisitSetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetCaseAgent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SetCaseAgent404JSONResponse) VisitSetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetCaseAgent409JSONResponse struct{ ConflictJSONResponse }
+
+func (response SetCaseAgent409JSONResponse) VisitSetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetCaseAgent422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response SetCaseAgent422JSONResponse) VisitSetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetCaseAgent500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response SetCaseAgent500JSONResponse) VisitSetCaseAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetCaseAgent503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response SetCaseAgent503JSONResponse) VisitSetCaseAgentResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -68480,6 +69689,18 @@ type StrictServerInterface interface {
 	// UpdateActivity Change an activity
 	// (PATCH /v1/tenants/{tenant_id}/activities/{activity_id})
 	UpdateActivity(ctx context.Context, request UpdateActivityRequestObject) (UpdateActivityResponseObject, error)
+	// ListAgencies The workspace's agencies
+	// (GET /v1/tenants/{tenant_id}/agencies)
+	ListAgencies(ctx context.Context, request ListAgenciesRequestObject) (ListAgenciesResponseObject, error)
+	// CreateAgency Add an agency
+	// (POST /v1/tenants/{tenant_id}/agencies)
+	CreateAgency(ctx context.Context, request CreateAgencyRequestObject) (CreateAgencyResponseObject, error)
+	// DeleteAgency Take an agency off the list
+	// (DELETE /v1/tenants/{tenant_id}/agencies/{agency_id})
+	DeleteAgency(ctx context.Context, request DeleteAgencyRequestObject) (DeleteAgencyResponseObject, error)
+	// UpdateAgency Change an agency
+	// (PUT /v1/tenants/{tenant_id}/agencies/{agency_id})
+	UpdateAgency(ctx context.Context, request UpdateAgencyRequestObject) (UpdateAgencyResponseObject, error)
 	// ListAPIKeys The workspace's API keys
 	// (GET /v1/tenants/{tenant_id}/api-keys)
 	ListAPIKeys(ctx context.Context, request ListAPIKeysRequestObject) (ListAPIKeysResponseObject, error)
@@ -68594,6 +69815,12 @@ type StrictServerInterface interface {
 	// UpdateCase Change a case
 	// (PATCH /v1/tenants/{tenant_id}/cases/{case_id})
 	UpdateCase(ctx context.Context, request UpdateCaseRequestObject) (UpdateCaseResponseObject, error)
+	// GetCaseAgent The case agent on a case
+	// (GET /v1/tenants/{tenant_id}/cases/{case_id}/agent)
+	GetCaseAgent(ctx context.Context, request GetCaseAgentRequestObject) (GetCaseAgentResponseObject, error)
+	// SetCaseAgent Start, pause or stop the case agent on a case
+	// (PUT /v1/tenants/{tenant_id}/cases/{case_id}/agent)
+	SetCaseAgent(ctx context.Context, request SetCaseAgentRequestObject) (SetCaseAgentResponseObject, error)
 	// ListCaseDocuments A case's documents
 	// (GET /v1/tenants/{tenant_id}/cases/{case_id}/documents)
 	ListCaseDocuments(ctx context.Context, request ListCaseDocumentsRequestObject) (ListCaseDocumentsResponseObject, error)
@@ -71856,6 +73083,126 @@ func (sh *strictHandler) UpdateActivity(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// ListAgencies operation middleware
+func (sh *strictHandler) ListAgencies(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request ListAgenciesRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAgencies(ctx, request.(ListAgenciesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAgencies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAgenciesResponseObject); ok {
+		if err := validResponse.VisitListAgenciesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAgency operation middleware
+func (sh *strictHandler) CreateAgency(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request CreateAgencyRequestObject
+
+	request.TenantId = tenantId
+
+	var body CreateAgencyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateAgency(ctx, request.(CreateAgencyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAgency")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAgencyResponseObject); ok {
+		if err := validResponse.VisitCreateAgencyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAgency operation middleware
+func (sh *strictHandler) DeleteAgency(w http.ResponseWriter, r *http.Request, tenantId TenantId, agencyId openapi_types.UUID) {
+	var request DeleteAgencyRequestObject
+
+	request.TenantId = tenantId
+	request.AgencyId = agencyId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteAgency(ctx, request.(DeleteAgencyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAgency")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAgencyResponseObject); ok {
+		if err := validResponse.VisitDeleteAgencyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAgency operation middleware
+func (sh *strictHandler) UpdateAgency(w http.ResponseWriter, r *http.Request, tenantId TenantId, agencyId openapi_types.UUID) {
+	var request UpdateAgencyRequestObject
+
+	request.TenantId = tenantId
+	request.AgencyId = agencyId
+
+	var body UpdateAgencyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateAgency(ctx, request.(UpdateAgencyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAgency")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAgencyResponseObject); ok {
+		if err := validResponse.VisitUpdateAgencyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListAPIKeys operation middleware
 func (sh *strictHandler) ListAPIKeys(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAPIKeysParams) {
 	var request ListAPIKeysRequestObject
@@ -72959,6 +74306,67 @@ func (sh *strictHandler) UpdateCase(w http.ResponseWriter, r *http.Request, tena
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateCaseResponseObject); ok {
 		if err := validResponse.VisitUpdateCaseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCaseAgent operation middleware
+func (sh *strictHandler) GetCaseAgent(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId) {
+	var request GetCaseAgentRequestObject
+
+	request.TenantId = tenantId
+	request.CaseId = caseId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetCaseAgent(ctx, request.(GetCaseAgentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCaseAgent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCaseAgentResponseObject); ok {
+		if err := validResponse.VisitGetCaseAgentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetCaseAgent operation middleware
+func (sh *strictHandler) SetCaseAgent(w http.ResponseWriter, r *http.Request, tenantId TenantId, caseId CaseId) {
+	var request SetCaseAgentRequestObject
+
+	request.TenantId = tenantId
+	request.CaseId = caseId
+
+	var body SetCaseAgentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetCaseAgent(ctx, request.(SetCaseAgentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetCaseAgent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetCaseAgentResponseObject); ok {
+		if err := validResponse.VisitSetCaseAgentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

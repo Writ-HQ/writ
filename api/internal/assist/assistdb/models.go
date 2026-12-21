@@ -37,3 +37,18 @@ type AssistSuggestion struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
+
+type CaseAgent struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	CaseID      uuid.UUID
+	StartedBy   uuid.UUID
+	State       string
+	AgencyID    uuid.NullUUID
+	NextCheckAt *time.Time
+	WaitReason  string
+	LastRunAt   *time.Time
+	LastOutcome *string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}

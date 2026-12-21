@@ -11,6 +11,17 @@ import (
 	"github.com/google/uuid"
 )
 
+type Agency struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	Name         string
+	Email        string
+	ResponseDays int32
+	DeletedAt    *time.Time
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
 type Case struct {
 	ID              uuid.UUID
 	TenantID        uuid.UUID

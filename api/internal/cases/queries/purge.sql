@@ -23,3 +23,8 @@ WHERE tenant_id = current_tenant_id() AND case_id = ANY(sqlc.arg(case_ids)::uuid
 -- name: PurgeCases :execrows
 DELETE FROM cases
 WHERE tenant_id = current_tenant_id() AND id = ANY(sqlc.arg(case_ids)::uuid[]);
+
+-- PurgeAgenciesDeletedBefore removes agencies deleted before a time.
+-- name: PurgeAgenciesDeletedBefore :execrows
+DELETE FROM agencies
+WHERE tenant_id = current_tenant_id() AND deleted_at < sqlc.arg(before);

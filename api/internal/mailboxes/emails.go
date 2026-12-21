@@ -72,6 +72,7 @@ const (
 	FailureAddressGone    = "address_gone"
 	FailureUncertain      = "uncertain"
 	FailureOther          = "failed"
+	FailureAgencyGone     = "agency_gone"
 )
 
 // Write is an email as written.
@@ -80,6 +81,10 @@ type Write struct {
 	Subject string
 	Text    string
 	CaseID  uuid.UUID // uuid.Nil when it is about no case
+	// AgencyID, when set, sends it to that agency on the workspace's list
+	// (decision 0098) instead of the person, about CaseID, which it needs;
+	// To is then the agency's address.
+	AgencyID uuid.UUID
 }
 
 // Email is an email written from someone's own mailbox. A sent one keeps
@@ -141,6 +146,21 @@ func (s *Service) SendEmail(ctx context.Context, user auth.User, m tenants.Membe
 			}
 		}
 		to, ok := theirs(addresses, in.To)
+		agencyID := uuid.NullUUID{}
+		if in.AgencyID != uuid.Nil {
+			if in.CaseID == uuid.Nil {
+				return &InvalidError{Field: "case_id", Required: true, Message: "An email to an agency must be about a case."}
+			}
+			agency, err := cases.AgencyTx(ctx, tx, in.AgencyID)
+			if errors.Is(err, cases.ErrNotFound) {
+				return &InvalidError{Field: "agency_id", Message: "agency_id must be an agency on the workspace's list."}
+			}
+			if err != nil {
+				return err
+			}
+			to, ok = agency.Email, true
+			agencyID = uuid.NullUUID{UUID: agency.ID, Valid: true}
+		}
 		if !ok {
 			return &InvalidError{Field: "to", Message: "to must be one of the person's addresses."}
 		}
@@ -180,7 +200,7 @@ func (s *Service) SendEmail(ctx context.Context, user auth.User, m tenants.Membe
 			status, sendAfter = StatusWaiting, &next
 		}
 		row, err := q.CreateEmail(ctx, mailboxesdb.CreateEmailParams{
-			UserID: user.ID, PersonID: personID, CaseID: caseID, ToAddress: to,
+			UserID: user.ID, PersonID: personID, CaseID: caseID, AgencyID: agencyID, ToAddress: to,
 			Subject: in.Subject, Body: in.Text, Status: status, SendAfter: sendAfter,
 		})
 		if err != nil {
@@ -310,7 +330,16 @@ func (s *Service) sendEmail(ctx context.Context, a EmailArgs, attempt int) error
 				return fail(FailurePersonGone)
 			}
 		}
-		if _, ok := theirs(addresses, e.ToAddress); !ok {
+		if e.AgencyID.Valid {
+			// To an agency: it must still be on the list, at that address.
+			agency, err := cases.AgencyTx(ctx, tx, e.AgencyID.UUID)
+			if errors.Is(err, cases.ErrNotFound) || (err == nil && agency.Email != e.ToAddress) {
+				return fail(FailureAgencyGone)
+			}
+			if err != nil {
+				return err
+			}
+		} else if _, ok := theirs(addresses, e.ToAddress); !ok {
 			return fail(FailureAddressGone)
 		}
 		mb, err := q.GetMailbox(ctx, e.UserID)

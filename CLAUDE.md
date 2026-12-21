@@ -992,7 +992,18 @@ the week's case summaries, without names. Owners and admins edit and
 approve it (Settings -> AI assistants -> Weekly briefing; approve with
 headline, themes, solved), which queues `assist.briefing_send` to email
 each owner once (automatic send kind briefing). See
-/docs/decisions/0097.
+/docs/decisions/0097. The case agent is in (part A): staff start, pause or
+stop it on a case (GET and PUT .../cases/{case_id}/agent, table
+case_agents) while it is on; River job `assist.case_agent` runs on
+starting, after each approval, when the case changes
+(cases.Service.WithChangeHook, the receiver's OnFiled) and on the day it
+chose to wait until, and proposes one step at a time (Sonnet 5.5):
+email the person, write to or remind an agency from the workspace's list
+(table agencies, /agencies, kept by owners and admins under Settings;
+only with consent to act), record a reply, close the case, or wait.
+Each step is approved by a person (edits subject, text, note); emails go
+from the approver's own mailbox, at most three a case a week, five steps
+a day. See /docs/decisions/0098.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

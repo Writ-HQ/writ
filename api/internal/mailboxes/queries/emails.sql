@@ -2,8 +2,8 @@
 -- and text are personal data: never log them.
 
 -- name: CreateEmail :one
-INSERT INTO mailbox_emails (tenant_id, user_id, person_id, case_id, to_address, subject, body, status, send_after)
-VALUES (current_tenant_id(), sqlc.arg(user_id), sqlc.arg(person_id), sqlc.narg(case_id), sqlc.arg(to_address),
+INSERT INTO mailbox_emails (tenant_id, user_id, person_id, case_id, agency_id, to_address, subject, body, status, send_after)
+VALUES (current_tenant_id(), sqlc.arg(user_id), sqlc.arg(person_id), sqlc.narg(case_id), sqlc.narg(agency_id), sqlc.arg(to_address),
 	sqlc.arg(subject), sqlc.arg(body), sqlc.arg(status), sqlc.narg(send_after))
 RETURNING *;
 

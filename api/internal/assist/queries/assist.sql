@@ -81,3 +81,55 @@ SELECT EXISTS (
 	SELECT 1 FROM assist_suggestions
 	WHERE assistant = sqlc.arg(assistant) AND subject_type = sqlc.arg(subject_type) AND subject_id = sqlc.arg(subject_id)
 ) AS found;
+
+-- The case agent (decision 0098).
+
+-- name: GetCaseAgent :one
+SELECT * FROM case_agents WHERE case_id = sqlc.arg(case_id);
+
+-- name: GetCaseAgentForUpdate :one
+SELECT * FROM case_agents WHERE case_id = sqlc.arg(case_id) FOR UPDATE;
+
+-- StartCaseAgent starts the agent on a case, or starts it again.
+-- name: StartCaseAgent :one
+INSERT INTO case_agents (tenant_id, case_id, started_by, state)
+VALUES (current_tenant_id(), sqlc.arg(case_id), sqlc.arg(started_by), 'active')
+ON CONFLICT (tenant_id, case_id) DO UPDATE SET state = 'active', started_by = EXCLUDED.started_by,
+	next_check_at = NULL, wait_reason = ''
+RETURNING *;
+
+-- name: SetCaseAgentState :one
+UPDATE case_agents SET state = sqlc.arg(state) WHERE case_id = sqlc.arg(case_id)
+RETURNING *;
+
+-- SetCaseAgentRun records how a run ended, and when to look again.
+-- name: SetCaseAgentRun :exec
+UPDATE case_agents SET last_run_at = sqlc.arg(at), last_outcome = sqlc.arg(outcome),
+	next_check_at = sqlc.narg(next_check_at), wait_reason = sqlc.arg(wait_reason)
+WHERE case_id = sqlc.arg(case_id);
+
+-- name: SetCaseAgentAgency :exec
+UPDATE case_agents SET agency_id = sqlc.arg(agency_id) WHERE case_id = sqlc.arg(case_id);
+
+-- CaseAgentSuggestionsSince counts the agent's suggestions on a case made
+-- since a time, and those of them approved that sent an email.
+-- name: CaseAgentSuggestionsSince :one
+SELECT count(*)::bigint AS made,
+	count(*) FILTER (WHERE status = 'approved' AND body->>'step' IN ('update_person', 'ask_document', 'agency_enquiry', 'agency_reminder'))::bigint AS emails
+FROM assist_suggestions
+WHERE assistant = 'case_agent' AND subject_type = 'case' AND subject_id = sqlc.arg(case_id) AND created_at >= sqlc.arg(since);
+
+-- CaseAgentWaiting says whether a step of the agent waits on a case.
+-- name: CaseAgentWaiting :one
+SELECT EXISTS (
+	SELECT 1 FROM assist_suggestions
+	WHERE assistant = 'case_agent' AND subject_type = 'case' AND subject_id = sqlc.arg(case_id)
+		AND status = 'pending' AND expires_at > now()
+) AS waiting;
+
+-- CaseAgentSteps is the agent's last steps on a case, newest first.
+-- name: CaseAgentSteps :many
+SELECT * FROM assist_suggestions
+WHERE assistant = 'case_agent' AND subject_type = 'case' AND subject_id = sqlc.arg(case_id)
+ORDER BY created_at DESC, id DESC
+LIMIT sqlc.arg(page_size);

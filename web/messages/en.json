@@ -2912,7 +2912,79 @@
       "deleted": "Case #{number} was deleted.",
       "undo": "Undo",
       "restored": "Case #{number} was restored.",
-      "email": "Email"
+      "email": "Email",
+      "agent": {
+        "title": "Case agent",
+        "state": {
+          "off": "The case agent is not working this case. Start it and it proposes the next step; nothing is sent until you approve it.",
+          "active": "The case agent is working this case.",
+          "paused": "The case agent is paused on this case.",
+          "stopped": "The case agent has stopped on this case."
+        },
+        "start": "Start the case agent",
+        "resume": "Resume",
+        "lookNow": "Look again now",
+        "pause": "Pause",
+        "stop": "Stop",
+        "reading": "Reading the case…",
+        "slow": "This is taking longer than usual. The step will show here when it is ready.",
+        "waiting": "Waiting until {day}: {reason}",
+        "outcome": {
+          "over_allowance": "This month's AI allowance is used up, so the case agent is waiting.",
+          "failed": "The case agent could not decide on a step. Look again later, or carry on by hand."
+        },
+        "off": "The case agent is off. An owner or admin can turn it on in Settings, under AI assistants.",
+        "notConfigured": "AI is not set up on this server.",
+        "closedCase": "This case is closed. Open it again to start the case agent.",
+        "proposed": "Proposed step",
+        "byAI": "Written by AI: check it before approving",
+        "steps": {
+          "update_person": "Update the person",
+          "ask_document": "Ask the person for something",
+          "agency_enquiry": "Write to an agency",
+          "agency_reminder": "Remind an agency",
+          "record_reply": "Record a reply",
+          "close_case": "Close the case"
+        },
+        "why": "Why: {reason}",
+        "toAgency": "To {name} ({address})",
+        "toPerson": "To {address}",
+        "language": {
+          "en": "English",
+          "fr": "French"
+        },
+        "subject": "Subject",
+        "text": "Message",
+        "fromYours": "Sent from your own mailbox when you approve it.",
+        "note": "Note for the case",
+        "closing": "Closing summary",
+        "setStatus": "Status becomes {status}",
+        "setDue": "Due {day}",
+        "status": {
+          "open": "open",
+          "waiting": "waiting"
+        },
+        "dismiss": "Dismiss",
+        "send": "Approve and send",
+        "close": "Approve and close",
+        "approve": "Approve",
+        "sent": "Email queued from your mailbox.",
+        "done": "Step done.",
+        "mailboxRequired": "Connect your own mailbox first: the agent's emails go from it.",
+        "mailboxReconnect": "Your mailbox needs connecting again before this can be sent.",
+        "refused": "This step can't be done as it is: the case or the agency has changed, or the week's emails are used up.",
+        "stale": "This step was already decided or has run out.",
+        "noMail": "Email is not set up on this server.",
+        "before": "Earlier steps",
+        "unknown": "A step",
+        "decided": {
+          "approved": "approved",
+          "dismissed": "dismissed",
+          "expired": "ran out",
+          "failed": "failed",
+          "pending": "waiting"
+        }
+      }
     },
     "caseForm": {
       "openTitle": "Open a case",
@@ -4423,7 +4495,8 @@
         "tags": "Tags",
         "topics": "Case topics",
         "payments": "Payments",
-        "riding": "Riding"
+        "riding": "Riding",
+        "agencies": "Agencies"
       },
       "sections": {
         "title": "Sections",
@@ -4515,7 +4588,26 @@
       "signInMethods": "Your sign-in",
       "breaches": "Breaches",
       "reportBreach": "Report a breach",
-      "ownMailbox": "Your email"
+      "ownMailbox": "Your email",
+      "agencies": {
+        "title": "Agencies",
+        "body": "The government offices and agencies you write to for the people you help. The case agent writes only to these, and waits as long as each one usually takes to answer.",
+        "empty": "No agencies yet.",
+        "add": "Add agency",
+        "added": "Agency added.",
+        "save": "Save",
+        "saved": "Agency saved.",
+        "edit": "Edit",
+        "cancel": "Cancel",
+        "remove": "Remove",
+        "removed": "Agency removed.",
+        "name": "Name",
+        "email": "Email address",
+        "responseDays": "Days to answer",
+        "days": "answers in about {days, plural, one {# day} other {# days}}",
+        "conflict": "An agency with that name is already on the list.",
+        "invalid": "Check the name, the address and the number of days (1 to 90)."
+      }
     },
     "trial": {
       "readOnlyTitle": "This workspace is read-only: its free trial has ended.",
@@ -4868,7 +4960,13 @@
         "sending_domain__verified": "found the sending domain’s records",
         "sending_domain__failed": "could not set up the sending domain",
         "sending_domain__broken": "found the sending domain’s records missing",
-        "sending_domain__removed": "removed the sending domain"
+        "sending_domain__removed": "removed the sending domain",
+        "agency__created": "added an agency",
+        "agency__deleted": "removed an agency",
+        "agency__updated": "changed an agency",
+        "case_agent__started": "started the case agent on a case",
+        "case_agent__paused": "paused the case agent on a case",
+        "case_agent__stopped": "stopped the case agent on a case"
       }
     },
     "tasks": {
@@ -5159,6 +5257,10 @@
         "briefing": {
           "title": "Weekly briefing",
           "what": "Writes a short summary of the week for owners and admins: what came in, what is waiting, and what is overdue."
+        },
+        "case_agent": {
+          "title": "Case agent",
+          "what": "Works a case you start it on: proposes the next step, such as an email to the person or to an agency, a reminder, or recording a reply. Each step waits for someone on the team to approve it, and emails go from their own mailbox."
         }
       },
       "briefingLink": "This week’s briefing",
@@ -7255,6 +7357,7 @@
         "read_only": "Not sent: the workspace became read-only.",
         "person_gone": "Not sent: the person was deleted.",
         "address_gone": "Not sent: the address was removed from their record.",
+        "agency_gone": "Not sent: the agency was removed from the list, or its address changed.",
         "uncertain": "May have been sent: Writ stopped while sending it, and never sends twice. Check your mailbox’s sent folder.",
         "failed": "Not sent: your mailbox’s server kept failing."
       }

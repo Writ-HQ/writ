@@ -200,6 +200,27 @@ type Service struct {
 	inboundDomain string
 	// events publishes cases opened, changed and closed (decision 0059).
 	events events.Publisher
+	// onChange runs when a note is added, the case changes or an email
+	// is filed on it (decision 0098).
+	onChange ChangeHook
+}
+
+// ChangeHook runs in the transaction of a change to a case: a note
+// added, a field changed, an email filed. Ids only.
+type ChangeHook func(ctx context.Context, tx pgx.Tx, tenantID, caseID uuid.UUID) error
+
+// WithChangeHook runs hook in the transaction of every change to a case
+// that the case agent should look at (decision 0098).
+func (s *Service) WithChangeHook(hook ChangeHook) *Service {
+	s.onChange = hook
+	return s
+}
+
+func (s *Service) changed(ctx context.Context, tx pgx.Tx, tenantID, caseID uuid.UUID) error {
+	if s.onChange == nil {
+		return nil
+	}
+	return s.onChange(ctx, tx, tenantID, caseID)
 }
 
 // WithEvents publishes cases opened, changed and closed (decision 0059).

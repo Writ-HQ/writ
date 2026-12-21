@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { NoAccess } from "@/components/app/states";
+import { CaseAgent } from "@/components/cases/case-agent";
 import { CaseDocuments } from "@/components/cases/case-documents";
 import { EmailList } from "@/components/cases/case-email";
 import { CaseForm } from "@/components/cases/case-form";
@@ -26,7 +27,7 @@ import { requireWorkspace } from "@/lib/workspace/server";
 import { isId } from "@/lib/workspace/workspace";
 
 import { sendEmail } from "../../contacts/emails/actions";
-import { addNote, deleteCase, deleteDocument, restoreCase, updateCase, uploadDocument } from "../actions";
+import { addNote, approveStep, deleteCase, deleteDocument, dismissIntake, restoreCase, setCaseAgent, updateCase, uploadDocument } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -54,13 +55,20 @@ export default async function CasePage({ params }: Props) {
   const kase = orProblem(got, ctx);
   if (!kase) throw new Error("case: could not be loaded");
 
-  const [notes, documents, emails, history, topics, team] = await Promise.all([
+  const [notes, documents, emails, history, topics, team, agent, agentSteps] = await Promise.all([
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/cases/{case_id}/notes", { params: { path, query: { limit: 50 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/cases/{case_id}/documents", { params: { path, query: { limit: 100 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/case-emails", { params: { path: { tenant_id: ws.current.id }, query: { case_id: id, limit: 50 } } })),
     callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/cases/{case_id}/history", { params: { path, query: { limit: 50 } } })),
     loadTopics(ctx),
     loadCaseTeam(ctx),
+    // The case agent (decision 0098) and its last steps.
+    callApi(() => ws.api.GET("/v1/tenants/{tenant_id}/cases/{case_id}/agent", { params: { path } })),
+    callApi(() =>
+      ws.api.GET("/v1/tenants/{tenant_id}/suggestions", {
+        params: { path: { tenant_id: ws.current.id }, query: { assistant: "case_agent", subject_type: "case", subject_id: id, limit: 10 } },
+      }),
+    ),
   ]);
   // Writing to the person from one's own mailbox (decision 0086), about
   // this case.
@@ -125,6 +133,22 @@ export default async function CasePage({ params }: Props) {
 
       <div className="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
+          {agent.ok && (
+            <Card title={t("agent.title")}>
+              <CaseAgent
+                key={agentSteps.ok ? (agentSteps.data.data[0]?.id ?? "none") : "none"}
+                caseId={id}
+                agent={agent.data}
+                steps={agentSteps.ok ? agentSteps.data.data : []}
+                canWrite={write}
+                closed={kase.status === "closed"}
+                timeZone={ws.current.timeZone}
+                set={setCaseAgent}
+                approve={approveStep}
+                dismiss={dismissIntake}
+              />
+            </Card>
+          )}
           <Card title={t("notes")}>
             <CaseNotes caseId={id} notes={notes.ok ? notes.data.data : null} canWrite={write} add={addNote} />
           </Card>

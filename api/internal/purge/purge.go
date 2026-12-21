@@ -398,6 +398,9 @@ func retainTenant(ctx context.Context, db database.Beginner, store files.Store, 
 		if out.Cases, documentKeys, err = cases.PurgeDeletedCases(ctx, tx, deleted); err != nil {
 			return err
 		}
+		if err := cases.PurgeDeletedAgencies(ctx, tx, deleted); err != nil {
+			return err
+		}
 		// Whoever was merged into someone deleted was deleted no later
 		// than them, so the list holds every duplicate it needs to.
 		people, err := contacts.PeopleDeletedBefore(ctx, tx, deleted)
