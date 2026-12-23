@@ -49,11 +49,11 @@ Found while comparing Meta's requirements with what Writ does.
 
 1. **Instagram has never run against Meta.** Every permission needs a
    recording and a real call, and four of the twelve are Instagram's.
-   **Recommended: submit Facebook first**, then Instagram. It needs a
-   code change: the login dialog asks for all twelve at once
-   (`META_SCOPES`), and a Live app may ask only for approved ones. The
-   same change fixes connecting a Page without Instagram
-   (before-launch.md).
+   **Submit Facebook first**, then Instagram. "Connect a Facebook Page"
+   asks for the eight Facebook permissions only (decision 0099); set
+   `meta.instagram = false` in Terraform until Instagram is approved,
+   because a Live app may ask only for approved permissions. That leaves
+   recordings A to D.
 2. **`business_management` may be refused.** Writ asks for it so that
    Pages owned by a business portfolio are listed; it calls nothing in
    the Business Manager API. Meta often rejects permissions an app does
@@ -103,8 +103,8 @@ an app that has its own login. Never give a personal account.
 > 1. Go to [ADDRESS]/en and choose Log in. Use the email address and
 >    password provided. When asked for a code, add the setup key provided
 >    to any authenticator app and enter the six-digit code.
-> 2. Open Inbox, then Connected accounts, and choose Continue with
->    Facebook. Choose a Page you manage and allow the permissions. You
+> 2. Open Inbox, then Connected accounts, and choose Connect a
+>    Facebook Page. Choose a Page you manage and allow the permissions. You
 >    return to Writ and the Page is listed as connected.
 > 3. From another Facebook account, send the Page a message. It appears in
 >    Inbox. Open it, write a reply and choose Send reply. The reply
@@ -132,11 +132,11 @@ account to write as a member of the public (a second browser window).
 
 | Recording | Covers | What it shows |
 |---|---|---|
-| A. Connect | `pages_show_list`, `pages_manage_metadata`, `business_management`, `pages_read_engagement` | Log in to Writ. Inbox, Connected accounts, Continue with Facebook. Choose the Page, allow everything. Back in Writ, the Page is listed by name. Then send it a message and show it arriving, which is the webhook subscription at work. |
+| A. Connect | `pages_show_list`, `pages_manage_metadata`, `business_management`, `pages_read_engagement` | Log in to Writ. Inbox, Connected accounts, Connect a Facebook Page. Choose the Page, allow everything. Back in Writ, the Page is listed by name. Then send it a message and show it arriving, which is the webhook subscription at work. |
 | B. Messages | `pages_messaging`, Business Asset User Profile Access | Connect as in A. The second account writes to the Page in Messenger. The conversation appears in Writ with the person's name. Send a reply. Switch to Messenger and show it arriving. |
 | C. Comments | `pages_read_user_content`, `pages_manage_engagement` | Connect as in A. The second account comments on a post. It appears in Writ under Comments. Reply in public and show the reply on Facebook. Hide the comment, show it again, then delete it, looking at Facebook each time. |
 | D. Posts | `pages_manage_posts`, `pages_read_engagement` | Connect as in A. Write a post with a picture, save the draft, approve and publish. Show it on the Page. |
-| E. Instagram messages | `instagram_basic`, `instagram_manage_messages` | Connect a Page with a linked Instagram account and choose that account in the dialog. Writ lists it by name. The second account sends a direct message; reply from Writ; show it in Instagram. |
+| E. Instagram messages | `instagram_basic`, `instagram_manage_messages` | Choose Connect Facebook and Instagram, with a Page that has a linked Instagram account, and choose that account in the dialog. Writ lists it by name. The second account sends a direct message; reply from Writ; show it in Instagram. |
 | F. Instagram posts | `instagram_content_publish` | Connect as in E. Write a post with a picture for the Instagram account, approve and publish. Show it in the Instagram feed. |
 | G. Instagram comments | `instagram_manage_comments` | Connect as in E. Comment from the second account; reply, hide and delete it from Writ, showing Instagram each time. |
 
@@ -155,8 +155,8 @@ permission itself.
 ### pages_show_list
 
 > Writ helps organisations answer the people who write to their Facebook
-> Pages. When an owner or admin of a Writ workspace chooses Continue with
-> Facebook, we use pages_show_list to get the Pages they manage and
+> Pages. When an owner or admin of a Writ workspace chooses Connect a
+> Facebook Page, we use pages_show_list to get the Pages they manage and
 > allowed, so those Pages can be connected to their workspace. We store
 > the id and name of each connected Page and show them under Connected
 > accounts. Without it, Writ could not know which Pages the person
