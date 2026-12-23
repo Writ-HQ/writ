@@ -32,7 +32,8 @@ type Meta interface {
 	// Pages the person allowed, each with its Instagram account if it has
 	// one, and their access tokens, and subscribes each Page to Writ's
 	// webhook. ErrRejected means Meta refused the code.
-	Connect(ctx context.Context, code, redirectURI string) ([]Grant, error)
+	// With facebookOnly it leaves the Instagram accounts out (decision 0099).
+	Connect(ctx context.Context, code, redirectURI string, facebookOnly bool) ([]Grant, error)
 	// Unsubscribe stops Meta sending Writ's webhook the messages of a
 	// Facebook Page and of the Instagram account linked to it.
 	// ErrRejected means Meta refused for good.
@@ -241,8 +242,9 @@ type StandIn struct {
 	Dir string
 }
 
-// Connect returns a made-up Page and Instagram account.
-func (s StandIn) Connect(_ context.Context, code, _ string) ([]Grant, error) {
+// Connect returns a made-up Page and, unless facebookOnly, its Instagram
+// account.
+func (s StandIn) Connect(_ context.Context, code, _ string, facebookOnly bool) ([]Grant, error) {
 	code = strings.TrimSpace(code)
 	if code == "" || code == "rejected" {
 		return nil, ErrRejected
@@ -251,9 +253,13 @@ func (s StandIn) Connect(_ context.Context, code, _ string) ([]Grant, error) {
 	n := binary.BigEndian.Uint64(sum[:8]) % 1_000_000_000_000
 	short := hex.EncodeToString(sum[:2])
 	pageID := strconv.FormatUint(100_000_000_000_000+n, 10)
+	page := Grant{Platform: Facebook, ExternalID: pageID,
+		Name: "Stand-in Page " + short, Token: "standin-page-" + hex.EncodeToString(sum[:16])}
+	if facebookOnly {
+		return []Grant{page}, nil
+	}
 	return []Grant{
-		{Platform: Facebook, ExternalID: pageID,
-			Name: "Stand-in Page " + short, Token: "standin-page-" + hex.EncodeToString(sum[:16])},
+		page,
 		{Platform: Instagram, ExternalID: strconv.FormatUint(17_800_000_000_000_000+n, 10),
 			Name: "standin_" + short, Token: "standin-ig-" + hex.EncodeToString(sum[:16]), PageID: pageID},
 	}, nil

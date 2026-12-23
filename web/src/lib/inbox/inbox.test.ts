@@ -14,6 +14,9 @@ import {
   inReadingOrder,
   listQuery,
   META_SCOPES,
+  connectWhatOf,
+  instagramOffered,
+  scopesFor,
   metaLoginUrl,
   needingReconnect,
   readMetaConnect,
@@ -259,6 +262,7 @@ describe("connecting with Meta", () => {
         "1234567890",
         "https://app.example.ca/en/app/inbox/connect",
         "s1",
+        "facebook_instagram",
       ),
     );
     expect(url.origin + url.pathname).toBe(
@@ -293,6 +297,27 @@ describe("connecting with Meta", () => {
     ]);
   });
 
+  it("asks for no Instagram permission when only a Facebook Page is connected (decision 0099)", () => {
+    const url = new URL(metaLoginUrl("1234567890", "https://app.example.ca/en/app/inbox/connect", "s1", "facebook"));
+    const asked = url.searchParams.get("scope")!.split(",");
+    expect(asked.filter((s) => s.startsWith("instagram_"))).toEqual([]);
+    expect(asked).toEqual(META_SCOPES.filter((s) => !s.startsWith("instagram_")));
+    expect(scopesFor("facebook_instagram")).toEqual([...META_SCOPES]);
+  });
+
+  it("remembers what the sign-in was started for", () => {
+    expect(connectWhatOf(stateCookieValue("s1", A1, "facebook"))).toBe("facebook");
+    expect(connectWhatOf(stateCookieValue("s1", A1, "facebook_instagram"))).toBe("facebook_instagram");
+    expect(connectWhatOf(undefined)).toBe("facebook");
+    expect(connectWhatOf(`s1.${A1}`)).toBe("facebook");
+  });
+
+  it("offers Instagram unless META_INSTAGRAM is false", () => {
+    expect(instagramOffered({})).toBe(true);
+    expect(instagramOffered({ META_INSTAGRAM: "true" })).toBe(true);
+    expect(instagramOffered({ META_INSTAGRAM: "false" })).toBe(false);
+  });
+
   it("comes straight back with a made-up code for the stand-in", () => {
     const url = new URL(
       standInReturnUrl(
@@ -307,7 +332,7 @@ describe("connecting with Meta", () => {
   });
 
   it("accepts Meta's answer only for the sign-in this browser started, in this workspace", () => {
-    const cookie = stateCookieValue("s1", A1);
+    const cookie = stateCookieValue("s1", A1, "facebook");
     expect(checkState(cookie, "s1", A1)).toBe("ok");
     expect(checkState(cookie, "s2", A1)).toBe("mismatch");
     expect(checkState(cookie, "s1", A2)).toBe("other_workspace");

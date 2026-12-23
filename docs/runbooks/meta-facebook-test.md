@@ -52,8 +52,8 @@ What the run found:
   Instagram permissions too, so Facebook's dialog shows an Instagram
   step. If the person has no Instagram account and picks "only current
   Instagram accounts", **Continue** stays greyed out. Picking "all
-  current and future Instagram accounts" gets past it. See
-  before-launch.md ("Connecting a Page without Instagram").
+  current and future Instagram accounts" gets past it. Since decision
+  0099, **Connect a Facebook Page** does not ask about Instagram.
 - **Meta's test users cannot be created** for this app. A real second
   Facebook account with the Tester role worked instead.
 
@@ -304,7 +304,7 @@ office) if you have none, then open **Inbox → Connected accounts**.
 
 As an owner or admin of the workspace:
 
-1. **Inbox → Connected accounts → Continue with Facebook.**
+1. **Inbox → Connected accounts → Connect a Facebook Page.**
 2. Facebook's dialog opens. **Check:** it lists the permissions above
    and lets you choose Pages (the `scope` and localhost points in steps 1
    and 3). Choose **only the test Page** and allow everything. If it

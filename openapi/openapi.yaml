@@ -10838,7 +10838,8 @@ paths:
         inbox. A Page or account already connected to another tenant is not
         connected and is listed in `taken`: one account's messages go to one
         tenant only. Connecting one again after it was disconnected keeps
-        its conversations. The first time a Facebook Page is connected (or
+        its conversations. With `facebook_only`, only the Pages are
+        connected. The first time a Facebook Page is connected (or
         again after its import failed), its earlier Messenger conversations
         are imported in the background (`history_import`, decision 0039).
         `503 provider_not_configured` when this server is not set up for Meta.
@@ -15166,6 +15167,12 @@ components:
           minLength: 1
           maxLength: 2000
           description: The address the web app gave Meta, exactly.
+        facebook_only:
+          type: boolean
+          description: >-
+            Connect only the Pages, not the Instagram accounts linked to
+            them: the person was not asked for Instagram's permissions
+            (decision 0099). Without it, both are connected.
     TakenSocialAccount:
       type: object
       description: A Page or account connected to another tenant, and so not to this one.

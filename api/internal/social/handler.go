@@ -152,7 +152,8 @@ func (h *Handler) ConnectSocialAccounts(ctx context.Context, req oapi.ConnectSoc
 	if req.Body == nil {
 		return oapi.ConnectSocialAccounts400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(invalidParam(ctx, "body"))}, nil
 	}
-	got, err := h.service.Connect(ctx, user, m, req.Body.Code, req.Body.RedirectUri)
+	got, err := h.service.Connect(ctx, user, m, req.Body.Code, req.Body.RedirectUri,
+		req.Body.FacebookOnly != nil && *req.Body.FacebookOnly)
 	if err != nil {
 		switch status, body := problem(ctx, err); status {
 		case http.StatusForbidden:

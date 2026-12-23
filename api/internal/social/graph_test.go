@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -139,7 +140,7 @@ func TestGraphConnect(t *testing.T) {
 		}
 		return 404, graphErr(803, 0, "OAuthException")
 	})
-	grants, err := g.Connect(context.Background(), "the-code", redirect)
+	grants, err := g.Connect(context.Background(), "the-code", redirect, false)
 	if err != nil {
 		t.Fatalf("Connect() error = %v", err)
 	}
@@ -162,12 +163,12 @@ func TestGraphConnect(t *testing.T) {
 	}
 
 	// A code Meta refuses is ErrRejected, and its secret is in no error.
-	_, err = g.Connect(context.Background(), "a-used-code", redirect)
+	_, err = g.Connect(context.Background(), "a-used-code", redirect, false)
 	if !errors.Is(err, ErrRejected) || strings.Contains(err.Error(), testAppSecret) || strings.Contains(err.Error(), "a-used-code") {
 		t.Errorf("Connect(refused) error = %v", err)
 	}
 	// So is a redirect URI that is not the login dialog's.
-	if _, err := g.Connect(context.Background(), "the-code", "https://elsewhere.example.test/"); !errors.Is(err, ErrRejected) {
+	if _, err := g.Connect(context.Background(), "the-code", "https://elsewhere.example.test/", false); !errors.Is(err, ErrRejected) {
 		t.Errorf("Connect(another redirect) error = %v", err)
 	}
 }
@@ -183,8 +184,37 @@ func TestGraphConnectFailsWhenAPageCannotBeSubscribed(t *testing.T) {
 		// pages_manage_metadata was not granted.
 		return 403, graphErr(200, 0, "OAuthException")
 	})
-	if _, err := g.Connect(context.Background(), "the-code", "https://app.example.test/"); !errors.Is(err, ErrRejected) {
+	if _, err := g.Connect(context.Background(), "the-code", "https://app.example.test/", false); !errors.Is(err, ErrRejected) {
 		t.Errorf("Connect() error = %v, want ErrRejected", err)
+	}
+}
+
+// Someone connecting only a Page was not asked for Instagram's
+// permissions, so Meta is not asked about Instagram, and an account it
+// mentions anyway is left out.
+func TestGraphConnectFacebookOnly(t *testing.T) {
+	g, f := newFakeGraph(t, func(c graphCall) (int, string) {
+		switch c.Path {
+		case "/v27.0/oauth/access_token":
+			return 200, `{"access_token":"user-token"}`
+		case "/v27.0/me/accounts":
+			return 200, `{"data":[{"id":"101000000000001","name":"Riverside","access_token":"page-token-1",
+				"instagram_business_account":{"id":"17841400000000001","username":"riverside_office"}}]}`
+		}
+		return 200, `{"success":true}`
+	})
+	grants, err := g.Connect(context.Background(), "the-code", "https://app.example.test/", true)
+	if err != nil {
+		t.Fatalf("Connect() error = %v", err)
+	}
+	want := []Grant{{Platform: Facebook, ExternalID: "101000000000001", Name: "Riverside", Token: "page-token-1"}}
+	if !slices.Equal(grants, want) {
+		t.Errorf("Connect() = %+v, want %+v", grants, want)
+	}
+	for _, c := range f.took() {
+		if strings.Contains(c.Params.Get("fields"), "instagram") {
+			t.Errorf("%s asked for %q", c.Path, c.Params.Get("fields"))
+		}
 	}
 }
 
@@ -381,7 +411,7 @@ func TestGraphTransportErrorsHoldNoSecrets(t *testing.T) {
 	g := NewGraph(testAppID, testAppSecret, "")
 	g.BaseURL = "http://127.0.0.1:1" // nothing listens there
 	g.HTTP = &http.Client{Timeout: 2 * time.Second}
-	_, err := g.Connect(context.Background(), "a-secret-code", "https://app.example.test/")
+	_, err := g.Connect(context.Background(), "a-secret-code", "https://app.example.test/", false)
 	if err == nil || errors.Is(err, ErrRejected) {
 		t.Fatalf("Connect() error = %v, want an unknown error", err)
 	}

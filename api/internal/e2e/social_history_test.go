@@ -47,7 +47,7 @@ var (
 // history, and returns the plan and the Page's id.
 func planHistory(t *testing.T, code string, plan *historyPlan) string {
 	t.Helper()
-	grants, err := social.StandIn{}.Connect(t.Context(), code, "")
+	grants, err := social.StandIn{}.Connect(t.Context(), code, "", false)
 	if err != nil {
 		t.Fatal(err)
 	}

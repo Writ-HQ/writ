@@ -5162,7 +5162,7 @@ export interface paths {
         put?: never;
         /**
          * Connect Facebook Pages and Instagram accounts
-         * @description Finishes signing in with Meta: the web app sends the code Meta gave it, and every Page (with its Instagram account) the person allowed is connected to this tenant, so its messages come to the tenant's inbox. A Page or account already connected to another tenant is not connected and is listed in `taken`: one account's messages go to one tenant only. Connecting one again after it was disconnected keeps its conversations. The first time a Facebook Page is connected (or again after its import failed), its earlier Messenger conversations are imported in the background (`history_import`, decision 0039). `503 provider_not_configured` when this server is not set up for Meta. Owners and admins only.
+         * @description Finishes signing in with Meta: the web app sends the code Meta gave it, and every Page (with its Instagram account) the person allowed is connected to this tenant, so its messages come to the tenant's inbox. A Page or account already connected to another tenant is not connected and is listed in `taken`: one account's messages go to one tenant only. Connecting one again after it was disconnected keeps its conversations. With `facebook_only`, only the Pages are connected. The first time a Facebook Page is connected (or again after its import failed), its earlier Messenger conversations are imported in the background (`history_import`, decision 0039). `503 provider_not_configured` when this server is not set up for Meta. Owners and admins only.
          */
         post: operations["connectSocialAccounts"];
         delete?: never;
@@ -7177,6 +7177,8 @@ export interface components {
             code: string;
             /** @description The address the web app gave Meta, exactly. */
             redirect_uri: string;
+            /** @description Connect only the Pages, not the Instagram accounts linked to them: the person was not asked for Instagram's permissions (decision 0099). Without it, both are connected. */
+            facebook_only?: boolean;
         };
         /** @description A Page or account connected to another tenant, and so not to this one. */
         TakenSocialAccount: {

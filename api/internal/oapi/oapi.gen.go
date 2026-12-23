@@ -6059,6 +6059,9 @@ type ConnectSocialAccountsRequest struct {
 	// Code The code Meta gave the web app after signing in.
 	Code string `json:"code"`
 
+	// FacebookOnly Connect only the Pages, not the Instagram accounts linked to them: the person was not asked for Instagram's permissions (decision 0099). Without it, both are connected.
+	FacebookOnly *bool `json:"facebook_only,omitempty"`
+
 	// RedirectUri The address the web app gave Meta, exactly.
 	RedirectUri string `json:"redirect_uri"`
 }

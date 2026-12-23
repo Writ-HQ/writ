@@ -9,7 +9,7 @@ import { AccountsList, ConnectAccounts } from "@/components/inbox/accounts-view"
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { readAuthConfig } from "@/lib/auth/config";
-import { readMetaConnect } from "@/lib/inbox/inbox";
+import { instagramOffered, readMetaConnect } from "@/lib/inbox/inbox";
 import { loadAccounts } from "@/lib/inbox/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
@@ -59,7 +59,7 @@ export default async function AccountsPage({ params }: Props) {
         )}
         {manage ? (
           <Card title={t("connect.title")}>
-            <ConnectAccounts mode={mode} start={startConnect} />
+            <ConnectAccounts mode={mode} instagram={instagramOffered(process.env)} start={startConnect} />
           </Card>
         ) : (
           <p className="text-[15px] text-muted">{t("accounts.askManager")}</p>

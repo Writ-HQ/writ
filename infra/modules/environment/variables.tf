@@ -273,10 +273,11 @@ variable "sentry_enabled" {
 # --- Meta and outgoing webhooks (decisions 0029, 0059) ----------------------
 
 variable "meta" {
-  description = "Meta's Graph API for the inbox and posts: the app's id, and optionally the Graph API version (the API's default without one). Null to leave it off. A person sets the three secrets it creates before deploying (docs/runbooks/pilot.md)."
+  description = "Meta's Graph API for the inbox and posts: the app's id, and optionally the Graph API version (the API's default without one); instagram = false offers only Facebook Pages in the web app, while Meta has approved nothing more (decision 0099). Null to leave it off. A person sets the three secrets it creates before deploying (docs/runbooks/pilot.md)."
   type = object({
     app_id        = string
     graph_version = optional(string)
+    instagram     = optional(bool, true)
   })
   default = null
 

@@ -314,7 +314,7 @@ func TestStandIn(t *testing.T) {
 	dir := t.TempDir()
 	s := StandIn{Dir: filepath.Join(dir, "social")}
 	ctx := context.Background()
-	a, err := s.Connect(ctx, "code-one", "https://app.example.org/")
+	a, err := s.Connect(ctx, "code-one", "https://app.example.org/", false)
 	if err != nil || len(a) != 2 || a[0].Platform != Facebook || a[1].Platform != Instagram {
 		t.Fatalf("Connect() = %+v, %v", a, err)
 	}
@@ -329,12 +329,15 @@ func TestStandIn(t *testing.T) {
 	if err := s.Unsubscribe(ctx, a[0].ExternalID); err != nil {
 		t.Errorf("Unsubscribe() error = %v", err)
 	}
-	again, _ := s.Connect(ctx, "code-one", "")
-	other, _ := s.Connect(ctx, "code-two", "")
+	again, _ := s.Connect(ctx, "code-one", "", false)
+	other, _ := s.Connect(ctx, "code-two", "", false)
 	if again[0].ExternalID != a[0].ExternalID || other[0].ExternalID == a[0].ExternalID {
 		t.Error("the same code should give the same Page, and another code another")
 	}
-	if _, err := s.Connect(ctx, "rejected", ""); !errors.Is(err, ErrRejected) {
+	if page, err := s.Connect(ctx, "code-one", "", true); err != nil || len(page) != 1 || page[0] != a[0] {
+		t.Errorf("Connect(facebookOnly) = %+v, %v, want only %+v", page, err, a[0])
+	}
+	if _, err := s.Connect(ctx, "rejected", "", false); !errors.Is(err, ErrRejected) {
 		t.Errorf("Connect(rejected) error = %v", err)
 	}
 
@@ -467,7 +470,7 @@ func TestServiceRefusesBeforeReading(t *testing.T) {
 	_, _, checks["volunteer reads messages"] = s.ListMessages(ctx, user, volunteer, uuid.New(), "", 0)
 	_, checks["volunteer replies"] = s.Reply(ctx, user, volunteer, uuid.New(), "Hi")
 	_, checks["volunteer changes a conversation"] = s.UpdateThread(ctx, user, volunteer, uuid.New(), ThreadPatch{})
-	_, checks["staff connects"] = s.Connect(ctx, user, staff, "c", "https://app.example.org/")
+	_, checks["staff connects"] = s.Connect(ctx, user, staff, "c", "https://app.example.org/", false)
 	checks["staff disconnects"] = s.Disconnect(ctx, user, staff, uuid.New())
 	checks["staff deletes a conversation"] = s.DeleteThread(ctx, user, staff, uuid.New())
 	for name, err := range checks {
@@ -475,7 +478,7 @@ func TestServiceRefusesBeforeReading(t *testing.T) {
 			t.Errorf("%s: error = %v, want ErrForbidden", name, err)
 		}
 	}
-	if _, err := s.Connect(ctx, user, admin, "c", "https://app.example.org/"); !errors.Is(err, ErrOff) {
+	if _, err := s.Connect(ctx, user, admin, "c", "https://app.example.org/", false); !errors.Is(err, ErrOff) {
 		t.Errorf("Connect() with Meta off error = %v, want ErrOff", err)
 	}
 	if _, err := s.Reply(ctx, user, staff, uuid.New(), "Hi"); !errors.Is(err, ErrOff) {
@@ -483,7 +486,7 @@ func TestServiceRefusesBeforeReading(t *testing.T) {
 	}
 	on := NewService(nil, nil, Options{Meta: StandIn{Dir: t.TempDir()}, Sealer: testSealer(t, 1)})
 	var invalidErr *InvalidError
-	if _, err := on.Connect(ctx, user, admin, "rejected", "https://app.example.org/"); !errors.As(err, &invalidErr) || invalidErr.Field != "code" {
+	if _, err := on.Connect(ctx, user, admin, "rejected", "https://app.example.org/", false); !errors.As(err, &invalidErr) || invalidErr.Field != "code" {
 		t.Errorf("Connect() with a code Meta refuses error = %v", err)
 	}
 	if _, err := on.Reply(ctx, user, staff, uuid.New(), " "); !errors.As(err, &invalidErr) {

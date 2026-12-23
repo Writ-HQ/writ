@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { Button } from "@/components/app/button";
 import { ConfirmButton } from "@/components/app/dialog";
@@ -8,6 +9,7 @@ import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
 import {
   historyNote,
+  type ConnectWhat,
   type MetaConnect,
   type SocialAccount,
 } from "@/lib/inbox/inbox";
@@ -114,14 +116,24 @@ function HistoryLine({
  */
 export function ConnectAccounts({
   mode,
+  instagram,
   start,
 }: {
   mode: MetaConnect["mode"];
-  start: (locale: string) => Promise<ActionResult<{ url: string }>>;
+  /** Whether Instagram accounts can be connected here too. */
+  instagram: boolean;
+  start: (locale: string, what: ConnectWhat) => Promise<ActionResult<{ url: string }>>;
 }) {
   const t = useTranslations("App.inbox.connect");
   const locale = useLocale();
   const { run, pending } = useAction(start);
+  const [chosen, setChosen] = useState<ConnectWhat>("facebook");
+  const go = (what: ConnectWhat) => {
+    setChosen(what);
+    void run([locale, what]).then((r) => {
+      if (r.ok) window.location.assign(r.data.url);
+    });
+  };
   if (mode === "off") {
     return (
       <div className="rounded-xl bg-panel px-4 py-3.5 text-[15.5px] leading-[1.55]">
@@ -132,7 +144,7 @@ export function ConnectAccounts({
   }
   return (
     <div className="flex flex-col gap-3 text-[15.5px] leading-[1.55]">
-      <p className="text-muted">{t("how")}</p>
+      <p className="text-muted">{t(instagram ? "how" : "howFacebook")}</p>
       <ul className="list-disc pl-5 text-muted">
         <li>{t("howPages")}</li>
         <li>{t("howOne")}</li>
@@ -142,18 +154,15 @@ export function ConnectAccounts({
           {t("standIn")}
         </p>
       )}
-      <div>
-        <Button
-          variant="primary"
-          pending={pending}
-          onClick={() =>
-            void run([locale]).then((r) => {
-              if (r.ok) window.location.assign(r.data.url);
-            })
-          }
-        >
-          {t("start")}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" pending={pending && chosen === "facebook"} disabled={pending} onClick={() => go("facebook")}>
+          {t("startFacebook")}
         </Button>
+        {instagram && (
+          <Button pending={pending && chosen === "facebook_instagram"} disabled={pending} onClick={() => go("facebook_instagram")}>
+            {t("startBoth")}
+          </Button>
+        )}
       </div>
     </div>
   );
