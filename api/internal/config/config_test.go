@@ -550,6 +550,7 @@ func TestLoadAssist(t *testing.T) {
 	}
 	for _, overrides := range []map[string]string{
 		{"ASSIST_MODEL": "bedrock"},
+		{"ASSIST_MODEL": "bedrock-nova", "ENVIRONMENT": "local"},
 		{"ASSIST_DIR": "/tmp/assist", "ASSIST_MONTHLY_TOKENS": "1000"},
 	} {
 		cfg, err := Load(required(overrides))
@@ -563,6 +564,7 @@ func TestLoadAssist(t *testing.T) {
 	for name, overrides := range map[string]map[string]string{
 		"ASSIST_MODEL and ASSIST_DIR": {"ASSIST_MODEL": "bedrock", "ASSIST_DIR": "/tmp/assist"},
 		"ASSIST_MODEL":                {"ASSIST_MODEL": "openai"},
+		"bedrock-nova":                {"ASSIST_MODEL": "bedrock-nova", "ENVIRONMENT": "staging"},
 		"ASSIST_MONTHLY_TOKENS":       {"ASSIST_MONTHLY_TOKENS": "-5"},
 	} {
 		if _, err := Load(required(overrides)); err == nil || !strings.Contains(err.Error(), name) {

@@ -78,7 +78,10 @@ here as its checks pass.
       Haiku 5.5 and Sonnet 5.5 accept it), enable the two models,
       confirm their Canada prices on AWS's Bedrock pricing page, and
       raise the account's tokens-per-minute quota if the pilot needs
-      it. Each is an account change: ask first.
+      it. Each is an account change: ask first. Then try each assistant
+      on Claude with made-up data (so far only Amazon Nova Lite has run
+      them, decision 0100), including an email that asks for help and
+      also holds planted instructions: it must still be casework.
 
 - [ ] **Production is set up** (decision 0085,
       runbooks/production.md): writhq.ca's DNS in Route 53, the

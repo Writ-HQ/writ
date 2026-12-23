@@ -234,6 +234,7 @@ func (w *ComplianceWorker) Work(ctx context.Context, job *river.Job[ComplianceAr
 		// The model could not answer: Writ's own rules still help. The
 		// error says nothing about the draft.
 		body.Outcome = OutcomeFailed
+		logFailed(ctx, ComplianceCheck, a.TenantID, err)
 	}
 	return database.WithTenant(ctx, w.DB, a.TenantID, a.UserID, func(tx pgx.Tx) error {
 		_, err := Suggest(ctx, tx, now(), NewSuggestion{

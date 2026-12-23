@@ -14,8 +14,11 @@ import (
 
 // Settings are the worker's AI settings, as the environment gives them.
 type Settings struct {
-	// Model is ASSIST_MODEL: "bedrock" or empty.
+	// Model is ASSIST_MODEL: "bedrock", "bedrock-nova" (local only) or
+	// empty.
 	Model string
+	// Environment is ENVIRONMENT: bedrock-nova works only in "local".
+	Environment string
 	// Dir is ASSIST_DIR: the stand-in's folder, or empty.
 	Dir string
 	// MonthlyTokens is ASSIST_MONTHLY_TOKENS, or empty for the default.
@@ -37,14 +40,20 @@ func Setup(ctx context.Context, s Settings) (assist.Model, int64, error) {
 	switch model, dir := strings.TrimSpace(s.Model), strings.TrimSpace(s.Dir); {
 	case model != "" && dir != "":
 		return nil, 0, errors.New("ASSIST_MODEL and ASSIST_DIR: set one, not both (Bedrock or the stand-in)")
-	case model == "bedrock":
+	case model == "bedrock-nova" && s.Environment != "local":
+		return nil, 0, errors.New("ASSIST_MODEL: bedrock-nova is for trying the assistants out on a developer's machine (ENVIRONMENT=local)")
+	case model == "bedrock", model == "bedrock-nova":
 		cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(Region))
 		if err != nil {
 			return nil, 0, fmt.Errorf("bedrock: loading the AWS configuration: %w", err)
 		}
-		return New(cfg), monthly, nil
+		m := New(cfg)
+		if model == "bedrock-nova" {
+			m.IDs = NovaModels
+		}
+		return m, monthly, nil
 	case model != "":
-		return nil, 0, fmt.Errorf("ASSIST_MODEL: %q is not a model Writ knows (bedrock)", model)
+		return nil, 0, fmt.Errorf("ASSIST_MODEL: %q is not a model Writ knows (bedrock, or bedrock-nova locally)", model)
 	case dir != "":
 		return assist.NewStandIn(dir), monthly, nil
 	}

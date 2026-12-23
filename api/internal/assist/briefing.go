@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 
 	"github.com/Writ-HQ/writ/api/internal/assist/assistdb"
 	"github.com/Writ-HQ/writ/api/internal/audit"
@@ -123,9 +124,18 @@ type BriefingArgs struct {
 // Kind is the job's name.
 func (BriefingArgs) Kind() string { return "assist.briefing" }
 
-// InsertOpts keeps one briefing per workspace and week waiting.
-func (BriefingArgs) InsertOpts() river.InsertOpts {
-	return river.InsertOpts{MaxAttempts: intakeAttempts, UniqueOpts: river.UniqueOpts{ByArgs: true, ByPeriod: time.Hour}}
+// InsertOpts keeps one briefing per workspace and week waiting. The
+// Monday scan writes one an hour at most; a person who asks again once
+// theirs is written gets a new one.
+func (a BriefingArgs) InsertOpts() river.InsertOpts {
+	unique := river.UniqueOpts{ByArgs: true, ByPeriod: time.Hour}
+	if a.UserID != nil {
+		unique = river.UniqueOpts{ByArgs: true, ByState: []rivertype.JobState{
+			rivertype.JobStateAvailable, rivertype.JobStatePending, rivertype.JobStateRunning, rivertype.JobStateRetryable,
+			rivertype.JobStateScheduled,
+		}}
+	}
+	return river.InsertOpts{MaxAttempts: intakeAttempts, UniqueOpts: unique}
 }
 
 // BriefingScanArgs is the hourly look for workspaces whose Monday
@@ -339,6 +349,7 @@ func (w *BriefingWorker) Work(ctx context.Context, job *river.Job[BriefingArgs])
 		case err == nil:
 			if !parseBriefing(out.Text, &body, int64(len(week.Opened))) {
 				body.Outcome = OutcomeFailed
+				logFailed(ctx, Briefing, a.TenantID, errUnreadable)
 			}
 		case errors.Is(err, ErrOverBudget):
 			body.Outcome = OutcomeOverAllowance
@@ -346,6 +357,7 @@ func (w *BriefingWorker) Work(ctx context.Context, job *river.Job[BriefingArgs])
 			return err
 		default:
 			body.Outcome = OutcomeFailed
+			logFailed(ctx, Briefing, a.TenantID, err)
 		}
 	}
 	save := func(tx pgx.Tx) error {
@@ -440,7 +452,7 @@ func cleanThemes(in []BriefingTheme, opened int64) []BriefingTheme {
 	out := []BriefingTheme{}
 	for _, t := range in {
 		t.Theme = clip(strings.TrimSpace(t.Theme), maxThemeRunes)
-		if t.Theme == "" || t.Cases < 1 {
+		if t.Theme == "" || t.Cases < 2 {
 			continue
 		}
 		if opened > 0 && t.Cases > opened {
