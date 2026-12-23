@@ -103,3 +103,21 @@ func TestCaseAgentPropose(t *testing.T) {
 		t.Error("proposed twice")
 	}
 }
+
+// The agent is told plainly what has not happened yet, so that it does not
+// wait for an agency nobody wrote to (decision 0100).
+func TestCaseAgentTaskSaysWhatHasNotHappened(t *testing.T) {
+	agency := cases.Agency{ID: uuid.New(), Name: "Passport Program", Email: "desk@example.test", ResponseDays: 15}
+	r := &caseRun{
+		today: time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC), kase: cases.Case{Number: 7, ConsentToAct: cases.ConsentNone},
+		person: contacts.Person{ID: uuid.New(), Emails: []string{"alex@example.test"}}, agencies: []cases.Agency{agency},
+	}
+	const notWritten, notRecorded = "has not written to any agency", "Consent to act is not recorded"
+	if task := r.task(); !strings.Contains(task, notWritten) || !strings.Contains(task, notRecorded) {
+		t.Errorf("task = %s", task)
+	}
+	r.kase.ConsentToAct, r.agencyID = cases.ConsentWritten, &agency.ID
+	if task := r.task(); strings.Contains(task, notWritten) || strings.Contains(task, notRecorded) {
+		t.Errorf("task = %s", task)
+	}
+}

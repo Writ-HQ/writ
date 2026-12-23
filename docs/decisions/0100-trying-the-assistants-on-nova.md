@@ -25,6 +25,10 @@ Amazon's own Nova Lite does work on the account, through a Canada profile.
   costs one of its four steps.
 - **No blanks.** An email or reply with a gap such as "[Your Name]" goes
   back to the model, so a person never approves one unfilled.
+- **The case agent is told what has not happened**: that no agency was
+  written to yet, and that consent is not recorded. Without it, it waited
+  for an agency nobody had asked. When an email gives consent, it proposes
+  a note asking a person to record it. A run has six steps, not four.
 - **Failures are logged**, by assistant, workspace and kind (too many
   steps, cut off, declined, throttled, rejected, no usable answer). Never
   the error's text, which may repeat what the model was sent.
