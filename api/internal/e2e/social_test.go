@@ -424,6 +424,20 @@ func nameOf(participant string) string {
 	return "Jordan Example " + participant[len(participant)-4:]
 }
 
+// Someone with no Instagram account connects only their Page (decision
+// 0099).
+func TestConnectFacebookOnly(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	tm := newTeam(t, api)
+	rec := call(t, api, tm.people["admin"], http.MethodPost, socialAccountsPath(tm.tenant.Id)+"/connect", map[string]any{
+		"code": "code-" + uuid.NewString(), "redirect_uri": "https://app.example.test/", "facebook_only": true})
+	requireStatus(t, rec, http.StatusOK)
+	got := decode[oapi.ConnectSocialAccountsResult](t, rec)
+	if len(got.Connected) != 1 || got.Connected[0].Platform != oapi.Facebook {
+		t.Fatalf("connected = %+v, want one Page and nothing else", got.Connected)
+	}
+}
+
 func TestSocialInbox(t *testing.T) {
 	api := newAPI(t, auth.Options{})
 	startMailWorker(t)

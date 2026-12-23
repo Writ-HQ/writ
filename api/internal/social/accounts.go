@@ -58,7 +58,7 @@ func (s *Service) ListAccounts(ctx context.Context, user auth.User, m tenants.Me
 // Connect finishes signing in with Meta and connects every Page and
 // Instagram account the person allowed. One connected to another tenant
 // is left out and listed as taken: an account's messages go to one tenant.
-func (s *Service) Connect(ctx context.Context, user auth.User, m tenants.Membership, code, redirectURI string) (Connection, error) {
+func (s *Service) Connect(ctx context.Context, user auth.User, m tenants.Membership, code, redirectURI string, facebookOnly bool) (Connection, error) {
 	if err := allowed(m, tenants.SocialManage); err != nil {
 		return Connection{}, err
 	}
@@ -71,7 +71,7 @@ func (s *Service) Connect(ctx context.Context, user auth.User, m tenants.Members
 	// Meta is called before the transaction, so that no lock is held while
 	// waiting for it.
 	callCtx, cancel := context.WithTimeout(ctx, connectTimeout)
-	grants, err := s.opts.Meta.Connect(callCtx, code, redirectURI)
+	grants, err := s.opts.Meta.Connect(callCtx, code, redirectURI, facebookOnly)
 	cancel()
 	if errors.Is(err, ErrRejected) {
 		return Connection{}, invalid("code", "Meta did not accept the code: sign in with Meta again.")

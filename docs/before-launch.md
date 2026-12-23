@@ -484,14 +484,11 @@ here as its checks pass.
       Pages' earlier Messenger conversations are (decision 0039). Meta lets
       only apps of a verified business read Instagram conversations
       (`platform=instagram`), so this waits for Business Verification.
-- [ ] **Connecting a Page without Instagram.** Writ's login dialog asks
-      for the Instagram permissions too, so Facebook shows an Instagram
-      step; a person with no Instagram account who picks "only current
-      Instagram accounts" cannot continue (found on staging, 2026-12-19;
-      "all current and future" gets past it). Decide whether to offer
-      a Facebook-only connect that asks only for the Pages permissions
-      (META_SCOPES and social.Permissions would then have two sets), or
-      to explain the choice on Writ's connect page.
+- [x] **Connecting a Page without Instagram.** Done 2026-12-23
+      (decision 0099): "Connect a Facebook Page" asks for no Instagram
+      permission. Remaining: try it against Meta with a Page that has no
+      Instagram account, and set `meta.instagram = false` in Terraform
+      while App Review has granted only the Facebook permissions.
 - [ ] **Meta's data deletion page is reviewed and filled in.** Meta will
       not let an app that uses Facebook Login go Live without a Data
       Deletion Request URL or a page of instructions. The page is written

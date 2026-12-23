@@ -334,6 +334,29 @@ export const META_SCOPES = [
   "business_management",
 ] as const;
 
+/**
+ * What a person connects: only their Facebook Pages, or the Instagram
+ * accounts linked to them as well. Someone with no Instagram account must
+ * choose the first: Facebook's dialog cannot be finished without one when
+ * Instagram's permissions are asked for (decision 0099).
+ */
+export const CONNECT_WHAT = ["facebook", "facebook_instagram"] as const;
+export type ConnectWhat = (typeof CONNECT_WHAT)[number];
+
+/** The permissions for that choice: Instagram's only when it was chosen. */
+export function scopesFor(what: ConnectWhat): string[] {
+  return META_SCOPES.filter((s) => what === "facebook_instagram" || !s.startsWith("instagram_"));
+}
+
+/**
+ * Whether Instagram may be connected here. META_INSTAGRAM=false turns it
+ * off while Meta has approved Writ's Facebook permissions only: a live app
+ * must not ask for one it was not granted.
+ */
+export function instagramOffered(env: Env): boolean {
+  return env.META_INSTAGRAM?.trim().toLowerCase() !== "false";
+}
+
 /** Where Meta sends the person back: this site's page for finishing, in their language. */
 export function redirectUriFor(appUrl: URL, locale: string): string {
   return new URL(`/${locale}/app/inbox/connect`, appUrl).toString();
@@ -344,13 +367,14 @@ export function metaLoginUrl(
   appId: string,
   redirectUri: string,
   state: string,
+  what: ConnectWhat,
 ): string {
   const url = new URL("https://www.facebook.com/dialog/oauth");
   url.searchParams.set("client_id", appId);
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("state", state);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", META_SCOPES.join(","));
+  url.searchParams.set("scope", scopesFor(what).join(","));
   return url.toString();
 }
 
@@ -374,8 +398,16 @@ export const META_STATE_COOKIE = "writ-meta-state";
 /** Ten minutes to finish signing in with Meta. */
 export const META_STATE_MAX_AGE = 10 * 60;
 
-export function stateCookieValue(state: string, tenantId: string): string {
-  return `${state}.${tenantId}`;
+export function stateCookieValue(state: string, tenantId: string, what: ConnectWhat): string {
+  return `${state}.${tenantId}.${what}`;
+}
+
+/**
+ * What the sign-in was started for, from its cookie. Read it only after
+ * checkState. Anything unknown is Pages only, which asks Meta for less.
+ */
+export function connectWhatOf(cookie: string | undefined): ConnectWhat {
+  return cookie?.split(".")[2] === "facebook_instagram" ? "facebook_instagram" : "facebook";
 }
 
 /**
@@ -389,9 +421,8 @@ export function checkState(
   tenantId: string,
 ): "ok" | "mismatch" | "other_workspace" {
   if (!cookie || !state) return "mismatch";
-  const dot = cookie.indexOf(".");
-  if (dot < 1) return "mismatch";
-  const [want, tenant] = [cookie.slice(0, dot), cookie.slice(dot + 1)];
+  const [want, tenant] = cookie.split(".");
+  if (!want || !tenant) return "mismatch";
   if (!constantTimeEqual(want, state)) return "mismatch";
   return tenant === tenantId ? "ok" : "other_workspace";
 }

@@ -90,10 +90,11 @@ variable "oidc_audience" {
 }
 
 variable "meta" {
-  description = "Meta's Graph API (see modules/environment): the app's id and optionally the Graph API version, or null to leave the inbox and posts off."
+  description = "Meta's Graph API (see modules/environment): the app's id and optionally the Graph API version and instagram = false while Meta has approved Facebook only, or null to leave the inbox and posts off."
   type = object({
     app_id        = string
     graph_version = optional(string)
+    instagram     = optional(bool, true)
   })
   default = null
 }

@@ -328,8 +328,10 @@ type graphSuccess struct {
 // login dialog) for a user token, that for a long-lived user token, and
 // that for the Pages the person allowed, with long-lived Page tokens and
 // the Instagram accounts linked to them; then it subscribes each Page to
-// the webhook. The user tokens are not kept.
-func (g *Graph) Connect(ctx context.Context, code, redirectURI string) ([]Grant, error) {
+// the webhook. The user tokens are not kept. With facebookOnly the person
+// was not asked for Instagram's permissions, so Meta is not asked for the
+// Pages' Instagram accounts and none is returned (decision 0099).
+func (g *Graph) Connect(ctx context.Context, code, redirectURI string, facebookOnly bool) ([]Grant, error) {
 	var short graphToken
 	if err := g.call(ctx, "exchanging the login code", http.MethodGet, "/oauth/access_token", url.Values{
 		"client_id": {g.AppID}, "client_secret": {g.AppSecret}, "redirect_uri": {redirectURI}, "code": {code},
@@ -349,7 +351,7 @@ func (g *Graph) Connect(ctx context.Context, code, redirectURI string) ([]Grant,
 	if long.AccessToken == "" {
 		return nil, errMalformed("getting a long-lived token")
 	}
-	pages, err := g.pages(ctx, long.AccessToken)
+	pages, err := g.pages(ctx, long.AccessToken, facebookOnly)
 	if err != nil {
 		return nil, err
 	}
@@ -363,7 +365,7 @@ func (g *Graph) Connect(ctx context.Context, code, redirectURI string) ([]Grant,
 			return nil, err
 		}
 		grants = append(grants, Grant{Platform: Facebook, ExternalID: p.ID, Name: p.Name, Token: p.AccessToken})
-		if ig := p.Instagram; ig != nil && validMetaID(ig.ID) {
+		if ig := p.Instagram; !facebookOnly && ig != nil && validMetaID(ig.ID) {
 			name := ig.Username
 			if name == "" {
 				name = ig.Name
@@ -375,13 +377,18 @@ func (g *Graph) Connect(ctx context.Context, code, redirectURI string) ([]Grant,
 }
 
 // pages lists the Pages the person allowed, with their tokens and linked
-// Instagram accounts.
-func (g *Graph) pages(ctx context.Context, userToken string) ([]graphPage, error) {
+// Instagram accounts unless facebookOnly: reading those needs
+// instagram_basic.
+func (g *Graph) pages(ctx context.Context, userToken string, facebookOnly bool) ([]graphPage, error) {
+	fields := "id,name,access_token"
+	if !facebookOnly {
+		fields += ",instagram_business_account{id,username,name}"
+	}
 	var out []graphPage
 	after := ""
 	for range maxPagePages {
 		params := url.Values{
-			"fields": {"id,name,access_token,instagram_business_account{id,username,name}"},
+			"fields": {fields},
 			"limit":  {"100"},
 		}
 		if after != "" {

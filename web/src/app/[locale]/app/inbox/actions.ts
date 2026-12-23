@@ -13,6 +13,10 @@ import { readAuthConfig } from "@/lib/auth/config";
 import {
   checkState,
   MAX_REPLY,
+  CONNECT_WHAT,
+  type ConnectWhat,
+  connectWhatOf,
+  instagramOffered,
   META_STATE_COOKIE,
   META_STATE_MAX_AGE,
   metaLoginUrl,
@@ -155,16 +159,18 @@ export async function disconnectAccount(locale: string, accountId: string): Prom
  * and workspace, and returns where to send the person. With the stand-in
  * there is no Meta, so the address is the finishing page with a made-up code.
  */
-export async function startConnect(locale: string): Promise<ActionResult<{ url: string }>> {
+export async function startConnect(locale: string, what: ConnectWhat): Promise<ActionResult<{ url: string }>> {
+  if (!z.enum(CONNECT_WHAT).safeParse(what).success) return badInput;
   const ctx = await withRole(locale, "social.manage");
   if (!ctx) return badInput;
   if (ctx === "denied") return denied;
   const meta = readMetaConnect(process.env);
   const auth = readAuthConfig();
-  if (meta.mode === "off") return { ok: false, error: "provider_not_configured" };
+  if (meta.mode === "off" || (what === "facebook_instagram" && !instagramOffered(process.env)))
+    return { ok: false, error: "provider_not_configured" };
   if (!auth.ok) return { ok: false, error: "service_unavailable" };
   const state = randomBytes(24).toString("base64url");
-  (await cookies()).set(META_STATE_COOKIE, stateCookieValue(state, ctx.current.id), {
+  (await cookies()).set(META_STATE_COOKIE, stateCookieValue(state, ctx.current.id, what), {
     httpOnly: true,
     secure: auth.config.secure,
     // Lax: the cookie must come back on Meta's top-level redirect to us.
@@ -173,7 +179,7 @@ export async function startConnect(locale: string): Promise<ActionResult<{ url: 
     maxAge: META_STATE_MAX_AGE,
   });
   const redirectUri = redirectUriFor(auth.config.appUrl, ctx.locale);
-  const url = meta.mode === "meta" ? metaLoginUrl(meta.appId, redirectUri, state) : standInReturnUrl(redirectUri, state, `standin-${randomBytes(6).toString("hex")}`);
+  const url = meta.mode === "meta" ? metaLoginUrl(meta.appId, redirectUri, state, what) : standInReturnUrl(redirectUri, state, `standin-${randomBytes(6).toString("hex")}`);
   return { ok: true, data: { url } };
 }
 
@@ -202,7 +208,7 @@ export async function finishConnect(locale: string, input: { code: string; state
     () =>
       ctx.api.POST("/v1/tenants/{tenant_id}/social-accounts/connect", {
         params: { path: { tenant_id: ctx.current.id } },
-        body: { code: b.data.code, redirect_uri: redirectUriFor(auth.config.appUrl, ctx.locale) },
+        body: { code: b.data.code, redirect_uri: redirectUriFor(auth.config.appUrl, ctx.locale), facebook_only: connectWhatOf(cookie) === "facebook" },
       }),
     { delays: [] },
   );

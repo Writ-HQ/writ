@@ -632,6 +632,7 @@ run "meta_and_webhooks_on" {
       local.worker_environment.META_APP_ID == "123456789012345" &&
       local.api_environment.META_GRAPH_VERSION == "v27.0" &&
       local.web_meta_environment.META_APP_ID == "123456789012345" &&
+      local.web_meta_environment.META_INSTAGRAM == "true" &&
     !contains(keys(local.api_environment), "META_APP_SECRET"))
     error_message = "The app id (the same for the web app's login) and version are plain settings; the secrets never are."
   }
@@ -639,6 +640,19 @@ run "meta_and_webhooks_on" {
     # Plus the web app's session secret (decision 0081).
     condition     = length(local.execution_secrets.app) == 8
     error_message = "The app execution role can read the three Meta secrets and the webhook key, beside the database URL, the erasure key and Redis."
+  }
+}
+
+run "meta_facebook_only" {
+  command = plan
+
+  variables {
+    meta = { app_id = "123456789012345", instagram = false }
+  }
+
+  assert {
+    condition     = local.web_meta_environment.META_INSTAGRAM == "false"
+    error_message = "The web app offers only Facebook Pages while Meta has approved nothing more."
   }
 }
 

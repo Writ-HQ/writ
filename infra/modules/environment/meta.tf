@@ -22,7 +22,10 @@ locals {
     META_VERIFY_TOKEN = aws_secretsmanager_secret.meta["verify-token"].arn
     SOCIAL_TOKEN_KEY  = aws_secretsmanager_secret.meta["social-token-key"].arn
   } : {}
-  web_meta_environment = local.meta_on ? { META_APP_ID = var.meta.app_id } : {}
+  web_meta_environment = local.meta_on ? {
+    META_APP_ID    = var.meta.app_id
+    META_INSTAGRAM = tostring(var.meta.instagram)
+  } : {}
 
   meta_secret_descriptions = {
     "app-secret"       = "META_APP_SECRET: the Meta app's secret, from the app's dashboard (decision 0029). Set by a person."

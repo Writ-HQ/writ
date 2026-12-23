@@ -609,7 +609,7 @@ start-up. Terraform passes them when its `meta` is set (and
 WEBHOOK_SECRET_KEY with `webhooks_enabled`), as empty secrets a person
 fills first (runbooks/staging.md, "Turning on Meta and webhooks"). An account whose token Meta refuses gets needs_reconnect_since
 (set by the workers, cleared by connecting again or disconnecting), and
-the inbox and posts pages say which accounts need connecting again. The web app's META_SCOPES must equal the client's permissions
+the inbox and posts pages say which accounts need connecting again. A Page can be connected without Instagram (`facebook_only`; META_INSTAGRAM=false, Terraform's meta.instagram, offers nothing else): see /docs/decisions/0099. The web app's META_SCOPES must equal the client's permissions
 (a test pins it). See /docs/decisions/0029. Staging runs against Writ's
 real Meta app (Development mode, 2026-12-19): connecting a Page, the
 history import, replies and posts passed; live webhooks need the app
