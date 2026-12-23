@@ -480,6 +480,12 @@ here as its checks pass.
       the error codes in decision 0029, that subscribing the Page brings
       Instagram messages, and Messenger names. See decisions/0024 and
       0029.
+- [ ] **Meta App Review is submitted.** The texts, recording scripts,
+      testing instructions and checklist are in
+      runbooks/meta-app-review.md (2026-12-23), with five gaps to settle
+      first: Facebook before Instagram, whether `business_management` is
+      needed, thin demonstrations of `pages_read_engagement` and
+      `pages_manage_posts`, and whether live comments need the app Live.
 - [ ] **Instagram conversations are imported on connect too.** Facebook
       Pages' earlier Messenger conversations are (decision 0039). Meta lets
       only apps of a verified business read Instagram conversations
