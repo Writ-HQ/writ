@@ -5,7 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
+	"regexp"
 	"strings"
+
+	"github.com/google/uuid"
 )
 
 // Limits on one run, unless an Agent sets its own.
@@ -23,7 +27,10 @@ type Tool struct {
 	Name        string
 	Description string
 	InputSchema map[string]any
-	Call        func(ctx context.Context, input json.RawMessage) (string, error)
+	// Final ends the run once a call to this tool succeeds: the work is
+	// done, so the model is not asked again (decision 0100).
+	Final bool
+	Call  func(ctx context.Context, input json.RawMessage) (string, error)
 }
 
 // ToolError is a tool's answer that something the model asked for cannot
@@ -88,7 +95,7 @@ func Untrusted(text string) string {
 }
 
 // Run gives the model the task and runs the tools it asks for until it
-// answers, the step limit is reached, or something fails. task is the
+// answers, a Final tool succeeds, the step limit is reached, or something fails. task is the
 // team's request; wrap anything from outside in it with Untrusted.
 func (a Agent) Run(ctx context.Context, task string) (Outcome, error) {
 	if a.Model == nil {
@@ -142,6 +149,7 @@ func (a Agent) Run(ctx context.Context, task string) (Outcome, error) {
 		}
 		messages = append(messages, Message{Role: RoleAssistant, Parts: resp.Parts})
 		var results []Part
+		done := false
 		for _, p := range resp.Parts {
 			if p.ToolUse == nil {
 				continue
@@ -150,17 +158,60 @@ func (a Agent) Run(ctx context.Context, task string) (Outcome, error) {
 			if err != nil {
 				return out, err
 			}
-			if _, ok := tools[p.ToolUse.Name]; ok {
+			if t, ok := tools[p.ToolUse.Name]; ok {
 				out.ToolCalls[p.ToolUse.Name]++
+				done = done || t.Final && !result.IsError
 			}
 			results = append(results, Part{ToolResult: &result})
 		}
 		if len(results) == 0 {
 			return out, errors.New("assist: the model stopped for tools but asked for none")
 		}
+		if done {
+			out.Text = resp.Text()
+			return out, nil
+		}
 		messages = append(messages, Message{Role: RoleUser, Parts: results})
 	}
 	return out, ErrTooManySteps
+}
+
+// logFailed says why an assistant could not finish: which one, for which
+// workspace, and the kind of failure. Never the error's own text, which
+// may repeat what the model was sent.
+func logFailed(ctx context.Context, kind Kind, tenantID uuid.UUID, err error) {
+	reason := "no_usable_answer"
+	switch {
+	case errors.Is(err, ErrTooManySteps):
+		reason = "too_many_steps"
+	case errors.Is(err, ErrTruncated):
+		reason = "answer_cut_off"
+	case errors.Is(err, ErrRefused):
+		reason = "model_declined"
+	case errors.Is(err, ErrThrottled):
+		reason = "throttled"
+	case errors.Is(err, ErrRejected):
+		reason = "request_rejected"
+	case err != nil && !errors.Is(err, errUnreadable):
+		reason = "other"
+	}
+	slog.WarnContext(ctx, "assist: an assistant could not finish", "assistant", string(kind), "tenant_id", tenantID, "reason", reason)
+}
+
+// blank is a gap a model left for someone to fill, such as "[Your Name]".
+// Writ's own "[Case #12]" and "[Dossier no 12]" are not blanks.
+var blank = regexp.MustCompile(`\[[^\[\]\n]*\p{L}[^\[\]\n]*\]`)
+
+// firstBlank finds a gap left in any of the texts, or "".
+func firstBlank(texts ...string) string {
+	for _, text := range texts {
+		for _, found := range blank.FindAllString(text, -1) {
+			if !strings.HasPrefix(found, "[Case #") && !strings.HasPrefix(found, "[Dossier no") {
+				return found
+			}
+		}
+	}
+	return ""
 }
 
 func (a Agent) call(ctx context.Context, tools map[string]Tool, use ToolUse) (ToolResult, error) {

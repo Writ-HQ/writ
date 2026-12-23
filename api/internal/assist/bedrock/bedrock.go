@@ -33,6 +33,15 @@ var Models = map[assist.Size]string{
 	assist.Strong: "ca.anthropic.claude-sonnet-5-5",
 }
 
+// NovaModels stand in for Models on a developer's machine while the AWS
+// account may not use Claude (decision 0100): Amazon Nova Lite for both
+// sizes, through its Canada profile, with the same two destinations. It is
+// a smaller model, for trying the assistants out, never for real data.
+var NovaModels = map[assist.Size]string{
+	assist.Fast:   "ca.amazon.nova-lite-v1:0",
+	assist.Strong: "ca.amazon.nova-lite-v1:0",
+}
+
 // Converser is the part of the Bedrock runtime client this package uses.
 type Converser interface {
 	Converse(ctx context.Context, in *bedrockruntime.ConverseInput, opts ...func(*bedrockruntime.Options)) (*bedrockruntime.ConverseOutput, error)
@@ -41,6 +50,8 @@ type Converser interface {
 // Model is assist.Model on Bedrock.
 type Model struct {
 	Client Converser
+	// IDs are the inference profile for each size; Models without any.
+	IDs map[assist.Size]string
 }
 
 // New returns a Model calling Bedrock in Region with cfg's credentials.
@@ -52,7 +63,11 @@ func New(cfg aws.Config) *Model {
 
 // Respond calls Converse once.
 func (m *Model) Respond(ctx context.Context, req assist.Request) (assist.Response, error) {
-	modelID, ok := Models[req.Size]
+	ids := m.IDs
+	if ids == nil {
+		ids = Models
+	}
+	modelID, ok := ids[req.Size]
 	if !ok {
 		return assist.Response{}, fmt.Errorf("bedrock: no model for size %q", req.Size)
 	}

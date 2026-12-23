@@ -41,7 +41,7 @@ func TestBriefingDue(t *testing.T) {
 func TestParseBriefing(t *testing.T) {
 	var body BriefingBody
 	text := `Here it is: {"headline": " A busy week. ", "themes": [{"theme": "Small", "cases": 2}, {"theme": "Big", "cases": 40},
-		{"theme": "", "cases": 3}, {"theme": "None", "cases": 0}, {"theme": "c", "cases": 2}, {"theme": "d", "cases": 2}, {"theme": "e", "cases": 2}, {"theme": "f", "cases": 2}],
+		{"theme": "", "cases": 3}, {"theme": "Only one", "cases": 1}, {"theme": "c", "cases": 2}, {"theme": "d", "cases": 2}, {"theme": "e", "cases": 2}, {"theme": "f", "cases": 2}],
 		"solved": ["One.", " ", "Two.", "3", "4", "5", "6"]}`
 	if !parseBriefing(text, &body, 10) {
 		t.Fatal("not read")
@@ -49,6 +49,11 @@ func TestParseBriefing(t *testing.T) {
 	if body.Headline != "A busy week." || len(body.Themes) != maxThemes || body.Themes[0].Theme != "Big" || body.Themes[0].Cases != 10 ||
 		len(body.Solved) != maxSolved || body.Solved[1] != "Two." {
 		t.Errorf("body = %+v", body)
+	}
+	// A theme needs two cases, whatever the model says.
+	var small BriefingBody
+	if !parseBriefing(`{"headline": "h", "themes": [{"theme": "Only one", "cases": 1}]}`, &small, 10) || len(small.Themes) != 0 {
+		t.Errorf("themes = %+v", small.Themes)
 	}
 	if parseBriefing("No JSON here.", &BriefingBody{}, 1) {
 		t.Error("read an answer with no JSON")

@@ -129,7 +129,6 @@ func TestIntake(t *testing.T) {
 			"reply": map[string]any{"language": "en", "text": "Thank you, we are looking into it."}}),
 		useTool("propose", map[string]any{"casework": true, "person_id": alex.Id, "case_number": kase.Number,
 			"reply": map[string]any{"language": "en", "text": "Thank you, we are looking into it."}}),
-		doneTalking,
 	)
 	runIntake(t, intakeWorker(model), tenant, staff.id, email.Id)
 	got := intakesOf(t, api, staff, tenant, email.Id)
@@ -144,7 +143,7 @@ func TestIntake(t *testing.T) {
 	// The email went to the model as untrusted data; the third call saw
 	// the refusal of case 999.
 	calls := model.Calls()
-	if len(calls) != 5 || calls[0].Size != assist.Strong || !strings.Contains(calls[0].Messages[0].Parts[0].Text, "<untrusted_input>") {
+	if len(calls) != 4 || calls[0].Size != assist.Strong || !strings.Contains(calls[0].Messages[0].Parts[0].Text, "<untrusted_input>") {
 		t.Fatalf("model calls = %d", len(calls))
 	}
 	last := calls[3].Messages[len(calls[3].Messages)-1].Parts[0].ToolResult
@@ -182,7 +181,6 @@ func TestIntake(t *testing.T) {
 			"new_person": map[string]any{"first_name": "Sam", "last_name": "Sample", "email": "sam@example.test", "phone": "", "language": "fr"},
 			"new_case":   map[string]any{"summary": "Passport renewal stuck", "topic_id": topic.Id, "agency": "Passport Program", "due_on": ""},
 			"reply":      map[string]any{"language": "fr", "text": "Merci, nous nous en occupons."}}),
-		doneTalking,
 	)
 	runIntake(t, intakeWorker(model), tenant, staff.id, second.Id)
 	got = intakesOf(t, api, staff, tenant, second.Id)
@@ -215,7 +213,6 @@ func TestIntake(t *testing.T) {
 			"new_person": map[string]any{"first_name": "Robin", "last_name": "Sample", "email": "", "phone": "", "language": ""},
 			"new_case":   map[string]any{"summary": "Passport question", "topic_id": topic.Id, "agency": "", "due_on": ""},
 			"reply":      map[string]any{"language": "en", "text": "Thank you."}}),
-		doneTalking,
 	)
 	runIntake(t, intakeWorker(model), tenant, staff.id, third.Id)
 	pending := intakesOf(t, api, staff, tenant, third.Id)[0]
@@ -230,7 +227,7 @@ func TestIntake(t *testing.T) {
 	receive(t, r, address, forwarded("staff@example.test", address, "Fwd: thanks"), passed)
 	fourth := waitingEmail(t, api, staff, tenant, "Fwd: thanks")
 	model = assist.NewStandIn("")
-	model.Script(useTool("propose", map[string]any{"casework": false, "reason": "A thank-you note."}), doneTalking)
+	model.Script(useTool("propose", map[string]any{"casework": false, "reason": "A thank-you note."}))
 	runIntake(t, intakeWorker(model), tenant, staff.id, fourth.Id)
 	thanks := intakesOf(t, api, staff, tenant, fourth.Id)[0]
 	if thanks.Body["casework"] != false || thanks.Body["reason"] != "A thank-you note." {

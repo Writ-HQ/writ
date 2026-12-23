@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -96,6 +97,25 @@ func TestRespondClassifiesErrors(t *testing.T) {
 	}
 }
 
+// Every profile Writ may call stays in Canada.
+func TestModelsAreCanadian(t *testing.T) {
+	for _, ids := range []map[assist.Size]string{Models, NovaModels} {
+		for size, id := range ids {
+			if !strings.HasPrefix(id, "ca.") {
+				t.Errorf("%s uses %s, which may leave Canada", size, id)
+			}
+		}
+	}
+}
+
+func TestRespondUsesTheModelsGiven(t *testing.T) {
+	client := &fakeClient{err: errors.New("stop here")}
+	_, _ = (&Model{Client: client, IDs: NovaModels}).Respond(t.Context(), assist.Request{Size: assist.Strong})
+	if id := aws.ToString(client.got.ModelId); id != "ca.amazon.nova-lite-v1:0" {
+		t.Errorf("called %q", id)
+	}
+}
+
 func TestSetup(t *testing.T) {
 	m, monthly, err := Setup(t.Context(), Settings{Dir: t.TempDir(), MonthlyTokens: "5000"})
 	if err != nil || Mode(m) != "stand-in" || monthly != 5000 {
@@ -105,7 +125,11 @@ func TestSetup(t *testing.T) {
 	if err != nil || m != nil || monthly != assist.DefaultMonthlyTokens {
 		t.Errorf("off: %v %d %v", m, monthly, err)
 	}
-	for _, s := range []Settings{{Model: "bedrock", Dir: "/tmp/x"}, {Model: "openai"}, {MonthlyTokens: "0"}, {MonthlyTokens: "lots"}} {
+	m, _, err = Setup(t.Context(), Settings{Model: "bedrock-nova", Environment: "local"})
+	if nova, ok := m.(*Model); err != nil || !ok || nova.IDs[assist.Strong] != NovaModels[assist.Strong] {
+		t.Errorf("bedrock-nova locally: %+v %v", m, err)
+	}
+	for _, s := range []Settings{{Model: "bedrock-nova", Environment: "staging"}, {Model: "bedrock-nova"}, {Model: "bedrock", Dir: "/tmp/x"}, {Model: "openai"}, {MonthlyTokens: "0"}, {MonthlyTokens: "lots"}} {
 		if _, _, err := Setup(t.Context(), s); err == nil {
 			t.Errorf("%+v was accepted", s)
 		}

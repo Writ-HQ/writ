@@ -85,6 +85,23 @@ func TestAgentRunsToolsUntilItAnswers(t *testing.T) {
 	}
 }
 
+// A Final tool that succeeds ends the run, even on the last step, without
+// asking the model again; one that fails does not (decision 0100).
+func TestAgentStopsOnceAFinalToolSucceeds(t *testing.T) {
+	model := assist.NewStandIn("")
+	model.Script(toolCall("1", "propose", `{"ok":false}`), toolCall("2", "propose", `{"ok":true}`), answer("Never asked for."))
+	propose := assist.Tool{Name: "propose", Final: true, Call: func(_ context.Context, input json.RawMessage) (string, error) {
+		if strings.Contains(string(input), "false") {
+			return "", &assist.ToolError{Message: "Try again."}
+		}
+		return "Proposed.", nil
+	}}
+	out, err := assist.Agent{Model: model, Tools: []assist.Tool{propose}, MaxSteps: 2}.Run(t.Context(), "Task")
+	if err != nil || out.Steps != 2 || out.ToolCalls["propose"] != 2 || len(model.Calls()) != 2 {
+		t.Errorf("outcome %+v, %d model calls, error %v", out, len(model.Calls()), err)
+	}
+}
+
 func TestAgentTellsTheModelAboutAnUnknownTool(t *testing.T) {
 	model := assist.NewStandIn("")
 	model.Script(toolCall("t1", "delete_everything", `{}`), answer("Done."))

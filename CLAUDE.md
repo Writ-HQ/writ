@@ -966,7 +966,9 @@ strong; ASSIST_MODEL=bedrock) or StandIn (ASSIST_DIR). Only the worker
 calls it, in River jobs; assist.Agent runs the tool loop (8 steps,
 outside text through assist.Untrusted) and assist.Metered keeps each
 workspace to ASSIST_MONTHLY_TOKENS a month. Terraform assist_enabled is
-off. See /docs/decisions/0094. The compliance check is the first assistant
+off. See /docs/decisions/0094. ASSIST_MODEL=bedrock-nova (ENVIRONMENT=local
+only) tries them on Amazon Nova Lite with made-up data; a tool marked
+`Final` ends a run when it succeeds; see /docs/decisions/0100. The compliance check is the first assistant
 (POST .../mailings/{id}/compliance-check, mailing.write, 409
 assistant_off when off; job assist.compliance_check): Writ's own rules
 (one language, picture descriptions, opt-in) plus one Sonnet call for

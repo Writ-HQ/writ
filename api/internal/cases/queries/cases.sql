@@ -115,14 +115,17 @@ ORDER BY id DESC
 LIMIT sqlc.arg(page_size);
 
 -- CountCaseActivity counts the cases opened and closed in this period
--- (from this_start) and the one before (from last_start to this_start).
+-- (from this_start to this_end) and the one before (from last_start to
+-- this_start).
 -- Deleted cases are left out.
 -- name: CountCaseActivity :one
 SELECT
-	count(*) FILTER (WHERE created_at >= sqlc.arg(this_start)::timestamptz) AS opened_this,
+	count(*) FILTER (WHERE created_at >= sqlc.arg(this_start)::timestamptz
+		AND created_at < sqlc.arg(this_end)::timestamptz) AS opened_this,
 	count(*) FILTER (WHERE created_at >= sqlc.arg(last_start)::timestamptz
 		AND created_at < sqlc.arg(this_start)::timestamptz) AS opened_last,
-	count(*) FILTER (WHERE closed_at >= sqlc.arg(this_start)::timestamptz) AS closed_this,
+	count(*) FILTER (WHERE closed_at >= sqlc.arg(this_start)::timestamptz
+		AND closed_at < sqlc.arg(this_end)::timestamptz) AS closed_this,
 	count(*) FILTER (WHERE closed_at >= sqlc.arg(last_start)::timestamptz
 		AND closed_at < sqlc.arg(this_start)::timestamptz) AS closed_last
 FROM cases
@@ -172,28 +175,31 @@ SELECT
 FROM cases
 WHERE deleted_at IS NULL AND status <> 'closed';
 
--- CountCasesOpenedByTopic counts the cases opened from a time, by topic
+-- CountCasesOpenedByTopic counts the cases opened in a period, by topic
 -- (null for none), most first.
 -- name: CountCasesOpenedByTopic :many
 SELECT t.name AS topic, count(*) AS cases
 FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
-WHERE c.deleted_at IS NULL AND c.created_at >= sqlc.arg(since)::timestamptz
+WHERE c.deleted_at IS NULL AND c.created_at >= sqlc.arg(period_start)::timestamptz
+  AND c.created_at < sqlc.arg(period_end)::timestamptz
 GROUP BY t.name
 ORDER BY count(*) DESC, t.name
 LIMIT 20;
 
--- CaseSummariesOpenedSince and ...ClosedSince return the summaries of cases opened or closed
--- from a time, newest first, with their topic.
--- name: CaseSummariesOpenedSince :many
+-- CaseSummariesOpened and CaseSummariesClosed return the summaries of the
+-- cases opened or closed in a period, newest first, with their topic.
+-- name: CaseSummariesOpened :many
 SELECT c.summary, t.name AS topic
 FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
-WHERE c.deleted_at IS NULL AND c.created_at >= sqlc.arg(since)::timestamptz
+WHERE c.deleted_at IS NULL AND c.created_at >= sqlc.arg(period_start)::timestamptz
+  AND c.created_at < sqlc.arg(period_end)::timestamptz
 ORDER BY c.id DESC
 LIMIT sqlc.arg(page_size);
 
--- name: CaseSummariesClosedSince :many
+-- name: CaseSummariesClosed :many
 SELECT c.summary, t.name AS topic
 FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
-WHERE c.deleted_at IS NULL AND c.closed_at >= sqlc.arg(since)::timestamptz
+WHERE c.deleted_at IS NULL AND c.closed_at >= sqlc.arg(period_start)::timestamptz
+  AND c.closed_at < sqlc.arg(period_end)::timestamptz
 ORDER BY c.closed_at DESC
 LIMIT sqlc.arg(page_size);

@@ -41,33 +41,35 @@ func (q *Queries) AddCaseNote(ctx context.Context, arg AddCaseNoteParams) (CaseN
 	return i, err
 }
 
-const caseSummariesClosedSince = `-- name: CaseSummariesClosedSince :many
+const caseSummariesClosed = `-- name: CaseSummariesClosed :many
 SELECT c.summary, t.name AS topic
 FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
 WHERE c.deleted_at IS NULL AND c.closed_at >= $1::timestamptz
+  AND c.closed_at < $2::timestamptz
 ORDER BY c.closed_at DESC
-LIMIT $2
+LIMIT $3
 `
 
-type CaseSummariesClosedSinceParams struct {
-	Since    time.Time
-	PageSize int32
+type CaseSummariesClosedParams struct {
+	PeriodStart time.Time
+	PeriodEnd   time.Time
+	PageSize    int32
 }
 
-type CaseSummariesClosedSinceRow struct {
+type CaseSummariesClosedRow struct {
 	Summary string
 	Topic   *string
 }
 
-func (q *Queries) CaseSummariesClosedSince(ctx context.Context, arg CaseSummariesClosedSinceParams) ([]CaseSummariesClosedSinceRow, error) {
-	rows, err := q.db.Query(ctx, caseSummariesClosedSince, arg.Since, arg.PageSize)
+func (q *Queries) CaseSummariesClosed(ctx context.Context, arg CaseSummariesClosedParams) ([]CaseSummariesClosedRow, error) {
+	rows, err := q.db.Query(ctx, caseSummariesClosed, arg.PeriodStart, arg.PeriodEnd, arg.PageSize)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []CaseSummariesClosedSinceRow{}
+	items := []CaseSummariesClosedRow{}
 	for rows.Next() {
-		var i CaseSummariesClosedSinceRow
+		var i CaseSummariesClosedRow
 		if err := rows.Scan(&i.Summary, &i.Topic); err != nil {
 			return nil, err
 		}
@@ -79,35 +81,37 @@ func (q *Queries) CaseSummariesClosedSince(ctx context.Context, arg CaseSummarie
 	return items, nil
 }
 
-const caseSummariesOpenedSince = `-- name: CaseSummariesOpenedSince :many
+const caseSummariesOpened = `-- name: CaseSummariesOpened :many
 SELECT c.summary, t.name AS topic
 FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
 WHERE c.deleted_at IS NULL AND c.created_at >= $1::timestamptz
+  AND c.created_at < $2::timestamptz
 ORDER BY c.id DESC
-LIMIT $2
+LIMIT $3
 `
 
-type CaseSummariesOpenedSinceParams struct {
-	Since    time.Time
-	PageSize int32
+type CaseSummariesOpenedParams struct {
+	PeriodStart time.Time
+	PeriodEnd   time.Time
+	PageSize    int32
 }
 
-type CaseSummariesOpenedSinceRow struct {
+type CaseSummariesOpenedRow struct {
 	Summary string
 	Topic   *string
 }
 
-// CaseSummariesOpenedSince and ...ClosedSince return the summaries of cases opened or closed
-// from a time, newest first, with their topic.
-func (q *Queries) CaseSummariesOpenedSince(ctx context.Context, arg CaseSummariesOpenedSinceParams) ([]CaseSummariesOpenedSinceRow, error) {
-	rows, err := q.db.Query(ctx, caseSummariesOpenedSince, arg.Since, arg.PageSize)
+// CaseSummariesOpened and CaseSummariesClosed return the summaries of the
+// cases opened or closed in a period, newest first, with their topic.
+func (q *Queries) CaseSummariesOpened(ctx context.Context, arg CaseSummariesOpenedParams) ([]CaseSummariesOpenedRow, error) {
+	rows, err := q.db.Query(ctx, caseSummariesOpened, arg.PeriodStart, arg.PeriodEnd, arg.PageSize)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []CaseSummariesOpenedSinceRow{}
+	items := []CaseSummariesOpenedRow{}
 	for rows.Next() {
-		var i CaseSummariesOpenedSinceRow
+		var i CaseSummariesOpenedRow
 		if err := rows.Scan(&i.Summary, &i.Topic); err != nil {
 			return nil, err
 		}
@@ -121,19 +125,22 @@ func (q *Queries) CaseSummariesOpenedSince(ctx context.Context, arg CaseSummarie
 
 const countCaseActivity = `-- name: CountCaseActivity :one
 SELECT
-	count(*) FILTER (WHERE created_at >= $1::timestamptz) AS opened_this,
-	count(*) FILTER (WHERE created_at >= $2::timestamptz
+	count(*) FILTER (WHERE created_at >= $1::timestamptz
+		AND created_at < $2::timestamptz) AS opened_this,
+	count(*) FILTER (WHERE created_at >= $3::timestamptz
 		AND created_at < $1::timestamptz) AS opened_last,
-	count(*) FILTER (WHERE closed_at >= $1::timestamptz) AS closed_this,
-	count(*) FILTER (WHERE closed_at >= $2::timestamptz
+	count(*) FILTER (WHERE closed_at >= $1::timestamptz
+		AND closed_at < $2::timestamptz) AS closed_this,
+	count(*) FILTER (WHERE closed_at >= $3::timestamptz
 		AND closed_at < $1::timestamptz) AS closed_last
 FROM cases
 WHERE deleted_at IS NULL
-  AND (created_at >= $2::timestamptz OR closed_at >= $2::timestamptz)
+  AND (created_at >= $3::timestamptz OR closed_at >= $3::timestamptz)
 `
 
 type CountCaseActivityParams struct {
 	ThisStart time.Time
+	ThisEnd   time.Time
 	LastStart time.Time
 }
 
@@ -145,10 +152,11 @@ type CountCaseActivityRow struct {
 }
 
 // CountCaseActivity counts the cases opened and closed in this period
-// (from this_start) and the one before (from last_start to this_start).
+// (from this_start to this_end) and the one before (from last_start to
+// this_start).
 // Deleted cases are left out.
 func (q *Queries) CountCaseActivity(ctx context.Context, arg CountCaseActivityParams) (CountCaseActivityRow, error) {
-	row := q.db.QueryRow(ctx, countCaseActivity, arg.ThisStart, arg.LastStart)
+	row := q.db.QueryRow(ctx, countCaseActivity, arg.ThisStart, arg.ThisEnd, arg.LastStart)
 	var i CountCaseActivityRow
 	err := row.Scan(
 		&i.OpenedThis,
@@ -222,20 +230,26 @@ const countCasesOpenedByTopic = `-- name: CountCasesOpenedByTopic :many
 SELECT t.name AS topic, count(*) AS cases
 FROM cases c LEFT JOIN case_topics t ON t.id = c.topic_id
 WHERE c.deleted_at IS NULL AND c.created_at >= $1::timestamptz
+  AND c.created_at < $2::timestamptz
 GROUP BY t.name
 ORDER BY count(*) DESC, t.name
 LIMIT 20
 `
+
+type CountCasesOpenedByTopicParams struct {
+	PeriodStart time.Time
+	PeriodEnd   time.Time
+}
 
 type CountCasesOpenedByTopicRow struct {
 	Topic *string
 	Cases int64
 }
 
-// CountCasesOpenedByTopic counts the cases opened from a time, by topic
+// CountCasesOpenedByTopic counts the cases opened in a period, by topic
 // (null for none), most first.
-func (q *Queries) CountCasesOpenedByTopic(ctx context.Context, since time.Time) ([]CountCasesOpenedByTopicRow, error) {
-	rows, err := q.db.Query(ctx, countCasesOpenedByTopic, since)
+func (q *Queries) CountCasesOpenedByTopic(ctx context.Context, arg CountCasesOpenedByTopicParams) ([]CountCasesOpenedByTopicRow, error) {
+	rows, err := q.db.Query(ctx, countCasesOpenedByTopic, arg.PeriodStart, arg.PeriodEnd)
 	if err != nil {
 		return nil, err
 	}

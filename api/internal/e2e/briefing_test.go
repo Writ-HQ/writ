@@ -89,6 +89,14 @@ func TestBriefing(t *testing.T) {
 		}
 	}
 
+	// That was last week; a case opened this week is not in it.
+	if _, err := db.Superuser.Exec(t.Context(),
+		"UPDATE cases SET created_at = created_at - interval '7 days', closed_at = closed_at - interval '7 days' WHERE tenant_id = $1", tenant); err != nil {
+		t.Fatal(err)
+	}
+	p := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Example", "last_name": "This week"})
+	openCase(t, api, staff, tenant, map[string]any{"person_id": p.Id, "summary": "Opened after the week ended"})
+
 	// Owners and admins only, once it is on.
 	requireError(t, call(t, api, staff, http.MethodPost, path, nil), http.StatusForbidden, apierror.PermissionDenied)
 	requireError(t, call(t, api, owner, http.MethodPost, path, nil), http.StatusConflict, apierror.AssistantOff)
@@ -114,7 +122,7 @@ func TestBriefing(t *testing.T) {
 	}
 	body := got[0].Body
 	counts := body["counts"].(map[string]any)
-	if body["outcome"] != "prepared" || counts["opened"] != float64(3) || counts["closed"] != float64(1) || counts["open"] != float64(2) {
+	if body["outcome"] != "prepared" || counts["opened"] != float64(3) || counts["closed"] != float64(1) || counts["open"] != float64(3) {
 		t.Errorf("body = %v", body)
 	}
 	themes := body["themes"].([]any)
@@ -123,11 +131,23 @@ func TestBriefing(t *testing.T) {
 	}
 	calls := model.Calls()
 	if len(calls) != 1 || calls[0].Size != assist.Fast || !strings.Contains(calls[0].Messages[0].Parts[0].Text, "<untrusted_input>") ||
-		!strings.Contains(calls[0].Messages[0].Parts[0].Text, "Bridge closure on Main Street") || !strings.Contains(calls[0].System, "constituency office") {
+		!strings.Contains(calls[0].Messages[0].Parts[0].Text, "Bridge closure on Main Street") ||
+		strings.Contains(calls[0].Messages[0].Parts[0].Text, "Opened after the week ended") || !strings.Contains(calls[0].System, "constituency office") {
 		t.Errorf("model calls = %+v", calls)
 	}
 	// Staff do not see it.
 	requireError(t, call(t, api, staff, http.MethodGet, suggestionsPath(tenant)+"?assistant=briefing", nil), http.StatusForbidden, apierror.PermissionDenied)
+
+	// Asked again once the first is written, even within the hour, it is
+	// queued again (decision 0100).
+	if _, err := db.Superuser.Exec(t.Context(),
+		"UPDATE river.river_job SET state = 'completed', finalized_at = now() WHERE kind = 'assist.briefing' AND args->>'tenant_id' = $1", tenant.String()); err != nil {
+		t.Fatal(err)
+	}
+	requireStatus(t, call(t, api, admin, http.MethodPost, path, nil), http.StatusAccepted)
+	if again := queuedBriefings(t, tenant); len(again) != 2 {
+		t.Errorf("briefings queued after asking again = %v, want 2", again)
+	}
 
 	// Monday's scan does not write a second one for the same week.
 	runBriefing(t, &assist.BriefingWorker{DB: db.App, Model: assist.NewStandIn(""), Monthly: 1_000_000}, assist.BriefingArgs{TenantID: tenant, WeekOf: weeks[0]})

@@ -120,7 +120,6 @@ func TestCaseAgent(t *testing.T) {
 			"language": "en", "subject": "Constituent file", "text": "Hello."}),
 		useTool("propose", map[string]any{"step": "ask_document", "reason": "Consent to act is needed first.", "to": "alex@example.test",
 			"language": "fr", "subject": "Votre consentement", "text": "Bonjour, pourriez-vous nous envoyer votre consentement écrit?"}),
-		doneTalking,
 	)
 	runCaseAgent(t, caseAgentWorker(model), tenant, kase.Id)
 	steps := caseSteps(t, api, staff, tenant, kase.Id)
@@ -129,7 +128,7 @@ func TestCaseAgent(t *testing.T) {
 		t.Fatalf("steps = %+v", steps)
 	}
 	calls := model.Calls()
-	if len(calls) != 3 || calls[0].Size != assist.Strong || !strings.Contains(calls[0].Messages[0].Parts[0].Text, "<untrusted_input>") {
+	if len(calls) != 2 || calls[0].Size != assist.Strong || !strings.Contains(calls[0].Messages[0].Parts[0].Text, "<untrusted_input>") {
 		t.Fatalf("model calls = %d", len(calls))
 	}
 	if refused := calls[1].Messages[len(calls[1].Messages)-1].Parts[0].ToolResult; refused == nil || !refused.IsError ||
@@ -167,7 +166,6 @@ func TestCaseAgent(t *testing.T) {
 	model.Script(
 		useTool("propose", map[string]any{"step": "agency_enquiry", "reason": "Consent is in; ask the passport office.", "agency_id": agency.Id,
 			"language": "en", "subject": "Constituent passport file", "text": "Hello, could you tell us where this application stands?"}),
-		doneTalking,
 	)
 	runCaseAgent(t, caseAgentWorker(model), tenant, kase.Id)
 	steps = caseSteps(t, api, staff, tenant, kase.Id)
@@ -191,7 +189,6 @@ func TestCaseAgent(t *testing.T) {
 		useTool("propose", map[string]any{"step": "agency_reminder", "reason": "Chase them.", "agency_id": agency.Id,
 			"language": "en", "subject": "Reminder", "text": "Hello again."}),
 		useTool("propose", map[string]any{"step": "wait", "reason": "The passport office has 15 days to answer.", "until": until}),
-		doneTalking,
 	)
 	runCaseAgent(t, caseAgentWorker(model), tenant, kase.Id)
 	got = decode[oapi.CaseAgent](t, call(t, api, staff, http.MethodGet, agentPath(tenant, kase.Id), nil))
@@ -207,7 +204,6 @@ func TestCaseAgent(t *testing.T) {
 	model = assist.NewStandIn("")
 	model.Script(
 		useTool("propose", map[string]any{"step": "record_reply", "reason": "The office answered.", "note": "Approved, printing this week.", "status": "waiting"}),
-		doneTalking,
 	)
 	runCaseAgent(t, caseAgentWorker(model), tenant, kase.Id)
 	steps = caseSteps(t, api, staff, tenant, kase.Id)
@@ -231,7 +227,6 @@ func TestCaseAgent(t *testing.T) {
 		model.Script(
 			useTool("propose", map[string]any{"step": "update_person", "reason": "Tell them.", "language": "fr",
 				"subject": "Mise à jour " + string(rune('A'+i)), "text": "Bonne nouvelle."}),
-			doneTalking,
 		)
 		runCaseAgent(t, caseAgentWorker(model), tenant, kase.Id)
 		steps = caseSteps(t, api, staff, tenant, kase.Id)
@@ -254,7 +249,7 @@ func TestCaseAgent(t *testing.T) {
 
 	// Closing: the case is closed and the agent stops.
 	model = assist.NewStandIn("")
-	model.Script(useTool("propose", map[string]any{"step": "close_case", "reason": "Solved.", "note": "Passport received."}), doneTalking)
+	model.Script(useTool("propose", map[string]any{"step": "close_case", "reason": "Solved.", "note": "Passport received."}))
 	runCaseAgent(t, caseAgentWorker(model), tenant, kase.Id)
 	steps = caseSteps(t, api, staff, tenant, kase.Id)
 	requireStatus(t, call(t, api, staff, http.MethodPost, approvePath(tenant, steps[0].Id), nil), http.StatusOK)

@@ -945,7 +945,10 @@ func (s *Service) CaseActivity(ctx context.Context, user auth.User, m tenants.Me
 	lastStart := thisStart.AddDate(0, 0, -days)
 	var out Activity
 	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		row, err := casesdb.New(tx).CountCaseActivity(ctx, casesdb.CountCaseActivityParams{ThisStart: thisStart, LastStart: lastStart})
+		row, err := casesdb.New(tx).CountCaseActivity(ctx, casesdb.CountCaseActivityParams{
+			ThisStart: thisStart, LastStart: lastStart,
+			ThisEnd: now.AddDate(0, 0, 1), // up to now, whatever the database clock says
+		})
 		out = Activity{OpenedThis: row.OpenedThis, OpenedLast: row.OpenedLast, ClosedThis: row.ClosedThis, ClosedLast: row.ClosedLast}
 		return err
 	})
@@ -982,11 +985,12 @@ type Summary struct {
 // WeekSummaries is the most summaries Week gives of each kind.
 const WeekSummaries = 100
 
-// WeekTx reads the week that started at start (and the one before) in the
+// WeekTx reads the seven days from start (and the seven before) in the
 // caller's tenant transaction. today is the day on the tenant's clock.
 func WeekTx(ctx context.Context, tx pgx.Tx, start, today time.Time) (Week, error) {
 	q := casesdb.New(tx)
-	act, err := q.CountCaseActivity(ctx, casesdb.CountCaseActivityParams{ThisStart: start, LastStart: start.AddDate(0, 0, -7)})
+	end := start.AddDate(0, 0, 7)
+	act, err := q.CountCaseActivity(ctx, casesdb.CountCaseActivityParams{ThisStart: start, ThisEnd: end, LastStart: start.AddDate(0, 0, -7)})
 	if err != nil {
 		return Week{}, err
 	}
@@ -998,21 +1002,21 @@ func WeekTx(ctx context.Context, tx pgx.Tx, start, today time.Time) (Week, error
 		Activity: Activity{OpenedThis: act.OpenedThis, OpenedLast: act.OpenedLast, ClosedThis: act.ClosedThis, ClosedLast: act.ClosedLast},
 		Open:     now.Open, Waiting: now.Waiting, Overdue: now.Overdue,
 	}
-	topics, err := q.CountCasesOpenedByTopic(ctx, start)
+	topics, err := q.CountCasesOpenedByTopic(ctx, casesdb.CountCasesOpenedByTopicParams{PeriodStart: start, PeriodEnd: end})
 	if err != nil {
 		return Week{}, err
 	}
 	for _, t := range topics {
 		out.Topics = append(out.Topics, TopicCount{Topic: deref(t.Topic), Cases: t.Cases})
 	}
-	opened, err := q.CaseSummariesOpenedSince(ctx, casesdb.CaseSummariesOpenedSinceParams{Since: start, PageSize: WeekSummaries})
+	opened, err := q.CaseSummariesOpened(ctx, casesdb.CaseSummariesOpenedParams{PeriodStart: start, PeriodEnd: end, PageSize: WeekSummaries})
 	if err != nil {
 		return Week{}, err
 	}
 	for _, s := range opened {
 		out.Opened = append(out.Opened, Summary{Summary: s.Summary, Topic: deref(s.Topic)})
 	}
-	closed, err := q.CaseSummariesClosedSince(ctx, casesdb.CaseSummariesClosedSinceParams{Since: start, PageSize: WeekSummaries})
+	closed, err := q.CaseSummariesClosed(ctx, casesdb.CaseSummariesClosedParams{PeriodStart: start, PeriodEnd: end, PageSize: WeekSummaries})
 	if err != nil {
 		return Week{}, err
 	}

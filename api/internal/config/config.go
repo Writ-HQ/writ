@@ -140,7 +140,8 @@ type Config struct {
 	BillingPlans           billing.Plans
 	// AssistModel is "bedrock" to give the AI assistants Claude on Amazon
 	// Bedrock through its Canada profiles (ASSIST_MODEL, decision 0094),
-	// with credentials from the AWS chain; AssistDir puts the stand-in
+	// with credentials from the AWS chain, or "bedrock-nova" for Amazon
+	// Nova Lite, locally only (decision 0100); AssistDir puts the stand-in
 	// model in its place for development (ASSIST_DIR), writing each call
 	// to a file there. Set one, not both; neither leaves the assistants
 	// off. AssistMonthlyTokens is each workspace's allowance a month
@@ -377,8 +378,10 @@ func Load(getenv func(string) string) (Config, error) {
 	cfg.AssistModel = strings.TrimSpace(getenv("ASSIST_MODEL"))
 	cfg.AssistDir = strings.TrimSpace(getenv("ASSIST_DIR"))
 	switch {
-	case cfg.AssistModel != "" && cfg.AssistModel != "bedrock":
-		errs = append(errs, fmt.Errorf("ASSIST_MODEL: %q is not a model Writ knows (bedrock)", cfg.AssistModel))
+	case cfg.AssistModel == "bedrock-nova" && cfg.Environment != "local":
+		errs = append(errs, errors.New("ASSIST_MODEL: bedrock-nova is for trying the assistants out on a developer's machine (ENVIRONMENT=local)"))
+	case cfg.AssistModel != "" && cfg.AssistModel != "bedrock" && cfg.AssistModel != "bedrock-nova":
+		errs = append(errs, fmt.Errorf("ASSIST_MODEL: %q is not a model Writ knows (bedrock, or bedrock-nova locally)", cfg.AssistModel))
 	case cfg.AssistModel != "" && cfg.AssistDir != "":
 		errs = append(errs, errors.New("ASSIST_MODEL and ASSIST_DIR: set one, not both (Bedrock or the stand-in)"))
 	}

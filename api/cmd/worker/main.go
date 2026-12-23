@@ -119,6 +119,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	// calls it, in every assistant's job; a half setup stops here.
 	assistModel, assistMonthly, err := bedrock.Setup(ctx, bedrock.Settings{
 		Model: getenv("ASSIST_MODEL"), Dir: getenv("ASSIST_DIR"), MonthlyTokens: getenv("ASSIST_MONTHLY_TOKENS"),
+		Environment: environment(getenv),
 	})
 	if err != nil {
 		return err

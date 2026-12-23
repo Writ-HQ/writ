@@ -49,6 +49,9 @@ func TestCaseAgentPropose(t *testing.T) {
 		"no address":            {in: with(email, map[string]any{"step": "ask_document", "reason": "r"}), setup: func(r *caseRun) { r.person.Emails = nil }, fix: "no email address"},
 		"no reason":             {in: with(email, map[string]any{"step": "update_person"}), fix: "reason"},
 		"bad language":          {in: with(email, map[string]any{"step": "update_person", "reason": "r", "language": "de"}), fix: "language"},
+		"a blank left in":       {in: with(email, map[string]any{"step": "update_person", "reason": "r", "text": "Hello.\n\n[Your Name]"}), fix: "[Your Name]"},
+		"Writ's own case mark":  {in: with(email, map[string]any{"step": "update_person", "reason": "r", "subject": "Re: [Case #7] Passport"})},
+		"all that is missing":   {in: map[string]any{"step": "update_person", "reason": "r"}, fix: "language must be en or fr. subject must be one line of 1 to 200 characters. text must be"},
 		"two-line subject":      {in: with(email, map[string]any{"step": "update_person", "reason": "r", "subject": "a\nb"}), fix: "subject"},
 		"enquiry":               {in: with(email, map[string]any{"step": "agency_enquiry", "reason": "r", "agency_id": agency.ID})},
 		"unknown agency":        {in: with(email, map[string]any{"step": "agency_enquiry", "reason": "r", "agency_id": uuid.New()}), fix: "agency's id"},
@@ -98,5 +101,23 @@ func TestCaseAgentPropose(t *testing.T) {
 	}
 	if _, err := r.propose(t.Context(), b); err == nil {
 		t.Error("proposed twice")
+	}
+}
+
+// The agent is told plainly what has not happened yet, so that it does not
+// wait for an agency nobody wrote to (decision 0100).
+func TestCaseAgentTaskSaysWhatHasNotHappened(t *testing.T) {
+	agency := cases.Agency{ID: uuid.New(), Name: "Passport Program", Email: "desk@example.test", ResponseDays: 15}
+	r := &caseRun{
+		today: time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC), kase: cases.Case{Number: 7, ConsentToAct: cases.ConsentNone},
+		person: contacts.Person{ID: uuid.New(), Emails: []string{"alex@example.test"}}, agencies: []cases.Agency{agency},
+	}
+	const notWritten, notRecorded = "has not written to any agency", "Consent to act is not recorded"
+	if task := r.task(); !strings.Contains(task, notWritten) || !strings.Contains(task, notRecorded) {
+		t.Errorf("task = %s", task)
+	}
+	r.kase.ConsentToAct, r.agencyID = cases.ConsentWritten, &agency.ID
+	if task := r.task(); strings.Contains(task, notWritten) || strings.Contains(task, notRecorded) {
+		t.Errorf("task = %s", task)
 	}
 }
