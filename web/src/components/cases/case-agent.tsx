@@ -4,11 +4,12 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/app/button";
+import { Dialog } from "@/components/app/dialog";
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
 import type { components } from "@/lib/api/schema.gen";
-import { emailSteps, readStep } from "@/lib/cases/agent";
+import { factsToCheck, readStep } from "@/lib/cases/agent";
 
 type Suggestion = components["schemas"]["Suggestion"];
 type Agent = components["schemas"]["CaseAgent"];
@@ -58,6 +59,7 @@ export function CaseAgent({
   const [text, setText] = useState(step?.email?.text ?? "");
   const [note, setNote] = useState(step?.note ?? "");
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [checking, setChecking] = useState(false);
   const [slow, setSlow] = useState(false);
   const state = agent?.state ?? "off";
   const lastRun = agent?.last_run_at ? Date.parse(agent.last_run_at) : 0;
@@ -89,18 +91,22 @@ export function CaseAgent({
     if (step.email) {
       if (subject.trim() !== step.email.subject) edits.subject = subject;
       if (text.trim() !== step.email.text) edits.text = text;
-    } else if (note.trim() !== (step.note ?? "")) {
+    } else if (!step.consent && note.trim() !== (step.note ?? "")) {
       edits.note = note;
     }
-    await approving.run([locale, pending.id, edits], step.email ? t("sent") : t("done"), {
+    await approving.run([locale, pending.id, edits], step.email ? t("sent") : step.consent ? t("consentRecorded") : t("done"), {
       mailbox_required: t("mailboxRequired"),
       mailbox_needs_reconnect: t("mailboxReconnect"),
       validation_failed: t("refused"),
       conflict: t("stale"),
       provider_not_configured: t("noMail"),
     });
+    setChecking(false);
   };
+  // A day without a time, the same in every time zone.
+  const plainDay = (d: string) => format.dateTime(new Date(`${d}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeZone });
+  const facts = step?.email ? factsToCheck(text) : [];
   const decided = steps.filter((s) => s.status !== "pending").slice(0, SHOWN);
 
   return (
@@ -179,6 +185,12 @@ export function CaseAgent({
               </label>
               <p className="text-[13px] text-muted">{t("fromYours")}</p>
             </div>
+          ) : step.consent ? (
+            <div className="mt-3 flex flex-col gap-2">
+              <p className="text-[14px] text-muted">{t("theirWords", { day: plainDay(step.consent.received_on) })}</p>
+              <blockquote className="rounded-lg border border-line bg-white px-3 py-2 text-[15px] leading-[1.55]">{step.consent.quote}</blockquote>
+              <p className="text-[13px] text-muted">{t("consentHint")}</p>
+            </div>
           ) : (
             <div className="mt-3 flex flex-col gap-2">
               <label className="flex flex-col gap-1 text-[14px]">
@@ -208,12 +220,39 @@ export function CaseAgent({
               </Button>
               <Button
                 variant="primary"
-                onClick={() => void doIt()}
-                disabled={approving.pending || (step.email ? !subject.trim() || !text.trim() : !note.trim())}
+                onClick={() => (step.email ? setChecking(true) : void doIt())}
+                disabled={approving.pending || (step.email ? !subject.trim() || !text.trim() : !step.consent && !note.trim())}
               >
-                {emailSteps.includes(step.step) ? t("send") : step.step === "close_case" ? t("close") : t("approve")}
+                {step.email ? t("review") : step.consent ? t("recordConsent") : step.step === "close_case" ? t("close") : t("approve")}
               </Button>
             </div>
+          )}
+          {step.email && (
+            <Dialog
+              open={checking}
+              onOpenChange={(o) => !approving.pending && setChecking(o)}
+              title={t("check.title")}
+              description={step.email.agency ? t("toAgency", { name: step.email.agency, address: step.email.to }) : t("toPerson", { address: step.email.to })}
+            >
+              <div className="text-[15px] leading-[1.55]">
+                <p>{facts.length > 0 ? t("check.facts") : t("check.none")}</p>
+                {facts.length > 0 && (
+                  <ul className="mt-2 flex max-h-60 list-disc flex-col gap-1 overflow-y-auto pl-5">
+                    {facts.map((f) => (
+                      <li key={f}>{f}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="mt-6 flex justify-end gap-2">
+                <Button onClick={() => setChecking(false)} disabled={approving.pending}>
+                  {t("check.back")}
+                </Button>
+                <Button variant="primary" pending={approving.pending} onClick={() => void doIt()}>
+                  {t("send")}
+                </Button>
+              </div>
+            </Dialog>
           )}
         </section>
       )}

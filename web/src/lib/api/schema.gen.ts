@@ -9325,7 +9325,7 @@ export interface components {
             /** @enum {string} */
             outcome: "proposed";
             /** @enum {string} */
-            step: "update_person" | "ask_document" | "agency_enquiry" | "agency_reminder" | "record_reply" | "close_case";
+            step: "update_person" | "ask_document" | "agency_enquiry" | "agency_reminder" | "record_reply" | "record_consent" | "close_case";
             reason: string;
             /** Format: int64 */
             case_number: number;
@@ -9344,6 +9344,14 @@ export interface components {
             status?: "open" | "waiting" | "";
             /** Format: date */
             due_on?: string;
+            /** @description For `record_consent` (decision 0101): the constituent's own words giving consent to act, found in an email filed on the case. Approving records written consent on the case, dated the day the email came. */
+            consent?: {
+                /** Format: uuid */
+                email_id: string;
+                quote: string;
+                /** Format: date */
+                received_on: string;
+            };
         };
         Agency: {
             /** Format: uuid */
