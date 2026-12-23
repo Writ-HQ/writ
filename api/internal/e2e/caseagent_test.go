@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"bytes"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -281,5 +283,65 @@ func TestCaseAgent(t *testing.T) {
 	requireStatus(t, call(t, api, staff, http.MethodPost, casePath(tenant, other.Id)+"/notes", map[string]any{"body": "Called the pension office."}), http.StatusCreated)
 	if n := queuedRuns(t, other.Id); n != 0 {
 		t.Errorf("%d runs queued while paused", n)
+	}
+}
+
+// TestCaseAgentRecordsConsent: the agent finds the constituent's consent in
+// an email, and approving the step records it, dated the day the email came
+// (decision 0101).
+func TestCaseAgentRecordsConsent(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	inserterOf = inserter(t)
+	tm := newTeam(t, api)
+	owner, staff, volunteer := tm.people["owner"], tm.people["staff"], tm.people["volunteer"]
+	tenant := tm.tenant.Id
+	alex := addPerson(t, api, staff, tenant, map[string]any{"first_name": "Alex", "last_name": "Example", "language": "en",
+		"emails": []string{"alex@example.test"}})
+	kase := openCase(t, api, staff, tenant, map[string]any{"person_id": alex.Id, "summary": "Pension stopped"})
+	requireStatus(t, call(t, api, owner, http.MethodPut, assistantsPath(tenant)+"/case_agent", map[string]any{"enabled": true}), http.StatusOK)
+	requireStatus(t, call(t, api, staff, http.MethodPut, agentPath(tenant, kase.Id), map[string]any{"state": "active"}), http.StatusOK)
+
+	address := decode[oapi.CaseMailbox](t, call(t, api, staff, http.MethodGet, tenantPath(tenant)+"/case-mailbox", nil)).Address
+	raw := bytes.ReplaceAll(forwarded("staff@example.test", address, fmt.Sprintf("Fwd: consent [Case #%d]", kase.Number)),
+		[]byte("From Alex Example: my hydro bill is wrong."), []byte("From: Alex Example <alex@example.test>\r\n\r\nYes, you have my permission to act for me."))
+	receive(t, newReceiver(), address, raw, passed)
+	emails := listEmails(t, api, staff, tenant, "?case_id="+kase.Id.String())
+	if len(emails) != 1 {
+		t.Fatalf("%d emails on the case, want 1", len(emails))
+	}
+
+	propose := func() oapi.Suggestion {
+		model := assist.NewStandIn("")
+		model.Script(useTool("propose", map[string]any{"step": "record_consent", "reason": "They said yes.",
+			"email_id": emails[0].Id, "quote": "you have my permission to act for me."}))
+		runCaseAgent(t, caseAgentWorker(model), tenant, kase.Id)
+		return caseSteps(t, api, staff, tenant, kase.Id)[0]
+	}
+	step := propose()
+	consentOf := func() oapi.Case {
+		return decode[oapi.Case](t, call(t, api, staff, http.MethodGet, casePath(tenant, kase.Id), nil))
+	}
+	if c := consentOf(); c.ConsentToAct != oapi.None {
+		t.Errorf("recorded before anyone approved: %s", c.ConsentToAct)
+	}
+	// Volunteers see no steps, so none to approve.
+	requireError(t, call(t, api, volunteer, http.MethodPost, approvePath(tenant, step.Id), nil), http.StatusNotFound, apierror.NotFound)
+	requireStatus(t, call(t, api, staff, http.MethodPost, approvePath(tenant, step.Id), nil), http.StatusOK)
+	c := consentOf()
+	if c.ConsentToAct != oapi.Written || c.ConsentToActOn == nil {
+		t.Fatalf("consent = %s on %v", c.ConsentToAct, c.ConsentToActOn)
+	}
+
+	// Recorded by hand while the step waited: what the person wrote stands.
+	requireStatus(t, call(t, api, staff, http.MethodPatch, casePath(tenant, kase.Id), map[string]any{"consent_to_act": "none"}), http.StatusOK)
+	step = propose()
+	requireStatus(t, call(t, api, staff, http.MethodPatch, casePath(tenant, kase.Id), map[string]any{"consent_to_act": "verbal"}), http.StatusOK)
+	requireStatus(t, call(t, api, staff, http.MethodPost, approvePath(tenant, step.Id), nil), http.StatusOK)
+	if c := consentOf(); c.ConsentToAct != oapi.Verbal {
+		t.Errorf("consent = %s, want what was recorded by hand", c.ConsentToAct)
+	}
+
+	if audit := strings.Join(auditActions(t, tenant, owner), "\n"); strings.Contains(audit, "permission to act") {
+		t.Errorf("the email's words are in the audit log:\n%s", audit)
 	}
 }

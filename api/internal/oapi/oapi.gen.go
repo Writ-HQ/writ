@@ -1203,6 +1203,7 @@ const (
 	AgencyReminder CaseStepBodyStep = "agency_reminder"
 	AskDocument    CaseStepBodyStep = "ask_document"
 	CloseCase      CaseStepBodyStep = "close_case"
+	RecordConsent  CaseStepBodyStep = "record_consent"
 	RecordReply    CaseStepBodyStep = "record_reply"
 	UpdatePerson   CaseStepBodyStep = "update_person"
 )
@@ -1217,6 +1218,8 @@ func (e CaseStepBodyStep) Valid() bool {
 	case AskDocument:
 		return true
 	case CloseCase:
+		return true
+	case RecordConsent:
 		return true
 	case RecordReply:
 		return true
@@ -5896,9 +5899,16 @@ type CaseStatus string
 
 // CaseStepBody A `case_agent` suggestion's body (decision 0098): one proposed step on a case.
 type CaseStepBody struct {
-	CaseNumber int64               `json:"case_number"`
-	DueOn      *openapi_types.Date `json:"due_on,omitempty"`
-	Email      *struct {
+	CaseNumber int64 `json:"case_number"`
+
+	// Consent For `record_consent` (decision 0101): the constituent's own words giving consent to act, found in an email filed on the case. Approving records written consent on the case, dated the day the email came.
+	Consent *struct {
+		EmailId    openapi_types.UUID `json:"email_id"`
+		Quote      string             `json:"quote"`
+		ReceivedOn openapi_types.Date `json:"received_on"`
+	} `json:"consent,omitempty"`
+	DueOn *openapi_types.Date `json:"due_on,omitempty"`
+	Email *struct {
 		Agency   *string                   `json:"agency,omitempty"`
 		AgencyId *openapi_types.UUID       `json:"agency_id,omitempty"`
 		Language CaseStepBodyEmailLanguage `json:"language"`

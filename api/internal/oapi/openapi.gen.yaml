@@ -19049,7 +19049,7 @@ components:
           enum: [proposed]
         step:
           type: string
-          enum: [update_person, ask_document, agency_enquiry, agency_reminder, record_reply, close_case]
+          enum: [update_person, ask_document, agency_enquiry, agency_reminder, record_reply, record_consent, close_case]
         reason:
           type: string
         case_number:
@@ -19081,6 +19081,23 @@ components:
         due_on:
           type: string
           format: date
+        consent:
+          type: object
+          description: >-
+            For `record_consent` (decision 0101): the constituent's own
+            words giving consent to act, found in an email filed on the
+            case. Approving records written consent on the case, dated the
+            day the email came.
+          required: [email_id, quote, received_on]
+          properties:
+            email_id:
+              type: string
+              format: uuid
+            quote:
+              type: string
+            received_on:
+              type: string
+              format: date
     Agency:
       type: object
       required: [id, name, email, response_days, created_at, updated_at]

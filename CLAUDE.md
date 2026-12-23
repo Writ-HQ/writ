@@ -1005,7 +1005,11 @@ email the person, write to or remind an agency from the workspace's list
 only with consent to act), record a reply, close the case, or wait.
 Each step is approved by a person (edits subject, text, note); emails go
 from the approver's own mailbox, at most three a case a week, five steps
-a day. See /docs/decisions/0098.
+a day. See /docs/decisions/0098. It also
+proposes recording consent to act (`record_consent`) from the
+constituent's own words in a filed email, and the web app asks for a last
+look at an email's dates and amounts before it goes. See
+/docs/decisions/0101.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

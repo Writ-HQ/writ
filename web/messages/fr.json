@@ -2944,6 +2944,7 @@
           "agency_enquiry": "Écrire à un organisme",
           "agency_reminder": "Relancer un organisme",
           "record_reply": "Inscrire une réponse",
+          "record_consent": "Inscrire son consentement",
           "close_case": "Fermer le dossier"
         },
         "why": "Pourquoi : {reason}",
@@ -2968,7 +2969,18 @@
         "send": "Approuver et envoyer",
         "close": "Approuver et fermer",
         "approve": "Approuver",
-        "sent": "Courriel mis en file depuis votre boîte.",
+        "review": "Vérifier et envoyer",
+        "recordConsent": "Inscrire le consentement",
+        "consentRecorded": "Consentement inscrit au dossier.",
+        "theirWords": "Ses mots, dans le courriel reçu le {day} :",
+        "consentHint": "Ceci inscrit au dossier un consentement écrit à agir, daté de ce jour. Inscrivez-le seulement si ces mots donnent clairement la permission au bureau.",
+        "check": {
+          "title": "Envoyer ce courriel?",
+          "facts": "Vérifiez ces dates et ces montants dans le dossier :",
+          "none": "Le message ne donne ni date ni montant. Relisez-le une dernière fois avant l’envoi.",
+          "back": "Revenir"
+        },
+        "sent": "Envoi en cours depuis votre boîte.",
         "done": "Étape faite.",
         "mailboxRequired": "Connectez d’abord votre propre boîte : les courriels de l’agent en partent.",
         "mailboxReconnect": "Votre boîte doit être reconnectée avant cet envoi.",

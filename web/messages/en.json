@@ -2944,6 +2944,7 @@
           "agency_enquiry": "Write to an agency",
           "agency_reminder": "Remind an agency",
           "record_reply": "Record a reply",
+          "record_consent": "Record their consent",
           "close_case": "Close the case"
         },
         "why": "Why: {reason}",
@@ -2968,7 +2969,18 @@
         "send": "Approve and send",
         "close": "Approve and close",
         "approve": "Approve",
-        "sent": "Email queued from your mailbox.",
+        "review": "Check and send",
+        "recordConsent": "Record consent",
+        "consentRecorded": "Consent recorded on the case.",
+        "theirWords": "Their words, in the email received {day}:",
+        "consentHint": "This records written consent to act on the case, dated that day. Record it only if these words clearly give the office permission.",
+        "check": {
+          "title": "Send this email?",
+          "facts": "Check these dates and amounts against the case:",
+          "none": "The message gives no dates or amounts. Read it once more before it goes.",
+          "back": "Go back"
+        },
+        "sent": "Sending from your mailbox now.",
         "done": "Step done.",
         "mailboxRequired": "Connect your own mailbox first: the agent's emails go from it.",
         "mailboxReconnect": "Your mailbox needs connecting again before this can be sent.",
