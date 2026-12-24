@@ -3246,7 +3246,11 @@ paths:
         and answers once they are done or refused. Each is done at most
         once, however often this is called: an item already done stays as
         it is. One that fails says why and may be sent again. Items not
-        sent wait. 409 `conflict` once the plan is over (7 days).
+        sent wait. An email is queued to go from the caller's own mailbox,
+        never Writ's address. 409 `conflict` once the plan is over (7 days);
+        with an email among the items and nothing done, 409
+        `mailbox_required` or `mailbox_needs_reconnect`, or 503
+        `provider_not_configured` where mailboxes are not set up.
       tags: [assistants]
       requestBody:
         required: true
@@ -20444,25 +20448,37 @@ components:
           type: boolean
     AskPlanItem:
       type: object
-      required: [id, kind, status, text, person_id, case_id, case_number, about, assignee_id, due_on, filter, matches, problem, made_id]
+      required: [id, kind, status, text, subject, to, person_id, case_id, case_number, about, assignee_id, due_on, filter, matches, problem, made_id]
       properties:
         id:
           type: string
           format: uuid
         kind:
           type: string
-          description: "`task`, a note on a case, or a list of people that updates itself."
-          enum: [task, case_note, list]
+          description: >-
+            `task`, a note on a case, a list of people that updates itself, or
+            an `email` to one person from the caller's own mailbox.
+          enum: [task, case_note, list, email]
         status:
           type: string
-          enum: [proposed, done, failed]
+          description: >-
+            `done` for an email means queued to go. `left_out` is someone who
+            may not be emailed, for the reason in `problem`: it cannot be
+            approved.
+          enum: [proposed, done, failed, left_out]
         text:
           type: string
-          description: The task's title, the note, or the list's name.
+          description: The task's title, the note, the list's name, or the email's text. Empty when left out.
+        subject:
+          type: [string, "null"]
+          description: The email's subject.
+        to:
+          type: [string, "null"]
+          description: The address the email goes to.
         person_id:
           type: [string, "null"]
           format: uuid
-          description: Who a task is about.
+          description: Who a task is about, or an email is for.
         case_id:
           type: [string, "null"]
           format: uuid
@@ -20489,14 +20505,17 @@ components:
           description: How many people the list had when it was proposed.
         problem:
           type: [string, "null"]
-          enum: [gone, assignee, name_taken, bad_text, null]
+          enum: [gone, assignee, name_taken, bad_text, refuses_email, bounced, no_address, mailbox, null]
           description: >-
-            Why it failed: the person or case is `gone`, the `assignee` may
-            not take tasks, a list has that name, or the text will not do (`bad_text`).
+            Why it failed or was left out: the person or case is `gone`, the
+            `assignee` may not take tasks, a list has that name, the text will
+            not do (`bad_text`), they opted out of email (`refuses_email`), their address
+            `bounced` or drew a complaint, they have none, or it is no longer
+            theirs (`no_address`), or the caller's `mailbox` stopped working.
         made_id:
           type: [string, "null"]
           format: uuid
-          description: The task, note or list it made.
+          description: The task, note, list or queued email it made.
     AskPlanApproval:
       type: object
       required: [items]
@@ -20516,6 +20535,11 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 10000
+              subject:
+                type: string
+                minLength: 1
+                maxLength: 200
+                description: For an email, which needs one.
               assignee_id:
                 type: [string, "null"]
                 format: uuid

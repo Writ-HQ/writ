@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -23,12 +24,14 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/cases"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
+	"github.com/Writ-HQ/writ/api/internal/mailboxes"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
 // Ask Writ's plans (decision 0103): with an answer, the agent may prepare
-// tasks, notes on cases and saved lists. It does none of it. The member
+// tasks, notes on cases, saved lists and emails (askemail.go, decision
+// 0104). It does none of it. The member
 // who asked chooses, changes and approves the items, and each is then
 // done by its own module, as them.
 
@@ -44,9 +47,10 @@ const (
 
 // The kinds of a plan's items.
 const (
-	PlanTask = "task"
-	PlanNote = "case_note"
-	PlanList = "list"
+	PlanTask  = "task"
+	PlanNote  = "case_note"
+	PlanList  = "list"
+	PlanEmail = "email"
 )
 
 // The states of a plan's item.
@@ -54,6 +58,8 @@ const (
 	PlanProposed = "proposed"
 	PlanDone     = "done"
 	PlanFailed   = "failed"
+	// PlanLeftOut is someone who may not be emailed.
+	PlanLeftOut = "left_out"
 )
 
 // Why an item failed.
@@ -77,6 +83,8 @@ type PlanServices struct {
 	People *contacts.Service
 	Cases  *cases.Service
 	Tasks  *tasks.Service
+	// Mail sends from the approver's own mailbox; nil without mailboxes.
+	Mail *mailboxes.Service
 }
 
 // WithPlans gives the service what approving a plan needs.
@@ -90,11 +98,13 @@ type PlanItem struct {
 	ID     uuid.UUID
 	Kind   string
 	Status string
-	// Text is a task's title, a note, or a list's name.
-	Text       string
-	PersonID   *uuid.UUID
-	CaseID     *uuid.UUID
-	CaseNumber int64
+	// Text is a task's title, a note, a list's name or an email's text.
+	Text string
+	// Subject and To are an email's.
+	Subject, To string
+	PersonID    *uuid.UUID
+	CaseID      *uuid.UUID
+	CaseNumber  int64
 	// About is the person's name or the case's summary.
 	About      string
 	AssigneeID *uuid.UUID
@@ -117,6 +127,7 @@ type Plan struct {
 type PlanEdit struct {
 	ID         uuid.UUID
 	Text       string
+	Subject    string
 	AssigneeID *uuid.UUID
 	DueOn      *time.Time
 }
@@ -124,8 +135,13 @@ type PlanEdit struct {
 func planItem(r assistdb.AskPlanItem) (PlanItem, error) {
 	out := PlanItem{ID: r.ID, Kind: r.Kind, Status: r.Status, Text: r.Text, PersonID: idOrNil(r.PersonID), CaseID: idOrNil(r.CaseID),
 		CaseNumber: r.CaseNumber.Int64, About: r.About, AssigneeID: idOrNil(r.AssigneeID), DueOn: r.DueOn, Matches: r.Matches.Int64, MadeID: idOrNil(r.MadeID)}
-	if r.Problem != nil {
-		out.Problem = *r.Problem
+	for _, f := range []struct {
+		from *string
+		to   *string
+	}{{r.Problem, &out.Problem}, {r.Subject, &out.Subject}, {r.ToAddress, &out.To}} {
+		if f.from != nil {
+			*f.to = *f.from
+		}
 	}
 	if r.Filter != nil {
 		if err := json.Unmarshal(r.Filter, &out.Filter); err != nil {
@@ -183,7 +199,7 @@ func (s *Service) ApprovePlan(ctx context.Context, user auth.User, m tenants.Mem
 	}
 	sent := make(map[uuid.UUID]PlanEdit, len(edits))
 	for _, e := range edits {
-		e.Text = strings.TrimSpace(e.Text)
+		e.Text, e.Subject = strings.TrimSpace(e.Text), strings.TrimSpace(e.Subject)
 		if n := utf8.RuneCountInString(e.Text); n < 1 || n > maxPlanText || !utf8.ValidString(e.Text) || strings.ContainsRune(e.Text, 0) {
 			return AskConversation{}, ErrBadPlan
 		}
@@ -243,9 +259,18 @@ func (s *Service) takePlan(ctx context.Context, tx pgx.Tx, user auth.User, m ten
 		if it.Status == PlanDone {
 			continue
 		}
+		if it.Status == PlanLeftOut {
+			return nil, ErrBadPlan
+		}
 		change := assistdb.ChangeAskPlanItemParams{ID: it.ID, Text: e.Text}
 		if it.Kind == PlanTask {
 			change.AssigneeID, change.DueOn = nullID(cmp.Or(e.AssigneeID, &user.ID)), e.DueOn
+		}
+		if it.Kind == PlanEmail {
+			if n := utf8.RuneCountInString(e.Subject); n < 1 || n > mailboxes.MaxSubject || !utf8.ValidString(e.Subject) || strings.ContainsFunc(e.Subject, unicode.IsControl) {
+				return nil, ErrBadPlan
+			}
+			change.Subject = &e.Subject
 		}
 		if err := q.ChangeAskPlanItem(ctx, change); err != nil {
 			return nil, err
@@ -259,6 +284,12 @@ func (s *Service) takePlan(ctx context.Context, tx pgx.Tx, user auth.User, m ten
 	}
 	if len(todo) == 0 {
 		return nil, nil
+	}
+	if counts[PlanEmail] != nil {
+		// Said before anything is done, not once for each email.
+		if err := s.plans.Mail.ReadyTx(ctx, tx, user.ID); err != nil {
+			return nil, mailFailure(err)
+		}
 	}
 	return todo, audit.Record(ctx, tx, audit.Event{
 		TenantID: m.Tenant.ID, ActorUserID: user.ID, Action: "assistant.plan_approved", EntityType: "ask_conversation", EntityID: conversationID,
@@ -309,6 +340,8 @@ func (s *Service) makePlanItem(ctx context.Context, tx pgx.Tx, user auth.User, m
 	case PlanList:
 		made, err := s.plans.People.CreateListTx(ctx, tx, user, m, it.Text, *it.Filter)
 		return made.ID, err
+	case PlanEmail:
+		return s.sendPlanEmail(ctx, tx, user, m, it)
 	}
 	return uuid.Nil, fmt.Errorf("assist: a plan's item of kind %q", it.Kind)
 }
@@ -343,7 +376,7 @@ func planProblem(err error) string {
 	case errors.As(err, &note):
 		return PlanBadText
 	}
-	return ""
+	return emailProblem(err)
 }
 
 // What a question asks to have prepared: something to make, and what. The
@@ -375,6 +408,9 @@ func anyWord(alternatives string) *regexp.Regexp {
 // asksFor is the kinds of item a question asks to have prepared.
 func asksFor(question string) map[string]bool {
 	out := map[string]bool{}
+	if asksForEmail(question) {
+		out[PlanEmail] = true
+	}
 	if !toMake.MatchString(question) {
 		return out
 	}
@@ -484,6 +520,9 @@ func (r *askRun) planTool(people map[string]any) Tool {
 			"name": str("A short name."), "people": object(who),
 		}, "name", "people")}
 	}
+	if r.may[PlanEmail] {
+		kinds["emails"] = emailsTool()
+	}
 	return Tool{
 		Name: "propose_plan", Description: "Prepare what they asked for, for them to check and approve. It does nothing by itself. Call it once with everything, then call answer.",
 		InputSchema: object(kinds), Call: r.propose,
@@ -508,18 +547,19 @@ func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, er
 			Name   string    `json:"name"`
 			People askPeople `json:"people"`
 		} `json:"lists"`
+		Emails []planMessage `json:"emails"`
 	}
 	if err := toolInput(input, &in); err != nil {
 		return "", err
 	}
-	n := len(in.Tasks) + len(in.Notes) + len(in.Lists)
+	n := len(in.Tasks) + len(in.Notes) + len(in.Lists) + len(in.Emails)
 	if n == 0 {
-		return "", &ToolError{Message: "The plan is empty: give tasks, notes or lists. A list needs a name and filters in people, and may be empty today."}
+		return "", &ToolError{Message: "The plan is empty: give tasks, notes, lists or emails. A list needs a name and filters in people, and may be empty today."}
 	}
 	if n > PlanItems {
 		return "", &ToolError{Message: fmt.Sprintf("A plan holds at most %d items. Prepare the ones that matter most and say so.", PlanItems)}
 	}
-	if len(in.Tasks) > 0 && !r.may[PlanTask] || len(in.Notes) > 0 && !r.may[PlanNote] || len(in.Lists) > 0 && !r.may[PlanList] {
+	if len(in.Tasks) > 0 && !r.may[PlanTask] || len(in.Notes) > 0 && !r.may[PlanNote] || len(in.Lists) > 0 && !r.may[PlanList] || len(in.Emails) > 0 && !r.may[PlanEmail] {
 		return "", &ToolError{Message: "Prepare only what they asked for."}
 	}
 	plan := make([]PlanItem, 0, n)
@@ -551,6 +591,26 @@ func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, er
 		}
 		plan = append(plan, it)
 	}
+	written := map[uuid.UUID]bool{}
+	var leftOut []map[string]string
+	for i, e := range in.Emails {
+		if r.crowd && len(e.To) >= PlanItems {
+			return "", tooManyToEmail
+		}
+		items, err := r.planEmails(ctx, e, written)
+		if err != nil {
+			return "", inItem("emails", i, err)
+		}
+		for _, it := range items {
+			if it.Status == PlanLeftOut {
+				leftOut = append(leftOut, map[string]string{"person": r.refOf[*it.PersonID], "why": leftOutWhy[it.Problem]})
+			}
+		}
+		plan = append(plan, items...)
+	}
+	if len(plan) > PlanItems {
+		return "", tooManyToEmail
+	}
 	r.plan = plan
 	people := make([]int64, 0, len(in.Lists))
 	for _, it := range plan {
@@ -558,10 +618,19 @@ func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, er
 			people = append(people, it.Matches)
 		}
 	}
-	return r.result(map[string]any{
-		"prepared": n, "tasks": len(in.Tasks), "notes": len(in.Notes), "lists": len(in.Lists), "people_in_each_list": people,
+	out := map[string]any{
+		"prepared": len(plan) - len(leftOut), "tasks": len(in.Tasks), "notes": len(in.Notes), "lists": len(in.Lists), "people_in_each_list": people,
 		"state": "not done: waiting for their approval",
-	})
+	}
+	if len(in.Emails) > 0 {
+		out["emails"], out["left_out"] = len(written)-len(leftOut), leftOut
+	}
+	return r.result(out)
+}
+
+// leftOutWhy tells the model why someone gets no email.
+var leftOutWhy = map[string]string{
+	PlanRefusesEmail: "they opted out of email", PlanBounced: "mail to their address bounced", PlanNoAddress: "they have no email address",
 }
 
 // inItem says which item a mistake is in.
@@ -772,11 +841,11 @@ var caseTwice = regexp.MustCompile(`(?i)\b(case|dossier) (?:case|dossier) (\d)`)
 var (
 	// claimed is an answer saying that work is done. Nothing is, until the
 	// member approves it.
-	claimed = regexp.MustCompile(`(?i)\b(?:I|we)(?: have|['’]ve)?(?: now| just| also| then| already)? (?:added|created|made|saved|assigned|recorded|set up)\b|\bj['’]ai (?:aussi |également )?(?:ajout|cré|enregistr|assign)\p{L}*`)
+	claimed = regexp.MustCompile(`(?i)\b(?:I|we)(?: have|['’]ve)?(?: now| just| also| then| already)? (?:added|created|made|saved|assigned|recorded|set up|sent|e-?mailed|notified|informed)\b|\bj['’]ai (?:aussi |également )?(?:ajout|cré|enregistr|assign|envoy|avis|inform)\p{L}*`)
 	// claimedOf says it of what a plan holds.
-	claimedOf = regexp.MustCompile(`(?i)\b(?:has|have) been (?:successfully )?(?:added|created|made|saved|assigned|recorded|set up)\b|(?:,|\band) (?:saved|created|added|made) (?:a|an|the|you|your)\b|\b(?:a|ont) été (?:ajout|cré|enregistr|assign)\p{L}*`)
+	claimedOf = regexp.MustCompile(`(?i)\b(?:has|have) been (?:successfully )?(?:added|created|made|saved|assigned|recorded|set up|sent|e-?mailed|notified)\b|(?:,|\band) (?:saved|created|added|made) (?:a|an|the|you|your)\b|\b(?:a|ont) été (?:ajout|cré|enregistr|assign|envoy)\p{L}*`)
 	// prepared is an answer offering a plan.
-	prepared = regexp.MustCompile(`(?i)\bI(?: have|['’]ve) (?:prepared|drafted)\b|\bj['’]ai (?:préparé|rédigé)|\b(?:for|awaits?|needs?|waiting for) your (?:approval|review)\b|\bapprove (?:it|them) below\b|votre approbation`)
+	prepared = regexp.MustCompile(`(?i)\bI(?: have|['’]ve) (?:prepared|drafted|written)\b|\bj['’]ai (?:préparé|rédigé)|\b(?:for|awaits?|needs?|waiting for) your (?:approval|review)\b|\bapprove (?:it|them) below\b|votre approbation`)
 )
 
 // checkClaims refuses an answer that says more was done than was.
@@ -789,7 +858,7 @@ func (r *askRun) checkClaims(text string) error {
 	case said != "" && len(r.plan) > 0:
 		return &ToolError{Message: fmt.Sprintf("You wrote %q, but nothing is done until they approve it. Say that you prepared it, for them to approve below.", said)}
 	case said != "":
-		return &ToolError{Message: fmt.Sprintf("You wrote %q, but nothing was done. To prepare a task, a note or a list, call propose_plan first; for anything else, say that you cannot do that.", said)}
+		return &ToolError{Message: fmt.Sprintf("You wrote %q, but nothing was done. To prepare a task, a note, a list or an email, call propose_plan first; for anything else, say that you cannot do that.", said)}
 	}
 	if said := prepared.FindString(text); said != "" && len(r.plan) == 0 {
 		return &ToolError{Message: fmt.Sprintf("You wrote %q, but there is no plan. Call propose_plan first, then answer.", said)}
@@ -813,10 +882,10 @@ func (r *askRun) checkUndone(text string) error {
 	if len(r.plan) > 0 {
 		// All it asked for, or some of it?
 		asked := asksFor(r.question)
-		for _, k := range []struct{ kind, name string }{{PlanTask, "task"}, {PlanNote, "note"}, {PlanList, "list"}} {
+		for _, k := range []struct{ kind, name string }{{PlanTask, " task"}, {PlanNote, " note"}, {PlanList, " list"}, {PlanEmail, "n email"}} {
 			if asked[k.kind] && !slices.ContainsFunc(r.plan, func(it PlanItem) bool { return it.Kind == k.kind }) {
 				r.undoneDoubt = true
-				return &ToolError{Message: fmt.Sprintf("They also asked for a %s, and your plan has none. Call propose_plan again with everything, or say in your answer that you cannot prepare it, and why.", k.name)}
+				return &ToolError{Message: fmt.Sprintf("They also asked for a%s, and your plan has none. Call propose_plan again with everything, or say in your answer that you cannot prepare it, and why.", k.name)}
 			}
 		}
 		return nil
@@ -836,7 +905,13 @@ func (r *askRun) checkUndone(text string) error {
 func planParams(a AskArgs, position int, it PlanItem) (assistdb.AddAskPlanItemParams, error) {
 	p := assistdb.AddAskPlanItemParams{
 		ConversationID: a.ConversationID, MessageID: a.MessageID, Position: int32(position), Kind: it.Kind, Text: it.Text, //nolint:gosec // at most PlanItems
-		About: it.About, DueOn: it.DueOn, PersonID: nullID(it.PersonID), AssigneeID: nullID(it.AssigneeID),
+		About: it.About, DueOn: it.DueOn, PersonID: nullID(it.PersonID), AssigneeID: nullID(it.AssigneeID), Status: cmp.Or(it.Status, PlanProposed),
+	}
+	if it.Problem != "" {
+		p.Problem = &it.Problem
+	}
+	if it.To != "" {
+		p.Subject, p.ToAddress = &it.Subject, &it.To
 	}
 	if it.CaseID != nil {
 		p.CaseID, p.CaseNumber = nullID(it.CaseID), pgtype.Int8{Int64: it.CaseNumber, Valid: true}
@@ -853,7 +928,7 @@ func planParams(a AskArgs, position int, it PlanItem) (assistdb.AddAskPlanItemPa
 
 // planSoFar tells the model what it prepared with an earlier answer.
 func (r *askRun) planSoFar(rows []assistdb.AskPlanItem) string {
-	lines := make([]string, len(rows))
+	lines, words := make([]string, len(rows)), 0
 	for i, it := range rows {
 		line := fmt.Sprintf("%s %q", strings.ReplaceAll(it.Kind, "_", " "), clip(it.Text, askLabel))
 		if it.PersonID.Valid {
@@ -870,7 +945,15 @@ func (r *askRun) planSoFar(rows []assistdb.AskPlanItem) string {
 		if it.DueOn != nil {
 			line += ", due_on " + it.DueOn.Format(time.DateOnly)
 		}
-		if it.Status == PlanDone {
+		if it.Subject != nil {
+			// The words, to change them; one like it is enough.
+			if words++; words <= 2 {
+				line = fmt.Sprintf("email, subject %q, text %q%s", *it.Subject, clip(it.Text, askEmailShown), strings.TrimPrefix(line, fmt.Sprintf("email %q", clip(it.Text, askLabel))))
+			}
+		}
+		if it.Status == PlanLeftOut {
+			line += " - left out: " + leftOutWhy[*it.Problem]
+		} else if it.Status == PlanDone {
 			line += " - approved and done"
 		} else {
 			line += " - not done"

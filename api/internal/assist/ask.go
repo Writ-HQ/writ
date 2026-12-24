@@ -22,6 +22,7 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/database"
 	"github.com/Writ-HQ/writ/api/internal/geo"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
 	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 	"github.com/Writ-HQ/writ/api/internal/timeline"
@@ -382,7 +383,7 @@ func (w *AskWorker) Work(ctx context.Context, job *river.Job[AskArgs]) error {
 		}
 		var out Outcome
 		out, err = Agent{
-			Model: metered, Size: Strong, System: askInstructions(len(run.may) > 0), Tools: run.tools(), MaxSteps: askSteps, MaxTokens: askMaxTokens,
+			Model: metered, Size: Strong, System: askInstructions(run.may), Tools: run.tools(), MaxSteps: askSteps, MaxTokens: askMaxTokens,
 		}.Run(ctx, task)
 		if err == nil && run.answer == "" {
 			// It answered in plain words instead of through the tool: the
@@ -480,6 +481,13 @@ func (w *AskWorker) prepare(ctx context.Context, user auth.User, m tenants.Membe
 			return assistdb.New(tx).SetAskSteps(ctx, assistdb.SetAskStepsParams{ID: last.ID, Steps: steps})
 		})
 	}
+	r.bounced = func(ctx context.Context, address string) (out bool, err error) {
+		err = database.WithTenant(ctx, w.DB, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+			out, err = messaging.Suppressed(ctx, tx, m.Tenant.ID, address)
+			return err
+		})
+		return out, err
+	}
 	var err error
 	if r.team, _, err = pages(askListPages, func(cursor string) ([]tenants.Member, string, error) {
 		return w.Services.Tenants.ListMembers(ctx, user, m, cursor, tenants.MaxPageSize)
@@ -514,11 +522,10 @@ func (w *AskWorker) prepare(ctx context.Context, user auth.User, m tenants.Membe
 		return nil, "", err
 	}
 	var team, topics, tags, fields []string
-	me := ""
 	for _, t := range r.team {
 		team = append(team, t.DisplayName)
 		if t.UserID == user.ID {
-			me = t.DisplayName
+			r.me = t.DisplayName
 		}
 	}
 	for _, t := range r.topics {
@@ -538,6 +545,9 @@ func (w *AskWorker) prepare(ctx context.Context, user auth.User, m tenants.Membe
 	list("Case topics", topics)
 	list("Tags on people", tags)
 	list("Custom fields on people", fields)
+	if r.may[PlanEmail] {
+		list("The workspace's own name", []string{m.Tenant.Name})
+	}
 	if riding != nil {
 		list("The workspace's own riding", []string{riding.NameEN + " (" + riding.Set.Level + ")"})
 	}
@@ -567,7 +577,7 @@ func (w *AskWorker) prepare(ctx context.Context, user auth.User, m tenants.Membe
 			b.WriteString("The plan you prepared with it:\n" + Untrusted(r.planSoFar(with)) + "\n")
 		}
 	}
-	fmt.Fprintf(&b, "\nThe question now, from %q on the team:\n%s", me, last.Question)
+	fmt.Fprintf(&b, "\nThe question now, from %q on the team:\n%s", r.me, last.Question)
 	task := b.String()
 	r.sawNumbers(task)
 	// Beside the question, where a model minds it most.
@@ -602,7 +612,7 @@ func languageOf(question string) string {
 
 const (
 	askReminderReads = "If it asks you to send, change, add or delete something, begin by saying that you cannot do that yet."
-	askReminderPlans = "Look up what you need, call propose_plan with only what it asks for, its titles, notes and list names written in %s, then answer. If it also asks you to send, change or delete something, or to close a case, begin by saying that you cannot do that yet."
+	askReminderPlans = "Look up what you need, call propose_plan with only what it asks for, its titles, notes and list names written in %s, then answer. If it also asks you to change or delete something, or to close a case, begin by saying that you cannot do that yet."
 )
 
 const askReminder = `
@@ -611,8 +621,11 @@ Before you answer: write in %s, and name each case, person and task you mention 
 
 // askInstructions are the system prompt: with how to prepare work only when
 // the question asks for some.
-func askInstructions(plans bool) string {
-	if plans {
+func askInstructions(may map[string]bool) string {
+	switch {
+	case may[PlanEmail]:
+		return fmt.Sprintf(askSystem, askPreparesEmail, strings.TrimSuffix(askPreparing, "\n")+askEmailing)
+	case len(may) > 0:
 		return fmt.Sprintf(askSystem, askPrepares, askPreparing)
 	}
 	return fmt.Sprintf(askSystem, askOnlyReads, "")
@@ -622,6 +635,15 @@ const (
 	askOnlyReads = `- You cannot send, change, add, delete or export anything. If asked to, your answer must begin by saying that you cannot do that yet. Then give what you found that helps.`
 
 	askPrepares = `- You do nothing yourself. You can prepare tasks, notes on cases and saved lists of people with propose_plan, for the person asking to approve. You cannot email, change, delete or export anything, open or close a case, or add a person. If asked to, your answer must begin by saying that you cannot do that yet. Then give what you found that helps.`
+
+	askPreparesEmail = `- You do nothing yourself. With propose_plan you can prepare emails to people in the records, and tasks, notes on cases and saved lists of people, for the person asking to approve. You cannot send a mailing or a text message, write to an agency, change, delete or export anything, open or close a case, or add a person. If asked to, your answer must begin by saying that you cannot do that yet. Then give what you found that helps.`
+
+	askEmailing = `- Emails: write one message for everyone who should be told the same, and put everyone's ref in "to": their case's ref when it is about their case. Write another message only for people who need different words. Write {first_name} for each one's name, {case_number} for the number of their case, and end with {my_name} and the workspace's name. Writ fills those in and sends one email a person.
+- Write the message in English and in French when any of them speaks French: each person gets it in their own language.
+- Say in it what the person asking told you to say, politely and in a few sentences. Do not add news, promises, dates or reasons of your own. The records hold notes meant only for the team: put nothing from them in an email unless asked to.
+- The tool leaves out anyone who opted out of email or has no address, and says who. Say in your answer who was left out.
+
+`
 
 	askPreparing = `How to prepare work:
 - Prepare only what the question asks for, nothing more. Give a due date or someone else to do a task only if they did. A day they give is when the tasks are due: do not search cases by it.

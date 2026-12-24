@@ -1,0 +1,350 @@
+package assist
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/contacts"
+	"github.com/Writ-HQ/writ/api/internal/mailboxes"
+	"github.com/Writ-HQ/writ/api/internal/messaging"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
+)
+
+// Emails in Ask Writ's plans (decision 0104). The agent writes a message
+// once in each language and says whom it is for; Writ makes one email a
+// person out of it, in their language, with their name and case number.
+// Whoever asked reads, changes and approves them, and each goes from
+// their own mailbox.
+
+// Why someone was left out, or an email failed.
+const (
+	PlanRefusesEmail = "refuses_email"
+	PlanBounced      = "bounced"
+	PlanNoAddress    = "no_address"
+	PlanMailbox      = "mailbox"
+)
+
+var (
+	errRefusesEmail = errors.New("assist: they opted out of email")
+	errBounced      = errors.New("assist: mail to their address bounced")
+)
+
+// planMessage is a message as the agent writes it.
+type planMessage struct {
+	To        []string `json:"to"`
+	SubjectEN string   `json:"subject_en"`
+	TextEN    string   `json:"text_en"`
+	SubjectFR string   `json:"subject_fr"`
+	TextFR    string   `json:"text_fr"`
+}
+
+func emailsTool() map[string]any {
+	return map[string]any{"type": "array", "items": object(map[string]any{
+		"to": map[string]any{"type": "array", "items": map[string]any{"type": "string"},
+			"description": "Everyone this message is for: the ref of each one's case, such as case:12, or person:3 when it is about no case."},
+		"subject_en": str("The subject in English."), "text_en": str("The whole email in English, from the greeting to {my_name}."),
+		"subject_fr": str("The subject in French."), "text_fr": str("The same email in French."),
+	}, "to")}
+}
+
+// recipient is someone a message is for, with the cases it is about.
+type recipient struct {
+	person contacts.Person
+	ref    string
+	cases  []AskRecord
+}
+
+// planEmails makes one email a person out of a message. Someone who may
+// not be emailed is left out, with why. already are those the plan's
+// other messages are for.
+func (r *askRun) planEmails(ctx context.Context, in planMessage, already map[uuid.UUID]bool) ([]PlanItem, error) {
+	who, err := r.recipients(ctx, in.To)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]PlanItem, 0, len(who))
+	for _, to := range who {
+		if already[to.person.ID] {
+			return nil, &ToolError{Message: fmt.Sprintf("%s is in two messages. Write each person one email.", to.ref)}
+		}
+		already[to.person.ID] = true
+		it := PlanItem{Kind: PlanEmail, Status: PlanProposed, PersonID: &to.person.ID, About: r.known[to.ref].Label}
+		if len(to.cases) > 0 {
+			it.CaseID, it.CaseNumber = &to.cases[0].ID, refNumber(to.cases[0].Ref)
+		}
+		if it.To, it.Problem, err = r.addressFor(ctx, to.person); err != nil {
+			return nil, err
+		}
+		if it.Problem != "" {
+			it.Status = PlanLeftOut
+			out = append(out, it)
+			continue
+		}
+		if it.Subject, it.Text, err = r.writeTo(to, in); err != nil {
+			return nil, err
+		}
+		out = append(out, it)
+	}
+	return out, nil
+}
+
+// recipients reads refs of cases and people, each person once.
+func (r *askRun) recipients(ctx context.Context, refs []string) ([]*recipient, error) {
+	if len(refs) == 0 {
+		return nil, &ToolError{Message: "to is empty: give the ref of each case or person it is for."}
+	}
+	var out []*recipient
+	for _, ref := range refs {
+		person, err := r.resolve("person", ref)
+		var about *AskRecord
+		if err != nil {
+			c, err := r.caseOf(ctx, ref)
+			if err != nil {
+				return nil, err
+			}
+			p, ok, err := r.personOf(ctx, c)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				return nil, &ToolError{Message: c.Ref + " is for someone whose record is deleted. Leave it out, and say so."}
+			}
+			person, about = p, &c
+		}
+		i := slices.IndexFunc(out, func(to *recipient) bool { return to.person.ID == person.ID })
+		if i < 0 {
+			p, err := r.svc.People.GetPerson(ctx, r.user, r.m, person.ID)
+			if errors.Is(err, contacts.ErrNotFound) {
+				return nil, &ToolError{Message: person.Ref + " is no longer there. Leave them out, and say so."}
+			}
+			if err != nil {
+				return nil, err
+			}
+			// The conversation goes when they are erased.
+			r.person(p.ID, p.FirstName, p.LastName)
+			i, out = len(out), append(out, &recipient{person: p, ref: person.Ref})
+		}
+		if about != nil && !slices.ContainsFunc(out[i].cases, func(c AskRecord) bool { return c.ID == about.ID }) {
+			out[i].cases = append(out[i].cases, *about)
+		}
+	}
+	return out, nil
+}
+
+// addressFor is where to write to someone, or why not to: their first
+// address that takes mail.
+func (r *askRun) addressFor(ctx context.Context, p contacts.Person) (address, problem string, err error) {
+	if len(p.Emails) == 0 {
+		return "", PlanNoAddress, nil
+	}
+	if p.Consent[contacts.ChannelEmail] == contacts.OptedOut {
+		return "", PlanRefusesEmail, nil
+	}
+	for _, a := range p.Emails {
+		bounced, err := r.bounced(ctx, a)
+		if err != nil {
+			return "", "", err
+		}
+		if !bounced {
+			return a, "", nil
+		}
+	}
+	return "", PlanBounced, nil
+}
+
+// writeTo is a message as one person gets it.
+func (r *askRun) writeTo(to *recipient, in planMessage) (subject, text string, err error) {
+	hasEN := strings.TrimSpace(in.SubjectEN) != "" && strings.TrimSpace(in.TextEN) != ""
+	hasFR := strings.TrimSpace(in.SubjectFR) != "" && strings.TrimSpace(in.TextFR) != ""
+	french := to.person.Language == contacts.LanguageFrench
+	if to.person.Language == contacts.LanguageUnknown {
+		french = hasFR && (r.french || !hasEN)
+	}
+	switch {
+	case french && !hasFR:
+		return "", "", &ToolError{Message: to.ref + "'s language is French: give subject_fr and text_fr too, saying the same."}
+	case !french && !hasEN:
+		return "", "", &ToolError{Message: to.ref + "'s language is English: give subject_en and text_en too, saying the same."}
+	}
+	subject, text = in.SubjectEN, in.TextEN
+	if french {
+		subject, text = in.SubjectFR, in.TextFR
+	}
+	if subject, err = r.fill(to, strings.Join(strings.Fields(subject), " "), "subject", mailboxes.MaxSubject, french); err != nil {
+		return "", "", err
+	}
+	text, err = r.fill(to, text, "text", maxPlanNote, french)
+	return subject, text, err
+}
+
+var (
+	placeholder = regexp.MustCompile(`\{+\s*([\p{L}_ ]+?)\s*\}+`)
+	// myName is the gap a model leaves for the sender's name.
+	myName = regexp.MustCompile(`(?i)[\[{]+\s*(?:my|your|votre|mon)[ _](?:full )?(?:name|nom)\s*[\]}]+`)
+	// aCaseNumber is a case named by a number.
+	aCaseNumber = regexp.MustCompile(`(?i)\b(?:cases?|dossiers?)\s*(?:number|numéro|n[o°]\.?|#)?\s*:?\s*(\d+)`)
+)
+
+// fill puts one person's details into a message, and refuses one that
+// tells them of somebody else.
+func (r *askRun) fill(to *recipient, text, field string, most int, french bool) (string, error) {
+	text = myName.ReplaceAllLiteralString(text, r.me)
+	var bad string
+	text = placeholder.ReplaceAllStringFunc(text, func(s string) string {
+		switch strings.ToLower(strings.ReplaceAll(placeholder.FindStringSubmatch(s)[1], " ", "_")) {
+		case "first_name":
+			if n := strings.TrimSpace(to.person.FirstName); n != "" {
+				return n
+			}
+			return r.known[to.ref].Label
+		case "case_number":
+			if len(to.cases) == 0 {
+				bad = to.ref + " is given without a case, so there is no {case_number}. Give the case's ref in to, or leave the number out."
+				return s
+			}
+			numbers := make([]string, len(to.cases))
+			for i, c := range to.cases {
+				numbers[i] = strconv.FormatInt(refNumber(c.Ref), 10)
+				r.sawNumbers(numbers[i])
+			}
+			if french {
+				return strings.Join(numbers, " et ")
+			}
+			return strings.Join(numbers, " and ")
+		}
+		bad = fmt.Sprintf("Writ cannot fill in %s: only {first_name}, {case_number} and {my_name}. Write the rest in full.", s)
+		return s
+	})
+	if bad != "" {
+		return "", &ToolError{Message: bad}
+	}
+	text, err := r.plainText(text, field, most, french)
+	if err != nil {
+		return "", err
+	}
+	for _, m := range aCaseNumber.FindAllStringSubmatch(text, -1) {
+		if !slices.ContainsFunc(to.cases, func(c AskRecord) bool { return strconv.FormatInt(refNumber(c.Ref), 10) == m[1] }) {
+			return "", &ToolError{Message: fmt.Sprintf("the email to %s names case %s, which is not one it is about. Write {case_number} for each one's own.", to.ref, m[1])}
+		}
+	}
+	lower := strings.ToLower(text)
+	for _, rec := range r.known {
+		if rec.Kind != "person" || rec.ID == to.person.ID || !strings.Contains(rec.Label, " ") || rec.Label == r.me ||
+			strings.Contains(strings.ToLower(r.question), strings.ToLower(rec.Label)) {
+			continue
+		}
+		if strings.Contains(lower, strings.ToLower(rec.Label)) {
+			return "", &ToolError{Message: fmt.Sprintf("the email to %s names someone else, %s. Write {first_name} for each one's own name, and tell nobody about another person.", to.ref, rec.Ref)}
+		}
+	}
+	return text, nil
+}
+
+func refNumber(ref string) int64 {
+	n, _ := strconv.ParseInt(ref[strings.Index(ref, ":")+1:], 10, 64)
+	return n
+}
+
+// sendPlanEmail queues an email of an approved plan from the approver's
+// mailbox. Whether the person may be emailed is asked again: days may
+// have passed.
+func (s *Service) sendPlanEmail(ctx context.Context, tx pgx.Tx, user auth.User, m tenants.Membership, it PlanItem) (uuid.UUID, error) {
+	out, err := contacts.OptedOutOfEmail(ctx, tx, *it.PersonID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if out {
+		return uuid.Nil, errRefusesEmail
+	}
+	bounced, err := messaging.Suppressed(ctx, tx, m.Tenant.ID, it.To)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if bounced {
+		return uuid.Nil, errBounced
+	}
+	w := mailboxes.Write{To: it.To, Subject: it.Subject, Text: it.Text}
+	if it.CaseID != nil {
+		w.CaseID = *it.CaseID
+	}
+	made, err := s.plans.Mail.SendEmailTx(ctx, tx, user, m, *it.PersonID, w)
+	return made.ID, err
+}
+
+// emailProblem is planProblem for an email.
+func emailProblem(err error) string {
+	var invalid *mailboxes.InvalidError
+	switch {
+	case errors.Is(err, errRefusesEmail):
+		return PlanRefusesEmail
+	case errors.Is(err, errBounced):
+		return PlanBounced
+	case errors.Is(err, mailboxes.ErrNotFound):
+		return PlanGone
+	case errors.Is(err, mailboxes.ErrMailboxRequired), errors.Is(err, mailboxes.ErrNeedsReconnect):
+		return PlanMailbox
+	case errors.As(err, &invalid):
+		switch invalid.Field {
+		case "to":
+			return PlanNoAddress
+		case "case_id":
+			return PlanGone
+		}
+		return PlanBadText
+	}
+	return ""
+}
+
+var (
+	// mailVerb is "email her", said of the asker's own wish and not of
+	// what someone else did.
+	mailVerb   = regexp.MustCompile(`(?i)^\W*(?:(?:please|then|also|and|now|just|can you|could you|will you|would you|help me|i (?:want|need|have|would like|['’]d like) to|i['’]d like to|let['’]s)\W+)*(?:e-?mail|mail|notify|inform|let \S.* know|tell \S+|(?:write|reply|respond|reach out) (?:back )?to)\b`)
+	mailVerbFR = regexp.MustCompile(`(?i)^\W*(?:(?:peux-tu|pouvez-vous|pourrais-tu|pourriez-vous|s['’]il (?:te|vous) pla[iî]t|je (?:veux|voudrais|dois)|j['’]aimerais|puis|ensuite|et|aussi|aide-moi à|aidez-moi à)\W+)*(?:écri(?:s|re|vez)[ -](?:\S+ )?(?:à|aux?|leur|lui)|(?:pré|a)(?:viens|venez|venir|vise[rz]?)|informe[rz]?|répond[sre]*(?:ez)? (?:à|aux?)|dis (?:à|aux?)|courriel(?:le)?[rz]?)(?:$|[^\p{L}])`)
+	mailNoun   = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:send|write|draft|prepare|compose|make|create|envoi\p{L}*|envoy\p{L}*|écri(?:s|re|vez)|rédige\p{L}*|prépar\p{L}*|fai[st]|faites|faire)((?:\s+[^\s.;?!]+){0,6}?)\s+(?:e-?mails?|courriels?|messages?|reply|replies|réponses?)(?:$|[^\p{L}])`)
+	notMail    = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:notes?|tasks?|tâches?|lists?|listes?|remind\p{L}*|rappel\p{L}*|to-?dos?|newsletters?|infolettres?|mailings?|text|sms|texto)(?:$|[^\p{L}])`)
+	tellMe     = regexp.MustCompile(`(?i)\btell (?:me|us)\b`)
+	sentences  = regexp.MustCompile(`[.;?!\n]|(?i:\s(?:and|et|then|puis)\s)`)
+	mailParts  = regexp.MustCompile(`[.;,?!\n]|(?i:\s(?:and|et|then|puis)\s)`)
+)
+
+// asksForEmail is whether a question asks to have an email written. A
+// task to email someone, or a list of who may be emailed, is not that.
+func asksForEmail(question string) bool {
+	for _, part := range mailParts.Split(question, -1) {
+		if (mailVerb.MatchString(part) && !tellMe.MatchString(part)) || mailVerbFR.MatchString(part) {
+			return true
+		}
+	}
+	for _, part := range sentences.Split(question, -1) {
+		if m := mailNoun.FindStringSubmatch(part); m != nil && !notMail.MatchString(m[1]+" ") {
+			return true
+		}
+	}
+	return false
+}
+
+// tooManyToEmail is why more people than a plan holds are not emailed.
+var tooManyToEmail = &ToolError{Message: "More than " + strconv.Itoa(PlanItems) + " people match, and a plan holds " + strconv.Itoa(PlanItems) +
+	". That many is a mailing, which a person writes under Email. Prepare no emails: say so, and give the number of people."}
+
+// plainText is planText with the language its refs are written in.
+func (r *askRun) plainText(text, field string, most int, french bool) (string, error) {
+	was := r.french
+	r.french = french
+	defer func() { r.french = was }()
+	text, err := r.planText(text, field, most)
+	if err == nil && utf8.RuneCountInString(text) < 2 {
+		return "", &ToolError{Message: field + " is empty."}
+	}
+	return text, err
+}

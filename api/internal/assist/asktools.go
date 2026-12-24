@@ -77,6 +77,12 @@ type askRun struct {
 	asked string
 	// question is the one being answered.
 	question string
+	// me is the name of whoever asked.
+	me string
+	// crowd means a search found more people than a plan can email.
+	crowd bool
+	// bounced is whether mail to an address came back.
+	bounced func(ctx context.Context, address string) (bool, error)
 	// dayDoubts, listDoubts and undoneDoubt are doubts already raised, once each.
 	dayDoubts, listDoubts, undoneDoubt bool
 	french                             bool
@@ -451,6 +457,7 @@ func (r *askRun) findPeople(ctx context.Context, input json.RawMessage) (string,
 		}
 		list[i] = row
 	}
+	r.crowd = r.crowd || len(found.IDs) > PlanItems
 	if err := r.step(ctx, "people", len(found.IDs)); err != nil {
 		return "", err
 	}
@@ -503,6 +510,7 @@ func (r *askRun) findCases(ctx context.Context, input json.RawMessage) (string, 
 	if err != nil {
 		return "", err
 	}
+	r.crowd = r.crowd || found.People > PlanItems
 	if err := r.step(ctx, "cases", found.Total); err != nil {
 		return "", err
 	}
@@ -1043,7 +1051,9 @@ func (r *askRun) check(text string) (string, error) {
 	if name := fieldName.FindString(text); name != "" {
 		return "", &ToolError{Message: fmt.Sprintf("You wrote %q, which is a field's name. Write its value, in plain words.", name)}
 	}
-	if said := promise.FindString(text); said != "" {
+	if said := promise.FindString(text); said != "" && len(r.plan) > 0 {
+		return "", &ToolError{Message: fmt.Sprintf("You wrote %q, but nothing is sent or changed until they approve it. Say that you prepared it, for them to approve below.", said)}
+	} else if said != "" {
 		return "", &ToolError{Message: fmt.Sprintf("You wrote %q, but you cannot send or change anything. Begin by saying that you cannot do that yet, then give what you found.", said)}
 	}
 	if err := r.checkClaims(text); err != nil {
