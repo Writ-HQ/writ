@@ -879,7 +879,7 @@
       "memberships": "Who is a member, of which kind of membership, and whose membership is ending or has lapsed.",
       "shifts": "Volunteer shifts: who is signed up, who came, and the hours they gave.",
       "petitions": "Petitions people sign from a public page, confirming by email, and the sheet of names to hand in.",
-      "ask": "Ask about your people, cases and tasks in your own words. Writ looks it up and links every record. It can prepare tasks, case notes and lists too; nothing is saved until you approve."
+      "ask": "Ask about your people, cases and tasks in your own words. Writ looks it up and links every record. It can prepare tasks, case notes, lists and emails too; nothing is saved or sent until you approve."
     },
     "preview": {
       "posts": {
@@ -5281,7 +5281,7 @@
         },
         "ask": {
           "title": "Ask Writ",
-          "what": "Answers questions about the workspace’s people, cases and tasks, for owners, admins and staff. It can also prepare tasks, case notes and lists, which are saved only when that person approves them. Each person’s questions are private to them."
+          "what": "Answers questions about the workspace’s people, cases and tasks, for owners, admins and staff. It can also prepare tasks, case notes, lists and emails, which are saved or sent only when that person approves them. Each person’s questions are private to them."
         }
       },
       "briefingLink": "This week’s briefing",
@@ -7442,14 +7442,17 @@
         "kinds": {
           "task": "Task",
           "case_note": "Case note",
-          "list": "List"
+          "list": "List",
+          "email": "Email"
         },
         "fields": {
           "task": "What to do",
           "case_note": "Note",
           "list": "List name",
           "assignee": "For",
-          "due": "Due on"
+          "due": "Due on",
+          "email": "Message",
+          "subject": "Subject"
         },
         "for": "For {name}",
         "you": "you",
@@ -7461,13 +7464,42 @@
         "open": {
           "task": "Open tasks",
           "case_note": "Open the case",
-          "list": "Open the list"
+          "list": "Open the list",
+          "email": "Open the person"
         },
         "problems": {
           "gone": "Not done: the person, case, tag or field it is about is no longer there.",
           "assignee": "Not done: that person can’t take tasks here. Choose someone else.",
           "name_taken": "Not done: a list already has this name. Change it and approve again.",
-          "bad_text": "Not done: the text is too long or has characters that can’t be used. Change it and approve again."
+          "bad_text": "Not done: the text is too long or has characters that can’t be used. Change it and approve again.",
+          "refuses_email": "Not sent: they opted out of email.",
+          "bounced": "Not sent: mail to their address came back, or they reported it as spam.",
+          "no_address": "Not sent: this is no longer one of their addresses.",
+          "mailbox": "Not sent: your mailbox needs connecting. Connect it in Settings and approve again."
+        },
+        "nobody": "There is no one here Writ can email for you.",
+        "leftOut": "Left out: they won’t get this email",
+        "leftOutWhy": {
+          "refuses_email": "opted out of email",
+          "bounced": "mail to their address came back, or they reported it as spam",
+          "no_address": "no email address"
+        },
+        "unnamed": "No name",
+        "noMailbox": "Emails go from your own mailbox, never from Writ’s address. Connect your mailbox to send these. The rest of the plan doesn’t need it.",
+        "reconnect": "Your email provider refused your mailbox’s password. Connect it again to send these. The rest of the plan doesn’t need it.",
+        "noMail": "Email from your own mailbox isn’t set up on this server, so these can’t be sent.",
+        "connect": "Your email in Settings",
+        "review": "{count, plural, =0 {Check and send} one {Check and send # email} other {Check and send # emails}}",
+        "read": "Read or change",
+        "queued": "On its way",
+        "aboutCase": "Case {number}",
+        "check": {
+          "title": "{count, plural, =0 {Send?} one {Send this email?} other {Send these # emails?}}",
+          "from": "Each goes from your own mailbox, to that person only. Check the dates and amounts first.",
+          "none": "No dates or amounts.",
+          "others": "{count, plural, =0 {} one {# other item is approved too.} other {# other items are approved too.}}",
+          "back": "Go back",
+          "send": "{count, plural, =0 {Send} one {Send email} other {Send # emails}}"
         }
       }
     }

@@ -879,7 +879,7 @@
       "memberships": "Qui est membre, de quel type d’adhésion, et quelles adhésions prennent fin ou sont échues.",
       "shifts": "Les quarts de bénévolat : qui est inscrit, qui est venu et les heures données.",
       "petitions": "Des pétitions que l’on signe depuis une page publique, avec confirmation par courriel, et la feuille de noms à remettre.",
-      "ask": "Posez vos questions sur vos personnes, vos dossiers et vos tâches, dans vos mots. Writ cherche et renvoie à chaque fiche; il peut aussi préparer des tâches, des notes aux dossiers et des listes; rien n’est enregistré sans votre accord."
+      "ask": "Posez vos questions sur vos personnes, vos dossiers et vos tâches, dans vos mots. Writ cherche et renvoie à chaque fiche; il peut aussi préparer des tâches, des notes aux dossiers, des listes et des courriels; rien n’est enregistré ni envoyé sans votre accord."
     },
     "preview": {
       "posts": {
@@ -5281,7 +5281,7 @@
         },
         "ask": {
           "title": "Demander à Writ",
-          "what": "Répond aux questions sur les personnes, les dossiers et les tâches de l’espace, pour les propriétaires, les administrateurs et le personnel. Il peut aussi préparer des tâches, des notes aux dossiers et des listes, enregistrées seulement lorsque la personne les approuve. Les questions de chacun restent privées."
+          "what": "Répond aux questions sur les personnes, les dossiers et les tâches de l’espace, pour les propriétaires, les administrateurs et le personnel. Il peut aussi préparer des tâches, des notes aux dossiers, des listes et des courriels, enregistrés ou envoyés seulement lorsque la personne les approuve. Les questions de chacun restent privées."
         }
       },
       "briefingLink": "Le bilan de cette semaine",
@@ -7442,14 +7442,17 @@
         "kinds": {
           "task": "Tâche",
           "case_note": "Note au dossier",
-          "list": "Liste"
+          "list": "Liste",
+          "email": "Courriel"
         },
         "fields": {
           "task": "À faire",
           "case_note": "Texte de la note",
           "list": "Nom de la liste",
           "assignee": "Pour",
-          "due": "Échéance"
+          "due": "Échéance",
+          "email": "Texte du courriel",
+          "subject": "Objet"
         },
         "for": "Pour {name}",
         "you": "vous",
@@ -7461,13 +7464,42 @@
         "open": {
           "task": "Ouvrir les tâches",
           "case_note": "Ouvrir le dossier",
-          "list": "Ouvrir la liste"
+          "list": "Ouvrir la liste",
+          "email": "Ouvrir la fiche"
         },
         "problems": {
           "gone": "Non fait : la personne, le dossier, l’étiquette ou le champ visé n’existe plus.",
           "assignee": "Non fait : cette personne ne peut pas recevoir de tâches ici. Choisissez quelqu’un d’autre.",
           "name_taken": "Non fait : une liste porte déjà ce nom. Changez-le et approuvez de nouveau.",
-          "bad_text": "Non fait : le texte est trop long ou contient des caractères non permis. Modifiez-le et approuvez de nouveau."
+          "bad_text": "Non fait : le texte est trop long ou contient des caractères non permis. Modifiez-le et approuvez de nouveau.",
+          "refuses_email": "Non envoyé : cette personne ne veut plus de courriels.",
+          "bounced": "Non envoyé : un courriel est revenu de cette adresse, ou a été signalé comme indésirable.",
+          "no_address": "Non envoyé : cette adresse n’est plus la sienne.",
+          "mailbox": "Non envoyé : votre boîte doit être connectée. Faites-le dans Paramètres et approuvez de nouveau."
+        },
+        "nobody": "Writ ne peut écrire à personne ici.",
+        "leftOut": "Exclues : ces personnes ne recevront pas ce courriel",
+        "leftOutWhy": {
+          "refuses_email": "ne veut plus de courriels",
+          "bounced": "un courriel est revenu de cette adresse, ou a été signalé comme indésirable",
+          "no_address": "aucune adresse courriel"
+        },
+        "unnamed": "Sans nom",
+        "noMailbox": "Les courriels partent de votre propre boîte, jamais de l’adresse de Writ. Connectez votre boîte pour les envoyer. Le reste du plan n’en a pas besoin.",
+        "reconnect": "Votre fournisseur de courriel a refusé le mot de passe de votre boîte. Connectez-la de nouveau pour les envoyer. Le reste du plan n’en a pas besoin.",
+        "noMail": "L’envoi depuis votre propre boîte n’est pas configuré sur ce serveur : ces courriels ne peuvent pas partir.",
+        "connect": "Votre courriel dans Paramètres",
+        "review": "{count, plural, =0 {Vérifier et envoyer} one {Vérifier et envoyer # courriel} other {Vérifier et envoyer # courriels}}",
+        "read": "Lire ou modifier",
+        "queued": "En route",
+        "aboutCase": "Dossier {number}",
+        "check": {
+          "title": "{count, plural, =0 {Envoyer?} one {Envoyer ce courriel?} other {Envoyer ces # courriels?}}",
+          "from": "Chacun part de votre propre boîte, vers cette personne seulement. Vérifiez d’abord les dates et les montants.",
+          "none": "Ni date ni montant.",
+          "others": "{count, plural, =0 {} one {# autre élément est aussi approuvé.} other {# autres éléments sont aussi approuvés.}}",
+          "back": "Revenir",
+          "send": "{count, plural, =0 {Envoyer} one {Envoyer le courriel} other {Envoyer les # courriels}}"
         }
       }
     }

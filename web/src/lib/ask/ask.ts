@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema.gen";
+import { validSubject } from "../mailboxes/emails";
 
 // Ask Writ (decision 0102): a member's questions about the workspace's
 // people, cases and tasks, and the answers an assistant that only reads
@@ -71,29 +72,36 @@ export function answering(c: AskConversation): boolean {
 // Plans (decision 0103).
 
 /** The longest text of each kind of item, as the module that does it allows. */
-export const PLAN_TEXT_MAX: Record<AskPlanItem["kind"], number> = { task: 200, case_note: 10000, list: 80 };
+export const PLAN_TEXT_MAX: Record<AskPlanItem["kind"], number> = { task: 200, case_note: 10000, list: 80, email: 10000 };
 
 /** An item as its reader is changing it. An empty due_on is no due date. */
-export type PlanDraft = { text: string; assignee_id: string; due_on: string };
+export type PlanDraft = { text: string; subject: string; assignee_id: string; due_on: string };
 
 export function draftOf(it: AskPlanItem, me: string): PlanDraft {
-  return { text: it.text, assignee_id: it.assignee_id ?? me, due_on: it.due_on ?? "" };
+  return { text: it.text, subject: it.subject ?? "", assignee_id: it.assignee_id ?? me, due_on: it.due_on ?? "" };
 }
 
-/** What approving an item sends: only a task has someone to do it and a day. */
+/** Whether an item can be approved as it is written. */
+export function draftReady(it: AskPlanItem, d: PlanDraft): boolean {
+  return d.text.trim() !== "" && (it.kind !== "email" || validSubject(d.subject));
+}
+
+/** What approving an item sends: only a task has someone to do it and a day, and only an email a subject. */
 export function approvalOf(it: AskPlanItem, d: PlanDraft) {
+  if (it.kind === "email") return { id: it.id, text: d.text, subject: d.subject };
   return it.kind === "task" ? { id: it.id, text: d.text, assignee_id: d.assignee_id, due_on: d.due_on || null } : { id: it.id, text: d.text };
 }
 
 /** The person or case an item is about. */
 export function sourceHref(it: AskPlanItem): string | null {
-  if (it.case_id) return `/app/casework/${it.case_id}`;
+  if (it.case_id && it.kind !== "email") return `/app/casework/${it.case_id}`;
   return it.person_id ? `/app/contacts/${it.person_id}` : null;
 }
 
 /** Where what an item made can be seen, once it is done. */
 export function madeHref(it: AskPlanItem): string | null {
   if (!it.made_id) return null;
+  if (it.kind === "email") return `/app/contacts/${it.person_id}`;
   if (it.kind === "list") return `/app/contacts/lists/${it.made_id}`;
   return it.kind === "case_note" ? `/app/casework/${it.case_id}` : "/app/tasks?view=all";
 }
