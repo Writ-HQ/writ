@@ -32,10 +32,10 @@ func (q *Queries) AddAskPeople(ctx context.Context, arg AddAskPeopleParams) erro
 
 const addAskPlanItem = `-- name: AddAskPlanItem :exec
 INSERT INTO ask_plan_items (tenant_id, user_id, conversation_id, message_id, position, kind, text, person_id, case_id, case_number,
-	about, assignee_id, due_on, filter, matches)
+	about, assignee_id, due_on, filter, matches, subject, to_address, status, problem)
 VALUES (current_tenant_id(), current_user_id(), $1, $2, $3, $4,
 	$5, $6, $7, $8, $9, $10,
-	$11, $12, $13)
+	$11, $12, $13, $14, $15, $16, $17)
 `
 
 type AddAskPlanItemParams struct {
@@ -52,6 +52,10 @@ type AddAskPlanItemParams struct {
 	DueOn          *time.Time
 	Filter         []byte
 	Matches        pgtype.Int8
+	Subject        *string
+	ToAddress      *string
+	Status         string
+	Problem        *string
 }
 
 // AddAskPlanItem adds one item of the plan an answer proposes (decision
@@ -71,17 +75,22 @@ func (q *Queries) AddAskPlanItem(ctx context.Context, arg AddAskPlanItemParams) 
 		arg.DueOn,
 		arg.Filter,
 		arg.Matches,
+		arg.Subject,
+		arg.ToAddress,
+		arg.Status,
+		arg.Problem,
 	)
 	return err
 }
 
 const changeAskPlanItem = `-- name: ChangeAskPlanItem :exec
-UPDATE ask_plan_items SET text = $1, assignee_id = $2, due_on = $3
-WHERE id = $4 AND status <> 'done'
+UPDATE ask_plan_items SET text = $1, subject = $2, assignee_id = $3, due_on = $4
+WHERE id = $5 AND status IN ('proposed', 'failed')
 `
 
 type ChangeAskPlanItemParams struct {
 	Text       string
+	Subject    *string
 	AssigneeID uuid.NullUUID
 	DueOn      *time.Time
 	ID         uuid.UUID
@@ -92,6 +101,7 @@ type ChangeAskPlanItemParams struct {
 func (q *Queries) ChangeAskPlanItem(ctx context.Context, arg ChangeAskPlanItemParams) error {
 	_, err := q.db.Exec(ctx, changeAskPlanItem,
 		arg.Text,
+		arg.Subject,
 		arg.AssigneeID,
 		arg.DueOn,
 		arg.ID,
@@ -264,7 +274,7 @@ func (q *Queries) GetAskConversationForUpdate(ctx context.Context, id uuid.UUID)
 }
 
 const getAskPlanItemForUpdate = `-- name: GetAskPlanItemForUpdate :one
-SELECT id, tenant_id, user_id, conversation_id, message_id, position, kind, text, person_id, case_id, case_number, about, assignee_id, due_on, filter, matches, status, problem, made_id, created_at, updated_at FROM ask_plan_items WHERE id = $1 FOR UPDATE
+SELECT id, tenant_id, user_id, conversation_id, message_id, position, kind, text, person_id, case_id, case_number, about, assignee_id, due_on, filter, matches, status, problem, made_id, created_at, updated_at, subject, to_address FROM ask_plan_items WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetAskPlanItemForUpdate(ctx context.Context, id uuid.UUID) (AskPlanItem, error) {
@@ -292,6 +302,8 @@ func (q *Queries) GetAskPlanItemForUpdate(ctx context.Context, id uuid.UUID) (As
 		&i.MadeID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Subject,
+		&i.ToAddress,
 	)
 	return i, err
 }
@@ -376,7 +388,7 @@ func (q *Queries) ListAskMessages(ctx context.Context, conversationID uuid.UUID)
 }
 
 const listAskPlanItems = `-- name: ListAskPlanItems :many
-SELECT id, tenant_id, user_id, conversation_id, message_id, position, kind, text, person_id, case_id, case_number, about, assignee_id, due_on, filter, matches, status, problem, made_id, created_at, updated_at FROM ask_plan_items WHERE conversation_id = $1 ORDER BY message_id, position
+SELECT id, tenant_id, user_id, conversation_id, message_id, position, kind, text, person_id, case_id, case_number, about, assignee_id, due_on, filter, matches, status, problem, made_id, created_at, updated_at, subject, to_address FROM ask_plan_items WHERE conversation_id = $1 ORDER BY message_id, position
 `
 
 func (q *Queries) ListAskPlanItems(ctx context.Context, conversationID uuid.UUID) ([]AskPlanItem, error) {
@@ -410,6 +422,8 @@ func (q *Queries) ListAskPlanItems(ctx context.Context, conversationID uuid.UUID
 			&i.MadeID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Subject,
+			&i.ToAddress,
 		); err != nil {
 			return nil, err
 		}

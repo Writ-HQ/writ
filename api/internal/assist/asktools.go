@@ -77,8 +77,19 @@ type askRun struct {
 	asked string
 	// question is the one being answered.
 	question string
+	// me is the name of whoever asked.
+	me string
+	// crowd means a search found more people than a plan can email.
+	crowd bool
+	// bounced is whether mail to an address came back.
+	bounced func(ctx context.Context, address string) (bool, error)
+	// withCases and matching are the people the last search of cases and
+	// the last of people found.
+	withCases, matching []uuid.UUID
 	// dayDoubts, listDoubts and undoneDoubt are doubts already raised, once each.
 	dayDoubts, listDoubts, undoneDoubt bool
+	languageDoubt, emailDoubt          bool
+	audienceDoubt                      bool
 	french                             bool
 }
 
@@ -440,7 +451,9 @@ func (r *askRun) findPeople(ctx context.Context, input json.RawMessage) (string,
 		return "", err
 	}
 	list := make([]map[string]any, len(found.People))
+	r.matching = nil
 	for i, p := range found.People {
+		r.matching = append(r.matching, p.ID)
 		row := r.person(p.ID, p.FirstName, p.LastName)
 		row["language"], row["emails"] = string(p.Language), p.Emails
 		if p.Household != nil {
@@ -451,6 +464,7 @@ func (r *askRun) findPeople(ctx context.Context, input json.RawMessage) (string,
 		}
 		list[i] = row
 	}
+	r.crowd = r.crowd || len(found.IDs) > PlanItems
 	if err := r.step(ctx, "people", len(found.IDs)); err != nil {
 		return "", err
 	}
@@ -502,6 +516,13 @@ func (r *askRun) findCases(ctx context.Context, input json.RawMessage) (string, 
 	found, err := r.svc.Cases.Find(ctx, r.user, r.m, q, askShown)
 	if err != nil {
 		return "", err
+	}
+	r.crowd = r.crowd || found.People > PlanItems
+	r.withCases = nil
+	for _, c := range found.Cases {
+		if !c.Person.Deleted {
+			r.withCases = append(r.withCases, c.Person.ID)
+		}
 	}
 	if err := r.step(ctx, "cases", found.Total); err != nil {
 		return "", err
@@ -997,16 +1018,44 @@ func (r *askRun) give(_ context.Context, input json.RawMessage) (string, error) 
 	if err := toolInput(input, &in); err != nil {
 		return "", err
 	}
-	text, err := r.check(in.Text)
+	text, err := r.check(r.withoutDraft(in.Text))
 	if err != nil {
 		return "", err
 	}
 	if err := r.checkUndone(text); err != nil {
 		return "", err
 	}
+	if err := r.checkLanguage(text); err != nil {
+		return "", err
+	}
+	if len(r.plan) > 0 && r.isEnglish(text) {
+		// Asked twice: what is prepared says the rest.
+		text = "J’ai préparé ce qui suit. Rien n’est fait avant votre approbation."
+	}
+	if err := r.checkEmailed(text); err != nil {
+		return "", err
+	}
 	r.answer = text
 	return "Answered.", nil
 }
+
+// checkLanguage sends text back once when it is English and the question
+// was French.
+func (r *askRun) checkLanguage(text string) error {
+	if r.languageDoubt || !r.isEnglish(text) {
+		return nil
+	}
+	r.languageDoubt = true
+	return &ToolError{Message: "They asked in French, and this is English. Write it in French."}
+}
+
+// isEnglish is whether a text of some length is English though they asked
+// in French.
+func (r *askRun) isEnglish(text string) bool {
+	return r.french && utf8.RuneCountInString(text) >= 25 && languageOf(text) != "French" && englishWords.MatchString(text)
+}
+
+var englishWords = regexp.MustCompile(`(?i)\b(?:the|and|is|are|has|have|been|for|about|with|that|call)\b`)
 
 var (
 	thinking   = regexp.MustCompile(`(?s)<thinking>.*?</thinking>`)
@@ -1034,6 +1083,7 @@ var (
 func (r *askRun) check(text string) (string, error) {
 	text = answerTag.ReplaceAllString(answerAttr.ReplaceAllString(text, "$1"), "")
 	text = strings.TrimSpace(heading.ReplaceAllString(markdown.Replace(thinking.ReplaceAllString(text, "")), ""))
+	text = r.namePlaceholders(text)
 	if text == "" || !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
 		return "", &ToolError{Message: "The answer is empty."}
 	}
@@ -1043,7 +1093,9 @@ func (r *askRun) check(text string) (string, error) {
 	if name := fieldName.FindString(text); name != "" {
 		return "", &ToolError{Message: fmt.Sprintf("You wrote %q, which is a field's name. Write its value, in plain words.", name)}
 	}
-	if said := promise.FindString(text); said != "" {
+	if said := promise.FindString(text); said != "" && len(r.plan) > 0 {
+		return "", &ToolError{Message: fmt.Sprintf("You wrote %q, but nothing is sent or changed until they approve it. Say that you prepared it, for them to approve below.", said)}
+	} else if said != "" {
 		return "", &ToolError{Message: fmt.Sprintf("You wrote %q, but you cannot send or change anything. Begin by saying that you cannot do that yet, then give what you found.", said)}
 	}
 	if err := r.checkClaims(text); err != nil {
@@ -1058,7 +1110,7 @@ func (r *askRun) check(text string) (string, error) {
 		refs = append(refs, m[1])
 	}
 	plain := listNumber.ReplaceAllString(recordRef.ReplaceAllString(text, ""), "")
-	for _, n := range aNumber.FindAllString(plain, -1) {
+	for _, n := range aNumber.FindAllString(r.withoutDates(plain), -1) {
 		if !r.gave(n) {
 			return "", &ToolError{Message: fmt.Sprintf("The number %s is in nothing you were given. Use only totals and numbers the tools returned, or leave it out.", n)}
 		}

@@ -17,6 +17,7 @@ import { getMe } from "@/lib/api/server";
 import { answering, type AskConversation } from "@/lib/ask/ask";
 import { redirectForProblem } from "@/lib/auth/server";
 import { summarizeFilter, type Words } from "@/lib/lists/lists";
+import { readiness } from "@/lib/mailboxes/emails";
 import { loadFields, loadTags, orProblem } from "@/lib/people/server";
 import { loadListRidings, ridingNames } from "@/lib/places/server";
 import { loadTaskTeam } from "@/lib/tasks/server";
@@ -36,19 +37,27 @@ export async function generateMetadata(): Promise<Metadata> {
 /** What showing plans needs, read only when the conversation has one. */
 async function planSetup(ctx: Parameters<typeof loadTaskTeam>[0], c: AskConversation | null): Promise<PlanSetup> {
   const items = c?.messages.flatMap((m) => m.plan?.items ?? []) ?? [];
-  if (!items.length) return { approve: approvePlan, team: [], me: "", lists: {} };
+  if (!items.length) return { approve: approvePlan, team: [], me: "", lists: {}, mailbox: "unavailable" };
   const kept = items.filter((it) => it.kind === "list" && it.filter);
-  const [me, team, tags, fields, ridings] = await Promise.all([
+  const mails = items.some((it) => it.kind === "email");
+  const [me, team, tags, fields, ridings, mailbox] = await Promise.all([
     getMe(ctx.session),
     loadTaskTeam(ctx),
     kept.length ? loadTags(ctx) : [],
     kept.length ? loadFields(ctx) : [],
     kept.some((it) => it.filter?.district_id) ? loadListRidings(ctx) : [],
+    mails ? callApi(() => ctx.api.GET("/v1/tenants/{tenant_id}/mailbox", { params: { path: { tenant_id: ctx.current.id } } })) : null,
   ]);
   if (!me.ok) redirectForProblem(me.problem, ctx.session, ctx.locale);
   const words = (await getTranslations("App.lists.describe")) as unknown as Words;
   const names = { tags, fields, districts: ridingNames(ridings, ctx.locale) };
-  return { approve: approvePlan, team, me: me.data.id, lists: Object.fromEntries(kept.map((it) => [it.id, summarizeFilter(it.filter!, names, words, ctx.locale)])) };
+  return {
+    approve: approvePlan,
+    team,
+    me: me.data.id,
+    lists: Object.fromEntries(kept.map((it) => [it.id, summarizeFilter(it.filter!, names, words, ctx.locale)])),
+    mailbox: readiness(mailbox?.ok ? mailbox.data : null),
+  };
 }
 
 // One of the caller's conversations with Writ (decision 0102); anyone

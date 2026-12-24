@@ -363,3 +363,20 @@ func TestAskUndone(t *testing.T) {
 		}
 	}
 }
+
+func TestLanguageOf(t *testing.T) {
+	for text, want := range map[string]string{
+		"Écris un courriel à Marie Gagnon pour lui demander si elle a reçu son passeport.":   "French",
+		"Préviens Luc que le bureau est fermé lundi.":                                        "French",
+		"Quels dossiers a Marie?":                                                            "French",
+		"Combien d'appels cette semaine?":                                                    "French",
+		"Email Léa that her son's passport is ready.":                                        "English",
+		"I'd like the cases that aren't assigned.":                                           "English",
+		"What's Sam's address on Rue Principale?":                                            "English",
+		"I have drafted an email in English and French for [person:1]. It is ready for you.": "English",
+	} {
+		if got := languageOf(text); got != want {
+			t.Errorf("%q: %s, want %s", text, got, want)
+		}
+	}
+}

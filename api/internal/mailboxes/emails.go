@@ -117,6 +117,44 @@ func (EmailArgs) Kind() string { return "mailbox.email" }
 // mailbox. Past the mailbox's DailyLimit for the day it waits for the
 // start of the next day on the workspace's clock.
 func (s *Service) SendEmail(ctx context.Context, user auth.User, m tenants.Membership, personID uuid.UUID, in Write) (Email, error) {
+	var out Email
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.SendEmailTx(ctx, tx, user, m, personID, in)
+		return err
+	})
+	if err != nil {
+		return Email{}, wrapEmail("queueing an email", err)
+	}
+	return out, nil
+}
+
+// ReadyTx says whether a member's mailbox can send: ErrNotConfigured,
+// ErrMailboxRequired or ErrNeedsReconnect when it cannot.
+func (s *Service) ReadyTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error {
+	if s == nil || s.sealer == nil {
+		return ErrNotConfigured
+	}
+	_, err := workingMailbox(ctx, tx, userID)
+	return err
+}
+
+func workingMailbox(ctx context.Context, tx pgx.Tx, userID uuid.UUID) (mailboxesdb.Mailbox, error) {
+	mb, err := mailboxesdb.New(tx).GetMailbox(ctx, userID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return mb, ErrMailboxRequired
+	case err != nil:
+		return mb, err
+	case mb.NeedsReconnectSince != nil:
+		return mb, ErrNeedsReconnect
+	}
+	return mb, nil
+}
+
+// SendEmailTx is SendEmail inside the caller's transaction: the email is
+// queued if, and only if, tx commits.
+func (s *Service) SendEmailTx(ctx context.Context, tx pgx.Tx, user auth.User, m tenants.Membership, personID uuid.UUID, in Write) (Email, error) {
 	if !m.Role.Can(tenants.PersonWrite) || !m.Role.Can(tenants.MailboxManageOwn) {
 		return Email{}, ErrForbidden
 	}
@@ -130,96 +168,82 @@ func (s *Service) SendEmail(ctx context.Context, user auth.User, m tenants.Membe
 	if err != nil {
 		return Email{}, err
 	}
-	var out Email
-	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		addresses, err := contacts.EmailsOf(ctx, tx, personID)
+	addresses, err := contacts.EmailsOf(ctx, tx, personID)
+	if err != nil {
+		return Email{}, err
+	}
+	if len(addresses) == 0 {
+		names, err := contacts.Names(ctx, tx, []uuid.UUID{personID})
 		if err != nil {
-			return err
+			return Email{}, err
 		}
-		if len(addresses) == 0 {
-			names, err := contacts.Names(ctx, tx, []uuid.UUID{personID})
-			if err != nil {
-				return err
-			}
-			if _, ok := names[personID]; !ok {
-				return ErrNotFound
-			}
+		if _, ok := names[personID]; !ok {
+			return Email{}, ErrNotFound
 		}
-		to, ok := theirs(addresses, in.To)
-		agencyID := uuid.NullUUID{}
-		if in.AgencyID != uuid.Nil {
-			if in.CaseID == uuid.Nil {
-				return &InvalidError{Field: "case_id", Required: true, Message: "An email to an agency must be about a case."}
-			}
-			agency, err := cases.AgencyTx(ctx, tx, in.AgencyID)
-			if errors.Is(err, cases.ErrNotFound) {
-				return &InvalidError{Field: "agency_id", Message: "agency_id must be an agency on the workspace's list."}
-			}
-			if err != nil {
-				return err
-			}
-			to, ok = agency.Email, true
-			agencyID = uuid.NullUUID{UUID: agency.ID, Valid: true}
+	}
+	to, ok := theirs(addresses, in.To)
+	agencyID := uuid.NullUUID{}
+	if in.AgencyID != uuid.Nil {
+		if in.CaseID == uuid.Nil {
+			return Email{}, &InvalidError{Field: "case_id", Required: true, Message: "An email to an agency must be about a case."}
 		}
-		if !ok {
-			return &InvalidError{Field: "to", Message: "to must be one of the person's addresses."}
-		}
-		caseID := uuid.NullUUID{}
-		if in.CaseID != uuid.Nil {
-			owner, live, err := cases.PersonOf(ctx, tx, in.CaseID)
-			if err != nil {
-				return err
-			}
-			if !live || owner != personID {
-				return &InvalidError{Field: "case_id", Message: "case_id must be a case of this person's."}
-			}
-			caseID = uuid.NullUUID{UUID: in.CaseID, Valid: true}
-		}
-		q := mailboxesdb.New(tx)
-		mb, err := q.GetMailbox(ctx, user.ID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrMailboxRequired
+		agency, err := cases.AgencyTx(ctx, tx, in.AgencyID)
+		if errors.Is(err, cases.ErrNotFound) {
+			return Email{}, &InvalidError{Field: "agency_id", Message: "agency_id must be an agency on the workspace's list."}
 		}
 		if err != nil {
-			return err
+			return Email{}, err
 		}
-		if mb.NeedsReconnectSince != nil {
-			return ErrNeedsReconnect
-		}
-		status, sendAfter := StatusQueued, (*time.Time)(nil)
-		now := s.now()
-		day, err := tenants.TodayOf(ctx, tx, now)
+		to, ok = agency.Email, true
+		agencyID = uuid.NullUUID{UUID: agency.ID, Valid: true}
+	}
+	if !ok {
+		return Email{}, &InvalidError{Field: "to", Message: "to must be one of the person's addresses."}
+	}
+	caseID := uuid.NullUUID{}
+	if in.CaseID != uuid.Nil {
+		owner, live, err := cases.PersonOf(ctx, tx, in.CaseID)
 		if err != nil {
-			return err
+			return Email{}, err
 		}
-		if mb.SentDay != nil && mb.SentDay.Equal(day) && mb.SentCount >= DailyLimit {
-			next, err := nextDay(ctx, tx, now)
-			if err != nil {
-				return err
-			}
-			status, sendAfter = StatusWaiting, &next
+		if !live || owner != personID {
+			return Email{}, &InvalidError{Field: "case_id", Message: "case_id must be a case of this person's."}
 		}
-		row, err := q.CreateEmail(ctx, mailboxesdb.CreateEmailParams{
-			UserID: user.ID, PersonID: personID, CaseID: caseID, AgencyID: agencyID, ToAddress: to,
-			Subject: in.Subject, Body: in.Text, Status: status, SendAfter: sendAfter,
-		})
+		caseID = uuid.NullUUID{UUID: in.CaseID, Valid: true}
+	}
+	q := mailboxesdb.New(tx)
+	mb, err := workingMailbox(ctx, tx, user.ID)
+	if err != nil {
+		return Email{}, err
+	}
+	status, sendAfter := StatusQueued, (*time.Time)(nil)
+	now := s.now()
+	day, err := tenants.TodayOf(ctx, tx, now)
+	if err != nil {
+		return Email{}, err
+	}
+	if mb.SentDay != nil && mb.SentDay.Equal(day) && mb.SentCount >= DailyLimit {
+		next, err := nextDay(ctx, tx, now)
 		if err != nil {
-			return err
+			return Email{}, err
 		}
-		var opts *river.InsertOpts
-		if sendAfter != nil {
-			opts = &river.InsertOpts{ScheduledAt: *sendAfter}
-		}
-		if _, err := s.inserter.InsertTx(ctx, tx, EmailArgs{TenantID: m.Tenant.ID, UserID: user.ID, EmailID: row.ID}, opts); err != nil {
-			return err
-		}
-		out = emailFromRow(row)
-		return nil
+		status, sendAfter = StatusWaiting, &next
+	}
+	row, err := q.CreateEmail(ctx, mailboxesdb.CreateEmailParams{
+		UserID: user.ID, PersonID: personID, CaseID: caseID, AgencyID: agencyID, ToAddress: to,
+		Subject: in.Subject, Body: in.Text, Status: status, SendAfter: sendAfter,
 	})
 	if err != nil {
-		return Email{}, wrapEmail("queueing an email", err)
+		return Email{}, err
 	}
-	return out, nil
+	var opts *river.InsertOpts
+	if sendAfter != nil {
+		opts = &river.InsertOpts{ScheduledAt: *sendAfter}
+	}
+	if _, err := s.inserter.InsertTx(ctx, tx, EmailArgs{TenantID: m.Tenant.ID, UserID: user.ID, EmailID: row.ID}, opts); err != nil {
+		return Email{}, err
+	}
+	return emailFromRow(row), nil
 }
 
 // PendingEmails returns the caller's emails to a person from the last

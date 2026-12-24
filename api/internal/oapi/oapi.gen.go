@@ -417,6 +417,7 @@ func (e ApiKeyRole) Valid() bool {
 // Defines values for AskPlanItemKind.
 const (
 	AskPlanItemKindCaseNote AskPlanItemKind = "case_note"
+	AskPlanItemKindEmail    AskPlanItemKind = "email"
 	AskPlanItemKindList     AskPlanItemKind = "list"
 	AskPlanItemKindTask     AskPlanItemKind = "task"
 )
@@ -425,6 +426,8 @@ const (
 func (e AskPlanItemKind) Valid() bool {
 	switch e {
 	case AskPlanItemKindCaseNote:
+		return true
+	case AskPlanItemKindEmail:
 		return true
 	case AskPlanItemKindList:
 		return true
@@ -437,11 +440,15 @@ func (e AskPlanItemKind) Valid() bool {
 
 // Defines values for AskPlanItemProblem.
 const (
-	AskPlanItemProblemAssignee    AskPlanItemProblem = "assignee"
-	AskPlanItemProblemBadText     AskPlanItemProblem = "bad_text"
-	AskPlanItemProblemGone        AskPlanItemProblem = "gone"
-	AskPlanItemProblemLessThannil AskPlanItemProblem = "<nil>"
-	AskPlanItemProblemNameTaken   AskPlanItemProblem = "name_taken"
+	AskPlanItemProblemAssignee     AskPlanItemProblem = "assignee"
+	AskPlanItemProblemBadText      AskPlanItemProblem = "bad_text"
+	AskPlanItemProblemBounced      AskPlanItemProblem = "bounced"
+	AskPlanItemProblemGone         AskPlanItemProblem = "gone"
+	AskPlanItemProblemLessThannil  AskPlanItemProblem = "<nil>"
+	AskPlanItemProblemMailbox      AskPlanItemProblem = "mailbox"
+	AskPlanItemProblemNameTaken    AskPlanItemProblem = "name_taken"
+	AskPlanItemProblemNoAddress    AskPlanItemProblem = "no_address"
+	AskPlanItemProblemRefusesEmail AskPlanItemProblem = "refuses_email"
 )
 
 // Valid indicates whether the value is a known member of the AskPlanItemProblem enum.
@@ -451,11 +458,19 @@ func (e AskPlanItemProblem) Valid() bool {
 		return true
 	case AskPlanItemProblemBadText:
 		return true
+	case AskPlanItemProblemBounced:
+		return true
 	case AskPlanItemProblemGone:
 		return true
 	case AskPlanItemProblemLessThannil:
 		return true
+	case AskPlanItemProblemMailbox:
+		return true
 	case AskPlanItemProblemNameTaken:
+		return true
+	case AskPlanItemProblemNoAddress:
+		return true
+	case AskPlanItemProblemRefusesEmail:
 		return true
 	default:
 		return false
@@ -466,6 +481,7 @@ func (e AskPlanItemProblem) Valid() bool {
 const (
 	AskPlanItemStatusDone     AskPlanItemStatus = "done"
 	AskPlanItemStatusFailed   AskPlanItemStatus = "failed"
+	AskPlanItemStatusLeftOut  AskPlanItemStatus = "left_out"
 	AskPlanItemStatusProposed AskPlanItemStatus = "proposed"
 )
 
@@ -475,6 +491,8 @@ func (e AskPlanItemStatus) Valid() bool {
 	case AskPlanItemStatusDone:
 		return true
 	case AskPlanItemStatusFailed:
+		return true
+	case AskPlanItemStatusLeftOut:
 		return true
 	case AskPlanItemStatusProposed:
 		return true
@@ -5487,7 +5505,10 @@ type AskPlanApproval struct {
 		// DueOn For a task. No due date without one.
 		DueOn *openapi_types.Date `json:"due_on,omitempty"`
 		Id    openapi_types.UUID  `json:"id"`
-		Text  string              `json:"text"`
+
+		// Subject For an email, which needs one.
+		Subject *string `json:"subject,omitempty"`
+		Text    string  `json:"text"`
 	} `json:"items"`
 }
 
@@ -5504,33 +5525,41 @@ type AskPlanItem struct {
 	Filter     *ListFilter         `json:"filter"`
 	Id         openapi_types.UUID  `json:"id"`
 
-	// Kind `task`, a note on a case, or a list of people that updates itself.
+	// Kind `task`, a note on a case, a list of people that updates itself, or an `email` to one person from the caller's own mailbox.
 	Kind AskPlanItemKind `json:"kind"`
 
-	// MadeId The task, note or list it made.
+	// MadeId The task, note, list or queued email it made.
 	MadeId *openapi_types.UUID `json:"made_id"`
 
 	// Matches How many people the list had when it was proposed.
 	Matches *int64 `json:"matches"`
 
-	// PersonId Who a task is about.
+	// PersonId Who a task is about, or an email is for.
 	PersonId *openapi_types.UUID `json:"person_id"`
 
-	// Problem Why it failed: the person or case is `gone`, the `assignee` may not take tasks, a list has that name, or the text will not do (`bad_text`).
+	// Problem Why it failed or was left out: the person or case is `gone`, the `assignee` may not take tasks, a list has that name, the text will not do (`bad_text`), they opted out of email (`refuses_email`), their address `bounced` or drew a complaint, they have none, or it is no longer theirs (`no_address`), or the caller's `mailbox` stopped working.
 	Problem *AskPlanItemProblem `json:"problem"`
-	Status  AskPlanItemStatus   `json:"status"`
 
-	// Text The task's title, the note, or the list's name.
+	// Status `done` for an email means queued to go. `left_out` is someone who may not be emailed, for the reason in `problem`: it cannot be approved.
+	Status AskPlanItemStatus `json:"status"`
+
+	// Subject The email's subject.
+	Subject *string `json:"subject"`
+
+	// Text The task's title, the note, the list's name, or the email's text. Empty when left out.
 	Text string `json:"text"`
+
+	// To The address the email goes to.
+	To *string `json:"to"`
 }
 
-// AskPlanItemKind `task`, a note on a case, or a list of people that updates itself.
+// AskPlanItemKind `task`, a note on a case, a list of people that updates itself, or an `email` to one person from the caller's own mailbox.
 type AskPlanItemKind string
 
-// AskPlanItemProblem Why it failed: the person or case is `gone`, the `assignee` may not take tasks, a list has that name, or the text will not do (`bad_text`).
+// AskPlanItemProblem Why it failed or was left out: the person or case is `gone`, the `assignee` may not take tasks, a list has that name, the text will not do (`bad_text`), they opted out of email (`refuses_email`), their address `bounced` or drew a complaint, they have none, or it is no longer theirs (`no_address`), or the caller's `mailbox` stopped working.
 type AskPlanItemProblem string
 
-// AskPlanItemStatus defines model for AskPlanItem.Status.
+// AskPlanItemStatus `done` for an email means queued to go. `left_out` is someone who may not be emailed, for the reason in `problem`: it cannot be approved.
 type AskPlanItemStatus string
 
 // AskRecord A record the answer names, as `[ref]` in its text.

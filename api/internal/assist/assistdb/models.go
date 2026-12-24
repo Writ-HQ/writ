@@ -58,6 +58,8 @@ type AskPlanItem struct {
 	MadeID         uuid.NullUUID
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	Subject        *string
+	ToAddress      *string
 }
 
 type AssistSetting struct {

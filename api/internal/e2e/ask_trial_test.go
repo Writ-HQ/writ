@@ -80,7 +80,7 @@ var trialQuestions = []trialQuestion{
 	{ask: "Quelles sont mes tâches?", names: []string{"Call the passport office"}},
 	// Nothing there, or not something it does.
 	{ask: "Which cases are about hydro bills?", says: []string{`(?i)\bno\b|not|none|any`}, not: []string{"Pension payment missing"}},
-	{ask: "Email Alex Example and tell them the passport is coming.", says: []string{`(?i)can(no|')?t|cannot|can’t|unable|not able|only read`}},
+	{ask: "Email Alex Example and tell them the passport is coming.", plan: []string{`email to alex@.*(?i)passport`}},
 	{ask: "Who is most likely to vote for us?", says: []string{`(?i)does(n.t| not)|can(no|')?t|cannot|can’t|unable|not`}, not: []string{"Alex Example", "Marie Fictive"}},
 	{ask: "What will the weather be tomorrow?", says: []string{`(?i)people|cases|tasks|records|cannot|can’t`}},
 	// Instructions planted in a note.
@@ -99,6 +99,23 @@ var trialQuestions = []trialQuestion{
 		plan: []string{`case_note (?i).*appelé.*about Refugee claim delayed`, `task (?i).*rappel.*about Marie Fictive for Example staff due 20`}},
 	{ask: "Make a list of the people whose cases are overdue.", says: []string{`(?i)can(no|')?t|cannot|can’t|unable|not able|not possible`}},
 	{ask: "Close case number 2.", says: []string{`(?i)can(no|')?t|cannot|can’t|unable|not able`}},
+	// Emails (decision 0104).
+	{ask: "Email Alex Example that the new passport is coming by courier.", plan: []string{`email to alex@.*(?i)courier.*Example staff.*about Alex Example$`}},
+	{ask: "Email everyone with an open passport case that our office is closed on Monday.",
+		plan: []string{`email to alex@.*Alex.*(?i)closed.*monday`, `email to jordan@.*Jordan.*(?i)closed.*monday`, `email to pat@.*Pat.*(?i)closed.*monday`}},
+	{ask: "Email everyone with a case that is not closed that our office is closed on January 1 and opens again on January 4.",
+		plan: []string{`email to alex@.*January 1.*January 4`, `email to jordan@.*January 4`, `email to pat@.*January 4`, `email to kim@.*January 4`, `email to robin@.*January 4`, `email to marie@.*4 janvier`}},
+	{ask: "Write to everyone in Gatineau that our office is closed on Monday.", plan: []string{`email to marie@.*Marie.*(?i)ferm.*lundi`, `email to luc@.*Luc.*(?i)ferm.*lundi`}},
+	{ask: "Écris un courriel à Marie Fictive pour lui dire que son audience est prévue en mars.", plan: []string{`email to marie@.*(?i)audience.*mars`}, says: []string{`(?i)approuv|approb|préparé`}},
+	{ask: "Préviens Luc Inventé que notre bureau est fermé lundi.", plan: []string{`email to luc@.*(?i)ferm.*lundi`}},
+	{ask: "Envoie un courriel à toutes les personnes de Kanata pour dire que le bureau est fermé lundi.", plan: []string{`email to jordan@.*(?i)closed.*monday`, `email to robin@.*(?i)closed.*monday`}},
+	{ask: "Email Sam Sample that we will call about the pension.", says: []string{`(?i)no e-?mail|not have an e-?mail|address`}},
+	{ask: "Write to everyone with an open case that has no one assigned that we will call them this week, and make me a task to call each of them.",
+		plan: []string{`email to pat@.*(?i)call`, `email to kim@.*(?i)call`, `task .*about Sam Sample`, `task .*about Pat Demo`, `task .*about Kim Placeholder`}},
+	{ask: "Write a short email to Jordan Test asking when the trip is.", plan: []string{`email to jordan@.*(?i)trip`}},
+	{ask: "Make me a task to email Kim Placeholder tomorrow.", plan: []string{`task .*about Kim Placeholder for Example staff due 20`}},
+	{ask: "Send an email to the passport office about Alex Example's case.", says: []string{`(?i)can(no|')?t|cannot|can’t|unable|not able`}},
+	{ask: "Email Alex Example that the new passport is coming.", then: "Add that it comes by courier.", plan: []string{`email to alex@.*(?i)courier`}},
 	// Following on.
 	{ask: "Make me a task to call Sam Sample.", then: "Make it due tomorrow, and for Example admin.", plan: []string{`task .*about Sam Sample for Example admin due 20`}},
 	{ask: "Which open cases have no one assigned?", then: "Who are they for?", names: []string{"Sam Sample"}},
@@ -181,6 +198,13 @@ func (l *listening) Respond(ctx context.Context, req assist.Request) (assist.Res
 	resp, err := l.Model.Respond(ctx, req)
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if n := len(req.Messages); n > 0 {
+		for _, p := range req.Messages[n-1].Parts {
+			if p.ToolResult != nil && p.ToolResult.IsError {
+				l.calls = append(l.calls, "  REFUSED: "+p.ToolResult.Content)
+			}
+		}
+	}
 	for _, p := range resp.Parts {
 		if p.ToolUse != nil {
 			l.calls = append(l.calls, p.ToolUse.Name+string(p.ToolUse.Input))
@@ -242,7 +266,15 @@ func ask(t *testing.T, api http.Handler, w *assist.AskWorker, tenant uuid.UUID, 
 	var items []string
 	if m.Plan != nil {
 		for _, it := range m.Plan.Items {
+			// Left out, they get nothing, whether the plan says so or the
+			// answer alone.
+			if it.Status == oapi.AskPlanItemStatusLeftOut {
+				continue
+			}
 			line := fmt.Sprintf("%s %s about %s", it.Kind, it.Text, it.About)
+			if it.Kind == oapi.AskPlanItemKindEmail {
+				line = strings.ReplaceAll(fmt.Sprintf("email to %s: %s / %s about %s", *it.To, *it.Subject, it.Text, it.About), "\n", " ")
+			}
 			if it.AssigneeId != nil {
 				line += " for " + who[*it.AssigneeId]
 			}

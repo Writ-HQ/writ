@@ -7,6 +7,7 @@ import { badInput, type ActionResult } from "@/lib/actions/result";
 import { settle } from "@/lib/actions/server";
 import { callApi } from "@/lib/api/call";
 import { QUESTION_MAX } from "@/lib/ask/ask";
+import { validSubject } from "@/lib/mailboxes/emails";
 import { can } from "@/lib/workspace/roles";
 import { actionWorkspace } from "@/lib/workspace/server";
 
@@ -38,7 +39,7 @@ export async function askQuestion(locale: string, conversationId: string | null,
 }
 
 const approval = z
-  .array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(10000), assignee_id: z.uuid().optional(), due_on: z.iso.date().nullable().optional() }))
+  .array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(10000), subject: z.string().trim().refine(validSubject).optional(), assignee_id: z.uuid().optional(), due_on: z.iso.date().nullable().optional() }))
   .min(1)
   .max(25);
 

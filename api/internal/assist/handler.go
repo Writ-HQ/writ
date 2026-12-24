@@ -536,6 +536,9 @@ func (h *Handler) ApproveAskPlan(ctx context.Context, req oapi.ApproveAskPlanReq
 	edits := make([]PlanEdit, len(req.Body.Items))
 	for i, it := range req.Body.Items {
 		edits[i] = PlanEdit{ID: it.Id, Text: it.Text, AssigneeID: it.AssigneeId}
+		if it.Subject != nil {
+			edits[i].Subject = *it.Subject
+		}
 		if it.DueOn != nil {
 			edits[i].DueOn = &it.DueOn.Time
 		}
@@ -551,6 +554,15 @@ func (h *Handler) ApproveAskPlan(ctx context.Context, req oapi.ApproveAskPlanReq
 	case errors.Is(err, ErrPlanOver):
 		return oapi.ApproveAskPlan409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx, apierror.Conflict,
 			"The plan is over: it could be approved for 7 days."))}, nil
+	case errors.Is(err, ErrNoMail):
+		return oapi.ApproveAskPlan503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(apierror.New(ctx,
+			apierror.ProviderNotConfigured, "This server cannot send email from people's own mailboxes."))}, nil
+	case errors.Is(err, ErrMailboxRequired):
+		return oapi.ApproveAskPlan409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.MailboxRequired, "Connect your mailbox to send these emails."))}, nil
+	case errors.Is(err, ErrMailboxNeedsReconnect):
+		return oapi.ApproveAskPlan409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx,
+			apierror.MailboxNeedsReconnect, "Your mailbox needs connecting again."))}, nil
 	case err != nil:
 		return nil, err
 	}
@@ -574,6 +586,9 @@ func planToAPI(p *Plan) *oapi.AskPlan {
 		if it.Filter != nil {
 			filter := contacts.ListFilterToAPI(*it.Filter)
 			row.Filter, row.Matches = &filter, &it.Matches
+		}
+		if it.To != "" {
+			row.Subject, row.To = &it.Subject, &it.To
 		}
 		if it.Problem != "" {
 			problem := oapi.AskPlanItemProblem(it.Problem)

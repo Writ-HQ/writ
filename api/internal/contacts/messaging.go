@@ -182,3 +182,10 @@ func EmailsOf(ctx context.Context, tx pgx.Tx, personID uuid.UUID) ([]string, err
 	}
 	return out, nil
 }
+
+// OptedOutOfEmail says whether a person's latest word on email is no, for
+// a module about to write to them.
+func OptedOutOfEmail(ctx context.Context, tx pgx.Tx, personID uuid.UUID) (bool, error) {
+	now, err := consentOf(ctx, contactsdb.New(tx), []uuid.UUID{personID})
+	return now[personID][ChannelEmail] == OptedOut, err
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { answering, approvalOf, blocksOf, caseNumber, draftOf, madeHref, recordHref, sourceHref, type AskConversation, type AskPlanItem, type AskRecord } from "./ask";
+import { answering, approvalOf, blocksOf, caseNumber, draftOf, draftReady, groupByFacts, madeHref, recordHref, sourceHref, type AskConversation, type AskPlanItem, type AskRecord } from "./ask";
 
 const alex: AskRecord = { ref: "person:1", kind: "person", id: "p1", label: "Alex Example" };
 const passport: AskRecord = { ref: "case:12", kind: "case", id: "c12", label: "Passport" };
@@ -47,6 +47,8 @@ describe("plans", () => {
     kind: "task",
     status: "proposed",
     text: "Call Alex",
+    subject: null,
+    to: null,
     person_id: "p1",
     case_id: null,
     case_number: null,
@@ -62,8 +64,28 @@ describe("plans", () => {
 
   it("sends a task's assignee and day, and only text for the rest", () => {
     expect(approvalOf(item, draftOf(item, "me"))).toEqual({ id: "i1", text: "Call Alex", assignee_id: "u2", due_on: "2026-12-28" });
-    expect(approvalOf(item, { text: "Call", assignee_id: "me", due_on: "" })).toEqual({ id: "i1", text: "Call", assignee_id: "me", due_on: null });
+    expect(approvalOf(item, { text: "Call", subject: "", assignee_id: "me", due_on: "" })).toEqual({ id: "i1", text: "Call", assignee_id: "me", due_on: null });
     expect(approvalOf(note, draftOf(note, "me"))).toEqual({ id: "i1", text: "Call Alex" });
+  });
+
+  const email: AskPlanItem = { ...note, kind: "email", person_id: "p1", subject: "Your case 12", to: "alex@example.test", text: "Hello Alex" };
+
+  it("sends an email's subject and text, once it has both", () => {
+    const d = draftOf(email, "me");
+    expect(approvalOf(email, d)).toEqual({ id: "i1", text: "Hello Alex", subject: "Your case 12" });
+    expect(draftReady(email, d)).toBe(true);
+    expect(draftReady(email, { ...d, subject: " " })).toBe(false);
+    expect(draftReady(email, { ...d, text: " " })).toBe(false);
+    expect(draftReady(item, draftOf(item, "me"))).toBe(true);
+    expect(sourceHref(email)).toBe("/app/contacts/p1");
+    expect(madeHref({ ...email, made_id: "e1" })).toBe("/app/contacts/p1");
+  });
+
+  it("puts emails that give the same dates together to check", () => {
+    const to = (id: string, text: string) => ({ ...email, id, text });
+    const groups = groupByFacts([to("a", "Hello Alex,\nClosed January 1."), to("b", "Hello Sam,\nClosed January 1."), to("c", "Hello Kim,\nClosed January 2.")], (it) => it.text);
+    expect(groups.map((g) => g.items.map((it) => it.id))).toEqual([["a", "b"], ["c"]]);
+    expect(groups[0]?.facts).toEqual(["Closed January 1."]);
   });
 
   it("opens what an item is about, and what it made once done", () => {

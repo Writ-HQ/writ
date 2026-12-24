@@ -1521,7 +1521,7 @@ export interface paths {
         put?: never;
         /**
          * Do items of a plan
-         * @description Does the items sent, as the caller wrote them, in the plan's order, and answers once they are done or refused. Each is done at most once, however often this is called: an item already done stays as it is. One that fails says why and may be sent again. Items not sent wait. 409 `conflict` once the plan is over (7 days).
+         * @description Does the items sent, as the caller wrote them, in the plan's order, and answers once they are done or refused. Each is done at most once, however often this is called: an item already done stays as it is. One that fails says why and may be sent again. Items not sent wait. An email is queued to go from the caller's own mailbox, never Writ's address. 409 `conflict` once the plan is over (7 days); with an email among the items and nothing done, 409 `mailbox_required` or `mailbox_needs_reconnect`, or 503 `provider_not_configured` where mailboxes are not set up.
          */
         post: operations["approveAskPlan"];
         delete?: never;
@@ -10134,17 +10134,24 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description `task`, a note on a case, or a list of people that updates itself.
+             * @description `task`, a note on a case, a list of people that updates itself, or an `email` to one person from the caller's own mailbox.
              * @enum {string}
              */
-            kind: "task" | "case_note" | "list";
-            /** @enum {string} */
-            status: "proposed" | "done" | "failed";
-            /** @description The task's title, the note, or the list's name. */
+            kind: "task" | "case_note" | "list" | "email";
+            /**
+             * @description `done` for an email means queued to go. `left_out` is someone who may not be emailed, for the reason in `problem`: it cannot be approved.
+             * @enum {string}
+             */
+            status: "proposed" | "done" | "failed" | "left_out";
+            /** @description The task's title, the note, the list's name, or the email's text. Empty when left out. */
             text: string;
+            /** @description The email's subject. */
+            subject: string | null;
+            /** @description The address the email goes to. */
+            to: string | null;
             /**
              * Format: uuid
-             * @description Who a task is about.
+             * @description Who a task is about, or an email is for.
              */
             person_id: string | null;
             /** Format: uuid */
@@ -10167,13 +10174,13 @@ export interface components {
              */
             matches: number | null;
             /**
-             * @description Why it failed: the person or case is `gone`, the `assignee` may not take tasks, a list has that name, or the text will not do (`bad_text`).
+             * @description Why it failed or was left out: the person or case is `gone`, the `assignee` may not take tasks, a list has that name, the text will not do (`bad_text`), they opted out of email (`refuses_email`), their address `bounced` or drew a complaint, they have none, or it is no longer theirs (`no_address`), or the caller's `mailbox` stopped working.
              * @enum {string|null}
              */
-            problem: "gone" | "assignee" | "name_taken" | "bad_text" | null;
+            problem: "gone" | "assignee" | "name_taken" | "bad_text" | "refuses_email" | "bounced" | "no_address" | "mailbox" | null;
             /**
              * Format: uuid
-             * @description The task, note or list it made.
+             * @description The task, note, list or queued email it made.
              */
             made_id: string | null;
         };
@@ -10182,6 +10189,8 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 text: string;
+                /** @description For an email, which needs one. */
+                subject?: string;
                 /**
                  * Format: uuid
                  * @description For a task. The caller without one.
