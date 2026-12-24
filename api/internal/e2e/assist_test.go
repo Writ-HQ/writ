@@ -56,7 +56,7 @@ func TestAssistants(t *testing.T) {
 	rec := call(t, api, admin, http.MethodGet, assistantsPath(tenant), nil)
 	requireStatus(t, rec, http.StatusOK)
 	list := decode[oapi.AssistantList](t, rec).Data
-	if len(list) != 4 || list[0].Assistant != oapi.AssistantKindComplianceCheck || !list[0].Available || list[0].Enabled || list[0].UpdatedAt != nil || !list[1].Available || !list[2].Available || list[2].Enabled {
+	if len(list) != 5 || list[0].Assistant != oapi.AssistantKindComplianceCheck || !list[0].Available || list[0].Enabled || list[0].UpdatedAt != nil || !list[1].Available || !list[2].Available || list[2].Enabled {
 		t.Errorf("assistants = %+v", list)
 	}
 	for _, p := range []person{staff, volunteer} {

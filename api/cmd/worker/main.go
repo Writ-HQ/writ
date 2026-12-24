@@ -47,7 +47,9 @@ import (
 	"github.com/Writ-HQ/writ/api/internal/shifts"
 	"github.com/Writ-HQ/writ/api/internal/signin"
 	"github.com/Writ-HQ/writ/api/internal/social"
+	"github.com/Writ-HQ/writ/api/internal/tasks"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
+	"github.com/Writ-HQ/writ/api/internal/timeline"
 	"github.com/Writ-HQ/writ/api/internal/webhooks"
 )
 
@@ -354,6 +356,12 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Tenants: intakeServices.Tenants, People: intakeServices.People, Cases: intakeServices.Cases,
 	}}
 	river.AddWorker(workers, caseAgentWorker)
+	// Ask Writ (decision 0102) answers a question as the member who asked
+	// it, through the modules' own services; it only reads.
+	river.AddWorker(workers, &assist.AskWorker{DB: pool, Model: assistModel, Monthly: assistMonthly, Services: assist.AskServices{
+		Tenants: intakeServices.Tenants, People: intakeServices.People, Cases: intakeServices.Cases,
+		Tasks: tasks.NewService(pool), Places: geo.NewService(pool), Timeline: timeline.NewService(pool),
+	}})
 	// The weekly briefing (decision 0097): written on Monday mornings,
 	// emailed to the owners once approved.
 	river.AddWorker(workers, &assist.BriefingScanWorker{DB: pool})

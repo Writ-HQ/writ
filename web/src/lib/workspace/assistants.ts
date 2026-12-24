@@ -5,7 +5,7 @@ import type { components } from "@/lib/api/schema.gen";
 export type AssistantKind = components["schemas"]["AssistantKind"];
 export type Assistant = components["schemas"]["Assistant"];
 
-export const assistantKinds = ["compliance_check", "intake", "briefing"] as const satisfies readonly AssistantKind[];
+export const assistantKinds = ["compliance_check", "intake", "briefing", "case_agent", "ask"] as const satisfies readonly AssistantKind[];
 
 export function isAssistantKind(value: unknown): value is AssistantKind {
   return typeof value === "string" && (assistantKinds as readonly string[]).includes(value);

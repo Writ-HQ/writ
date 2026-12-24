@@ -1,0 +1,77 @@
+import type { Metadata } from "next";
+import { hasLocale } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+
+import { AskBox } from "@/components/ask/ask-box";
+import { Exchange } from "@/components/ask/conversation";
+import { RefreshWhile } from "@/components/app/refresh-while";
+import { LoadError, NoAccess } from "@/components/app/states";
+import { Card } from "@/components/dashboard/kit";
+import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
+import { callApi } from "@/lib/api/call";
+import { answering } from "@/lib/ask/ask";
+import { orProblem } from "@/lib/people/server";
+import { can } from "@/lib/workspace/roles";
+import { requireWorkspace } from "@/lib/workspace/server";
+
+import { askQuestion } from "../actions";
+
+type Props = { params: Promise<{ locale: string; id: string }> };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Dashboard.nav");
+  // Never the question: titles end up in browser history.
+  return { title: `${t("ask")} | Writ` };
+}
+
+// One of the caller's conversations with Writ (decision 0102); anyone
+// else's is not found.
+export default async function AskConversationPage({ params }: Props) {
+  const { locale, id } = await params;
+  if (!hasLocale(routing.locales, locale) || !z.uuid().safeParse(id).success) notFound();
+  const ws = await requireWorkspace(locale);
+  const t = await getTranslations("App.ask");
+  const tn = await getTranslations("Dashboard.nav");
+  if (!can(ws.current.role, "case.read")) {
+    const tx = await getTranslations("App.noAccess");
+    return <NoAccess title={tx("title")} body={tx("body")} />;
+  }
+  const got = await callApi(() =>
+    ws.api.GET("/v1/tenants/{tenant_id}/ask/{conversation_id}", { params: { path: { tenant_id: ws.current.id, conversation_id: id } } }),
+  );
+  if (!got.ok && got.status === 404) notFound();
+  const conversation = orProblem(got, { ...ws, locale });
+
+  return (
+    <div className="max-w-3xl">
+      <Link href="/app/ask" className="text-[14.5px] text-muted hover:text-ink">
+        ← {t("newQuestion")}
+      </Link>
+      <h1 className="sr-only">{tn("ask")}</h1>
+      {conversation ? (
+        <>
+          <RefreshWhile active={answering(conversation)} everyMs={1500} />
+          <div className="mt-6 flex flex-col gap-8">
+            {conversation.messages.map((m) => (
+              <Exchange key={m.id} message={m} />
+            ))}
+          </div>
+          <Card className="mt-8">
+            {conversation.can_ask ? (
+              <AskBox conversationId={conversation.id} busy={answering(conversation)} ask={askQuestion} />
+            ) : (
+              <p className="text-[15px] text-muted">{t("full")}</p>
+            )}
+          </Card>
+        </>
+      ) : (
+        <div className="mt-6">
+          <LoadError title={t("loadError")} body={t("loadErrorBody")} />
+        </div>
+      )}
+    </div>
+  );
+}

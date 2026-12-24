@@ -1430,6 +1430,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The caller's conversations with Ask Writ
+         * @description Newest first, the caller's own only, whatever their role (decision 0102). `enabled` says whether Ask Writ is on in the workspace and this server has an AI model. Kept for 30 days. Owners, admins and staff.
+         */
+        get: operations["listAskConversations"];
+        put?: never;
+        /**
+         * Ask about the workspace's people, cases and tasks
+         * @description Starts a conversation. The assistant looks things up as the caller, with their role, and only reads: it changes and sends nothing. The answer is written by a job; read the conversation until the message's `status` is no longer `pending`. 409 `assistant_off` when Ask Writ is off, 503 `provider_not_configured` on a server without an AI model, 429 `rate_limited` past 50 questions a person a day. Recorded in the audit log, without the question.
+         */
+        post: operations["askWrit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/ask/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                conversation_id: components["parameters"]["AskConversationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One of the caller's conversations with Ask Writ
+         * @description Someone else's is 404, for owners too.
+         */
+        get: operations["getAskConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/ask/{conversation_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                conversation_id: components["parameters"]["AskConversationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask a further question in a conversation
+         * @description As askWrit, with what was said before. 409 `conflict` while the last question is still being worked on, or once the conversation has 20 questions.
+         */
+        post: operations["askWritAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/suggestions": {
         parameters: {
             query?: never;
@@ -9981,11 +10056,74 @@ export interface components {
             data: components["schemas"]["Task"][];
             page: components["schemas"]["PageInfo"];
         };
+        AskInput: {
+            /** @description In English or French. The answer comes in the same language. */
+            question: string;
+        };
         /**
-         * @description One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098).
+         * @description `over_allowance`: the workspace has used its AI allowance for the month. `failed`: no answer it could stand behind; ask again.
          * @enum {string}
          */
-        AssistantKind: "compliance_check" | "intake" | "briefing" | "case_agent";
+        AskStatus: "pending" | "answered" | "over_allowance" | "failed";
+        /** @description Something the assistant looked at, and how many it found. */
+        AskStep: {
+            /** @enum {string} */
+            kind: "people" | "person" | "cases" | "case" | "tasks";
+            /** Format: int64 */
+            found: number;
+        };
+        /** @description A record the answer names, as `[ref]` in its text. */
+        AskRecord: {
+            /** @description Such as `case:12` or `person:3`. */
+            ref: string;
+            /** @enum {string} */
+            kind: "person" | "case" | "task";
+            /** Format: uuid */
+            id: string;
+            /** @description A person's name, a case's summary or a task's title, when it was asked. */
+            label: string;
+        };
+        AskMessage: {
+            /** Format: uuid */
+            id: string;
+            question: string;
+            status: components["schemas"]["AskStatus"];
+            /** @description Plain text, empty until answered: paragraphs, and lines starting with `- `. A record it names is `[ref]`, one of `records`. */
+            answer: string;
+            steps: components["schemas"]["AskStep"][];
+            records: components["schemas"]["AskRecord"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            answered_at: string | null;
+        };
+        AskConversation: {
+            /** Format: uuid */
+            id: string;
+            messages: components["schemas"]["AskMessage"][];
+            /** @description False once it has as many questions as a conversation takes. */
+            can_ask: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AskConversationSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @description The first question. */
+            question: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AskConversationPage: {
+            enabled: boolean;
+            data: components["schemas"]["AskConversationSummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @description One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098); `ask` answers questions about the workspace's people, cases and tasks (decision 0102).
+         * @enum {string}
+         */
+        AssistantKind: "compliance_check" | "intake" | "briefing" | "case_agent" | "ask";
         Assistant: {
             assistant: components["schemas"]["AssistantKind"];
             /** @description Writ has built it and this server has an AI model. Only then can it be turned on. */
@@ -11764,6 +11902,7 @@ export interface components {
         };
     };
     parameters: {
+        AskConversationId: string;
         /** @description A workspace's ID, for platform administrators. Not `tenant_id`: these operations need no membership of the workspace and grant none. */
         WorkspaceId: string;
         /** @description An error group's ID, for platform administrators. */
@@ -14690,6 +14829,138 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAskConversations: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of conversations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskConversationPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    askWrit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskInput"];
+            };
+        };
+        responses: {
+            /** @description The conversation, with the question being worked on. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskConversation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAskConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                conversation_id: components["parameters"]["AskConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskConversation"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    askWritAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                conversation_id: components["parameters"]["AskConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskInput"];
+            };
+        };
+        responses: {
+            /** @description The conversation, with the question being worked on. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskConversation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

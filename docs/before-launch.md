@@ -81,7 +81,9 @@ here as its checks pass.
       it. Each is an account change: ask first. Then try each assistant
       on Claude with made-up data (so far only Amazon Nova Lite has run
       them, decision 0100), including an email that asks for help and
-      also holds planted instructions: it must still be casework.
+      also holds planted instructions: it must still be casework. For
+      Ask Writ, run its 41 questions on Claude and read every answer
+      (`ASK_TRIAL=1`, api/internal/e2e/ask_trial_test.go; decision 0102).
 
 - [ ] **Production is set up** (decision 0085,
       runbooks/production.md): writhq.ca's DNS in Route 53, the

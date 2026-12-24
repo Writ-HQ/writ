@@ -546,9 +546,17 @@ WHERE c.deleted_at IS NULL
 		OR c.last_activity_at < now() - make_interval(days => $9::int)
 	)
   ))
-  AND ($10::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR c.id < $10::uuid)
+  -- What Find adds (decision 0102); each is ignored when NULL.
+  AND ($10::bigint IS NULL OR c.number = $10::bigint)
+  AND ($11::uuid[] IS NULL OR c.person_id = ANY($11::uuid[]))
+  AND ($12::date IS NULL OR (c.status <> 'closed' AND c.due_on < $12::date))
+  AND ($13::timestamptz IS NULL OR c.created_at >= $13::timestamptz)
+  AND ($14::timestamptz IS NULL OR c.created_at < $14::timestamptz)
+  AND ($15::timestamptz IS NULL OR c.closed_at >= $15::timestamptz)
+  AND ($16::timestamptz IS NULL OR c.closed_at < $16::timestamptz)
+  AND ($17::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR c.id < $17::uuid)
 ORDER BY c.id DESC
-LIMIT $11
+LIMIT $18
 `
 
 type ListCasesParams struct {
@@ -561,6 +569,13 @@ type ListCasesParams struct {
 	NeedsAttention bool
 	Today          time.Time
 	QuietDays      int32
+	Number         pgtype.Int8
+	PersonIds      []uuid.UUID
+	OverdueOn      *time.Time
+	OpenedFrom     *time.Time
+	OpenedBefore   *time.Time
+	ClosedFrom     *time.Time
+	ClosedBefore   *time.Time
 	After          uuid.UUID
 	PageSize       int32
 }
@@ -580,6 +595,13 @@ func (q *Queries) ListCases(ctx context.Context, arg ListCasesParams) ([]Case, e
 		arg.NeedsAttention,
 		arg.Today,
 		arg.QuietDays,
+		arg.Number,
+		arg.PersonIds,
+		arg.OverdueOn,
+		arg.OpenedFrom,
+		arg.OpenedBefore,
+		arg.ClosedFrom,
+		arg.ClosedBefore,
 		arg.After,
 		arg.PageSize,
 	)

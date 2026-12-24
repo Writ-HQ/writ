@@ -12,6 +12,34 @@ import (
 	"github.com/google/uuid"
 )
 
+const purgeAskConversationsBefore = `-- name: PurgeAskConversationsBefore :execrows
+DELETE FROM ask_conversations
+WHERE tenant_id = current_tenant_id() AND created_at < $1
+`
+
+func (q *Queries) PurgeAskConversationsBefore(ctx context.Context, before time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeAskConversationsBefore, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const purgeAskConversationsOf = `-- name: PurgeAskConversationsOf :execrows
+DELETE FROM ask_conversations
+WHERE tenant_id = current_tenant_id() AND person_ids && $1::uuid[]
+`
+
+// PurgeAskConversationsOf deletes the conversations that used the record
+// of any of these people; their messages go with them.
+func (q *Queries) PurgeAskConversationsOf(ctx context.Context, personIds []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeAskConversationsOf, personIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const purgeAssistantBefore = `-- name: PurgeAssistantBefore :execrows
 DELETE FROM assist_suggestions
 WHERE tenant_id = current_tenant_id() AND assistant = $1 AND created_at < $2

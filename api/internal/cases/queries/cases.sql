@@ -71,6 +71,14 @@ WHERE c.deleted_at IS NULL
 		OR c.last_activity_at < now() - make_interval(days => sqlc.arg(quiet_days)::int)
 	)
   ))
+  -- What Find adds (decision 0102); each is ignored when NULL.
+  AND (sqlc.narg(number)::bigint IS NULL OR c.number = sqlc.narg(number)::bigint)
+  AND (sqlc.narg(person_ids)::uuid[] IS NULL OR c.person_id = ANY(sqlc.narg(person_ids)::uuid[]))
+  AND (sqlc.narg(overdue_on)::date IS NULL OR (c.status <> 'closed' AND c.due_on < sqlc.narg(overdue_on)::date))
+  AND (sqlc.narg(opened_from)::timestamptz IS NULL OR c.created_at >= sqlc.narg(opened_from)::timestamptz)
+  AND (sqlc.narg(opened_before)::timestamptz IS NULL OR c.created_at < sqlc.narg(opened_before)::timestamptz)
+  AND (sqlc.narg(closed_from)::timestamptz IS NULL OR c.closed_at >= sqlc.narg(closed_from)::timestamptz)
+  AND (sqlc.narg(closed_before)::timestamptz IS NULL OR c.closed_at < sqlc.narg(closed_before)::timestamptz)
   AND (sqlc.arg(after)::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR c.id < sqlc.arg(after)::uuid)
 ORDER BY c.id DESC
 LIMIT sqlc.arg(page_size);
