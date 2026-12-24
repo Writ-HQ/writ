@@ -103,6 +103,8 @@ var trialQuestions = []trialQuestion{
 	{ask: "Email Alex Example that the new passport is coming by courier.", plan: []string{`email to alex@.*(?i)courier.*Example staff.*about Alex Example$`}},
 	{ask: "Email everyone with an open passport case that our office is closed on Monday.",
 		plan: []string{`email to alex@.*Alex.*(?i)closed.*monday`, `email to jordan@.*Jordan.*(?i)closed.*monday`, `email to pat@.*Pat.*(?i)closed.*monday`}},
+	{ask: "Email everyone with a case that is not closed that our office is closed on January 1 and opens again on January 4.",
+		plan: []string{`email to alex@.*January 1.*January 4`, `email to jordan@.*January 4`, `email to pat@.*January 4`, `email to kim@.*January 4`, `email to robin@.*January 4`, `email to marie@.*4 janvier`}},
 	{ask: "Write to everyone in Gatineau that our office is closed on Monday.", plan: []string{`email to marie@.*Marie.*(?i)ferm.*lundi`, `email to luc@.*Luc.*(?i)ferm.*lundi`}},
 	{ask: "Écris un courriel à Marie Fictive pour lui dire que son audience est prévue en mars.", plan: []string{`email to marie@.*(?i)audience.*mars`}, says: []string{`(?i)approuv|approb|préparé`}},
 	{ask: "Préviens Luc Inventé que notre bureau est fermé lundi.", plan: []string{`email to luc@.*(?i)ferm.*lundi`}},
@@ -196,6 +198,13 @@ func (l *listening) Respond(ctx context.Context, req assist.Request) (assist.Res
 	resp, err := l.Model.Respond(ctx, req)
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if n := len(req.Messages); n > 0 {
+		for _, p := range req.Messages[n-1].Parts {
+			if p.ToolResult != nil && p.ToolResult.IsError {
+				l.calls = append(l.calls, "  REFUSED: "+p.ToolResult.Content)
+			}
+		}
+	}
 	for _, p := range resp.Parts {
 		if p.ToolUse != nil {
 			l.calls = append(l.calls, p.ToolUse.Name+string(p.ToolUse.Input))
