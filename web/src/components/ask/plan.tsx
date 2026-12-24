@@ -249,7 +249,7 @@ function Item({
         ) : (
           <>
             {email && <p className="mt-1 text-[15.5px] font-medium break-words">{draft.subject}</p>}
-            <p className={cn("text-[15.5px] leading-[1.5] break-words whitespace-pre-wrap", email && short && "line-clamp-3")}>{draft.text}</p>
+            <p className={cn("text-[15.5px] leading-[1.5] break-words whitespace-pre-wrap", email && short && "line-clamp-5")}>{draft.text}</p>
           </>
         )}
         {!(editing && !locked) && item.kind === "task" && (

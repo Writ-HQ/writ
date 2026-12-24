@@ -63,3 +63,36 @@ func (r *askRun) withoutDate(written, day, month, year string) string {
 	}
 	return written
 }
+
+var aYear = regexp.MustCompile(`\b20\d\d\b`)
+
+// coming is the day a model meant when, near the end of a year, it wrote
+// "January 4" with the year that is ending: more than half a year ago,
+// when they gave no year themselves.
+func (r *askRun) coming(d time.Time) time.Time {
+	if next := d.AddDate(1, 0, 0); !aYear.MatchString(r.asked) && d.Before(r.today.AddDate(0, -6, 0)) && !next.Before(r.today) {
+		return next
+	}
+	return d
+}
+
+// comingYear puts that right in a text, for the days they gave.
+func (r *askRun) comingYear(text string) string {
+	fix := func(s, day, month, year string) string {
+		n, _ := strconv.Atoi(day)
+		y, _ := strconv.Atoi(year)
+		if year == "" || !r.gave(day) {
+			return s
+		}
+		d := r.coming(time.Date(y, monthOf[strings.ToLower(month)], n, 0, 0, 0, 0, r.today.Location()))
+		return strings.TrimSuffix(s, year) + strconv.Itoa(d.Year())
+	}
+	text = dateEN.ReplaceAllStringFunc(text, func(s string) string {
+		m := dateEN.FindStringSubmatch(s)
+		return fix(s, m[2], m[1], m[3])
+	})
+	return dateFR.ReplaceAllStringFunc(text, func(s string) string {
+		m := dateFR.FindStringSubmatch(s)
+		return fix(s, m[1], m[2], m[3])
+	})
+}

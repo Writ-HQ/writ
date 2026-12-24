@@ -149,6 +149,7 @@ func TestCheckEmailed(t *testing.T) {
 		"I prepared an email to [person:1].":                                         false,
 		"I prepared emails to [person:1] and [person:2].":                            true,
 		"I prepared an email to [person:1]. [person:2] has no email address.":        false,
+		"I prepared emails, but [person:2] opted out of email.":                      false,
 		"I prepared an email to [person:1].\nI also prepared a task for [person:2].": false,
 	} {
 		r.emailDoubt = false

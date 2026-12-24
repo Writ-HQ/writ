@@ -680,6 +680,8 @@ func (r *askRun) planTask(ctx context.Context, title, person, assignee, dueOn st
 		return it, err
 	}
 	if it.DueOn != nil {
+		due := r.coming(*it.DueOn)
+		it.DueOn = &due
 		if it.DueOn.Before(r.today) || it.DueOn.After(r.today.AddDate(5, 0, 0)) {
 			return it, &ToolError{Message: "due_on must be today or later. Today is " + r.today.Format(time.DateOnly) + "."}
 		}

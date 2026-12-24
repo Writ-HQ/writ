@@ -7428,7 +7428,7 @@
       "loadErrorBody": "Try again in a moment.",
       "plan": {
         "title": "Prepared for you",
-        "nothingYet": "Nothing is saved yet. Untick what you don’t want, change what you need, then approve.",
+        "nothingYet": "Nothing is saved or sent yet. Untick what you don’t want, change what you need, then approve.",
         "someDone": "What is marked done is saved. The rest waits for your approval.",
         "allDone": "Everything here is done.",
         "over": "This plan is too old to approve. Ask again for a new one.",

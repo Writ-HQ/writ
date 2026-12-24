@@ -291,7 +291,7 @@ func (r *askRun) fill(to *recipient, text, field string, most int, french bool) 
 	if bad != "" {
 		return "", &ToolError{Message: bad}
 	}
-	text, err := r.plainText(text, field, most, french)
+	text, err := r.plainText(r.comingYear(text), field, most, french)
 	if err != nil {
 		return "", err
 	}
@@ -460,7 +460,7 @@ func (r *askRun) checkAudience(written map[uuid.UUID]bool) error {
 
 var (
 	emailWord   = regexp.MustCompile(`(?i)\be-?mails?\b|\bcourriels?\b`)
-	noEmailWord = regexp.MustCompile(`(?i)\b(?:left out|no e-?mail|not|cannot|can['’]t|without|except|tasks?)\b|sauf|\bpas\b|\bsans\b|exclu|tâches?`)
+	noEmailWord = regexp.MustCompile(`(?i)\b(?:left out|opted|unsubscribed|bounced|refused|no e-?mail|not|cannot|can['’]t|without|except|tasks?)\b|sauf|\bpas\b|\bsans\b|exclu|désabonn|refus|tâches?`)
 	aSentence   = regexp.MustCompile(`[.!?]\s+|\n+`)
 )
 
