@@ -83,9 +83,13 @@ type askRun struct {
 	crowd bool
 	// bounced is whether mail to an address came back.
 	bounced func(ctx context.Context, address string) (bool, error)
+	// withCases and matching are the people the last search of cases and
+	// the last of people found.
+	withCases, matching []uuid.UUID
 	// dayDoubts, listDoubts and undoneDoubt are doubts already raised, once each.
 	dayDoubts, listDoubts, undoneDoubt bool
 	languageDoubt, emailDoubt          bool
+	audienceDoubt                      bool
 	french                             bool
 }
 
@@ -447,7 +451,9 @@ func (r *askRun) findPeople(ctx context.Context, input json.RawMessage) (string,
 		return "", err
 	}
 	list := make([]map[string]any, len(found.People))
+	r.matching = nil
 	for i, p := range found.People {
+		r.matching = append(r.matching, p.ID)
 		row := r.person(p.ID, p.FirstName, p.LastName)
 		row["language"], row["emails"] = string(p.Language), p.Emails
 		if p.Household != nil {
@@ -512,6 +518,12 @@ func (r *askRun) findCases(ctx context.Context, input json.RawMessage) (string, 
 		return "", err
 	}
 	r.crowd = r.crowd || found.People > PlanItems
+	r.withCases = nil
+	for _, c := range found.Cases {
+		if !c.Person.Deleted {
+			r.withCases = append(r.withCases, c.Person.ID)
+		}
+	}
 	if err := r.step(ctx, "cases", found.Total); err != nil {
 		return "", err
 	}
@@ -1088,7 +1100,7 @@ func (r *askRun) check(text string) (string, error) {
 		refs = append(refs, m[1])
 	}
 	plain := listNumber.ReplaceAllString(recordRef.ReplaceAllString(text, ""), "")
-	for _, n := range aNumber.FindAllString(plain, -1) {
+	for _, n := range aNumber.FindAllString(r.withoutDates(plain), -1) {
 		if !r.gave(n) {
 			return "", &ToolError{Message: fmt.Sprintf("The number %s is in nothing you were given. Use only totals and numbers the tools returned, or leave it out.", n)}
 		}

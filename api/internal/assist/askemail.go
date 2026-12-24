@@ -413,6 +413,52 @@ func toAgency(question string) bool {
 }
 
 var (
+	toEveryone = regexp.MustCompile(`(?i)\b(?:every(?:one|body)?|all|each|anyone|people|those)\b|\btou(?:s|te|tes)\b|\bchaque\b|\bpersonnes\b|\bceux\b|\bcelles\b`)
+	aboutCases = regexp.MustCompile(`(?i)\bcases?\b|\bdossiers?\b`)
+)
+
+// checkAudience compares who a plan writes to with who the last search
+// found, when they asked for everyone it matches, and sends the plan back
+// once when someone is missing or was added: a model that drops a name
+// says "everyone" all the same.
+func (r *askRun) checkAudience(written map[uuid.UUID]bool) error {
+	if r.audienceDoubt || !toEveryone.MatchString(r.question) {
+		return nil
+	}
+	found := r.matching
+	if aboutCases.MatchString(r.question) && len(r.withCases) > 0 {
+		found = r.withCases
+	}
+	if len(found) == 0 {
+		return nil
+	}
+	var missing, added []string
+	for _, id := range found {
+		if ref := r.refOf[id]; !written[id] && !slices.Contains(missing, ref) {
+			missing = append(missing, ref)
+		}
+	}
+	for id := range written {
+		if !slices.Contains(found, id) {
+			added = append(added, r.refOf[id])
+		}
+	}
+	if len(missing)+len(added) == 0 {
+		return nil
+	}
+	slices.Sort(added)
+	r.audienceDoubt = true
+	message := "They asked for everyone who matches."
+	if len(missing) > 0 {
+		message += " Your last search also found " + strings.Join(missing, ", ") + "."
+	}
+	if len(added) > 0 {
+		message += " It did not find " + strings.Join(added, ", ") + ", whom you wrote to."
+	}
+	return &ToolError{Message: message + " Call propose_plan again with exactly those who match, and say who is not included if anyone is not."}
+}
+
+var (
 	emailWord   = regexp.MustCompile(`(?i)\be-?mails?\b|\bcourriels?\b`)
 	noEmailWord = regexp.MustCompile(`(?i)\b(?:left out|no e-?mail|not|cannot|can['’]t|without|except|tasks?)\b|sauf|\bpas\b|\bsans\b|exclu|tâches?`)
 	aSentence   = regexp.MustCompile(`[.!?]\s+|\n+`)

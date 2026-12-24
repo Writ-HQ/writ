@@ -174,3 +174,42 @@ func TestCheckLanguage(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// Asked for everyone, a plan that drops someone or adds someone is sent
+// back once.
+func TestCheckAudience(t *testing.T) {
+	alex, sam, kim := uuid.New(), uuid.New(), uuid.New()
+	plan := func(ids ...uuid.UUID) map[uuid.UUID]bool {
+		out := map[uuid.UUID]bool{}
+		for _, id := range ids {
+			out[id] = true
+		}
+		return out
+	}
+	for _, tt := range []struct {
+		question            string
+		withCases, matching []uuid.UUID
+		plan                map[uuid.UUID]bool
+		want                string
+	}{
+		{"Email everyone with an overdue case", []uuid.UUID{alex, sam, alex}, nil, plan(alex, sam), ""},
+		{"Email everyone with an overdue case", []uuid.UUID{alex, sam}, nil, plan(alex), "also found person:2."},
+		{"Email everyone with an overdue case", []uuid.UUID{alex}, []uuid.UUID{alex, kim}, plan(alex, kim), "did not find person:3"},
+		{"Écris à toutes les personnes de Kanata", nil, []uuid.UUID{alex, sam}, plan(sam), "also found person:1."},
+		{"Email Alex about the case", []uuid.UUID{alex, sam}, nil, plan(alex), ""},
+		{"Email all of them", nil, nil, plan(alex), ""},
+	} {
+		r := newAskRun()
+		r.record("person", alex, 0, "Alex Example")
+		r.record("person", sam, 0, "Sam Sample")
+		r.record("person", kim, 0, "Kim Placeholder")
+		r.question, r.withCases, r.matching = tt.question, tt.withCases, tt.matching
+		err := r.checkAudience(tt.plan)
+		if (err == nil) != (tt.want == "") || err != nil && !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%s: %v, want %q", tt.question, err, tt.want)
+		}
+		if err := r.checkAudience(tt.plan); err != nil {
+			t.Errorf("%s: sent back twice", tt.question)
+		}
+	}
+}

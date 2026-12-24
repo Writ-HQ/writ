@@ -616,6 +616,11 @@ func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, er
 	if len(plan) > PlanItems {
 		return "", tooManyToEmail
 	}
+	if len(in.Emails) > 0 {
+		if err := r.checkAudience(written); err != nil {
+			return "", err
+		}
+	}
 	r.plan = plan
 	people := make([]int64, 0, len(in.Lists))
 	for _, it := range plan {
@@ -833,7 +838,7 @@ func (r *askRun) planText(text, field string, most int) (string, error) {
 	if gap := firstBlank(text); gap != "" {
 		return "", &ToolError{Message: fmt.Sprintf("%s has a gap left to fill, %s. Write it in full or leave it out.", field, gap)}
 	}
-	for _, d := range aNumber.FindAllString(text, -1) {
+	for _, d := range aNumber.FindAllString(r.withoutDates(text), -1) {
 		if !r.gave(d) {
 			return "", &ToolError{Message: fmt.Sprintf("the number %s is in nothing you were given. Leave it out of %s.", d, field)}
 		}
