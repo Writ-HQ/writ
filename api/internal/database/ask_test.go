@@ -1,6 +1,7 @@
 package database_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -23,6 +24,11 @@ func seedAsk(t *testing.T, tenantID, userID uuid.UUID, age time.Duration, people
 	}
 	if _, err := db.Superuser.Exec(t.Context(),
 		"INSERT INTO ask_messages (tenant_id, user_id, conversation_id, question) VALUES ($1, $2, $3, 'Who is waiting?')", tenantID, userID, id); err != nil {
+		t.Fatal(err)
+	}
+	// With the plan an answer may carry (decision 0103).
+	if _, err := db.Superuser.Exec(t.Context(), `INSERT INTO ask_plan_items (tenant_id, user_id, conversation_id, message_id, position, kind, text, assignee_id)
+		SELECT tenant_id, user_id, conversation_id, id, 1, 'task', 'Call them', user_id FROM ask_messages WHERE conversation_id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
 	return id
@@ -51,7 +57,8 @@ func TestAskConversationsArePrivate(t *testing.T) {
 		})
 		return n, err
 	}
-	for sql, column := range map[string]string{"SELECT id FROM ask_conversations": "id", "SELECT conversation_id FROM ask_messages": "conversation_id"} {
+	for sql, column := range map[string]string{"SELECT id FROM ask_conversations": "id", "SELECT conversation_id FROM ask_messages": "conversation_id",
+		"SELECT conversation_id FROM ask_plan_items": "conversation_id"} {
 		if n, err := in(sql); err != nil || n != 1 {
 			t.Errorf("%s: %d rows (%v), want their own one", sql, n, err)
 		}
@@ -66,6 +73,9 @@ func TestAskConversationsArePrivate(t *testing.T) {
 		if n, err := in("UPDATE ask_messages SET question = 'x' WHERE conversation_id = $1", id); err != nil || n != 0 {
 			t.Errorf("changed %d of another's messages (%v)", n, err)
 		}
+		if n, err := in("UPDATE ask_plan_items SET text = 'x' WHERE conversation_id = $1", id); err != nil || n != 0 {
+			t.Errorf("changed %d of another's plan items (%v)", n, err)
+		}
 		// Nor can a message of theirs be put in it.
 		_, err := in("INSERT INTO ask_messages (tenant_id, user_id, conversation_id, question, status, answered_at) VALUES ($1, $2, $3, 'x', 'failed', now())", f.a.tenant.ID, f.a.user.ID, id)
 		requireSQLState(t, err, "23503")
@@ -75,8 +85,11 @@ func TestAskConversationsArePrivate(t *testing.T) {
 		requireSQLState(t, err, insufficientPrivilege)
 		_, err = in("INSERT INTO ask_messages (tenant_id, user_id, conversation_id, question) VALUES ($1, $2, $3, 'x')", who[0], who[1], own)
 		requireSQLState(t, err, insufficientPrivilege)
+		_, err = in(`INSERT INTO ask_plan_items (tenant_id, user_id, conversation_id, message_id, position, kind, text, assignee_id)
+			SELECT $1, $2, conversation_id, id, 2, 'task', 'x', $2 FROM ask_messages WHERE conversation_id = $3`, who[0], who[1], own)
+		requireSQLState(t, err, insufficientPrivilege)
 	}
-	for _, table := range []string{"ask_conversations", "ask_messages"} {
+	for _, table := range []string{"ask_conversations", "ask_messages", "ask_plan_items"} {
 		_, err := in("DELETE FROM " + table)
 		requireSQLState(t, err, insufficientPrivilege)
 	}
@@ -119,15 +132,12 @@ func TestPurgeRemovesAskConversations(t *testing.T) {
 	if erased.Suggestions != 2 {
 		t.Errorf("erasing removed %d, want 2", erased.Suggestions)
 	}
-	for _, table := range []string{"ask_conversations WHERE id", "ask_messages WHERE conversation_id"} {
+	for _, table := range []string{"ask_conversations WHERE id", "ask_messages WHERE conversation_id", "ask_plan_items WHERE conversation_id"} {
 		var n, all int
 		if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM "+table+" = ANY($1)", []uuid.UUID{kept, elsewhere}).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
-		name := table[:len("ask_conversations")]
-		if table[4] == 'm' {
-			name = "ask_messages"
-		}
+		name, _, _ := strings.Cut(table, " ")
 		if err := db.Superuser.QueryRow(ctx, "SELECT count(*) FROM "+name+" WHERE tenant_id = ANY($1)", []uuid.UUID{tenant, f.b.tenant.ID}).Scan(&all); err != nil {
 			t.Fatal(err)
 		}

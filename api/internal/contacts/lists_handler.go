@@ -226,6 +226,9 @@ func (h *Handler) SetListAssignees(ctx context.Context, req oapi.SetListAssignee
 // modules that filter people as a list does (the map).
 func ListFilterFromAPI(in *oapi.ListFilter) (ListFilter, error) { return fromAPIListFilter(in) }
 
+// ListFilterToAPI is a filter as the API shows it.
+func ListFilterToAPI(f ListFilter) oapi.ListFilter { return toAPIListFilter(f) }
+
 func fromAPIListFilter(in *oapi.ListFilter) (ListFilter, error) {
 	var f ListFilter
 	if in == nil {

@@ -51,3 +51,30 @@ WHERE id = sqlc.arg(id) AND status = 'pending';
 -- name: AddAskPeople :exec
 UPDATE ask_conversations SET person_ids = ARRAY(SELECT DISTINCT unnest(person_ids || sqlc.arg(person_ids)::uuid[]))
 WHERE id = sqlc.arg(id);
+
+-- AddAskPlanItem adds one item of the plan an answer proposes (decision
+-- 0103).
+-- name: AddAskPlanItem :exec
+INSERT INTO ask_plan_items (tenant_id, user_id, conversation_id, message_id, position, kind, text, person_id, case_id, case_number,
+	about, assignee_id, due_on, filter, matches)
+VALUES (current_tenant_id(), current_user_id(), sqlc.arg(conversation_id), sqlc.arg(message_id), sqlc.arg(position), sqlc.arg(kind),
+	sqlc.arg(text), sqlc.narg(person_id), sqlc.narg(case_id), sqlc.narg(case_number), sqlc.arg(about), sqlc.narg(assignee_id),
+	sqlc.narg(due_on), sqlc.narg(filter), sqlc.narg(matches));
+
+-- name: ListAskPlanItems :many
+SELECT * FROM ask_plan_items WHERE conversation_id = sqlc.arg(conversation_id) ORDER BY message_id, position;
+
+-- name: GetAskPlanItemForUpdate :one
+SELECT * FROM ask_plan_items WHERE id = sqlc.arg(id) FOR UPDATE;
+
+-- ChangeAskPlanItem keeps what the approver wrote. An item already done
+-- stays as it was.
+-- name: ChangeAskPlanItem :exec
+UPDATE ask_plan_items SET text = sqlc.arg(text), assignee_id = sqlc.narg(assignee_id), due_on = sqlc.narg(due_on)
+WHERE id = sqlc.arg(id) AND status <> 'done';
+
+-- name: FinishAskPlanItem :exec
+UPDATE ask_plan_items SET status = 'done', problem = NULL, made_id = sqlc.arg(made_id) WHERE id = sqlc.arg(id);
+
+-- name: FailAskPlanItem :exec
+UPDATE ask_plan_items SET status = 'failed', problem = sqlc.arg(problem) WHERE id = sqlc.arg(id) AND status <> 'done';

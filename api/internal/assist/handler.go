@@ -12,6 +12,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/apierror"
 	"github.com/Writ-HQ/writ/api/internal/auth"
+	"github.com/Writ-HQ/writ/api/internal/contacts"
 	"github.com/Writ-HQ/writ/api/internal/oapi"
 	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
@@ -523,6 +524,66 @@ func (h *Handler) AskWritAgain(ctx context.Context, req oapi.AskWritAgainRequest
 	}
 }
 
+// ApproveAskPlan does items of a plan.
+func (h *Handler) ApproveAskPlan(ctx context.Context, req oapi.ApproveAskPlanRequestObject) (oapi.ApproveAskPlanResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil {
+		return oapi.ApproveAskPlan400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "items")}, nil
+	}
+	edits := make([]PlanEdit, len(req.Body.Items))
+	for i, it := range req.Body.Items {
+		edits[i] = PlanEdit{ID: it.Id, Text: it.Text, AssigneeID: it.AssigneeId}
+		if it.DueOn != nil {
+			edits[i].DueOn = &it.DueOn.Time
+		}
+	}
+	c, err := h.service.ApprovePlan(ctx, user, m, req.ConversationId, req.MessageId, edits)
+	switch {
+	case errors.Is(err, ErrBadPlan):
+		return oapi.ApproveAskPlan400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "items")}, nil
+	case errors.Is(err, ErrForbidden):
+		return oapi.ApproveAskPlan403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.ApproveAskPlan404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case errors.Is(err, ErrPlanOver):
+		return oapi.ApproveAskPlan409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(apierror.New(ctx, apierror.Conflict,
+			"The plan is over: it could be approved for 7 days."))}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.ApproveAskPlan200JSONResponse(askToAPI(c)), nil
+}
+
+func planToAPI(p *Plan) *oapi.AskPlan {
+	if p == nil {
+		return nil
+	}
+	out := &oapi.AskPlan{ExpiresAt: p.ExpiresAt, Expired: p.Expired, Items: make([]oapi.AskPlanItem, len(p.Items))}
+	for i, it := range p.Items {
+		row := oapi.AskPlanItem{Id: it.ID, Kind: oapi.AskPlanItemKind(it.Kind), Status: oapi.AskPlanItemStatus(it.Status), Text: it.Text,
+			PersonId: it.PersonID, CaseId: it.CaseID, About: it.About, AssigneeId: it.AssigneeID, MadeId: it.MadeID}
+		if it.CaseID != nil {
+			row.CaseNumber = &it.CaseNumber
+		}
+		if it.DueOn != nil {
+			row.DueOn = &openapi_types.Date{Time: *it.DueOn}
+		}
+		if it.Filter != nil {
+			filter := contacts.ListFilterToAPI(*it.Filter)
+			row.Filter, row.Matches = &filter, &it.Matches
+		}
+		if it.Problem != "" {
+			problem := oapi.AskPlanItemProblem(it.Problem)
+			row.Problem = &problem
+		}
+		out.Items[i] = row
+	}
+	return out
+}
+
 // askRefusal is why a question was not taken.
 type askRefusal struct {
 	status int
@@ -560,7 +621,7 @@ func (h *Handler) ask(ctx context.Context, id uuid.UUID, question string) (AskCo
 func askToAPI(c AskConversation) oapi.AskConversation {
 	out := oapi.AskConversation{Id: c.ID, CreatedAt: c.CreatedAt, CanAsk: len(c.Messages) < AskPerConversation, Messages: make([]oapi.AskMessage, len(c.Messages))}
 	for i, m := range c.Messages {
-		msg := oapi.AskMessage{Id: m.ID, Question: m.Question, Status: oapi.AskStatus(m.Status), Answer: m.Answer, CreatedAt: m.CreatedAt, AnsweredAt: m.AnsweredAt,
+		msg := oapi.AskMessage{Id: m.ID, Question: m.Question, Status: oapi.AskStatus(m.Status), Answer: m.Answer, CreatedAt: m.CreatedAt, AnsweredAt: m.AnsweredAt, Plan: planToAPI(m.Plan),
 			Steps: make([]oapi.AskStep, len(m.Steps)), Records: make([]oapi.AskRecord, len(m.Records))}
 		for j, s := range m.Steps {
 			msg.Steps[j] = oapi.AskStep{Kind: oapi.AskStepKind(s.Kind), Found: s.Found}

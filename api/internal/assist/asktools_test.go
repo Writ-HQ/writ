@@ -173,3 +173,55 @@ func TestAskKeepsWhatItNames(t *testing.T) {
 		t.Errorf("kept %d, first %v and %v", len(kept), kept[0], kept[1])
 	}
 }
+
+// Nothing is done until the member approves it, and an answer may not say
+// otherwise (decision 0103).
+func TestAskClaims(t *testing.T) {
+	for text, want := range map[string][2]bool{ // refused without a plan, and with one
+		"I created the task.":                           {true, true},
+		"I've added a note.":                            {true, true},
+		"J’ai créé la tâche.":                           {true, true},
+		"The task has been created.":                    {false, true},
+		"La tâche a été ajoutée.":                       {false, true},
+		"I have prepared a task.":                       {true, false},
+		"J'ai préparé une tâche à approuver.":           {true, false},
+		"The case was created on Monday by Sam.":        {false, false},
+		"I cannot do that yet. Alex has 1 case.":        {false, false},
+		"Sam added a note: the form has been received.": {false, false},
+	} {
+		r := newAskRun()
+		if got := r.checkClaims(text) != nil; got != want[0] {
+			t.Errorf("without a plan, %q refused = %v", text, got)
+		}
+		r.plan = []PlanItem{{Kind: PlanTask}}
+		if got := r.checkClaims(text) != nil; got != want[1] {
+			t.Errorf("with a plan, %q refused = %v", text, got)
+		}
+	}
+}
+
+// An item's text is read outside the conversation: names, not refs.
+func TestPlanText(t *testing.T) {
+	r := newAskRun()
+	r.record("person", uuid.New(), 0, "Alex Example")
+	r.record("case", uuid.New(), 12, "Passport")
+	r.sawNumbers("12")
+	for in, want := range map[string]string{
+		"Call [person:1] about [case:12]": "Call Alex Example about case 12",
+		" **Call** the office ":           "Call the office",
+		"Call person:4":                   "",
+		"Call about 57 forms":             "",
+		"Call [name]":                     "",
+		"":                                "",
+		strings.Repeat("x", 201):          "",
+	} {
+		got, err := r.planText(in, "title", 200)
+		if got != want || (err != nil) != (want == "") {
+			t.Errorf("%q = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	r.french = true
+	if got, err := r.planText("Appeler [person:1], [case:12]", "title", 200); err != nil || got != "Appeler Alex Example, dossier 12" {
+		t.Errorf("in French: %q, %v", got, err)
+	}
+}

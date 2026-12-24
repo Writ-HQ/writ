@@ -414,6 +414,75 @@ func (e ApiKeyRole) Valid() bool {
 	}
 }
 
+// Defines values for AskPlanItemKind.
+const (
+	AskPlanItemKindCaseNote AskPlanItemKind = "case_note"
+	AskPlanItemKindList     AskPlanItemKind = "list"
+	AskPlanItemKindTask     AskPlanItemKind = "task"
+)
+
+// Valid indicates whether the value is a known member of the AskPlanItemKind enum.
+func (e AskPlanItemKind) Valid() bool {
+	switch e {
+	case AskPlanItemKindCaseNote:
+		return true
+	case AskPlanItemKindList:
+		return true
+	case AskPlanItemKindTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AskPlanItemProblem.
+const (
+	AskPlanItemProblemAssignee    AskPlanItemProblem = "assignee"
+	AskPlanItemProblemBadText     AskPlanItemProblem = "bad_text"
+	AskPlanItemProblemGone        AskPlanItemProblem = "gone"
+	AskPlanItemProblemLessThannil AskPlanItemProblem = "<nil>"
+	AskPlanItemProblemNameTaken   AskPlanItemProblem = "name_taken"
+)
+
+// Valid indicates whether the value is a known member of the AskPlanItemProblem enum.
+func (e AskPlanItemProblem) Valid() bool {
+	switch e {
+	case AskPlanItemProblemAssignee:
+		return true
+	case AskPlanItemProblemBadText:
+		return true
+	case AskPlanItemProblemGone:
+		return true
+	case AskPlanItemProblemLessThannil:
+		return true
+	case AskPlanItemProblemNameTaken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AskPlanItemStatus.
+const (
+	AskPlanItemStatusDone     AskPlanItemStatus = "done"
+	AskPlanItemStatusFailed   AskPlanItemStatus = "failed"
+	AskPlanItemStatusProposed AskPlanItemStatus = "proposed"
+)
+
+// Valid indicates whether the value is a known member of the AskPlanItemStatus enum.
+func (e AskPlanItemStatus) Valid() bool {
+	switch e {
+	case AskPlanItemStatusDone:
+		return true
+	case AskPlanItemStatusFailed:
+		return true
+	case AskPlanItemStatusProposed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AskRecordKind.
 const (
 	AskRecordKindCase   AskRecordKind = "case"
@@ -5393,6 +5462,7 @@ type AskMessage struct {
 	AnsweredAt *time.Time         `json:"answered_at"`
 	CreatedAt  time.Time          `json:"created_at"`
 	Id         openapi_types.UUID `json:"id"`
+	Plan       *AskPlan           `json:"plan"`
 	Question   string             `json:"question"`
 	Records    []AskRecord        `json:"records"`
 
@@ -5400,6 +5470,68 @@ type AskMessage struct {
 	Status AskStatus `json:"status"`
 	Steps  []AskStep `json:"steps"`
 }
+
+// AskPlan Work prepared with an answer (decision 0103). Nothing in it is done until the caller approves it.
+type AskPlan struct {
+	Expired   bool          `json:"expired"`
+	ExpiresAt time.Time     `json:"expires_at"`
+	Items     []AskPlanItem `json:"items"`
+}
+
+// AskPlanApproval defines model for AskPlanApproval.
+type AskPlanApproval struct {
+	Items []struct {
+		// AssigneeId For a task. The caller without one.
+		AssigneeId *openapi_types.UUID `json:"assignee_id,omitempty"`
+
+		// DueOn For a task. No due date without one.
+		DueOn *openapi_types.Date `json:"due_on,omitempty"`
+		Id    openapi_types.UUID  `json:"id"`
+		Text  string              `json:"text"`
+	} `json:"items"`
+}
+
+// AskPlanItem defines model for AskPlanItem.
+type AskPlanItem struct {
+	// About The person's name or the case's summary, when it was proposed.
+	About string `json:"about"`
+
+	// AssigneeId Whose task it is.
+	AssigneeId *openapi_types.UUID `json:"assignee_id"`
+	CaseId     *openapi_types.UUID `json:"case_id"`
+	CaseNumber *int64              `json:"case_number"`
+	DueOn      *openapi_types.Date `json:"due_on"`
+	Filter     *ListFilter         `json:"filter"`
+	Id         openapi_types.UUID  `json:"id"`
+
+	// Kind `task`, a note on a case, or a list of people that updates itself.
+	Kind AskPlanItemKind `json:"kind"`
+
+	// MadeId The task, note or list it made.
+	MadeId *openapi_types.UUID `json:"made_id"`
+
+	// Matches How many people the list had when it was proposed.
+	Matches *int64 `json:"matches"`
+
+	// PersonId Who a task is about.
+	PersonId *openapi_types.UUID `json:"person_id"`
+
+	// Problem Why it failed: the person or case is `gone`, the `assignee` may not take tasks, a list has that name, or the text will not do (`bad_text`).
+	Problem *AskPlanItemProblem `json:"problem"`
+	Status  AskPlanItemStatus   `json:"status"`
+
+	// Text The task's title, the note, or the list's name.
+	Text string `json:"text"`
+}
+
+// AskPlanItemKind `task`, a note on a case, or a list of people that updates itself.
+type AskPlanItemKind string
+
+// AskPlanItemProblem Why it failed: the person or case is `gone`, the `assignee` may not take tasks, a list has that name, or the text will not do (`bad_text`).
+type AskPlanItemProblem string
+
+// AskPlanItemStatus defines model for AskPlanItem.Status.
+type AskPlanItemStatus string
 
 // AskRecord A record the answer names, as `[ref]` in its text.
 type AskRecord struct {
@@ -11962,6 +12094,9 @@ type AskWritJSONRequestBody = AskInput
 // AskWritAgainJSONRequestBody defines body for AskWritAgain for application/json ContentType.
 type AskWritAgainJSONRequestBody = AskInput
 
+// ApproveAskPlanJSONRequestBody defines body for ApproveAskPlan for application/json ContentType.
+type ApproveAskPlanJSONRequestBody = AskPlanApproval
+
 // PutAssistantJSONRequestBody defines body for PutAssistant for application/json ContentType.
 type PutAssistantJSONRequestBody = AssistantInput
 
@@ -12546,6 +12681,9 @@ type ServerInterface interface {
 	// AskWritAgain Ask a further question in a conversation
 	// (POST /v1/tenants/{tenant_id}/ask/{conversation_id}/messages)
 	AskWritAgain(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId)
+	// ApproveAskPlan Do items of a plan
+	// (POST /v1/tenants/{tenant_id}/ask/{conversation_id}/messages/{message_id}/approve)
+	ApproveAskPlan(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId, messageId openapi_types.UUID)
 	// ListAssistants The workspace's AI assistants and their switches
 	// (GET /v1/tenants/{tenant_id}/assistants)
 	ListAssistants(w http.ResponseWriter, r *http.Request, tenantId TenantId)
@@ -13929,6 +14067,12 @@ func (_ Unimplemented) GetAskConversation(w http.ResponseWriter, r *http.Request
 // AskWritAgain Ask a further question in a conversation
 // (POST /v1/tenants/{tenant_id}/ask/{conversation_id}/messages)
 func (_ Unimplemented) AskWritAgain(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ApproveAskPlan Do items of a plan
+// (POST /v1/tenants/{tenant_id}/ask/{conversation_id}/messages/{message_id}/approve)
+func (_ Unimplemented) ApproveAskPlan(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId, messageId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -18846,6 +18990,50 @@ func (siw *ServerInterfaceWrapper) AskWritAgain(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AskWritAgain(w, r, tenantId, conversationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApproveAskPlan operation middleware
+func (siw *ServerInterfaceWrapper) ApproveAskPlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "conversation_id" -------------
+	var conversationId AskConversationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "conversation_id", chi.URLParam(r, "conversation_id"), &conversationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "conversation_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "message_id" -------------
+	var messageId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "message_id", chi.URLParam(r, "message_id"), &messageId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "message_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApproveAskPlan(w, r, tenantId, conversationId, messageId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -29650,6 +29838,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/ask/{conversation_id}/messages", wrapper.AskWritAgain)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/ask/{conversation_id}/messages/{message_id}/approve", wrapper.ApproveAskPlan)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/suggestions", wrapper.ListSuggestions)
@@ -40679,6 +40870,146 @@ func (response AskWritAgain500JSONResponse) VisitAskWritAgainResponse(w http.Res
 type AskWritAgain503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response AskWritAgain503JSONResponse) VisitAskWritAgainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveAskPlanRequestObject struct {
+	TenantId       TenantId           `json:"tenant_id"`
+	ConversationId AskConversationId  `json:"conversation_id"`
+	MessageId      openapi_types.UUID `json:"message_id"`
+	Body           *ApproveAskPlanJSONRequestBody
+}
+
+type ApproveAskPlanResponseObject interface {
+	VisitApproveAskPlanResponse(w http.ResponseWriter) error
+}
+
+type ApproveAskPlan200JSONResponse AskConversation
+
+func (response ApproveAskPlan200JSONResponse) VisitApproveAskPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveAskPlan400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ApproveAskPlan400JSONResponse) VisitApproveAskPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveAskPlan401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ApproveAskPlan401JSONResponse) VisitApproveAskPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveAskPlan403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ApproveAskPlan403JSONResponse) VisitApproveAskPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveAskPlan404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ApproveAskPlan404JSONResponse) VisitApproveAskPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveAskPlan409JSONResponse struct{ ConflictJSONResponse }
+
+func (response ApproveAskPlan409JSONResponse) VisitApproveAskPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveAskPlan429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response ApproveAskPlan429JSONResponse) VisitApproveAskPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveAskPlan500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ApproveAskPlan500JSONResponse) VisitApproveAskPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveAskPlan503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ApproveAskPlan503JSONResponse) VisitApproveAskPlanResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -70551,6 +70882,9 @@ type StrictServerInterface interface {
 	// AskWritAgain Ask a further question in a conversation
 	// (POST /v1/tenants/{tenant_id}/ask/{conversation_id}/messages)
 	AskWritAgain(ctx context.Context, request AskWritAgainRequestObject) (AskWritAgainResponseObject, error)
+	// ApproveAskPlan Do items of a plan
+	// (POST /v1/tenants/{tenant_id}/ask/{conversation_id}/messages/{message_id}/approve)
+	ApproveAskPlan(ctx context.Context, request ApproveAskPlanRequestObject) (ApproveAskPlanResponseObject, error)
 	// ListAssistants The workspace's AI assistants and their switches
 	// (GET /v1/tenants/{tenant_id}/assistants)
 	ListAssistants(ctx context.Context, request ListAssistantsRequestObject) (ListAssistantsResponseObject, error)
@@ -74245,6 +74579,41 @@ func (sh *strictHandler) AskWritAgain(w http.ResponseWriter, r *http.Request, te
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AskWritAgainResponseObject); ok {
 		if err := validResponse.VisitAskWritAgainResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApproveAskPlan operation middleware
+func (sh *strictHandler) ApproveAskPlan(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId, messageId openapi_types.UUID) {
+	var request ApproveAskPlanRequestObject
+
+	request.TenantId = tenantId
+	request.ConversationId = conversationId
+	request.MessageId = messageId
+
+	var body ApproveAskPlanJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ApproveAskPlan(ctx, request.(ApproveAskPlanRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApproveAskPlan")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApproveAskPlanResponseObject); ok {
+		if err := validResponse.VisitApproveAskPlanResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

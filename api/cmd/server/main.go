@@ -397,7 +397,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 			Tenants: tenantService, People: contactService, Cases: caseService,
 		}).WithBriefing(cfg.MailFrom != "").WithCaseAgent(assist.CaseAgentServices{
 			Tenants: tenantService, People: contactService, Cases: caseService, Mail: mailboxService,
-		})),
+		}).WithPlans(assist.PlanServices{People: contactService, Cases: caseService, Tasks: taskService})),
 		Starter: starter.NewHandler(tenantService.MayCreateKind),
 		SignIn:  signin.NewHandler(signInService, cfg.SignInClientKey).WithRecorder(signInMethods),
 		// The admin panel (decision 0076).

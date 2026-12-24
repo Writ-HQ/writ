@@ -1505,6 +1505,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/ask/{conversation_id}/messages/{message_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                conversation_id: components["parameters"]["AskConversationId"];
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Do items of a plan
+         * @description Does the items sent, as the caller wrote them, in the plan's order, and answers once they are done or refused. Each is done at most once, however often this is called: an item already done stays as it is. One that fails says why and may be sent again. Items not sent wait. 409 `conflict` once the plan is over (7 days).
+         */
+        post: operations["approveAskPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/suggestions": {
         parameters: {
             query?: never;
@@ -10092,10 +10117,82 @@ export interface components {
             answer: string;
             steps: components["schemas"]["AskStep"][];
             records: components["schemas"]["AskRecord"][];
+            plan: components["schemas"]["AskPlan"] | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             answered_at: string | null;
+        };
+        /** @description Work prepared with an answer (decision 0103). Nothing in it is done until the caller approves it. */
+        AskPlan: {
+            items: components["schemas"]["AskPlanItem"][];
+            /** Format: date-time */
+            expires_at: string;
+            expired: boolean;
+        };
+        AskPlanItem: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description `task`, a note on a case, or a list of people that updates itself.
+             * @enum {string}
+             */
+            kind: "task" | "case_note" | "list";
+            /** @enum {string} */
+            status: "proposed" | "done" | "failed";
+            /** @description The task's title, the note, or the list's name. */
+            text: string;
+            /**
+             * Format: uuid
+             * @description Who a task is about.
+             */
+            person_id: string | null;
+            /** Format: uuid */
+            case_id: string | null;
+            /** Format: int64 */
+            case_number: number | null;
+            /** @description The person's name or the case's summary, when it was proposed. */
+            about: string;
+            /**
+             * Format: uuid
+             * @description Whose task it is.
+             */
+            assignee_id: string | null;
+            /** Format: date */
+            due_on: string | null;
+            filter: components["schemas"]["ListFilter"] | null;
+            /**
+             * Format: int64
+             * @description How many people the list had when it was proposed.
+             */
+            matches: number | null;
+            /**
+             * @description Why it failed: the person or case is `gone`, the `assignee` may not take tasks, a list has that name, or the text will not do (`bad_text`).
+             * @enum {string|null}
+             */
+            problem: "gone" | "assignee" | "name_taken" | "bad_text" | null;
+            /**
+             * Format: uuid
+             * @description The task, note or list it made.
+             */
+            made_id: string | null;
+        };
+        AskPlanApproval: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                text: string;
+                /**
+                 * Format: uuid
+                 * @description For a task. The caller without one.
+                 */
+                assignee_id?: string | null;
+                /**
+                 * Format: date
+                 * @description For a task. No due date without one.
+                 */
+                due_on?: string | null;
+            }[];
         };
         AskConversation: {
             /** Format: uuid */
@@ -14948,6 +15045,43 @@ export interface operations {
         responses: {
             /** @description The conversation, with the question being worked on. */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskConversation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    approveAskPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tenant the request acts in. Every path under `/v1/tenants/{tenant_id}` returns `404` unless the caller is an active member of that tenant: for a tenant that does not exist, one that has been deleted, one the caller was never in, one where their membership is suspended, invited or removed, and for a value that is not a UUID. The response is the same in every case. */
+                tenant_id: components["parameters"]["TenantId"];
+                conversation_id: components["parameters"]["AskConversationId"];
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskPlanApproval"];
+            };
+        };
+        responses: {
+            /** @description The conversation, with what became of each item. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
