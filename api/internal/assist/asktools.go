@@ -85,6 +85,7 @@ type askRun struct {
 	bounced func(ctx context.Context, address string) (bool, error)
 	// dayDoubts, listDoubts and undoneDoubt are doubts already raised, once each.
 	dayDoubts, listDoubts, undoneDoubt bool
+	languageDoubt, emailDoubt          bool
 	french                             bool
 }
 
@@ -1012,9 +1013,27 @@ func (r *askRun) give(_ context.Context, input json.RawMessage) (string, error) 
 	if err := r.checkUndone(text); err != nil {
 		return "", err
 	}
+	if err := r.checkLanguage(text); err != nil {
+		return "", err
+	}
+	if err := r.checkEmailed(text); err != nil {
+		return "", err
+	}
 	r.answer = text
 	return "Answered.", nil
 }
+
+// checkLanguage sends text back once when it is English and the question
+// was French.
+func (r *askRun) checkLanguage(text string) error {
+	if !r.french || r.languageDoubt || utf8.RuneCountInString(text) < 25 || languageOf(text) == "French" || !englishWords.MatchString(text) {
+		return nil
+	}
+	r.languageDoubt = true
+	return &ToolError{Message: "They asked in French, and this is English. Write it in French."}
+}
+
+var englishWords = regexp.MustCompile(`(?i)\b(?:the|and|is|are|has|have|been|for|about|with|that|call)\b`)
 
 var (
 	thinking   = regexp.MustCompile(`(?s)<thinking>.*?</thinking>`)
@@ -1042,6 +1061,7 @@ var (
 func (r *askRun) check(text string) (string, error) {
 	text = answerTag.ReplaceAllString(answerAttr.ReplaceAllString(text, "$1"), "")
 	text = strings.TrimSpace(heading.ReplaceAllString(markdown.Replace(thinking.ReplaceAllString(text, "")), ""))
+	text = r.namePlaceholders(text)
 	if text == "" || !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
 		return "", &ToolError{Message: "The answer is empty."}
 	}

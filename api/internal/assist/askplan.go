@@ -591,6 +591,11 @@ func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, er
 		}
 		plan = append(plan, it)
 	}
+	for _, it := range plan {
+		if err := r.checkLanguage(it.Text); err != nil {
+			return "", err
+		}
+	}
 	written := map[uuid.UUID]bool{}
 	var leftOut []map[string]string
 	for i, e := range in.Emails {
@@ -860,7 +865,10 @@ func (r *askRun) checkClaims(text string) error {
 	case said != "":
 		return &ToolError{Message: fmt.Sprintf("You wrote %q, but nothing was done. To prepare a task, a note, a list or an email, call propose_plan first; for anything else, say that you cannot do that.", said)}
 	}
-	if said := prepared.FindString(text); said != "" && len(r.plan) == 0 {
+	left := func(it PlanItem) bool { return it.Status == PlanLeftOut }
+	if said := prepared.FindString(text); said != "" && len(r.plan) > 0 && !slices.ContainsFunc(r.plan, func(it PlanItem) bool { return !left(it) }) {
+		return &ToolError{Message: fmt.Sprintf("You wrote %q, but there is nothing to approve: everyone was left out. Say that you cannot email them, and why.", said)}
+	} else if said != "" && len(r.plan) == 0 {
 		return &ToolError{Message: fmt.Sprintf("You wrote %q, but there is no plan. Call propose_plan first, then answer.", said)}
 	}
 	return nil
@@ -894,6 +902,9 @@ func (r *askRun) checkUndone(text string) error {
 	case len(r.may) > 0:
 		r.undoneDoubt = true
 		return &ToolError{Message: "They asked you to prepare something and you have not. Call propose_plan, or begin your answer by saying that you cannot, and why."}
+	case toAgency(r.question):
+		r.undoneDoubt = true
+		return &ToolError{Message: "They asked you to write to an agency or an office. Begin your answer by saying that you cannot do that: the case agent, on the case's page, can. Then give what you found."}
 	case toDo.MatchString(r.question) || toMake.MatchString(r.question) && ofCases.MatchString(r.question):
 		r.undoneDoubt = true
 		return &ToolError{Message: "They asked you to do something that you cannot do. Begin your answer by saying that you cannot do that yet, then give what you found."}

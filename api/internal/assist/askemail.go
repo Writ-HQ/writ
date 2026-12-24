@@ -72,6 +72,11 @@ func (r *askRun) planEmails(ctx context.Context, in planMessage, already map[uui
 	if err != nil {
 		return nil, err
 	}
+	if len(who) == 1 {
+		if err := r.ownCases(ctx, who[0], in); err != nil {
+			return nil, err
+		}
+	}
 	out := make([]PlanItem, 0, len(who))
 	for _, to := range who {
 		if already[to.person.ID] {
@@ -141,6 +146,25 @@ func (r *askRun) recipients(ctx context.Context, refs []string) ([]*recipient, e
 	return out, nil
 }
 
+// ownCases adds to what an email to one person is about the cases of
+// theirs that it names.
+func (r *askRun) ownCases(ctx context.Context, to *recipient, in planMessage) error {
+	for _, m := range recordRef.FindAllStringSubmatch(in.SubjectEN+"\n"+in.TextEN+"\n"+in.SubjectFR+"\n"+in.TextFR, -1) {
+		c, ok := r.known[m[1]]
+		if !ok || c.Kind != "case" || slices.ContainsFunc(to.cases, func(has AskRecord) bool { return has.ID == c.ID }) {
+			continue
+		}
+		p, ok, err := r.personOf(ctx, c)
+		if err != nil {
+			return err
+		}
+		if ok && p.ID == to.person.ID {
+			to.cases = append(to.cases, c)
+		}
+	}
+	return nil
+}
+
 // addressFor is where to write to someone, or why not to: their first
 // address that takes mail.
 func (r *askRun) addressFor(ctx context.Context, p contacts.Person) (address, problem string, err error) {
@@ -183,14 +207,53 @@ func (r *askRun) writeTo(to *recipient, in planMessage) (subject, text string, e
 	if subject, err = r.fill(to, strings.Join(strings.Fields(subject), " "), "subject", mailboxes.MaxSubject, french); err != nil {
 		return "", "", err
 	}
-	text, err = r.fill(to, text, "text", maxPlanNote, french)
-	return subject, text, err
+	if text, err = r.fill(to, text, "text", maxPlanNote, french); err != nil {
+		return "", "", err
+	}
+	return subject, dearFR.ReplaceAllString(text, "Bonjour "), r.checkGreeting(to, text)
+}
+
+// checkGreeting refuses an email that greets someone it does not go to:
+// asked to write to an agency, a model writes to it at the constituent's
+// address.
+func (r *askRun) checkGreeting(to *recipient, text string) error {
+	m := greeting.FindStringSubmatch(text)
+	if m == nil {
+		return nil
+	}
+	greeted := strings.ToLower(m[1])
+	for _, name := range strings.Fields(to.person.FirstName + " " + to.person.LastName + " " + r.known[to.ref].Label) {
+		if strings.Contains(greeted, strings.ToLower(name)) {
+			return nil
+		}
+	}
+	return &ToolError{Message: fmt.Sprintf("this email greets %q but goes to %s, %s. Greet them by {first_name}. You can write only to people in the records: if it is meant for an office or an agency, prepare nothing and say that you cannot.",
+		m[1], to.ref, r.known[to.ref].Label)}
+}
+
+// namePlaceholders words the placeholders of a message that an answer
+// quotes: the emails themselves are below it, filled in.
+func (r *askRun) namePlaceholders(text string) string {
+	words := map[string][2]string{"first_name": {"their name", "leur nom"}, "case_number": {"their case number", "leur numéro de dossier"}, "my_name": {r.me, r.me}}
+	return placeholder.ReplaceAllStringFunc(text, func(s string) string {
+		w, ok := words[strings.ToLower(placeholder.FindStringSubmatch(s)[1])]
+		switch {
+		case !ok:
+			return s
+		case r.french:
+			return w[1]
+		}
+		return w[0]
+	})
 }
 
 var (
 	placeholder = regexp.MustCompile(`\{+\s*([\p{L}_ ]+?)\s*\}+`)
 	// myName is the gap a model leaves for the sender's name.
-	myName = regexp.MustCompile(`(?i)[\[{]+\s*(?:my|your|votre|mon)[ _](?:full )?(?:name|nom)\s*[\]}]+`)
+	myName   = regexp.MustCompile(`(?i)[\[{]+\s*(?:my|your|votre|mon)[ _](?:full )?(?:name|nom)\s*[\]}]+`)
+	greeting = regexp.MustCompile(`(?i)^\s*(?:dear|hello|hi|hey|good (?:morning|afternoon|evening)|bonjour|bonsoir|salut|ch(?:er|ère)s?(?:\(e\))?)[ ,]+([^,\n:!.]+)[,\n:!.]`)
+	// dearFR has to know whether they are a man or a woman. Writ does not.
+	dearFR = regexp.MustCompile(`(?i)^\s*ch(?:er|ère)(?:\(e\)|·e|/ère)?\s+(?:(?:monsieur|madame|m\.|mme)\s+)?`)
 	// aCaseNumber is a case named by a number.
 	aCaseNumber = regexp.MustCompile(`(?i)\b(?:cases?|dossiers?)\s*(?:number|numéro|n[o°]\.?|#)?\s*:?\s*(\d+)`)
 )
@@ -320,6 +383,9 @@ var (
 // asksForEmail is whether a question asks to have an email written. A
 // task to email someone, or a list of who may be emailed, is not that.
 func asksForEmail(question string) bool {
+	if toAgency(question) {
+		return false
+	}
 	for _, part := range mailParts.Split(question, -1) {
 		if (mailVerb.MatchString(part) && !tellMe.MatchString(part)) || mailVerbFR.MatchString(part) {
 			return true
@@ -331,6 +397,51 @@ func asksForEmail(question string) bool {
 		}
 	}
 	return false
+}
+
+var (
+	agencyMail   = regexp.MustCompile(`(?i)\b(?:e-?mail|write|send|message|letter)\b[^.;?!]*?\bto (?:the|an?|their|his|her) ((?:[\p{L}'’-]+ ){0,3})(?:office|agency|department|ministry|embassy|consulate|minister|city|government)\b|\b(?:e-?mail|write to|send [^.;?!]* to) (?:the )?(?:IRCC|CRA|Service Canada)\b|\be-?mail the ((?:[\p{L}'’-]+ ){0,3})(?:office|agency|department|ministry|embassy|consulate)\b`)
+	agencyMailFR = regexp.MustCompile(`(?i)(?:écri\p{L}*|envoi\p{L}*|envoy\p{L}*|courriel)[^.;?!]*? (?:au|aux|à la|à l['’]|à) ?(?:bureau|agence|ministère|ministre|services?|ambassade|consulat|ville|IRCC|ARC|Service Canada)(?:$|[^\p{L}])`)
+	aboutPeople  = regexp.MustCompile(`(?i)\b(?:that|who|whose|about|people|person|everyone|with|in|of)\b`)
+)
+
+// toAgency is whether a question asks to write to an agency. That is the
+// case agent's work, which checks consent to act (decision 0098).
+func toAgency(question string) bool {
+	m := agencyMail.FindStringSubmatch(question)
+	return m != nil && !aboutPeople.MatchString(m[1]+m[2]) || agencyMailFR.MatchString(question)
+}
+
+var (
+	emailWord   = regexp.MustCompile(`(?i)\be-?mails?\b|\bcourriels?\b`)
+	noEmailWord = regexp.MustCompile(`(?i)\b(?:left out|no e-?mail|not|cannot|can['’]t|without|except|tasks?)\b|sauf|\bpas\b|\bsans\b|exclu|tâches?`)
+	aSentence   = regexp.MustCompile(`[.!?]\s+|\n+`)
+)
+
+// checkEmailed sends an answer back once when it says someone gets an
+// email that the plan has none for.
+func (r *askRun) checkEmailed(text string) error {
+	if r.emailDoubt || !slices.ContainsFunc(r.plan, func(it PlanItem) bool { return it.Kind == PlanEmail }) {
+		return nil
+	}
+	for _, part := range aSentence.Split(text, -1) {
+		if !emailWord.MatchString(part) || noEmailWord.MatchString(part) {
+			continue
+		}
+		for _, m := range recordRef.FindAllStringSubmatch(part, -1) {
+			rec := r.known[m[1]]
+			if rec.Kind != "person" {
+				continue
+			}
+			if !slices.ContainsFunc(r.plan, func(it PlanItem) bool {
+				return it.Kind == PlanEmail && it.Status != PlanLeftOut && *it.PersonID == rec.ID
+			}) {
+				r.emailDoubt = true
+				return &ToolError{Message: fmt.Sprintf("There is no email to %s in your plan. If they should get one and were not left out, call propose_plan again with everything, each one's ref in \"to\". Otherwise say so.", rec.Ref)}
+			}
+		}
+	}
+	return nil
 }
 
 // tooManyToEmail is why more people than a plan holds are not emailed.

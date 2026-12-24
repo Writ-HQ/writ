@@ -36,6 +36,10 @@ func TestAsksForEmail(t *testing.T) {
 		"Informe Marie que le bureau est fermé":                            true,
 		"Rédige un court message pour Luc":                                 true,
 
+		"Email the people in Kanata that our office is closed": true,
+		"Write to the people that the office is closed":        true,
+		"Écris à Luc que le bureau est fermé":                  true,
+
 		"Make me a task to email Alex":                              false,
 		"Remind me to email Alex tomorrow":                          false,
 		"Add a note that she agreed to get our emails":              false,
@@ -51,6 +55,11 @@ func TestAsksForEmail(t *testing.T) {
 		"Ajoute une tâche pour écrire à Luc":                        false,
 		"Crée une liste des gens qui acceptent nos courriels":       false,
 		"Quel est le courriel de Marie?":                            false,
+		"Send an email to the passport office about Alex's case":    false,
+		"Email the passport office about Alex":                      false,
+		"Write to the ministry about case 3":                        false,
+		"Write to IRCC about case 3":                                false,
+		"Écris au bureau des passeports":                            false,
 		"Écris une note au dossier 4":                               false,
 		"Dis-moi quels dossiers sont en retard":                     false,
 		"Give me what I need to know before I write to Sam":         false,
@@ -100,6 +109,9 @@ func TestWriteTo(t *testing.T) {
 		{to: to(alex, "Alex", contacts.LanguageEnglish), in: planMessage{SubjectEN: "Hi", TextEN: "Like luc inventé, you wait"}, fix: "someone else"},
 		{to: to(alex, "Alex", contacts.LanguageEnglish), in: planMessage{SubjectEN: "Hi", TextEN: "Like [person:2], you wait"}, fix: "someone else"},
 		{to: to(alex, "Alex", contacts.LanguageEnglish, "case:12"), in: planMessage{SubjectEN: "Hi", TextEN: "About [case:15]"}, fix: "case 15"},
+		{to: to(luc, "Luc", contacts.LanguageFrench), in: planMessage{SubjectFR: "Salut", TextFR: "Chère Luc,\nMerci."}, subject: "Salut", text: "Bonjour Luc,\nMerci."},
+		{to: to(alex, "Alex", contacts.LanguageEnglish), in: planMessage{SubjectEN: "Hi", TextEN: "Dear Passport Office,\nPlease help."}, fix: "greets"},
+		{to: to(alex, "Alex", contacts.LanguageEnglish), in: planMessage{SubjectEN: "Hi", TextEN: "Hello,\nWe are closed."}, subject: "Hi", text: "Hello,\nWe are closed."},
 	} {
 		subject, text, err := r.writeTo(tt.to, tt.in)
 		if tt.fix != "" {
@@ -115,6 +127,50 @@ func TestWriteTo(t *testing.T) {
 	// The member may name someone else themselves.
 	r.question = "Tell Alex that Luc Inventé will call"
 	if _, _, err := r.writeTo(to(alex, "Alex", contacts.LanguageEnglish), planMessage{SubjectEN: "Hi", TextEN: "Luc Inventé will call you."}); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestNamePlaceholders(t *testing.T) {
+	r := &askRun{me: "Jo Member"}
+	if got := r.namePlaceholders("It says: Hello {first_name}, {my_name} {odd}"); got != "It says: Hello their name, Jo Member {odd}" {
+		t.Errorf("%q", got)
+	}
+}
+
+// An answer may not promise an email the plan does not hold.
+func TestCheckEmailed(t *testing.T) {
+	r := newAskRun()
+	alex, sam := uuid.New(), uuid.New()
+	r.record("person", alex, 0, "Alex Example")
+	r.record("person", sam, 0, "Sam Sample")
+	r.plan = []PlanItem{{Kind: PlanEmail, Status: PlanProposed, PersonID: &alex}, {Kind: PlanEmail, Status: PlanLeftOut, PersonID: &sam}}
+	for text, refused := range map[string]bool{
+		"I prepared an email to [person:1].":                                         false,
+		"I prepared emails to [person:1] and [person:2].":                            true,
+		"I prepared an email to [person:1]. [person:2] has no email address.":        false,
+		"I prepared an email to [person:1].\nI also prepared a task for [person:2].": false,
+	} {
+		r.emailDoubt = false
+		if got := r.checkEmailed(text) != nil; got != refused {
+			t.Errorf("%q refused = %v", text, got)
+		}
+	}
+	if r.emailDoubt = false; r.checkEmailed("Emails for [person:2].") == nil || r.checkEmailed("Emails for [person:2].") != nil {
+		t.Error("want it sent back once")
+	}
+}
+
+func TestCheckLanguage(t *testing.T) {
+	r := &askRun{french: true}
+	if err := r.checkLanguage("J’ai préparé un courriel pour Marie, à approuver dans la liste."); err != nil {
+		t.Error(err)
+	}
+	english := "I have prepared an email for Marie, for you to approve."
+	if r.checkLanguage(english) == nil || r.checkLanguage(english) != nil {
+		t.Error("want English sent back once")
+	}
+	if err := (&askRun{}).checkLanguage(english); err != nil {
 		t.Error(err)
 	}
 }
