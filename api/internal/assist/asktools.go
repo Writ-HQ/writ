@@ -70,8 +70,16 @@ type askRun struct {
 	save   func(ctx context.Context) error
 	answer string
 	// plan is the work prepared with the answer (askplan.go).
-	plan   []PlanItem
-	french bool
+	plan []PlanItem
+	// may are the kinds of item the question asks for.
+	may map[string]bool
+	// asked is every question of the conversation.
+	asked string
+	// question is the one being answered.
+	question string
+	// dayDoubts, listDoubts and undoneDoubt are doubts already raised, once each.
+	dayDoubts, listDoubts, undoneDoubt bool
+	french                             bool
 }
 
 // step records what was looked at, and shows it to whoever waits.
@@ -167,7 +175,7 @@ func (r *askRun) tools() []Tool {
 		"has_phone": map[string]any{"type": "boolean"},
 	}
 	day := func(what string) map[string]any { return str(what + ", YYYY-MM-DD, that day included.") }
-	return []Tool{
+	tools := []Tool{
 		{
 			Name: "find_people", Description: "Find people in the workspace. Every filter is optional and they combine.",
 			InputSchema: object(people), Call: r.findPeople,
@@ -208,25 +216,14 @@ func (r *askRun) tools() []Tool {
 			}), Call: r.findTasks,
 		},
 		{
-			Name: "propose_plan", Description: "Prepare tasks, notes on cases, or saved lists of people, when asked for them. It does nothing: the person asking checks the plan and approves it. Call it once with everything, then call answer.",
-			InputSchema: object(map[string]any{
-				"tasks": map[string]any{"type": "array", "items": object(map[string]any{
-					"title": str("What to do, in a few words."), "person": str("The ref of the person it is about, if any."),
-					"assignee": str("A team member's name. Leave out for the person asking."), "due_on": str("The day it is due, YYYY-MM-DD, if one was asked for."),
-				}, "title")},
-				"notes": map[string]any{"type": "array", "items": object(map[string]any{
-					"case": str("A case's ref or number."), "text": str("The note."),
-				}, "case", "text")},
-				"lists": map[string]any{"type": "array", "items": object(map[string]any{
-					"name": str("A short name."), "people": object(people),
-				}, "name", "people")},
-			}), Call: r.propose,
-		},
-		{
 			Name: "answer", Final: true, Description: "Give your answer. Call it once, at the end.",
 			InputSchema: object(map[string]any{"text": str("The answer, naming records by ref in square brackets.")}, "text"), Call: r.give,
 		},
 	}
+	if len(r.may) > 0 {
+		tools = slices.Insert(tools, len(tools)-1, r.planTool(people))
+	}
+	return tools
 }
 
 func enum(values ...string) map[string]any { return map[string]any{"type": "string", "enum": values} }
@@ -1002,6 +999,9 @@ func (r *askRun) give(_ context.Context, input json.RawMessage) (string, error) 
 	}
 	text, err := r.check(in.Text)
 	if err != nil {
+		return "", err
+	}
+	if err := r.checkUndone(text); err != nil {
 		return "", err
 	}
 	r.answer = text

@@ -208,6 +208,7 @@ func TestPlanText(t *testing.T) {
 	r.sawNumbers("12")
 	for in, want := range map[string]string{
 		"Call [person:1] about [case:12]": "Call Alex Example about case 12",
+		"Follow up on case case:12":       "Follow up on case 12",
 		" **Call** the office ":           "Call the office",
 		"Call person:4":                   "",
 		"Call about 57 forms":             "",
@@ -223,5 +224,109 @@ func TestPlanText(t *testing.T) {
 	r.french = true
 	if got, err := r.planText("Appeler [person:1], [case:12]", "title", 200); err != nil || got != "Appeler Alex Example, dossier 12" {
 		t.Errorf("in French: %q, %v", got, err)
+	}
+}
+
+// Plans are offered only for what a question asks to have made.
+func TestAsksFor(t *testing.T) {
+	for q, want := range map[string]string{
+		"Make a task for each overdue case":                       "task",
+		"Remind me to call Alex tomorrow":                         "task",
+		"Add a note to case 1 and save a list of French speakers": "case_note list",
+		"Ajoute une tâche pour rappeler Luc":                      "task",
+		"Crée une liste des francophones":                         "list",
+		"Écris une note au dossier 4":                             "case_note",
+		"Enregistre une liste des gens de Kanata":                 "list",
+		"Make a list of the people whose cases are overdue":       "",
+		"Fais une liste des gens avec un dossier ouvert":          "",
+		"Save a list of French speakers and add a note to case 1": "case_note list",
+		"What tasks do I have?":                                   "",
+		"Give me my tasks for this week":                          "",
+		"Give Sam Sample a task to call the office":               "task",
+		"I need a list of volunteers":                             "list",
+		"Which tasks need doing?":                                 "",
+		"What tasks were added this week?":                        "",
+		"Which tasks are overdue?":                                "",
+		"Quelles sont mes tâches?":                                "",
+		"List the open cases":                                     "",
+		"What do the notes on case 1 say?":                        "",
+		"J’ai besoin d’une liste de bénévoles":                    "list",
+		"Que dit la note au dossier 1?":                           "",
+		"Give me what I need to know before I call Sam":           "",
+		"Close case number 2":                                     "",
+		"Email Alex that the passport is coming":                  "",
+	} {
+		got := []string{}
+		for _, k := range []string{PlanTask, PlanNote, PlanList} {
+			if asksFor(q)[k] {
+				got = append(got, k)
+			}
+		}
+		if s := strings.Join(got, " "); s != want {
+			t.Errorf("%q asks for %q, want %q", q, s, want)
+		}
+	}
+}
+
+func TestPlanDays(t *testing.T) {
+	friday := time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC)
+	r := &askRun{asked: "Make me a task to call Sam"}
+	if r.checkDay(friday) == nil {
+		t.Error("took a day nobody gave")
+	}
+	r.asked = "Make me a task to call Sam on Monday"
+	if r.checkDay(friday) == nil {
+		t.Error("took a Friday for Monday")
+	}
+	if err := r.checkDay(friday); err != nil {
+		t.Errorf("sent back twice: %v", err)
+	}
+	for _, asked := range []string{"Call Sam by Friday", "Rappelle Luc vendredi", "Call Sam tomorrow", "Call Sam on December 25", "Rappelle Luc demain"} {
+		r = &askRun{asked: asked}
+		if err := r.checkDay(friday); err != nil {
+			t.Errorf("%q: %v", asked, err)
+		}
+	}
+}
+
+func TestPlanFilter(t *testing.T) {
+	yes := true
+	r := &askRun{asked: "Save a list of our seniors in Kanata"}
+	if err := r.checkFilter(askPeople{Tags: []string{"Senior"}, City: "Kanata"}); err != nil {
+		t.Error(err)
+	}
+	if err := r.checkFilter(askPeople{Tags: []string{"Senior", "Volunteer"}, HasEmail: &yes}); err == nil || !strings.Contains(err.Error(), "Volunteer, has_email") {
+		t.Errorf("err = %v", err)
+	}
+	if err := r.checkFilter(askPeople{Tags: []string{"Volunteer"}}); err != nil {
+		t.Errorf("sent back twice: %v", err)
+	}
+	r = &askRun{asked: "Save a list of those with an email"}
+	if err := r.checkFilter(askPeople{HasEmail: &yes}); err != nil {
+		t.Error(err)
+	}
+}
+
+// An answer that leaves out that nothing was done is sent back, once.
+func TestAskUndone(t *testing.T) {
+	for q, texts := range map[string][2]string{ // sent back, and let through
+		"Close case number 2":                           {"I am closing it.", "I can’t close cases yet."},
+		"Please email Alex":                             {"Their address is alex@example.test.", "I cannot do that yet. Their address is alex@example.test."},
+		"Fermez le dossier 2":                           {"C’est noté.", "Je ne peux pas encore fermer un dossier."},
+		"Make a list of people whose cases are overdue": {"It is Alex.", "I cannot make a list from cases."},
+		"Make me a task to call Sam":                    {"Sam has 1 case.", "I can't: nobody has that name."},
+	} {
+		r := &askRun{question: q, may: asksFor(q)}
+		if r.checkUndone(texts[1]) != nil {
+			t.Errorf("%q: sent back %q", q, texts[1])
+		}
+		if r.checkUndone(texts[0]) == nil || r.checkUndone(texts[0]) != nil {
+			t.Errorf("%q: %q was not sent back once", q, texts[0])
+		}
+	}
+	for _, q := range []string{"Which cases are overdue?", "Who closed case 2?", "Which people agreed to get our emails?"} {
+		if r := (&askRun{question: q, may: asksFor(q)}); r.checkUndone("There is 1.") != nil {
+			t.Errorf("%q was sent back", q)
+		}
 	}
 }

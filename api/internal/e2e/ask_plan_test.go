@@ -40,7 +40,7 @@ func TestAskPlan(t *testing.T) {
 	passport := openCase(t, api, staff, tenant, map[string]any{"person_id": alex.Id, "summary": "Passport renewal stuck"})
 	requireStatus(t, call(t, api, owner, http.MethodPut, assistantsPath(tenant)+"/ask", map[string]any{"enabled": true}), http.StatusOK)
 
-	c := askWrit(t, api, staff, askPath(tenant), "Make me a task to call Alex, note it on the case, and save a list of French speakers.")
+	c := askWrit(t, api, staff, askPath(tenant), "Make me a task to call Alex in 3 days, note it on the case, and save a list of French speakers.")
 	if c.Messages[0].Plan != nil {
 		t.Fatalf("a plan before the answer: %+v", c.Messages[0].Plan)
 	}
@@ -191,7 +191,7 @@ func TestAskPlan(t *testing.T) {
 			t.Errorf("result %d = %+v, want a refusal with %q", i, got, want)
 		}
 	}
-	if prompt := model.Calls()[0].Messages[0].Parts[0].Text; !strings.Contains(prompt, "task: Phone Alex (about Alex Example)") || !strings.Contains(prompt, "approved and done") {
+	if prompt := model.Calls()[0].Messages[0].Parts[0].Text; !strings.Contains(prompt, `task "Phone Alex", person person:1, assignee`) || !strings.Contains(prompt, "approved and done") {
 		t.Errorf("prompt = %s", prompt)
 	}
 	c = getAsk(t, api, staff, tenant, c.Id)

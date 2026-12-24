@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -345,6 +346,135 @@ func planProblem(err error) string {
 	return ""
 }
 
+// What a question asks to have prepared: something to make, and what. The
+// agent is offered plans for nothing else, since a small model otherwise
+// prepares notes and lists that nobody wanted. \b knows only ASCII, so
+// words end where letters do.
+var (
+	toMake = anyWord(`make|create|add|save|give(?: \S+){0,3} an?|set up|prepare|draft|write|put|record|log|leave|build|keep|assign|remind|(?:need|want|like) an?` +
+		`|fai[st]|faire|faites|cr[ée]{1,2}[rsz]?|créez|ajout\p{L}*|prépar\p{L}*|enregistr\p{L}*|sauvegard\p{L}*|donne[rz]?(?: \S+){0,3} une|mets|mettez|mettre|écri[st]|écrivez|écrire|note[rz]|assigne[rz]?|confie[rz]?|rappelle\p{L}*|(?:veux|voudrais|aimerais|besoin d['’]) ?une`)
+	planWords = map[string]*regexp.Regexp{
+		PlanTask: anyWord(`tasks?|to-?dos?|to do|remind(?:er|ers)?|follow-?ups?|tâches?|rappels?|rappelle-moi|suivis?`),
+		PlanNote: anyWord(`notes?`),
+		PlanList: anyWord(`lists?|listes?`),
+	}
+	aDay = anyWord(`today|tonight|tomorrow|day|days|weeks?|months?|due|deadline|end|by|before|morning|afternoon|mon|tue|wed|thu|fri|sat|sun` +
+		`|aujourd['’]hui|demain|jours?|semaines?|mois|échéance|d['’]ici|avant|fin|matin|après-midi` +
+		`|january|february|march|april|may|june|july|august|september|october|november|december` +
+		`|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|jan|feb|mar|apr|aug|sept?|oct|nov|dec`)
+	weekdays = map[time.Weekday]*regexp.Regexp{
+		time.Monday: anyWord(`monday|lundi`), time.Tuesday: anyWord(`tuesday|mardi`), time.Wednesday: anyWord(`wednesday|mercredi`),
+		time.Thursday: anyWord(`thursday|jeudi`), time.Friday: anyWord(`friday|vendredi`), time.Saturday: anyWord(`saturday|samedi`), time.Sunday: anyWord(`sunday|dimanche`),
+	}
+)
+
+func anyWord(any string) *regexp.Regexp {
+	return regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:` + any + `)(?:$|[^\p{L}])`)
+}
+
+// asksFor is the kinds of item a question asks to have prepared.
+func asksFor(question string) map[string]bool {
+	out := map[string]bool{}
+	if !toMake.MatchString(question) {
+		return out
+	}
+	for kind, w := range planWords {
+		if w.MatchString(question) {
+			out[kind] = true
+		}
+	}
+	// "a list of the people whose cases are overdue": lists hold people by
+	// what is on their own record.
+	if slices.ContainsFunc(clauses.Split(question, -1), ofCases.MatchString) {
+		delete(out, PlanList)
+	}
+	return out
+}
+
+var (
+	clauses = regexp.MustCompile(`[.;,?!]|(?i) (?:and|et|then|puis) `)
+	ofCases = regexp.MustCompile(`(?i)\blist(?:es?|s)?\b.*\b(?:cases?|dossiers?)\b`)
+	contact = regexp.MustCompile(`(?i)mail|courriel|courrier|phone|télé|text|sms|consent|agree|accept|opt|contact|call|appel|newsletter|infolettre|abonn|subscri|reach|joindre`)
+)
+
+// checkFilter sends a list back once when it filters by what nobody
+// mentioned: a small model fills in every filter it is offered.
+func (r *askRun) checkFilter(who askPeople) error {
+	if r.listDoubts {
+		return nil
+	}
+	var extra []string
+	asked := strings.ToLower(r.asked)
+	for _, tag := range who.Tags {
+		if tag = strings.TrimSpace(tag); tag != "" && !strings.Contains(asked, strings.ToLower(tag)) {
+			extra = append(extra, "the tag "+tag)
+		}
+	}
+	if !contact.MatchString(r.asked) {
+		if who.Consent != nil {
+			extra = append(extra, "consent")
+		}
+		if who.HasEmail != nil {
+			extra = append(extra, "has_email")
+		}
+		if who.HasPhone != nil {
+			extra = append(extra, "has_phone")
+		}
+	}
+	if len(extra) == 0 {
+		return nil
+	}
+	r.listDoubts = true
+	return &ToolError{Message: "the list also filters by " + strings.Join(extra, ", ") + ". Leave out every filter they did not ask for."}
+}
+
+// checkDay sends back a due date that the question did not give, and one
+// that falls on another weekday than the one it named. The second only
+// once: "the day before Friday" is right to differ.
+func (r *askRun) checkDay(d time.Time) error {
+	var named []string
+	for day, w := range weekdays {
+		if w.MatchString(r.asked) {
+			named = append(named, day.String())
+		}
+	}
+	if len(named) == 0 && !aDay.MatchString(r.asked) && !strings.ContainsAny(r.asked, "0123456789") {
+		return &ToolError{Message: "they gave no due date. Leave due_on out."}
+	}
+	if len(named) > 0 && !r.dayDoubts && !slices.Contains(named, d.Weekday().String()) {
+		r.dayDoubts = true
+		return &ToolError{Message: fmt.Sprintf("%s is a %s, but they said %s. Look at the days ahead.", d.Format(time.DateOnly), d.Weekday(), strings.Join(named, " or "))}
+	}
+	return nil
+}
+
+// planTool offers the kinds of item the question asks for.
+func (r *askRun) planTool(people map[string]any) Tool {
+	who := maps.Clone(people)
+	delete(who, "search")
+	kinds := map[string]any{}
+	if r.may[PlanTask] {
+		kinds["tasks"] = map[string]any{"type": "array", "items": object(map[string]any{
+			"title": str("What to do, in a few words."), "person": str("The ref of the person it is about, if any."),
+			"assignee": str("A team member's name, if they named one. Leave out for the person asking."), "due_on": str("The day it is due, YYYY-MM-DD, only if they gave one."),
+		}, "title")}
+	}
+	if r.may[PlanNote] {
+		kinds["notes"] = map[string]any{"type": "array", "items": object(map[string]any{
+			"case": str("A case's ref or number."), "text": str("The note."),
+		}, "case", "text")}
+	}
+	if r.may[PlanList] {
+		kinds["lists"] = map[string]any{"type": "array", "items": object(map[string]any{
+			"name": str("A short name."), "people": object(who),
+		}, "name", "people")}
+	}
+	return Tool{
+		Name: "propose_plan", Description: "Prepare what they asked for, for them to check and approve. It does nothing by itself. Call it once with everything, then call answer.",
+		InputSchema: object(kinds), Call: r.propose,
+	}
+}
+
 // propose is the agent's tool: it checks a plan and keeps it with the
 // answer. A second call replaces the first.
 func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, error) {
@@ -374,9 +504,12 @@ func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, er
 	if n > PlanItems {
 		return "", &ToolError{Message: fmt.Sprintf("A plan holds at most %d items. Prepare the ones that matter most and say so.", PlanItems)}
 	}
+	if len(in.Tasks) > 0 && !r.may[PlanTask] || len(in.Notes) > 0 && !r.may[PlanNote] || len(in.Lists) > 0 && !r.may[PlanList] {
+		return "", &ToolError{Message: "Prepare only what they asked for."}
+	}
 	plan := make([]PlanItem, 0, n)
 	for i, t := range in.Tasks {
-		it, err := r.planTask(t.Title, t.Person, t.Assignee, t.DueOn)
+		it, err := r.planTask(ctx, t.Title, t.Person, t.Assignee, t.DueOn)
 		if err != nil {
 			return "", inItem("tasks", i, err)
 		}
@@ -408,7 +541,7 @@ func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, er
 	}
 	return r.result(map[string]any{
 		"prepared": n, "tasks": len(in.Tasks), "notes": len(in.Notes), "lists": len(in.Lists), "people_in_each_list": people,
-		"next": "Nothing is done yet. Call answer: say in a sentence what you prepared, and that they can check it and approve it below.",
+		"state": "not done: waiting for their approval",
 	})
 }
 
@@ -421,13 +554,13 @@ func inItem(list string, i int, err error) error {
 	return err
 }
 
-func (r *askRun) planTask(title, person, assignee, dueOn string) (PlanItem, error) {
+func (r *askRun) planTask(ctx context.Context, title, person, assignee, dueOn string) (PlanItem, error) {
 	it := PlanItem{Kind: PlanTask, AssigneeID: &r.user.ID}
-	if strings.TrimSpace(person) != "" {
-		p, err := r.resolve("person", person)
-		if err != nil {
-			return it, err
-		}
+	p, err := r.taskPerson(ctx, person, title)
+	if err != nil {
+		return it, err
+	}
+	if p != nil {
 		it.PersonID, it.About = &p.ID, p.Label
 	}
 	id, nobody, err := r.assignee(assignee)
@@ -452,16 +585,77 @@ func (r *askRun) planTask(title, person, assignee, dueOn string) (PlanItem, erro
 		if it.DueOn.Before(r.today) || it.DueOn.After(r.today.AddDate(5, 0, 0)) {
 			return it, &ToolError{Message: "due_on must be today or later. Today is " + r.today.Format(time.DateOnly) + "."}
 		}
+		if err := r.checkDay(*it.DueOn); err != nil {
+			return it, err
+		}
 		r.sawNumbers(it.DueOn.Format(time.DateOnly))
 	}
 	it.Text, err = r.planText(strings.Join(strings.Fields(title), " "), "title", tasks.MaxTitleRunes)
 	return it, err
 }
 
+// taskPerson is who a task is about: as given, or else the one person its
+// title names, by ref, by name or by their case.
+func (r *askRun) taskPerson(ctx context.Context, ref, title string) (*AskRecord, error) {
+	if strings.TrimSpace(ref) != "" {
+		p, err := r.resolve("person", ref)
+		return &p, err
+	}
+	found := map[uuid.UUID]AskRecord{}
+	for _, m := range recordRef.FindAllStringSubmatch(title, -1) {
+		rec, ok := r.known[m[1]]
+		if ok && rec.Kind == "case" {
+			var err error
+			if rec, ok, err = r.personOf(ctx, rec); err != nil {
+				return nil, err
+			}
+		}
+		if ok && rec.Kind == "person" {
+			found[rec.ID] = rec
+		}
+	}
+	if len(found) == 0 {
+		for _, rec := range r.known {
+			if rec.Kind == "person" && rec.Label != "" && strings.Contains(strings.ToLower(title), strings.ToLower(rec.Label)) {
+				found[rec.ID] = rec
+			}
+		}
+	}
+	if len(found) != 1 {
+		return nil, nil
+	}
+	for _, rec := range found {
+		return &rec, nil
+	}
+	return nil, nil
+}
+
+// personOf is who a case is for, now one of the people the conversation
+// is about: it goes when they are erased. Not ok if their record is
+// deleted.
+func (r *askRun) personOf(ctx context.Context, rec AskRecord) (AskRecord, bool, error) {
+	c, err := r.svc.Cases.GetCase(ctx, r.user, r.m, rec.ID)
+	if errors.Is(err, cases.ErrNotFound) {
+		return AskRecord{}, false, &ToolError{Message: rec.Ref + " is no longer there."}
+	}
+	if err != nil {
+		return AskRecord{}, false, err
+	}
+	if c.Person.Deleted {
+		r.people = append(r.people, c.Person.ID)
+		return AskRecord{}, false, nil
+	}
+	r.person(c.Person.ID, c.Person.FirstName, c.Person.LastName)
+	return r.known[r.refOf[c.Person.ID]], true, nil
+}
+
 func (r *askRun) planNote(ctx context.Context, ref, text string) (PlanItem, error) {
 	it := PlanItem{Kind: PlanNote}
 	c, err := r.caseOf(ctx, ref)
 	if err != nil {
+		return it, err
+	}
+	if _, _, err := r.personOf(ctx, c); err != nil {
 		return it, err
 	}
 	var number int64
@@ -480,6 +674,9 @@ func (r *askRun) planList(ctx context.Context, name string, who askPeople) (Plan
 	}
 	if who.empty() {
 		return it, &ToolError{Message: "a list needs at least one filter in people. A list cannot be kept by cases: if that is what they want, tell them so."}
+	}
+	if err := r.checkFilter(who); err != nil {
+		return it, err
 	}
 	f, err := r.listFilter(ctx, who)
 	if err != nil {
@@ -515,6 +712,8 @@ func (r *askRun) planText(text, field string, most int) (string, error) {
 		}
 		return rec.Label
 	})
+	// "case [case:8]" is now "case case 8".
+	text = caseTwice.ReplaceAllString(text, "$1 $2")
 	if unknown != "" {
 		return "", &ToolError{Message: fmt.Sprintf("no tool gave you %s.", unknown)}
 	}
@@ -533,6 +732,8 @@ func (r *askRun) planText(text, field string, most int) (string, error) {
 	return text, nil
 }
 
+var caseTwice = regexp.MustCompile(`(?i)\b(case|dossier) (?:case|dossier) (\d)`)
+
 var (
 	// claimed is an answer saying that work is done. Nothing is, until the
 	// member approves it.
@@ -540,7 +741,7 @@ var (
 	// claimedOf says it of what a plan holds.
 	claimedOf = regexp.MustCompile(`(?i)\b(?:has|have) been (?:successfully )?(?:added|created|made|saved|assigned|recorded|set up)\b|\b(?:a|ont) été (?:ajout|cré|enregistr|assign)\p{L}*`)
 	// prepared is an answer offering a plan.
-	prepared = regexp.MustCompile(`(?i)\bI(?: have|['’]ve) (?:prepared|drafted)\b|\bj['’]ai (?:préparé|rédigé)`)
+	prepared = regexp.MustCompile(`(?i)\bI(?: have|['’]ve) (?:prepared|drafted)\b|\bj['’]ai (?:préparé|rédigé)|\b(?:for|awaits?|needs?|waiting for) your (?:approval|review)\b|\bapprove (?:it|them) below\b|votre approbation`)
 )
 
 // checkClaims refuses an answer that says more was done than was.
@@ -557,6 +758,30 @@ func (r *askRun) checkClaims(text string) error {
 	}
 	if said := prepared.FindString(text); said != "" && len(r.plan) == 0 {
 		return &ToolError{Message: fmt.Sprintf("You wrote %q, but there is no plan. Call propose_plan first, then answer.", said)}
+	}
+	return nil
+}
+
+var (
+	// cannot is an answer saying that something is not possible.
+	cannot = regexp.MustCompile(`(?i)\b(?:can(?:no|['’])?t|unable|not able|not possible|impossible|do(?:es)? not do that|incapable)\b|\bn(?:e |['’]y )(?:\S+ )?(?:peux|peut|puis|pouvons)\b|pas possible`)
+	// toDo is a question that begins by asking for what no tool here does.
+	toDo = regexp.MustCompile(`(?i)^\s*(?:please |can you |could you |s['’]il (?:te|vous) pla[iî]t,? |peux-tu |pouvez-vous )?(?:e-?mail|send|text|notify|close|reopen|delete|remove|update|envoie|envoyez|envoyer|ferme|fermez|fermer|rouvre|rouvrez|supprime[rz]?|modifie[rz]?)\b`)
+)
+
+// checkUndone sends an answer back once when it leaves out that what was
+// asked for is not done, and why.
+func (r *askRun) checkUndone(text string) error {
+	if r.undoneDoubt || len(r.plan) > 0 || cannot.MatchString(text) {
+		return nil
+	}
+	switch {
+	case len(r.may) > 0:
+		r.undoneDoubt = true
+		return &ToolError{Message: "They asked you to prepare something and you have not. Call propose_plan, or begin your answer by saying that you cannot, and why."}
+	case toDo.MatchString(r.question) || toMake.MatchString(r.question) && ofCases.MatchString(r.question):
+		r.undoneDoubt = true
+		return &ToolError{Message: "They asked you to do something that you cannot do. Begin your answer by saying that you cannot do that yet, then give what you found."}
 	}
 	return nil
 }
@@ -584,17 +809,20 @@ func planParams(a AskArgs, position int, it PlanItem) (assistdb.AddAskPlanItemPa
 func (r *askRun) planSoFar(rows []assistdb.AskPlanItem) string {
 	lines := make([]string, len(rows))
 	for i, it := range rows {
-		line := strings.ReplaceAll(it.Kind, "_", " ") + ": " + clip(it.Text, askLabel)
-		if it.About != "" {
-			line += " (about " + it.About + ")"
+		line := fmt.Sprintf("%s %q", strings.ReplaceAll(it.Kind, "_", " "), clip(it.Text, askLabel))
+		if it.PersonID.Valid {
+			line += ", person " + r.record("person", it.PersonID.UUID, 0, it.About)
+		}
+		if it.CaseID.Valid {
+			line += ", case " + r.record("case", it.CaseID.UUID, it.CaseNumber.Int64, it.About)
 		}
 		for _, t := range r.team {
 			if it.AssigneeID.Valid && t.UserID == it.AssigneeID.UUID {
-				line += ", for " + t.DisplayName
+				line += ", assignee " + t.DisplayName
 			}
 		}
 		if it.DueOn != nil {
-			line += ", due " + it.DueOn.Format(time.DateOnly)
+			line += ", due_on " + it.DueOn.Format(time.DateOnly)
 		}
 		if it.Status == PlanDone {
 			line += " - approved and done"
