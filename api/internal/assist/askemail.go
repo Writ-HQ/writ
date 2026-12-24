@@ -165,6 +165,19 @@ func (r *askRun) ownCases(ctx context.Context, to *recipient, in planMessage) er
 	return nil
 }
 
+var (
+	greetingRun = regexp.MustCompile(`^((?:Dear|Hello|Hi|Bonjour) [^,\n.]{1,60},)[ \t]+`)
+	signOffRun  = regexp.MustCompile(`([.!?])[ \t]+((?:Sincerely|Best regards|Kind regards|Regards|Best|Thank you|Cordialement|Sincères salutations|Bien à vous),)[ \t]+`)
+)
+
+// layOut puts an email written on one line into paragraphs.
+func layOut(text string) string {
+	if strings.Contains(text, "\n") {
+		return text
+	}
+	return signOffRun.ReplaceAllString(greetingRun.ReplaceAllString(text, "$1\n\n"), "$1\n\n$2\n")
+}
+
 // addressFor is where to write to someone, or why not to: their first
 // address that takes mail.
 func (r *askRun) addressFor(ctx context.Context, p contacts.Person) (address, problem string, err error) {
@@ -210,7 +223,7 @@ func (r *askRun) writeTo(to *recipient, in planMessage) (subject, text string, e
 	if text, err = r.fill(to, text, "text", maxPlanNote, french); err != nil {
 		return "", "", err
 	}
-	return subject, dearFR.ReplaceAllString(text, "Bonjour "), r.checkGreeting(to, text)
+	return subject, layOut(dearFR.ReplaceAllString(text, "Bonjour ")), r.checkGreeting(to, text)
 }
 
 // checkGreeting refuses an email that greets someone it does not go to:
@@ -456,6 +469,25 @@ func (r *askRun) checkAudience(written map[uuid.UUID]bool) error {
 		message += " It did not find " + strings.Join(added, ", ") + ", whom you wrote to."
 	}
 	return &ToolError{Message: message + " Call propose_plan again with exactly those who match, and say who is not included if anyone is not."}
+}
+
+var (
+	draftStart = regexp.MustCompile(`(?m)^[ \t*_"«]*(?:(?:Subject|Objet|Sujet)\b[^\n:]{0,20}:|(?:Dear|Hello|Hi|Bonjour|Cher|Chère) [^\n]{1,60},[ \t]*$)`)
+	hereItIs   = regexp.MustCompile(`(?:^|[.!?])[^.!?\n]*:\s*$`)
+)
+
+// withoutDraft cuts from an answer the emails it repeats, which the plan
+// shows below it.
+func (r *askRun) withoutDraft(text string) string {
+	at := draftStart.FindStringIndex(text)
+	if at == nil || at[0] == 0 || !slices.ContainsFunc(r.plan, func(it PlanItem) bool { return it.Kind == PlanEmail }) {
+		return text
+	}
+	before := strings.TrimSpace(text[:at[0]])
+	if intro := hereItIs.FindStringIndex(before); intro != nil && intro[0] > 0 {
+		before = before[:intro[0]+1]
+	}
+	return before
 }
 
 var (

@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema.gen";
+import { factsToCheck } from "../cases/agent";
 import { validSubject } from "../mailboxes/emails";
 
 // Ask Writ (decision 0102): a member's questions about the workspace's
@@ -104,4 +105,17 @@ export function madeHref(it: AskPlanItem): string | null {
   if (it.kind === "email") return `/app/contacts/${it.person_id}`;
   if (it.kind === "list") return `/app/contacts/lists/${it.made_id}`;
   return it.kind === "case_note" ? `/app/casework/${it.case_id}` : "/app/tasks?view=all";
+}
+
+/** Emails to check before they go, those that give the same dates and amounts together. */
+export function groupByFacts(emails: AskPlanItem[], textOf: (it: AskPlanItem) => string): { facts: string[]; items: AskPlanItem[] }[] {
+  const groups = new Map<string, { facts: string[]; items: AskPlanItem[] }>();
+  for (const it of emails) {
+    const facts = factsToCheck(textOf(it));
+    const key = facts.join("\n");
+    const group = groups.get(key) ?? { facts, items: [] };
+    group.items.push(it);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }

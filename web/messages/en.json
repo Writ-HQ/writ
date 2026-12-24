@@ -7500,7 +7500,8 @@
           "others": "{count, plural, =0 {} one {# other item is approved too.} other {# other items are approved too.}}",
           "back": "Go back",
           "send": "{count, plural, =0 {Send} one {Send email} other {Send # emails}}"
-        }
+        },
+        "sentNote": "An email that can’t be delivered from your mailbox is shown on the person’s page, with why."
       }
     }
   },

@@ -1,7 +1,7 @@
 # Ask Writ: build plan
 
-Status: parts A and B are built (2026-12-24, decisions 0102 and 0103;
-0103 says where B differs from this plan); part C waits for approval. It adds a
+Status: parts A, B and C are built (2026-12-24, decisions 0102, 0103 and
+0104; 0103 says where B differs from this plan). It adds a
 fifth assistant to the ones in decisions 0094 to 0101, and replaces
 "Lists from plain words" (4.4) in [ai-assistants.html](ai-assistants.html).
 

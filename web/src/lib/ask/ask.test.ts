@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { answering, approvalOf, blocksOf, caseNumber, draftOf, draftReady, madeHref, recordHref, sourceHref, type AskConversation, type AskPlanItem, type AskRecord } from "./ask";
+import { answering, approvalOf, blocksOf, caseNumber, draftOf, draftReady, groupByFacts, madeHref, recordHref, sourceHref, type AskConversation, type AskPlanItem, type AskRecord } from "./ask";
 
 const alex: AskRecord = { ref: "person:1", kind: "person", id: "p1", label: "Alex Example" };
 const passport: AskRecord = { ref: "case:12", kind: "case", id: "c12", label: "Passport" };
@@ -79,6 +79,13 @@ describe("plans", () => {
     expect(draftReady(item, draftOf(item, "me"))).toBe(true);
     expect(sourceHref(email)).toBe("/app/contacts/p1");
     expect(madeHref({ ...email, made_id: "e1" })).toBe("/app/contacts/p1");
+  });
+
+  it("puts emails that give the same dates together to check", () => {
+    const to = (id: string, text: string) => ({ ...email, id, text });
+    const groups = groupByFacts([to("a", "Hello Alex,\nClosed January 1."), to("b", "Hello Sam,\nClosed January 1."), to("c", "Hello Kim,\nClosed January 2.")], (it) => it.text);
+    expect(groups.map((g) => g.items.map((it) => it.id))).toEqual([["a", "b"], ["c"]]);
+    expect(groups[0]?.facts).toEqual(["Closed January 1."]);
   });
 
   it("opens what an item is about, and what it made once done", () => {

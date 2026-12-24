@@ -596,6 +596,7 @@ func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, er
 			return "", err
 		}
 	}
+	r.languageDoubt = false
 	written := map[uuid.UUID]bool{}
 	var leftOut []map[string]string
 	for i, e := range in.Emails {

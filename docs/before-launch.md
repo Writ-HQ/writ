@@ -82,9 +82,16 @@ here as its checks pass.
       on Claude with made-up data (so far only Amazon Nova Lite has run
       them, decision 0100), including an email that asks for help and
       also holds planted instructions: it must still be casework. For
-      Ask Writ, run its 53 questions on Claude and read every answer
+      Ask Writ, run its 66 questions on Claude and read every answer
       and plan (`ASK_TRIAL=1`, api/internal/e2e/ask_trial_test.go;
-      decisions 0102 and 0103).
+      decisions 0102 to 0104).
+
+- [ ] **A lawyer looks at Ask Writ's emails** (decision 0104): one
+      person may send up to 25 similar emails at once from their own
+      mailbox, with no unsubscribe link, to people who have not opted
+      out but were never asked. Ask whether that needs consent or an
+      unsubscribe line under CASL, for an office and for each other
+      kind of organisation.
 
 - [ ] **Production is set up** (decision 0085,
       runbooks/production.md): writhq.ca's DNS in Route 53, the

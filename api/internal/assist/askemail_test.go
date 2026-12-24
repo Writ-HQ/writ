@@ -1,6 +1,7 @@
 package assist
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -211,6 +212,54 @@ func TestCheckAudience(t *testing.T) {
 		}
 		if err := r.checkAudience(tt.plan); err != nil {
 			t.Errorf("%s: sent back twice", tt.question)
+		}
+	}
+}
+
+func TestLayOut(t *testing.T) {
+	for in, want := range map[string]string{
+		"Bonjour Marie, Avez-vous reçu votre passeport? Cordialement, Avery Demo":   "Bonjour Marie,\n\nAvez-vous reçu votre passeport?\n\nCordialement,\nAvery Demo",
+		"Dear Alex, We are closed on Monday. Sincerely, Avery Demo, Example Office": "Dear Alex,\n\nWe are closed on Monday.\n\nSincerely,\nAvery Demo, Example Office",
+		"Dear Alex,\nSincerely, Avery":                                              "Dear Alex,\nSincerely, Avery",
+		"We are closed.":                                                            "We are closed.",
+	} {
+		if got := layOut(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+}
+
+// Asked twice for French, Writ words an answer itself when there is a
+// plan to go with it.
+func TestAnswerInFrench(t *testing.T) {
+	r := newAskRun()
+	r.french, r.question, r.asked = true, "Prépare une tâche pour moi", "Prépare une tâche pour moi"
+	r.plan = []PlanItem{{Kind: PlanTask, Status: PlanProposed, Text: "Appeler"}}
+	r.may = map[string]bool{PlanTask: true}
+	in := json.RawMessage(`{"text":"I have prepared a task for you to approve below."}`)
+	if _, err := r.give(t.Context(), in); err == nil {
+		t.Error("want English sent back")
+	}
+	if _, err := r.give(t.Context(), in); err != nil || !strings.HasPrefix(r.answer, "J’ai préparé") {
+		t.Errorf("%q, %v", r.answer, err)
+	}
+}
+
+func TestWithoutDraft(t *testing.T) {
+	r := newAskRun()
+	answer := "I prepared an email for Marie. Here is the draft:\n\nSubject: Passport\n\nDear Marie,\n\nHave you received it?"
+	if got := r.withoutDraft(answer); got != answer {
+		t.Errorf("without a plan: %q", got)
+	}
+	r.plan = []PlanItem{{Kind: PlanEmail}}
+	for in, want := range map[string]string{
+		answer: "I prepared an email for Marie.",
+		"J'ai préparé un courriel.\n\nBonjour Marie,\n\nAvez-vous reçu votre passeport?": "J'ai préparé un courriel.",
+		"I prepared an email about the subject: passports.":                              "I prepared an email about the subject: passports.",
+		"Here it is:\nDear Marie,\nHello":                                                "Here it is:",
+	} {
+		if got := r.withoutDraft(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}
 }

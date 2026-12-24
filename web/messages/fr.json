@@ -7428,7 +7428,7 @@
       "loadErrorBody": "Réessayez dans un instant.",
       "plan": {
         "title": "Préparé pour vous",
-        "nothingYet": "Rien n’est encore enregistré. Décochez ce que vous ne voulez pas, modifiez au besoin, puis approuvez.",
+        "nothingYet": "Rien n’est encore enregistré ni envoyé. Décochez ce que vous ne voulez pas, modifiez au besoin, puis approuvez.",
         "someDone": "Ce qui est marqué comme fait est enregistré. Le reste attend votre accord.",
         "allDone": "Tout est fait.",
         "over": "Ce plan est trop ancien pour être approuvé. Refaites votre demande.",
@@ -7500,7 +7500,8 @@
           "others": "{count, plural, =0 {} one {# autre élément est aussi approuvé.} other {# autres éléments sont aussi approuvés.}}",
           "back": "Revenir",
           "send": "{count, plural, =0 {Envoyer} one {Envoyer le courriel} other {Envoyer les # courriels}}"
-        }
+        },
+        "sentNote": "Un courriel que votre boîte ne peut pas envoyer est signalé sur la fiche de la personne, avec la raison."
       }
     }
   },

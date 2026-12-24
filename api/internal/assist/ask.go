@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -600,11 +601,30 @@ func (w *AskWorker) prepare(ctx context.Context, user auth.User, m tenants.Membe
 }
 
 // frenchWords are common in French questions and rare in English ones.
-var frenchWords = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:le|la|les|des|du|une|est|sont|qui|quoi|quel|quels|quelle|quelles|combien|dossiers?|personnes?|mes|nos|dans|pour|avec|sur|où|depuis|ont|montre|donne|liste|résume|trouve|tâches?|qu['’]|l['’]|d['’]|j['’])`)
+// frenchWords are common in French and are not English words.
+var frenchWords = func() map[string]bool {
+	out := map[string]bool{}
+	for _, w := range strings.Fields(`le la les des du de un une et ou où au aux à est sont ont était qui que quoi quel quels quelle quelles
+		combien dossier dossiers personne personnes mes nos ses leur leurs lui elle elles il ils nous vous je dans pour avec sur sans depuis si ne pas
+		montre donne liste résume trouve tâche tâches courriel courriels écris écrivez envoie envoyez prépare préparez crée créez ajoute ajoutez
+		dis préviens rappelle demande cette ces toutes tous chaque bureau semaine aujourd hui demain lundi mardi mercredi jeudi vendredi`) {
+		out[w] = true
+	}
+	return out
+}()
+
+// frenchElided is "l'appel", "qu'il", "d'un", "j'ai".
+var frenchElided = regexp.MustCompile(`(?i)(?:^|[^\p{L}'’])(?:qu|l|d|j|n|s|c)['’]\p{L}`)
 
 // languageOf is the language a question is most likely in.
 func languageOf(question string) string {
-	if n := len(frenchWords.FindAllString(question+" ", -1)); n >= 2 {
+	n := len(frenchElided.FindAllString(question, -1))
+	for _, w := range strings.FieldsFunc(strings.ToLower(question), func(c rune) bool { return !unicode.IsLetter(c) }) {
+		if frenchWords[w] {
+			n++
+		}
+	}
+	if n >= 2 {
 		return "French"
 	}
 	return "English"

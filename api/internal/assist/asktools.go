@@ -1018,7 +1018,7 @@ func (r *askRun) give(_ context.Context, input json.RawMessage) (string, error) 
 	if err := toolInput(input, &in); err != nil {
 		return "", err
 	}
-	text, err := r.check(in.Text)
+	text, err := r.check(r.withoutDraft(in.Text))
 	if err != nil {
 		return "", err
 	}
@@ -1027,6 +1027,10 @@ func (r *askRun) give(_ context.Context, input json.RawMessage) (string, error) 
 	}
 	if err := r.checkLanguage(text); err != nil {
 		return "", err
+	}
+	if len(r.plan) > 0 && r.isEnglish(text) {
+		// Asked twice: what is prepared says the rest.
+		text = "J’ai préparé ce qui suit. Rien n’est fait avant votre approbation."
 	}
 	if err := r.checkEmailed(text); err != nil {
 		return "", err
@@ -1038,11 +1042,17 @@ func (r *askRun) give(_ context.Context, input json.RawMessage) (string, error) 
 // checkLanguage sends text back once when it is English and the question
 // was French.
 func (r *askRun) checkLanguage(text string) error {
-	if !r.french || r.languageDoubt || utf8.RuneCountInString(text) < 25 || languageOf(text) == "French" || !englishWords.MatchString(text) {
+	if r.languageDoubt || !r.isEnglish(text) {
 		return nil
 	}
 	r.languageDoubt = true
 	return &ToolError{Message: "They asked in French, and this is English. Write it in French."}
+}
+
+// isEnglish is whether a text of some length is English though they asked
+// in French.
+func (r *askRun) isEnglish(text string) bool {
+	return r.french && utf8.RuneCountInString(text) >= 25 && languageOf(text) != "French" && englishWords.MatchString(text)
 }
 
 var englishWords = regexp.MustCompile(`(?i)\b(?:the|and|is|are|has|have|been|for|about|with|that|call)\b`)

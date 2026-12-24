@@ -9,8 +9,7 @@ import { Field, Input, Select, Textarea } from "@/components/app/field";
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import { useAction } from "@/lib/actions/use-action";
-import { approvalOf, draftOf, draftReady, madeHref, PLAN_TEXT_MAX, sourceHref, type AskPlan, type AskPlanItem, type PlanDraft } from "@/lib/ask/ask";
-import { factsToCheck } from "@/lib/cases/agent";
+import { approvalOf, draftOf, draftReady, groupByFacts, madeHref, PLAN_TEXT_MAX, sourceHref, type AskPlan, type AskPlanItem, type PlanDraft } from "@/lib/ask/ask";
 import { cn } from "@/lib/cn";
 import { MAX_EMAIL_SUBJECT, validSubject, type MailboxReadiness } from "@/lib/mailboxes/emails";
 
@@ -102,6 +101,7 @@ export function Plan({ plan, conversationId, messageId, setup }: { plan: AskPlan
           />
         ))}
       </ul>
+      {items.some((it) => it.kind === "email" && it.status === "done") && <p className="mt-2 text-[14px] text-muted">{t("sentNote")}</p>}
       {leftOut.length > 0 && (
         <div className="mt-2 border-t border-line pt-3">
           <h4 className="text-[14.5px] font-medium">{t("leftOut")}</h4>
@@ -137,26 +137,24 @@ export function Plan({ plan, conversationId, messageId, setup }: { plan: AskPlan
       )}
       <Dialog open={checking} onOpenChange={(o) => !approving.pending && setChecking(o)} title={t("check.title", { count: emails.length })} description={t("check.from")}>
         <ul className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto text-[15px] leading-[1.5]">
-          {emails.map((it) => {
-            const d = value(it);
-            const facts = factsToCheck(`${d.subject}\n${d.text}`);
-            return (
-              <li key={it.id}>
-                <p className="font-medium break-words">
+          {groupByFacts(emails, (it) => `${value(it).subject}\n${value(it).text}`).map(({ facts, items: to }) => (
+            <li key={to.map((it) => it.id).join()}>
+              {to.map((it) => (
+                <p key={it.id} className="font-medium break-words">
                   {it.about || t("unnamed")} <span className="font-normal text-muted">{it.to}</span>
                 </p>
-                {facts.length > 0 ? (
-                  <ul className="mt-0.5 list-disc pl-5">
-                    {facts.map((f) => (
-                      <li key={f}>{f}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-muted">{t("check.none")}</p>
-                )}
-              </li>
-            );
-          })}
+              ))}
+              {facts.length > 0 ? (
+                <ul className="mt-0.5 list-disc pl-5">
+                  {facts.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted">{t("check.none")}</p>
+              )}
+            </li>
+          ))}
         </ul>
         {chosen.length > emails.length && <p className="mt-3 text-[14.5px] text-muted">{t("check.others", { count: chosen.length - emails.length })}</p>}
         <div className="mt-6 flex justify-end gap-2">
@@ -218,7 +216,7 @@ function Item({
   const about = item.case_number !== null && !email ? t("case", { number: String(item.case_number), summary: item.about }) : item.about;
 
   return (
-    <li className="flex items-start gap-3 py-3">
+    <li className="flex flex-wrap items-start gap-x-3 py-3 sm:flex-nowrap">
       {locked ? (
         <span className="mt-1 flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
           {done && (
@@ -230,7 +228,7 @@ function Item({
       ) : (
         <input type="checkbox" className="mt-1 size-4 shrink-0 accent-ink" aria-label={t("include", { text: email ? item.about : draft.text })} checked={on && !blocked} disabled={busy || blocked} onChange={onToggle} />
       )}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 basis-[calc(100%-1.75rem)] sm:flex-1 sm:basis-0">
         <p className="text-[13.5px] text-muted">
           {t(`kinds.${item.kind}`)}
           {done && <span> · {email ? t("queued") : t("done")}</span>}
@@ -249,7 +247,7 @@ function Item({
         ) : (
           <>
             {email && <p className="mt-1 text-[15.5px] font-medium break-words">{draft.subject}</p>}
-            <p className={cn("text-[15.5px] leading-[1.5] break-words whitespace-pre-wrap", email && short && "line-clamp-5")}>{draft.text}</p>
+            <p className={cn("text-[15.5px] leading-[1.5] break-words whitespace-pre-wrap", email && short && !locked && "line-clamp-5")}>{draft.text}</p>
           </>
         )}
         {!(editing && !locked) && item.kind === "task" && (
@@ -284,7 +282,7 @@ function Item({
         )}
       </div>
       {!locked && (
-        <Button size="sm" variant="ghost" aria-expanded={editing} disabled={busy} onClick={onEdit}>
+        <Button size="sm" variant="ghost" className="ml-4 sm:ml-0" aria-expanded={editing} disabled={busy} onClick={onEdit}>
           {editing ? t("close") : email && short ? t("read") : t("change")}
         </Button>
       )}

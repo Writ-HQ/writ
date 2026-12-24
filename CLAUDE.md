@@ -1020,7 +1020,12 @@ offered only when the question asks for them; table ask_plan_items):
 POST .../messages/{message_id}/approve does the items sent, as edited,
 each once, in its module's transaction, as the approver, within 7 days.
 The trial on a real model is internal/e2e/ask_trial_test.go. See
-/docs/decisions/0103.
+/docs/decisions/0103. It prepares emails too, one a person in their
+language, at most 25: Writ fills in names and case numbers, leaves out who
+opted out, bounced or has no address (item status `left_out`), and
+approving queues them from the approver's own mailbox (409
+mailbox_required without one); the web app shows their dates and amounts
+first. Never to an agency. See /docs/decisions/0104.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog
