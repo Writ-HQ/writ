@@ -13,6 +13,8 @@ import type { ChosenSection, Pack } from "../../lib/workspace/workspace";
  */
 export const sections = [
   { key: "overview", href: "/app", d: "M2 13.5h12M4 11V8M8 11V3.5M12 11V6" },
+  // Shown only once it is on in the workspace (decision 0102): see shell.tsx.
+  { key: "ask", needs: "case.read", href: "/app/ask", d: "M2.5 3h11v8H7.5l-3 2.5V11h-2zM6.6 5.9a1.4 1.4 0 1 1 1.9 1.3c-.3.1-.5.4-.5.7M8 9.4v.1" },
   { key: "casework", needs: "case.read", href: "/app/casework", d: "M2.5 5.5h11v8h-11zM6 5.5V3.5h4v2M2.5 9h11" },
   { key: "tasks", needs: "person.read", href: "/app/tasks", d: "M3 3h10v10H3zM5.5 8.2l1.8 1.8L10.8 6.3" },
   { key: "contacts", needs: "list.read", href: "/app/contacts", d: "M6 7a2.25 2.25 0 1 0 0-4.5A2.25 2.25 0 0 0 6 7zM1.75 13.5c0-2.3 1.9-4 4.25-4s4.25 1.7 4.25 4M11 2.6a2.2 2.2 0 0 1 0 4.3M12.2 9.7c1.2.5 2 1.8 2 3.8" },
@@ -85,7 +87,7 @@ export type SectionKey = (typeof sections)[number]["key"];
 export type Section = (typeof sections)[number];
 
 /** The sections every workspace shows, whatever it chose (decision 0066). */
-const alwaysShown: ReadonlySet<string> = new Set(["overview", "contacts", "team", "integrations", "settings"]);
+const alwaysShown: ReadonlySet<string> = new Set(["overview", "ask", "contacts", "team", "integrations", "settings"]);
 
 /**
  * The sections a role sees: those it has the permission for, in a pack the

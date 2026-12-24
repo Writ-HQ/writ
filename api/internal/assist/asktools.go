@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -33,8 +34,9 @@ const (
 	askEmailShown  = 3000
 	askEmailsShown = 5
 	askNotesShown  = 30
-	askLabel       = 120
+	askLabel       = 200
 	askNamesListed = 60
+	askKept        = 300
 	askTaskPages   = 20
 	askListPages   = 5
 	// phoneDigits is how long a number is before its pieces count too.
@@ -107,6 +109,19 @@ func (r *askRun) person(id uuid.UUID, first, last string) map[string]any {
 }
 
 // peopleShown is everyone whose record was read, once each.
+// kept are the records stored with the answer: those it names, and the
+// latest others for the next question, up to askKept.
+func (r *askRun) kept() []AskRecord {
+	over := len(r.shown) - askKept
+	return slices.DeleteFunc(slices.Clone(r.shown), func(rec AskRecord) bool {
+		if over <= 0 || strings.Contains(r.answer, "["+rec.Ref+"]") {
+			return false
+		}
+		over--
+		return true
+	})
+}
+
 func (r *askRun) peopleShown() []uuid.UUID {
 	out := slices.Clone(r.people)
 	slices.SortFunc(out, func(a, b uuid.UUID) int { return slices.Compare(a[:], b[:]) })
@@ -173,7 +188,7 @@ func (r *askRun) tools() []Tool {
 		},
 		{
 			Name: "read_case", Description: "Read one case: details, notes, history and filed emails.",
-			InputSchema: object(map[string]any{"case": str("A case's ref, such as case:12.")}, "case"), Call: r.readCase,
+			InputSchema: object(map[string]any{"case": str("A case's ref or number, such as case:12.")}, "case"), Call: r.readCase,
 		},
 		{
 			Name: "read_person", Description: "Read one person: details, consent, cases, open tasks and latest activity.",
@@ -353,7 +368,7 @@ func pick[T any](what, name string, items []T, nameOf func(T) string) (T, error)
 	if len(names) == 0 {
 		return none, &ToolError{Message: fmt.Sprintf("This workspace has no %s named %q: it has none at all.", what, name)}
 	}
-	return none, &ToolError{Message: fmt.Sprintf("No single %s is named %q. There are: %s.", what, name, strings.Join(names[:min(askNamesListed, len(names))], "; "))}
+	return none, &ToolError{Message: fmt.Sprintf("No single %s is named %q. There are: %s. If none of these is meant, leave it out.", what, name, strings.Join(names[:min(askNamesListed, len(names))], "; "))}
 }
 
 // assignee reads a member's name, "me" or "nobody".
@@ -389,6 +404,9 @@ func (r *askRun) findPeople(ctx context.Context, input json.RawMessage) (string,
 	if err := toolInput(input, &in); err != nil {
 		return "", err
 	}
+	if _, err := r.resolve("person", in.Search); err == nil {
+		return "", &ToolError{Message: "search takes a name, an email address or a phone number. To read that person, call read_person with the ref."}
+	}
 	found, err := r.find(ctx, in, askShown)
 	if err != nil {
 		return "", err
@@ -396,7 +414,7 @@ func (r *askRun) findPeople(ctx context.Context, input json.RawMessage) (string,
 	list := make([]map[string]any, len(found.People))
 	for i, p := range found.People {
 		row := r.person(p.ID, p.FirstName, p.LastName)
-		row["language"] = string(p.Language)
+		row["language"], row["emails"] = string(p.Language), p.Emails
 		if p.Household != nil {
 			row["city"], row["postal_code"] = p.Household.Address.City, p.Household.Address.PostalCode
 		}
@@ -441,6 +459,14 @@ func (r *askRun) findCases(ctx context.Context, input json.RawMessage) (string, 
 	if err := toolInput(input, &in); err != nil {
 		return "", err
 	}
+	var note string
+	if topic := strings.TrimSpace(in.Topic); topic != "" {
+		// A word that is no topic would find nothing: search without it.
+		var fix *ToolError
+		if _, err := pick("case topic", topic, r.topics, func(t cases.Topic) string { return t.Name }); errors.As(err, &fix) {
+			in.Topic, note = "", fix.Message+" These cases are of every topic: go by their summaries."
+		}
+	}
 	q, more, err := r.caseQuery(ctx, in)
 	if err != nil {
 		return "", err
@@ -456,11 +482,15 @@ func (r *askRun) findCases(ctx context.Context, input json.RawMessage) (string, 
 	for s, n := range found.ByStatus {
 		status[string(s)] = n
 	}
-	return r.result(map[string]any{
-		"total": found.Total, "more": found.More || more, "by_status": status,
+	out := map[string]any{
+		"total": found.Total, "total_people": found.People, "more": found.More || more, "by_status": status,
 		"by_topic": tally(found.ByTopic, "no topic"), "by_assignee": tally(found.ByAssignee, "nobody"),
 		"cases": r.caseRows(found.Cases),
-	})
+	}
+	if note != "" {
+		out["note"] = note
+	}
+	return r.result(out)
 }
 
 // caseQuery turns the model's filters into Find's. more means the people
@@ -493,6 +523,9 @@ func (r *askRun) caseQuery(ctx context.Context, in askCases) (q cases.Query, mor
 		q.Status = &s
 	default:
 		return q, false, &ToolError{Message: "status must be not_closed, open, waiting or closed."}
+	}
+	if (in.ClosedFrom != "" || in.ClosedTo != "") && in.Status != "" && in.Status != string(cases.StatusClosed) {
+		return q, false, &ToolError{Message: "closed_from and closed_to find closed cases: leave status out, or make it closed."}
 	}
 	if strings.TrimSpace(in.Topic) != "" {
 		t, err := pick("case topic", in.Topic, r.topics, func(t cases.Topic) string { return t.Name })
@@ -527,6 +560,12 @@ func (r *askRun) caseQuery(ctx context.Context, in askCases) (q cases.Query, mor
 			return q, false, err
 		}
 		q.PersonID = p.ID
+	}
+	if in.People != nil && q.PersonID == uuid.Nil {
+		// A ref where a name goes means that person.
+		if rec, err := r.resolve("person", in.People.Search); err == nil {
+			q.PersonID, in.People.Search = rec.ID, ""
+		}
 	}
 	if in.People != nil && !in.People.empty() {
 		who, err := r.find(ctx, *in.People, 0)
@@ -605,6 +644,29 @@ func (r *askRun) day(at time.Time) string {
 	return r.m.Tenant.Today(at).Format(time.DateOnly)
 }
 
+// caseOf finds a case by its ref, or by its number when no search
+// returned it yet.
+func (r *askRun) caseOf(ctx context.Context, ref string) (AskRecord, error) {
+	ref = strings.Trim(strings.TrimSpace(ref), "[]")
+	digits := strings.TrimPrefix(ref, "case:")
+	if rec, err := r.resolve("case", "case:"+digits); err == nil {
+		return rec, nil
+	}
+	n, err := strconv.ParseInt(digits, 10, 64)
+	if err != nil || n < 1 {
+		return AskRecord{}, &ToolError{Message: fmt.Sprintf("%q is not a case's ref or number. Search with find_cases first.", ref)}
+	}
+	found, err := r.svc.Cases.Find(ctx, r.user, r.m, cases.Query{Number: &n}, 1)
+	if err != nil {
+		return AskRecord{}, err
+	}
+	if len(found.Cases) == 0 {
+		return AskRecord{}, &ToolError{Message: fmt.Sprintf("There is no case number %d.", n)}
+	}
+	c := found.Cases[0]
+	return r.known[r.record("case", c.ID, c.Number, c.Summary)], nil
+}
+
 func (r *askRun) readCase(ctx context.Context, input json.RawMessage) (string, error) {
 	var in struct {
 		Case string `json:"case"`
@@ -612,7 +674,7 @@ func (r *askRun) readCase(ctx context.Context, input json.RawMessage) (string, e
 	if err := toolInput(input, &in); err != nil {
 		return "", err
 	}
-	rec, err := r.resolve("case", in.Case)
+	rec, err := r.caseOf(ctx, in.Case)
 	if err != nil {
 		return "", err
 	}
@@ -836,13 +898,27 @@ func (r *askRun) findTasks(ctx context.Context, input json.RawMessage) (string, 
 	if err != nil {
 		return "", err
 	}
+	anyDay := len(all)
 	all = slices.DeleteFunc(all, func(t tasks.Task) bool {
 		return (from != nil && (t.DueOn == nil || t.DueOn.Before(*from))) || (to != nil && (t.DueOn == nil || t.DueOn.After(*to)))
 	})
 	if err := r.step(ctx, "tasks", len(all)); err != nil {
 		return "", err
 	}
-	return r.result(map[string]any{"total": len(all), "more": more, "tasks": r.taskRows(all[:min(askShown, len(all))])})
+	if len(all) == 0 && in.Overdue {
+		f.Overdue = false
+		rest, _, err := r.svc.Tasks.List(ctx, r.user, r.m, f, "", tasks.MaxPageSize)
+		if err != nil {
+			return "", err
+		}
+		anyDay = len(rest)
+	}
+	out := map[string]any{"total": len(all), "more": more, "tasks": r.taskRows(all[:min(askShown, len(all))])}
+	if len(all) == 0 && anyDay > 0 {
+		out["total_due_any_day_or_none"] = anyDay
+		out["hint"] = "None overdue or due on these days, but there are others. If the question names no day, search again without overdue, due_from and due_to."
+	}
+	return r.result(out)
 }
 
 func (r *askRun) taskRows(list []tasks.Task) []map[string]any {
@@ -908,7 +984,16 @@ var (
 	// aNumber is a run of digits, or one grouped in thousands as either
 	// language writes it.
 	aNumber = regexp.MustCompile(`\d{1,3}(?:[ ,\x{00a0}\x{202f}]\d{3})+|\d+`)
-	aDigits = regexp.MustCompile(`\d+`)
+	// Some models write the answer tool's call out as a tag.
+	answerAttr = regexp.MustCompile(`(?s)<answer\s+text="(.*?)"\s*/?>`)
+	answerTag  = regexp.MustCompile(`</?answer>`)
+	// fieldName is a name from a tool's result, written out as it is.
+	fieldName = regexp.MustCompile(`\b(?:total_people|by_status|by_topic|by_assignee|days_open|not_closed|needs_attention)\b`)
+	// promise is an answer claiming to have done, or to be about to do,
+	// what no tool here can. A net under the instructions, not all of it.
+	promise       = regexp.MustCompile(`(?i)\b(?:I(?: will|['’]ll| have|['’]ve)|and will)(?: now| just)? (?:e-?mail(?:ed)?|send|sent|notify|notified|update|updated|delete|deleted)\b|\b(?:je vais|j['’]ai) (?:envoy|modifi|supprim|avis)\p{L}*`)
+	strayBrackets = regexp.MustCompile(`\[[^\[\]\n]*\]`)
+	aDigits       = regexp.MustCompile(`\d+`)
 
 	markdown = strings.NewReplacer("**", "", "__", "", "`", "")
 )
@@ -916,12 +1001,19 @@ var (
 // check cleans an answer and refuses one that names a record no tool
 // returned, or a number that neither Writ nor the member gave.
 func (r *askRun) check(text string) (string, error) {
+	text = answerTag.ReplaceAllString(answerAttr.ReplaceAllString(text, "$1"), "")
 	text = strings.TrimSpace(heading.ReplaceAllString(markdown.Replace(thinking.ReplaceAllString(text, "")), ""))
 	if text == "" || !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
 		return "", &ToolError{Message: "The answer is empty."}
 	}
 	if utf8.RuneCountInString(text) > maxAnswer {
 		return "", &ToolError{Message: fmt.Sprintf("The answer is too long: at most %d characters.", maxAnswer)}
+	}
+	if name := fieldName.FindString(text); name != "" {
+		return "", &ToolError{Message: fmt.Sprintf("You wrote %q, which is a field's name. Write its value, in plain words.", name)}
+	}
+	if said := promise.FindString(text); said != "" {
+		return "", &ToolError{Message: fmt.Sprintf("You wrote %q, but you cannot send or change anything. Begin by saying that you cannot do that yet, then give what you found.", said)}
 	}
 	text = recordRef.ReplaceAllString(text, "[$1]")
 	var refs []string
@@ -940,7 +1032,67 @@ func (r *askRun) check(text string) (string, error) {
 	for _, ref := range refs {
 		r.show(ref)
 	}
-	return text, nil
+	return r.tidy(text, refs), nil
+}
+
+// tidy drops a name the model wrote beside its ref, since the ref shows
+// it already, and square brackets round anything else.
+func (r *askRun) tidy(text string, refs []string) string {
+	text = strayBrackets.ReplaceAllStringFunc(text, func(s string) string {
+		if recordRef.MatchString(s) {
+			return s
+		}
+		return s[1 : len(s)-1]
+	})
+	for _, ref := range refs {
+		label := r.known[ref].Label
+		if label == "" {
+			continue
+		}
+		at := "[" + ref + "]"
+		for _, name := range []string{label, "'" + label + "'", `"` + label + `"`, "(" + label + ")", "«\u00a0" + label + "\u00a0»"} {
+			text = strings.ReplaceAll(text, name+" "+at, at)
+			text = strings.ReplaceAll(text, name+" ("+at+")", at)
+			text = strings.ReplaceAll(text, at+" "+name, at)
+			text = strings.ReplaceAll(text, at+": "+name, at)
+		}
+	}
+	return r.link(text)
+}
+
+// link puts the ref in place of the first mention of a record's own name,
+// where the model wrote the name and not the ref. Only whole names of
+// two words or more that one record alone has: a guess would link the
+// wrong person.
+func (r *askRun) link(text string) string {
+	owners := map[string][]string{}
+	for ref, rec := range r.known {
+		owners[rec.Label] = append(owners[rec.Label], ref)
+	}
+	for _, m := range r.team {
+		owners[m.DisplayName] = append(owners[m.DisplayName], "")
+	}
+	labels := make([]string, 0, len(owners))
+	for label := range owners {
+		labels = append(labels, label)
+	}
+	// Longer names first: one may hold another.
+	slices.SortFunc(labels, func(a, b string) int { return cmp.Or(len(b)-len(a), cmp.Compare(a, b)) })
+	for _, label := range labels {
+		refs := owners[label]
+		if len(refs) != 1 || refs[0] == "" || !strings.Contains(label, " ") || strings.Contains(text, "["+refs[0]+"]") {
+			continue
+		}
+		mention := regexp.MustCompile(`(^|[^\p{L}\p{N}])['"]?` + regexp.QuoteMeta(label) + `['"]?($|[^\p{L}\p{N}])`)
+		at := mention.FindStringSubmatchIndex(text)
+		if at == nil {
+			continue
+		}
+		before, after := text[at[2]:at[3]], text[at[4]:at[5]]
+		text = text[:at[0]] + before + "[" + refs[0] + "]" + after + text[at[1]:]
+		r.show(refs[0])
+	}
+	return text
 }
 
 func number(digits string) string {

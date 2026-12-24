@@ -839,7 +839,8 @@
       "memberships": "Memberships",
       "shifts": "Shifts",
       "petitions": "Petitions",
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "ask": "Ask Writ"
     },
     "shell": {
       "home": "Writ home",
@@ -877,7 +878,8 @@
       "payments": "Ask for a payment through your own Helcim account, and see what was paid.",
       "memberships": "Who is a member, of which kind of membership, and whose membership is ending or has lapsed.",
       "shifts": "Volunteer shifts: who is signed up, who came, and the hours they gave.",
-      "petitions": "Petitions people sign from a public page, confirming by email, and the sheet of names to hand in."
+      "petitions": "Petitions people sign from a public page, confirming by email, and the sheet of names to hand in.",
+      "ask": "Ask about your people, cases and tasks in your own words. Writ looks it up and links every record; it changes nothing."
     },
     "preview": {
       "posts": {
@@ -5275,6 +5277,10 @@
         "case_agent": {
           "title": "Case agent",
           "what": "Works a case you start it on: proposes the next step, such as an email to the person or to an agency, a reminder, or recording a reply. Each step waits for someone on the team to approve it, and emails go from their own mailbox."
+        },
+        "ask": {
+          "title": "Ask Writ",
+          "what": "Answers questions about the workspace’s people, cases and tasks, for owners, admins and staff. It only reads, and each person’s questions are private to them."
         }
       },
       "briefingLink": "This week’s briefing",
@@ -7375,6 +7381,49 @@
         "uncertain": "May have been sent: Writ stopped while sending it, and never sends twice. Check your mailbox’s sent folder.",
         "failed": "Not sent: your mailbox’s server kept failing."
       }
+    },
+    "ask": {
+      "label": "What do you want to know?",
+      "placeholder": "Ask about your people, cases and tasks",
+      "followUp": "Ask something more",
+      "followUpPlaceholder": "Ask about this answer, or something new",
+      "ask": "Ask",
+      "private": "Only you see your questions and answers.",
+      "tryOne": "Try one of these",
+      "examples": {
+        "waiting": "Which cases have been open the longest?",
+        "unassigned": "Which open cases have no one assigned?",
+        "language": "How many French-speaking people have an open case?",
+        "tasks": "What do I have to do this week?"
+      },
+      "earlier": "Your earlier questions",
+      "kept": "Kept for 30 days",
+      "newQuestion": "New question",
+      "youAsked": "You asked:",
+      "stepsLabel": "What Writ looked at",
+      "steps": {
+        "people": "Searched people: {found, plural, =0 {none found} one {# found} other {# found}}",
+        "person": "Read a person’s record",
+        "cases": "Searched cases: {found, plural, =0 {none found} one {# found} other {# found}}",
+        "case": "Read a case",
+        "tasks": "Searched tasks: {found, plural, =0 {none found} one {# found} other {# found}}"
+      },
+      "working": "Looking…",
+      "case": "Case {number}: {summary}",
+      "unnamed": "No name",
+      "byAI": "Written by AI from your records. Open them to check what matters.",
+      "failed": "Writ could not find an answer it was sure of. Try asking in other words, or something more specific.",
+      "overAllowance": "Your workspace has used its AI allowance for this month.",
+      "full": "This conversation is full. Start a new question to go on.",
+      "busy": "The last question is still being answered, or this conversation is full.",
+      "tooMany": "You have asked as many questions as one person can in a day. Try again tomorrow.",
+      "off": "Ask Writ is not on in this workspace.",
+      "offShort": "Ask Writ is off in this workspace.",
+      "turnOn": "AI assistants in Settings",
+      "whoTurnsOn": "An owner or admin can turn it on in Settings, under AI assistants.",
+      "notConfigured": "This server is not set up for AI assistants yet.",
+      "loadError": "Your questions could not be loaded",
+      "loadErrorBody": "Try again in a moment."
     }
   },
   "GlobalError": {

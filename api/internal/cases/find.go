@@ -57,6 +57,8 @@ type Tally struct {
 type Found struct {
 	Cases []Case
 	Total int
+	// People is how many different people the cases are about.
+	People int
 	// More means MaxFound was reached: the counts are of the newest only.
 	More       bool
 	ByStatus   map[Status]int
@@ -108,12 +110,14 @@ func (s *Service) find(ctx context.Context, user auth.User, m tenants.Membership
 			rows, out.More = rows[:most], true
 		}
 		out.Total = len(rows)
-		topics, assignees := map[uuid.UUID]int{}, map[uuid.UUID]int{}
+		topics, assignees, people := map[uuid.UUID]int{}, map[uuid.UUID]int{}, map[uuid.UUID]bool{}
 		for _, r := range rows {
 			out.ByStatus[Status(r.Status)]++
 			topics[r.TopicID.UUID]++
 			assignees[r.AssigneeID.UUID]++
+			people[r.PersonID] = true
 		}
+		out.People = len(people)
 		topicNames := map[uuid.UUID]string{}
 		if ids := ids(topics); len(ids) > 0 {
 			named, err := q.ListTopicsByID(ctx, ids)

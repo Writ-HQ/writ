@@ -164,7 +164,9 @@ export function DashboardShell({
   const admin = Boolean(workspace?.admin) && inAdminPanel(pathname);
   const adminTab = activeAdminTab(pathname);
   const [drawer, setDrawer] = useState(false);
-  const shown = workspace ? visibleSections(workspace.role, workspace.packs, workspace.sections ?? null) : visibleSections(undefined);
+  const shown = (workspace ? visibleSections(workspace.role, workspace.packs, workspace.sections ?? null) : visibleSections(undefined)).filter(
+    (s) => s.key !== "ask" || workspace?.asks,
+  );
   const badges: Partial<Record<SectionKey, number>> = counts ?? (workspace ? {} : previewCounts);
   const [sidebar, setSidebar] = useStored("writ-sidebar");
   const slim = sidebar === "slim";
@@ -441,6 +443,8 @@ export type ShellWorkspace = {
   packs?: readonly Pack[];
   /** The sections the current workspace chose to show; null or left out for every one. */
   sections?: readonly ChosenSection[] | null;
+  /** Whether Ask Writ is on in the current workspace; its section is hidden otherwise. */
+  asks?: boolean;
   /** Whether the user may create workspaces. */
   canCreate?: boolean;
   /** Whether the user is a platform admin, who has the admin panel (decision 0076). */

@@ -839,7 +839,8 @@
       "memberships": "Adhésions",
       "shifts": "Quarts",
       "petitions": "Pétitions",
-      "integrations": "Intégrations"
+      "integrations": "Intégrations",
+      "ask": "Demander à Writ"
     },
     "shell": {
       "home": "Accueil de Writ",
@@ -877,7 +878,8 @@
       "payments": "Demandez un paiement par votre propre compte Helcim, et voyez ce qui a été payé.",
       "memberships": "Qui est membre, de quel type d’adhésion, et quelles adhésions prennent fin ou sont échues.",
       "shifts": "Les quarts de bénévolat : qui est inscrit, qui est venu et les heures données.",
-      "petitions": "Des pétitions que l’on signe depuis une page publique, avec confirmation par courriel, et la feuille de noms à remettre."
+      "petitions": "Des pétitions que l’on signe depuis une page publique, avec confirmation par courriel, et la feuille de noms à remettre.",
+      "ask": "Posez vos questions sur vos personnes, vos dossiers et vos tâches, dans vos mots. Writ cherche et renvoie à chaque fiche; il ne change rien."
     },
     "preview": {
       "posts": {
@@ -5275,6 +5277,10 @@
         "case_agent": {
           "title": "Agent de dossier",
           "what": "Suit un dossier sur lequel vous le lancez : il propose la prochaine étape, comme un courriel à la personne ou à un organisme, un rappel ou l’inscription d’une réponse. Chaque étape attend l’approbation d’un membre de l’équipe, et les courriels partent de sa propre boîte."
+        },
+        "ask": {
+          "title": "Demander à Writ",
+          "what": "Répond aux questions sur les personnes, les dossiers et les tâches de l’espace, pour les propriétaires, les administrateurs et le personnel. Il ne fait que lire, et les questions de chacun restent privées."
         }
       },
       "briefingLink": "Le bilan de cette semaine",
@@ -7375,6 +7381,49 @@
         "uncertain": "Peut-être envoyé : Writ s’est arrêté pendant l’envoi et n’envoie jamais deux fois. Vérifiez les messages envoyés de votre boîte.",
         "failed": "Non envoyé : le serveur de votre boîte a échoué à répétition."
       }
+    },
+    "ask": {
+      "label": "Que voulez-vous savoir?",
+      "placeholder": "Posez une question sur vos personnes, vos dossiers et vos tâches",
+      "followUp": "Posez une autre question",
+      "followUpPlaceholder": "Sur cette réponse, ou sur autre chose",
+      "ask": "Demander",
+      "private": "Personne d’autre ne voit vos questions ni vos réponses.",
+      "tryOne": "Essayez l’une de celles-ci",
+      "examples": {
+        "waiting": "Quels dossiers sont ouverts depuis le plus longtemps?",
+        "unassigned": "Quels dossiers ouverts ne sont confiés à personne?",
+        "language": "Combien de francophones ont un dossier ouvert?",
+        "tasks": "Qu’est-ce que j’ai à faire cette semaine?"
+      },
+      "earlier": "Vos questions précédentes",
+      "kept": "Conservées 30 jours",
+      "newQuestion": "Nouvelle question",
+      "youAsked": "Vous avez demandé :",
+      "stepsLabel": "Ce que Writ a consulté",
+      "steps": {
+        "people": "Recherche de personnes : {found, plural, =0 {aucune trouvée} one {# trouvée} other {# trouvées}}",
+        "person": "Fiche d’une personne lue",
+        "cases": "Recherche de dossiers : {found, plural, =0 {aucun trouvé} one {# trouvé} other {# trouvés}}",
+        "case": "Dossier lu",
+        "tasks": "Recherche de tâches : {found, plural, =0 {aucune trouvée} one {# trouvée} other {# trouvées}}"
+      },
+      "working": "Recherche en cours…",
+      "case": "Dossier {number} : {summary}",
+      "unnamed": "Sans nom",
+      "byAI": "Rédigé par l’IA à partir de vos dossiers. Ouvrez-les pour vérifier ce qui compte.",
+      "failed": "Writ n’a pas trouvé de réponse dont il soit sûr. Reformulez votre question ou précisez-la.",
+      "overAllowance": "Votre espace a utilisé son allocation d’IA pour ce mois-ci.",
+      "full": "Cette conversation est complète. Posez une nouvelle question pour continuer.",
+      "busy": "La dernière question est encore en traitement, ou cette conversation est complète.",
+      "tooMany": "Vous avez posé le nombre maximal de questions pour une journée. Réessayez demain.",
+      "off": "Demander à Writ n’est pas activé dans cet espace.",
+      "offShort": "Demander à Writ est désactivé dans cet espace.",
+      "turnOn": "Assistants IA dans Paramètres",
+      "whoTurnsOn": "Un propriétaire ou un administrateur peut l’activer dans Paramètres, sous Assistants IA.",
+      "notConfigured": "Ce serveur n’est pas encore configuré pour les assistants IA.",
+      "loadError": "Vos questions n’ont pas pu être chargées",
+      "loadErrorBody": "Réessayez dans un instant."
     }
   },
   "GlobalError": {

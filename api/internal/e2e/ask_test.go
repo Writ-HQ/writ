@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -135,10 +137,14 @@ func TestAskWrit(t *testing.T) {
 	if got := found(t, results[0]); got["total"] != 1.0 || strings.Contains(results[0].Content, "Pension") || strings.Contains(results[0].Content, "Elsewhere") {
 		t.Errorf("find_cases = %v", got)
 	}
-	for i, want := range map[int]string{1: "57", 2: "case:999", 6: "Visas"} {
+	for i, want := range map[int]string{1: "57", 2: "case:999"} {
 		if !results[i].IsError || !strings.Contains(results[i].Content, want) {
 			t.Errorf("result %d = %+v, want a refusal naming %s", i, results[i], want)
 		}
+	}
+	// A topic there is none of is said, and the search goes on without it.
+	if got := found(t, results[6]); got["total"] != 2.0 || !strings.Contains(fmt.Sprint(got["note"]), "Visas") {
+		t.Errorf("find_cases with no such topic = %v", got)
 	}
 	if got := found(t, results[3]); got["summary"] != "Passport renewal stuck" || got["status"] != "open" {
 		t.Errorf("read_case = %v", got)
@@ -153,7 +159,7 @@ func TestAskWrit(t *testing.T) {
 	c = getAsk(t, api, staff, tenant, c.Id)
 	msg := c.Messages[0]
 	if msg.Status != oapi.AskStatusAnswered || msg.Answer != "1 person: [person:1], waiting on [case:1]." || msg.AnsweredAt == nil ||
-		len(msg.Records) != 2 || len(msg.Steps) != 4 || msg.Steps[0].Kind != oapi.AskStepKindCases || msg.Steps[0].Found != 1 {
+		len(msg.Records) != 2 || len(msg.Steps) != 5 || msg.Steps[0].Kind != oapi.AskStepKindCases || msg.Steps[0].Found != 1 {
 		t.Fatalf("answered = %+v", msg)
 	}
 	for _, r := range msg.Records {
@@ -198,8 +204,8 @@ func TestAskWrit(t *testing.T) {
 	if err := db.Superuser.QueryRow(t.Context(), "SELECT person_ids FROM ask_conversations WHERE id = $1", c.Id).Scan(&people); err != nil {
 		t.Fatal(err)
 	}
-	if len(people) != 1 || people[0] != alex.Id {
-		t.Errorf("person_ids = %v, want Alex", people)
+	if len(people) != 2 || !slices.Contains(people, alex.Id) {
+		t.Errorf("person_ids = %v, want everyone the searches showed", people)
 	}
 }
 
@@ -222,13 +228,25 @@ func TestAskWritFails(t *testing.T) {
 
 	// No answer it can stand behind.
 	c := askWrit(t, api, staff, askPath(tenant), "How many?")
+	guess := assist.Response{StopReason: assist.StopEndTurn, Parts: []assist.Part{{Text: "About 400."}}}
 	model := assist.NewStandIn("")
-	model.Script(assist.Response{StopReason: assist.StopEndTurn, Parts: []assist.Part{{Text: "About 400."}}})
+	model.Script(guess, guess)
 	if err := answerAsk(t, askWorker(model), 1, tenant, staff, c); err != nil {
 		t.Fatal(err)
 	}
-	if got := statusOf(staff, c); got != oapi.AskStatusFailed {
-		t.Errorf("status = %s", got)
+	if got := statusOf(staff, c); got != oapi.AskStatusFailed || len(model.Calls()) != 2 {
+		t.Errorf("status = %s after %d calls, want failed after 2", got, len(model.Calls()))
+	}
+
+	// A guess, then an answer that holds.
+	c = askWrit(t, api, staff, askPath(tenant), "How many?")
+	model = assist.NewStandIn("")
+	model.Script(guess, assist.Response{StopReason: assist.StopEndTurn, Parts: []assist.Part{{Text: "How many of what?"}}})
+	if err := answerAsk(t, askWorker(model), 1, tenant, staff, c); err != nil {
+		t.Fatal(err)
+	}
+	if got := statusOf(staff, c); got != oapi.AskStatusAnswered {
+		t.Errorf("status = %s after a second try", got)
 	}
 
 	// Plain words are checked too, and taken when they hold.
@@ -354,6 +372,10 @@ func TestFindCases(t *testing.T) {
 		if got.Total != len(want) || len(got.Cases) != min(2, len(want)) || got.ByStatus[cases.StatusOpen] != len(want) {
 			t.Errorf("%s: total %d, %d shown, %v; want %s", name, got.Total, len(got.Cases), got.ByStatus, tc.want)
 			continue
+		}
+		// Alex has the old and the late case.
+		if people := min(len(want), 2); name != "opened by a day" && got.People != people || name == "opened by a day" && got.People != 1 {
+			t.Errorf("%s: %d people", name, got.People)
 		}
 		for i, c := range got.Cases {
 			if c.ID != ids[want[i]] {

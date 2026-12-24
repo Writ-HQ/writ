@@ -1,6 +1,7 @@
 # Ask Writ: build plan
 
-Status: plan for approval (2026-12-24). Nothing here is built. It adds a
+Status: part A is built (2026-12-24, decision 0102); parts B and C wait
+for approval. It adds a
 fifth assistant to the ones in decisions 0094 to 0101, and replaces
 "Lists from plain words" (4.4) in [ai-assistants.html](ai-assistants.html).
 

@@ -2,6 +2,7 @@ package assist
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/Writ-HQ/writ/api/internal/assist/assistdb"
 	"github.com/Writ-HQ/writ/api/internal/contacts"
+	"github.com/Writ-HQ/writ/api/internal/tenants"
 )
 
 func newAskRun() *askRun {
@@ -23,6 +25,20 @@ func TestAskCheck(t *testing.T) {
 		"refs and totals":        {in: "3 cases wait. [person:1] is on [case:12].", want: "3 cases wait. [person:1] is on [case:12]."},
 		"bare refs":              {in: "See case:12 and person:1.", want: "See [case:12] and [person:1]."},
 		"refs in one bracket":    {in: "See [case:12, person:1].", want: "See [case:12], [person:1]."},
+		"names beside refs go":   {in: "Alex Example [person:1] has [case:12] 'Passport' and [case:12]: Passport.", want: "[person:1] has [case:12] and [case:12]."},
+		"names become links":     {in: "'Alex Example' wrote. Alex Example's 3 cases.", want: "[person:1] wrote. Alex Example's 3 cases."},
+		"a bracketed name":       {in: "For [Alex Example].", want: "For [person:1]."},
+		"part of a longer name":  {in: "Alex Examples wrote.", want: "Alex Examples wrote."},
+		"a one-word case stays":  {in: "The Passport case.", want: "The Passport case."},
+		"a teammate's name too":  {in: "Kim Same and [person:1].", want: "Kim Same and [person:1]."},
+		"other brackets go":      {in: "Write to [alex@example.test].", want: "Write to alex@example.test."},
+		"a call written out":     {in: `<answer text="3 cases" />`, want: "3 cases"},
+		"a call in tags":         {in: "<answer>3 cases</answer>", want: "3 cases"},
+		"what others did":        {in: "Alex sent the form; I cannot email them yet.", want: "Alex sent the form; I cannot email them yet."},
+		"what the team did":      {in: "We have closed 3 cases.", want: "We have closed 3 cases."},
+		"a promise":              {in: "I found them and will email them.", fix: "will email"},
+		"a promise, French":      {in: "J’ai envoyé le courriel.", fix: "J’ai envoyé"},
+		"a field's name":         {in: "There are [total_people] people.", fix: "total_people"},
 		"markdown goes":          {in: "## Result\n**3** cases", want: "Result\n3 cases"},
 		"thinking goes":          {in: "<thinking>99 things</thinking>3 cases", want: "3 cases"},
 		"a numbered list":        {in: "1. [case:12]\n2. [person:1]", want: "1. [case:12]\n2. [person:1]"},
@@ -40,6 +56,8 @@ func TestAskCheck(t *testing.T) {
 			r := newAskRun()
 			r.record("person", uuid.New(), 0, "Alex Example")
 			r.record("case", uuid.New(), 12, "Passport")
+			r.record("person", uuid.New(), 0, "Kim Same")
+			r.team = []tenants.Member{{DisplayName: "Kim Same"}}
 			r.sawNumbers(`{"total":3,"opened_on":"2026-11-05","people":1234,"phones":["+16135550123"]}`)
 			got, err := r.check(tc.in)
 			var fix *ToolError
@@ -130,5 +148,28 @@ func TestAskMessage(t *testing.T) {
 		Records: []byte(`[{"ref":"case:1","kind":"case","label":"a"},{"ref":"case:2","kind":"case","label":"b"}]`)}
 	if got, err := askMessage(row, now); err != nil || len(got.Records) != 1 || got.Records[0].Label != "b" {
 		t.Errorf("records = %v, %v", got.Records, err)
+	}
+}
+
+func TestAskLanguage(t *testing.T) {
+	for q, want := range map[string]string{
+		"Quels dossiers sont en retard?": "French", "Résume le dossier 1.": "French", "Combien de personnes?": "French",
+		"Which cases are overdue?": "English", "What are Hélène Fictive's cases?": "English", "Show me passport cases": "English",
+	} {
+		if got := languageOf(q); got != want {
+			t.Errorf("%q is %s, want %s", q, got, want)
+		}
+	}
+}
+
+func TestAskKeepsWhatItNames(t *testing.T) {
+	r := newAskRun()
+	for i := range askKept + 50 {
+		r.record("person", uuid.New(), 0, fmt.Sprint("Person ", i))
+	}
+	r.answer = "It is [person:1]."
+	kept := r.kept()
+	if len(kept) != askKept || kept[0].Ref != "person:1" || kept[1].Ref != "person:52" {
+		t.Errorf("kept %d, first %v and %v", len(kept), kept[0], kept[1])
 	}
 }

@@ -27,7 +27,8 @@ export const dynamic = "force-dynamic";
 // and this checks again). The sidebar shows the user's own account, their
 // workspaces, and the sections their role in the current one can use,
 // with the number of unread open conversations beside Inbox (none if it
-// cannot be read: the badge is never worth an error). Someone in no
+// cannot be read: the badge is never worth an error), and Ask Writ only
+// where it is on. Someone in no
 // workspace yet is told how to join one on the app's home (and someone
 // the API lets create one may, at /app/new-workspace); pages that need a
 // workspace send them there (requireWorkspace). Times are shown on the
@@ -42,10 +43,13 @@ export default async function AppLayout({ children, params }: Props) {
   if (!hasLocale(routing.locales, locale)) notFound();
 
   const { session, api, workspaces, current } = await workspaceContext(locale);
-  const [me, inbox] = await Promise.all([
+  const [me, inbox, ask] = await Promise.all([
     getMe(session),
     current && can(current.role, "inbox.read")
       ? callApi(() => api.GET("/v1/tenants/{tenant_id}/inbox-summary", { params: { path: { tenant_id: current.id } } }))
+      : null,
+    current && can(current.role, "case.read")
+      ? callApi(() => api.GET("/v1/tenants/{tenant_id}/ask", { params: { path: { tenant_id: current.id }, query: { limit: 1 } } }))
       : null,
   ]);
   if (!me.ok) redirectForProblem(me.problem, session, locale);
@@ -65,6 +69,7 @@ export default async function AppLayout({ children, params }: Props) {
           role: current?.role ?? null,
           packs: current?.packs ?? [],
           sections: current?.sections ?? null,
+          asks: ask?.ok ? ask.data.enabled : false,
           canCreate: me.data.can_create_workspace,
           admin: me.data.platform_admin,
         }}
