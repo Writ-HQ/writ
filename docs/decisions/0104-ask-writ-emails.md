@@ -59,6 +59,10 @@ and go from the approver's own mailbox
 
 ## How well it does
 
-The trial has 13 more questions, 66 in all. TRIAL_RESULT Nova Lite stays
-for trying it locally; the trial must be run on Claude first
+The trial has 13 more questions, 66 in all. On Nova Lite the last three
+runs had 59, 59 and 58 right, with 2, 0 and 1 of the 13 email questions
+wrong. The latest: asked in French to tell someone about their hearing,
+it wrote "rendez-vous" (appointment). Most other misses were plain
+questions of part A, and differ from run to run. Nova Lite stays for
+trying it locally; the trial must be run on Claude first
 (before-launch.md).

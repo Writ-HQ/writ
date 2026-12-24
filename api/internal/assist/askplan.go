@@ -970,11 +970,12 @@ func (r *askRun) planSoFar(rows []assistdb.AskPlanItem) string {
 				line = fmt.Sprintf("email, subject %q, text %q%s", *it.Subject, clip(it.Text, askEmailShown), strings.TrimPrefix(line, fmt.Sprintf("email %q", clip(it.Text, askLabel))))
 			}
 		}
-		if it.Status == PlanLeftOut {
+		switch it.Status {
+		case PlanLeftOut:
 			line += " - left out: " + leftOutWhy[*it.Problem]
-		} else if it.Status == PlanDone {
+		case PlanDone:
 			line += " - approved and done"
-		} else {
+		default:
 			line += " - not done"
 		}
 		lines[i] = line

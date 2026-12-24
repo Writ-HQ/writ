@@ -254,9 +254,9 @@ func TestWithoutDraft(t *testing.T) {
 	r.plan = []PlanItem{{Kind: PlanEmail}}
 	for in, want := range map[string]string{
 		answer: "I prepared an email for Marie.",
-		"J'ai préparé un courriel.\n\nBonjour Marie,\n\nAvez-vous reçu votre passeport?": "J'ai préparé un courriel.",
-		"I prepared an email about the subject: passports.":                              "I prepared an email about the subject: passports.",
-		"Here it is:\nDear Marie,\nHello":                                                "Here it is:",
+		"J'ai préparé un courriel.\n\nBonjour Marie,\n\nAvez-vous reçu la lettre?": "J'ai préparé un courriel.",
+		"I prepared an email about the subject: passports.":                        "I prepared an email about the subject: passports.",
+		"Here it is:\nDear Marie,\nHello":                                          "Here it is:",
 	} {
 		if got := r.withoutDraft(in); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)
