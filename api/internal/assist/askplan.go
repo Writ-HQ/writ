@@ -368,8 +368,8 @@ var (
 	}
 )
 
-func anyWord(any string) *regexp.Regexp {
-	return regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:` + any + `)(?:$|[^\p{L}])`)
+func anyWord(alternatives string) *regexp.Regexp {
+	return regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:` + alternatives + `)(?:$|[^\p{L}])`)
 }
 
 // asksFor is the kinds of item a question asks to have prepared.

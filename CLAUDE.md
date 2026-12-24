@@ -1009,7 +1009,18 @@ a day. See /docs/decisions/0098. It also
 proposes recording consent to act (`record_consent`) from the
 constituent's own words in a filed email, and the web app asks for a last
 look at an email's dates and amounts before it goes. See
-/docs/decisions/0101.
+/docs/decisions/0101. Ask Writ is in (POST and GET
+/v1/tenants/{tenant_id}/ask, .../{conversation_id}/messages; case.read;
+web /app/ask; tables ask_conversations and ask_messages, private to who
+asked, kept 30 days): job `assist.ask` answers questions about people,
+cases and tasks with tools that only read, as the member; Writ counts,
+and refuses records and numbers no tool gave. See /docs/decisions/0102.
+Asked to, it prepares tasks, case notes and saved lists (propose_plan,
+offered only when the question asks for them; table ask_plan_items):
+POST .../messages/{message_id}/approve does the items sent, as edited,
+each once, in its module's transaction, as the approver, within 7 days.
+The trial on a real model is internal/e2e/ask_trial_test.go. See
+/docs/decisions/0103.
 
 ## Stack
 - API: Go, chi, pgx, sqlc, goose, River (jobs), go-playground/validator, slog

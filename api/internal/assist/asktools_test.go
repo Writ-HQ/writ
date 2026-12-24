@@ -295,14 +295,14 @@ func TestPlanDays(t *testing.T) {
 func TestNameCase(t *testing.T) {
 	r := newAskRun()
 	r.record("case", uuid.New(), 12, "Passport lost")
-	for in, want := range map[string]string{
-		"Follow up on [case:12].":               "Follow up on [case:12] (Passport lost)",
-		"Follow up on case:12, passport lost":   "Follow up on case:12, passport lost",
-		"Call the office":                       "Call the office",
-		strings.Repeat("x", 185) + " [case:12]": strings.Repeat("x", 185) + " [case:12]",
+	for _, tt := range [][2]string{
+		{"Follow up on [case:12].", "Follow up on [case:12] (Passport lost)"},
+		{"Follow up on case:12, passport lost", "Follow up on case:12, passport lost"},
+		{"Call the office", "Call the office"},
+		{strings.Repeat("x", 185) + " [case:12]", strings.Repeat("x", 185) + " [case:12]"},
 	} {
-		if got := r.nameCase(in); got != want {
-			t.Errorf("%q = %q, want %q", in, got, want)
+		if got := r.nameCase(tt[0]); got != tt[1] {
+			t.Errorf("%q = %q, want %q", tt[0], got, tt[1])
 		}
 	}
 	for q, want := range map[string]bool{"a task to call Sam on Monday": true, "une tâche pour demain": true, "a task to call Sam": false} {
