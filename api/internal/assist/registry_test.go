@@ -9,7 +9,7 @@ import (
 // The assistants Go knows are exactly the spec's AssistantKind values,
 // in the same order.
 func TestAssistantsMatchTheSpec(t *testing.T) {
-	want := []oapi.AssistantKind{oapi.AssistantKindComplianceCheck, oapi.AssistantKindIntake, oapi.AssistantKindBriefing, oapi.AssistantKindCaseAgent}
+	want := []oapi.AssistantKind{oapi.AssistantKindComplianceCheck, oapi.AssistantKindIntake, oapi.AssistantKindBriefing, oapi.AssistantKindCaseAgent, oapi.AssistantKindAsk}
 	if len(Assistants) != len(want) {
 		t.Fatalf("%d assistants, the spec has %d", len(Assistants), len(want))
 	}
@@ -31,7 +31,7 @@ func TestBuiltAssistants(t *testing.T) {
 			built = append(built, d.Kind)
 		}
 	}
-	if len(built) != 4 || built[0] != ComplianceCheck || built[1] != Intake || built[2] != Briefing || built[3] != CaseAgentKind {
+	if len(built) != 5 || built[0] != ComplianceCheck || built[1] != Intake || built[2] != Briefing || built[3] != CaseAgentKind || built[4] != Ask {
 		t.Errorf("built = %v", built)
 	}
 }

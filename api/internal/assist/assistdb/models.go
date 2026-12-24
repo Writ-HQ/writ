@@ -11,6 +11,30 @@ import (
 	"github.com/google/uuid"
 )
 
+type AskConversation struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	PersonIds []uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type AskMessage struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	UserID         uuid.UUID
+	ConversationID uuid.UUID
+	Question       string
+	Status         string
+	Answer         string
+	Steps          json.RawMessage
+	Records        json.RawMessage
+	AnsweredAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
 type AssistSetting struct {
 	ID        uuid.UUID
 	TenantID  uuid.UUID

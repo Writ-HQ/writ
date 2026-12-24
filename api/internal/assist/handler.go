@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http"
 
 	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -407,6 +409,166 @@ func caseAgentToAPI(a CaseAgent) oapi.CaseAgent {
 	if a.LastOutcome != nil {
 		o := oapi.CaseAgentLastOutcome(*a.LastOutcome)
 		out.LastOutcome = &o
+	}
+	return out
+}
+
+// ListAskConversations lists the caller's conversations with Ask Writ.
+func (h *Handler) ListAskConversations(ctx context.Context, req oapi.ListAskConversationsRequestObject) (oapi.ListAskConversationsResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cursor, limit := "", 0
+	if req.Params.Cursor != nil {
+		cursor = *req.Params.Cursor
+	}
+	if req.Params.Limit != nil {
+		limit = int(*req.Params.Limit)
+		if limit < 1 || limit > MaxPageSize {
+			return oapi.ListAskConversations400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "limit")}, nil
+		}
+	}
+	list, next, enabled, err := h.service.AskConversations(ctx, user, m, cursor, limit)
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return oapi.ListAskConversations403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrInvalidCursor):
+		return oapi.ListAskConversations400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "cursor")}, nil
+	case err != nil:
+		return nil, err
+	}
+	out := oapi.AskConversationPage{Enabled: enabled, Data: make([]oapi.AskConversationSummary, len(list))}
+	for i, c := range list {
+		out.Data[i] = oapi.AskConversationSummary{Id: c.ID, Question: c.Question, CreatedAt: c.CreatedAt}
+	}
+	if next != "" {
+		out.Page.NextCursor = &next
+	}
+	return oapi.ListAskConversations200JSONResponse(out), nil
+}
+
+// GetAskConversation returns one of the caller's conversations.
+func (h *Handler) GetAskConversation(ctx context.Context, req oapi.GetAskConversationRequestObject) (oapi.GetAskConversationResponseObject, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return nil, err
+	}
+	c, err := h.service.AskConversation(ctx, user, m, req.ConversationId)
+	switch {
+	case errors.Is(err, ErrForbidden):
+		return oapi.GetAskConversation403JSONResponse{ForbiddenJSONResponse: forbidden(ctx)}, nil
+	case errors.Is(err, ErrNotFound):
+		return oapi.GetAskConversation404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	case err != nil:
+		return nil, err
+	}
+	return oapi.GetAskConversation200JSONResponse(askToAPI(c)), nil
+}
+
+// AskWrit starts a conversation with a question.
+func (h *Handler) AskWrit(ctx context.Context, req oapi.AskWritRequestObject) (oapi.AskWritResponseObject, error) {
+	if req.Body == nil {
+		return oapi.AskWrit400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "question")}, nil
+	}
+	c, no, err := h.ask(ctx, uuid.Nil, req.Body.Question)
+	switch {
+	case err != nil:
+		return nil, err
+	case no == nil:
+		return oapi.AskWrit202JSONResponse(askToAPI(c)), nil
+	}
+	switch no.status {
+	case http.StatusBadRequest:
+		return oapi.AskWrit400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(no.body)}, nil
+	case http.StatusForbidden:
+		return oapi.AskWrit403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(no.body)}, nil
+	case http.StatusConflict:
+		return oapi.AskWrit409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(no.body)}, nil
+	case http.StatusTooManyRequests:
+		return oapi.AskWrit429JSONResponse{TooManyRequestsJSONResponse: oapi.TooManyRequestsJSONResponse{Body: no.body}}, nil
+	default:
+		return oapi.AskWrit503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(no.body)}, nil
+	}
+}
+
+// AskWritAgain asks a further question in a conversation.
+func (h *Handler) AskWritAgain(ctx context.Context, req oapi.AskWritAgainRequestObject) (oapi.AskWritAgainResponseObject, error) {
+	if req.Body == nil {
+		return oapi.AskWritAgain400JSONResponse{BadRequestJSONResponse: invalidParam(ctx, "question")}, nil
+	}
+	if req.ConversationId == uuid.Nil {
+		return oapi.AskWritAgain404JSONResponse{NotFoundJSONResponse: notFound(ctx)}, nil
+	}
+	c, no, err := h.ask(ctx, req.ConversationId, req.Body.Question)
+	switch {
+	case err != nil:
+		return nil, err
+	case no == nil:
+		return oapi.AskWritAgain202JSONResponse(askToAPI(c)), nil
+	}
+	switch no.status {
+	case http.StatusBadRequest:
+		return oapi.AskWritAgain400JSONResponse{BadRequestJSONResponse: oapi.BadRequestJSONResponse(no.body)}, nil
+	case http.StatusForbidden:
+		return oapi.AskWritAgain403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(no.body)}, nil
+	case http.StatusNotFound:
+		return oapi.AskWritAgain404JSONResponse{NotFoundJSONResponse: oapi.NotFoundJSONResponse(no.body)}, nil
+	case http.StatusConflict:
+		return oapi.AskWritAgain409JSONResponse{ConflictJSONResponse: oapi.ConflictJSONResponse(no.body)}, nil
+	case http.StatusTooManyRequests:
+		return oapi.AskWritAgain429JSONResponse{TooManyRequestsJSONResponse: oapi.TooManyRequestsJSONResponse{Body: no.body}}, nil
+	default:
+		return oapi.AskWritAgain503JSONResponse{ServiceUnavailableJSONResponse: oapi.ServiceUnavailableJSONResponse(no.body)}, nil
+	}
+}
+
+// askRefusal is why a question was not taken.
+type askRefusal struct {
+	status int
+	body   oapi.Error
+}
+
+func (h *Handler) ask(ctx context.Context, id uuid.UUID, question string) (AskConversation, *askRefusal, error) {
+	user, m, err := userAndMembership(ctx)
+	if err != nil {
+		return AskConversation{}, nil, err
+	}
+	c, err := h.service.AskWrit(ctx, user, m, id, question)
+	no := func(status int, code apierror.Code, message string) (AskConversation, *askRefusal, error) {
+		return AskConversation{}, &askRefusal{status, oapi.Error(apierror.New(ctx, code, message))}, nil
+	}
+	switch {
+	case errors.Is(err, ErrBadQuestion):
+		return AskConversation{}, &askRefusal{http.StatusBadRequest, oapi.Error(invalidParam(ctx, "question"))}, nil
+	case errors.Is(err, ErrForbidden):
+		return AskConversation{}, &askRefusal{http.StatusForbidden, oapi.Error(forbidden(ctx))}, nil
+	case errors.Is(err, ErrNotFound):
+		return AskConversation{}, &askRefusal{http.StatusNotFound, oapi.Error(notFound(ctx))}, nil
+	case errors.Is(err, ErrAssistantOff):
+		return no(http.StatusConflict, apierror.AssistantOff, "Ask Writ is off in this workspace.")
+	case errors.Is(err, ErrAskBusy):
+		return no(http.StatusConflict, apierror.Conflict, "The conversation takes no question now: the last one is being answered, or it is full.")
+	case errors.Is(err, ErrAskLimit):
+		return no(http.StatusTooManyRequests, apierror.RateLimited, fmt.Sprintf("A person may ask %d questions a day in a workspace.", AskPerDay))
+	case errors.Is(err, ErrNotConfigured):
+		return no(http.StatusServiceUnavailable, apierror.ProviderNotConfigured, "This server has no AI model.")
+	}
+	return c, nil, err
+}
+
+func askToAPI(c AskConversation) oapi.AskConversation {
+	out := oapi.AskConversation{Id: c.ID, CreatedAt: c.CreatedAt, CanAsk: len(c.Messages) < AskPerConversation, Messages: make([]oapi.AskMessage, len(c.Messages))}
+	for i, m := range c.Messages {
+		msg := oapi.AskMessage{Id: m.ID, Question: m.Question, Status: oapi.AskStatus(m.Status), Answer: m.Answer, CreatedAt: m.CreatedAt, AnsweredAt: m.AnsweredAt,
+			Steps: make([]oapi.AskStep, len(m.Steps)), Records: make([]oapi.AskRecord, len(m.Records))}
+		for j, s := range m.Steps {
+			msg.Steps[j] = oapi.AskStep{Kind: oapi.AskStepKind(s.Kind), Found: s.Found}
+		}
+		for j, r := range m.Records {
+			msg.Records[j] = oapi.AskRecord{Ref: r.Ref, Kind: oapi.AskRecordKind(r.Kind), Id: r.ID, Label: r.Label}
+		}
+		out.Messages[i] = msg
 	}
 	return out
 }

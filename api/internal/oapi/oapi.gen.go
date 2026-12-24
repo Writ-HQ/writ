@@ -414,8 +414,81 @@ func (e ApiKeyRole) Valid() bool {
 	}
 }
 
+// Defines values for AskRecordKind.
+const (
+	AskRecordKindCase   AskRecordKind = "case"
+	AskRecordKindPerson AskRecordKind = "person"
+	AskRecordKindTask   AskRecordKind = "task"
+)
+
+// Valid indicates whether the value is a known member of the AskRecordKind enum.
+func (e AskRecordKind) Valid() bool {
+	switch e {
+	case AskRecordKindCase:
+		return true
+	case AskRecordKindPerson:
+		return true
+	case AskRecordKindTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AskStatus.
+const (
+	AskStatusAnswered      AskStatus = "answered"
+	AskStatusFailed        AskStatus = "failed"
+	AskStatusOverAllowance AskStatus = "over_allowance"
+	AskStatusPending       AskStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the AskStatus enum.
+func (e AskStatus) Valid() bool {
+	switch e {
+	case AskStatusAnswered:
+		return true
+	case AskStatusFailed:
+		return true
+	case AskStatusOverAllowance:
+		return true
+	case AskStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AskStepKind.
+const (
+	AskStepKindCase   AskStepKind = "case"
+	AskStepKindCases  AskStepKind = "cases"
+	AskStepKindPeople AskStepKind = "people"
+	AskStepKindPerson AskStepKind = "person"
+	AskStepKindTasks  AskStepKind = "tasks"
+)
+
+// Valid indicates whether the value is a known member of the AskStepKind enum.
+func (e AskStepKind) Valid() bool {
+	switch e {
+	case AskStepKindCase:
+		return true
+	case AskStepKindCases:
+		return true
+	case AskStepKindPeople:
+		return true
+	case AskStepKindPerson:
+		return true
+	case AskStepKindTasks:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AssistantKind.
 const (
+	AssistantKindAsk             AssistantKind = "ask"
 	AssistantKindBriefing        AssistantKind = "briefing"
 	AssistantKindCaseAgent       AssistantKind = "case_agent"
 	AssistantKindComplianceCheck AssistantKind = "compliance_check"
@@ -425,6 +498,8 @@ const (
 // Valid indicates whether the value is a known member of the AssistantKind enum.
 func (e AssistantKind) Valid() bool {
 	switch e {
+	case AssistantKindAsk:
+		return true
 	case AssistantKindBriefing:
 		return true
 	case AssistantKindCaseAgent:
@@ -5278,9 +5353,84 @@ type ApproveSuggestionInput struct {
 	Themes *[]BriefingTheme `json:"themes,omitempty"`
 }
 
+// AskConversation defines model for AskConversation.
+type AskConversation struct {
+	// CanAsk False once it has as many questions as a conversation takes.
+	CanAsk    bool               `json:"can_ask"`
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+	Messages  []AskMessage       `json:"messages"`
+}
+
+// AskConversationPage defines model for AskConversationPage.
+type AskConversationPage struct {
+	Data    []AskConversationSummary `json:"data"`
+	Enabled bool                     `json:"enabled"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
+
+// AskConversationSummary defines model for AskConversationSummary.
+type AskConversationSummary struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Question The first question.
+	Question string `json:"question"`
+}
+
+// AskInput defines model for AskInput.
+type AskInput struct {
+	// Question In English or French. The answer comes in the same language.
+	Question string `json:"question"`
+}
+
+// AskMessage defines model for AskMessage.
+type AskMessage struct {
+	// Answer Plain text, empty until answered: paragraphs, and lines starting with `- `. A record it names is `[ref]`, one of `records`.
+	Answer     string             `json:"answer"`
+	AnsweredAt *time.Time         `json:"answered_at"`
+	CreatedAt  time.Time          `json:"created_at"`
+	Id         openapi_types.UUID `json:"id"`
+	Question   string             `json:"question"`
+	Records    []AskRecord        `json:"records"`
+
+	// Status `over_allowance`: the workspace has used its AI allowance for the month. `failed`: no answer it could stand behind; ask again.
+	Status AskStatus `json:"status"`
+	Steps  []AskStep `json:"steps"`
+}
+
+// AskRecord A record the answer names, as `[ref]` in its text.
+type AskRecord struct {
+	Id   openapi_types.UUID `json:"id"`
+	Kind AskRecordKind      `json:"kind"`
+
+	// Label A person's name, a case's summary or a task's title, when it was asked.
+	Label string `json:"label"`
+
+	// Ref Such as `case:12` or `person:3`.
+	Ref string `json:"ref"`
+}
+
+// AskRecordKind defines model for AskRecord.Kind.
+type AskRecordKind string
+
+// AskStatus `over_allowance`: the workspace has used its AI allowance for the month. `failed`: no answer it could stand behind; ask again.
+type AskStatus string
+
+// AskStep Something the assistant looked at, and how many it found.
+type AskStep struct {
+	Found int64       `json:"found"`
+	Kind  AskStepKind `json:"kind"`
+}
+
+// AskStepKind defines model for AskStep.Kind.
+type AskStepKind string
+
 // Assistant defines model for Assistant.
 type Assistant struct {
-	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098).
+	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098); `ask` answers questions about the workspace's people, cases and tasks (decision 0102).
 	Assistant AssistantKind `json:"assistant"`
 
 	// Available Writ has built it and this server has an AI model. Only then can it be turned on.
@@ -5296,7 +5446,7 @@ type AssistantInput struct {
 	Enabled bool `json:"enabled"`
 }
 
-// AssistantKind One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098).
+// AssistantKind One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098); `ask` answers questions about the workspace's people, cases and tasks (decision 0102).
 type AssistantKind string
 
 // AssistantList defines model for AssistantList.
@@ -9667,7 +9817,7 @@ type SubscriptionStatus string
 
 // Suggestion defines model for Suggestion.
 type Suggestion struct {
-	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098).
+	// Assistant One of Writ's assistants (decision 0094): `compliance_check` reads mailings and posts before they go; `intake` turns an incoming message into a person, a case and a drafted reply; `briefing` writes the weekly summary; `case_agent` proposes a case's next step, one at a time (decision 0098); `ask` answers questions about the workspace's people, cases and tasks (decision 0102).
 	Assistant AssistantKind `json:"assistant"`
 
 	// Body The assistant's work, shaped by the assistant. Written by AI, and labelled so wherever it is shown.
@@ -10534,6 +10684,9 @@ type ActivityId = openapi_types.UUID
 // ApiKeyId defines model for ApiKeyId.
 type ApiKeyId = openapi_types.UUID
 
+// AskConversationId defines model for AskConversationId.
+type AskConversationId = openapi_types.UUID
+
 // BreachId defines model for BreachId.
 type BreachId = openapi_types.UUID
 
@@ -11041,6 +11194,15 @@ type ListTenantsParams struct {
 
 // ListAPIKeysParams defines parameters for ListAPIKeys.
 type ListAPIKeysParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListAskConversationsParams defines parameters for ListAskConversations.
+type ListAskConversationsParams struct {
 	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 
@@ -11794,6 +11956,12 @@ type UpdateAgencyJSONRequestBody = AgencyInput
 // CreateAPIKeyJSONRequestBody defines body for CreateAPIKey for application/json ContentType.
 type CreateAPIKeyJSONRequestBody = CreateApiKeyRequest
 
+// AskWritJSONRequestBody defines body for AskWrit for application/json ContentType.
+type AskWritJSONRequestBody = AskInput
+
+// AskWritAgainJSONRequestBody defines body for AskWritAgain for application/json ContentType.
+type AskWritAgainJSONRequestBody = AskInput
+
 // PutAssistantJSONRequestBody defines body for PutAssistant for application/json ContentType.
 type PutAssistantJSONRequestBody = AssistantInput
 
@@ -12366,6 +12534,18 @@ type ServerInterface interface {
 	// RevokeAPIKey Revoke an API key
 	// (DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id})
 	RevokeAPIKey(w http.ResponseWriter, r *http.Request, tenantId TenantId, apiKeyId ApiKeyId)
+	// ListAskConversations The caller's conversations with Ask Writ
+	// (GET /v1/tenants/{tenant_id}/ask)
+	ListAskConversations(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAskConversationsParams)
+	// AskWrit Ask about the workspace's people, cases and tasks
+	// (POST /v1/tenants/{tenant_id}/ask)
+	AskWrit(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// GetAskConversation One of the caller's conversations with Ask Writ
+	// (GET /v1/tenants/{tenant_id}/ask/{conversation_id})
+	GetAskConversation(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId)
+	// AskWritAgain Ask a further question in a conversation
+	// (POST /v1/tenants/{tenant_id}/ask/{conversation_id}/messages)
+	AskWritAgain(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId)
 	// ListAssistants The workspace's AI assistants and their switches
 	// (GET /v1/tenants/{tenant_id}/assistants)
 	ListAssistants(w http.ResponseWriter, r *http.Request, tenantId TenantId)
@@ -13725,6 +13905,30 @@ func (_ Unimplemented) CreateAPIKey(w http.ResponseWriter, r *http.Request, tena
 // RevokeAPIKey Revoke an API key
 // (DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id})
 func (_ Unimplemented) RevokeAPIKey(w http.ResponseWriter, r *http.Request, tenantId TenantId, apiKeyId ApiKeyId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAskConversations The caller's conversations with Ask Writ
+// (GET /v1/tenants/{tenant_id}/ask)
+func (_ Unimplemented) ListAskConversations(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAskConversationsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AskWrit Ask about the workspace's people, cases and tasks
+// (POST /v1/tenants/{tenant_id}/ask)
+func (_ Unimplemented) AskWrit(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAskConversation One of the caller's conversations with Ask Writ
+// (GET /v1/tenants/{tenant_id}/ask/{conversation_id})
+func (_ Unimplemented) GetAskConversation(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AskWritAgain Ask a further question in a conversation
+// (POST /v1/tenants/{tenant_id}/ask/{conversation_id}/messages)
+func (_ Unimplemented) AskWritAgain(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -18491,6 +18695,157 @@ func (siw *ServerInterfaceWrapper) RevokeAPIKey(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RevokeAPIKey(w, r, tenantId, apiKeyId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAskConversations operation middleware
+func (siw *ServerInterfaceWrapper) ListAskConversations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAskConversationsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAskConversations(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AskWrit operation middleware
+func (siw *ServerInterfaceWrapper) AskWrit(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskWrit(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAskConversation operation middleware
+func (siw *ServerInterfaceWrapper) GetAskConversation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "conversation_id" -------------
+	var conversationId AskConversationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "conversation_id", chi.URLParam(r, "conversation_id"), &conversationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "conversation_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAskConversation(w, r, tenantId, conversationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AskWritAgain operation middleware
+func (siw *ServerInterfaceWrapper) AskWritAgain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", chi.URLParam(r, "tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "conversation_id" -------------
+	var conversationId AskConversationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "conversation_id", chi.URLParam(r, "conversation_id"), &conversationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "conversation_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskWritAgain(w, r, tenantId, conversationId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -29285,6 +29640,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/v1/tenants/{tenant_id}/assistants/{assistant}", wrapper.PutAssistant)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/ask", wrapper.ListAskConversations)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/ask", wrapper.AskWrit)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/ask/{conversation_id}", wrapper.GetAskConversation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tenants/{tenant_id}/ask/{conversation_id}/messages", wrapper.AskWritAgain)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/tenants/{tenant_id}/suggestions", wrapper.ListSuggestions)
 	})
 	r.Group(func(r chi.Router) {
@@ -39863,6 +40230,455 @@ func (response RevokeAPIKey500JSONResponse) VisitRevokeAPIKeyResponse(w http.Res
 type RevokeAPIKey503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response RevokeAPIKey503JSONResponse) VisitRevokeAPIKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAskConversationsRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Params   ListAskConversationsParams
+}
+
+type ListAskConversationsResponseObject interface {
+	VisitListAskConversationsResponse(w http.ResponseWriter) error
+}
+
+type ListAskConversations200JSONResponse AskConversationPage
+
+func (response ListAskConversations200JSONResponse) VisitListAskConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAskConversations400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListAskConversations400JSONResponse) VisitListAskConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAskConversations401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAskConversations401JSONResponse) VisitListAskConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAskConversations403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAskConversations403JSONResponse) VisitListAskConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAskConversations404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListAskConversations404JSONResponse) VisitListAskConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAskConversations500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAskConversations500JSONResponse) VisitListAskConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWritRequestObject struct {
+	TenantId TenantId `json:"tenant_id"`
+	Body     *AskWritJSONRequestBody
+}
+
+type AskWritResponseObject interface {
+	VisitAskWritResponse(w http.ResponseWriter) error
+}
+
+type AskWrit202JSONResponse AskConversation
+
+func (response AskWrit202JSONResponse) VisitAskWritResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWrit400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response AskWrit400JSONResponse) VisitAskWritResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWrit401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AskWrit401JSONResponse) VisitAskWritResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWrit403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response AskWrit403JSONResponse) VisitAskWritResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWrit404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AskWrit404JSONResponse) VisitAskWritResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWrit409JSONResponse struct{ ConflictJSONResponse }
+
+func (response AskWrit409JSONResponse) VisitAskWritResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWrit429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response AskWrit429JSONResponse) VisitAskWritResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWrit500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response AskWrit500JSONResponse) VisitAskWritResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWrit503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response AskWrit503JSONResponse) VisitAskWritResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAskConversationRequestObject struct {
+	TenantId       TenantId          `json:"tenant_id"`
+	ConversationId AskConversationId `json:"conversation_id"`
+}
+
+type GetAskConversationResponseObject interface {
+	VisitGetAskConversationResponse(w http.ResponseWriter) error
+}
+
+type GetAskConversation200JSONResponse AskConversation
+
+func (response GetAskConversation200JSONResponse) VisitGetAskConversationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAskConversation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAskConversation401JSONResponse) VisitGetAskConversationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAskConversation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response GetAskConversation403JSONResponse) VisitGetAskConversationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAskConversation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetAskConversation404JSONResponse) VisitGetAskConversationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAskConversation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetAskConversation500JSONResponse) VisitGetAskConversationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWritAgainRequestObject struct {
+	TenantId       TenantId          `json:"tenant_id"`
+	ConversationId AskConversationId `json:"conversation_id"`
+	Body           *AskWritAgainJSONRequestBody
+}
+
+type AskWritAgainResponseObject interface {
+	VisitAskWritAgainResponse(w http.ResponseWriter) error
+}
+
+type AskWritAgain202JSONResponse AskConversation
+
+func (response AskWritAgain202JSONResponse) VisitAskWritAgainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWritAgain400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response AskWritAgain400JSONResponse) VisitAskWritAgainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWritAgain401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AskWritAgain401JSONResponse) VisitAskWritAgainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWritAgain403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response AskWritAgain403JSONResponse) VisitAskWritAgainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWritAgain404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AskWritAgain404JSONResponse) VisitAskWritAgainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWritAgain409JSONResponse struct{ ConflictJSONResponse }
+
+func (response AskWritAgain409JSONResponse) VisitAskWritAgainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWritAgain429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response AskWritAgain429JSONResponse) VisitAskWritAgainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWritAgain500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response AskWritAgain500JSONResponse) VisitAskWritAgainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskWritAgain503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response AskWritAgain503JSONResponse) VisitAskWritAgainResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -69723,6 +70539,18 @@ type StrictServerInterface interface {
 	// RevokeAPIKey Revoke an API key
 	// (DELETE /v1/tenants/{tenant_id}/api-keys/{api_key_id})
 	RevokeAPIKey(ctx context.Context, request RevokeAPIKeyRequestObject) (RevokeAPIKeyResponseObject, error)
+	// ListAskConversations The caller's conversations with Ask Writ
+	// (GET /v1/tenants/{tenant_id}/ask)
+	ListAskConversations(ctx context.Context, request ListAskConversationsRequestObject) (ListAskConversationsResponseObject, error)
+	// AskWrit Ask about the workspace's people, cases and tasks
+	// (POST /v1/tenants/{tenant_id}/ask)
+	AskWrit(ctx context.Context, request AskWritRequestObject) (AskWritResponseObject, error)
+	// GetAskConversation One of the caller's conversations with Ask Writ
+	// (GET /v1/tenants/{tenant_id}/ask/{conversation_id})
+	GetAskConversation(ctx context.Context, request GetAskConversationRequestObject) (GetAskConversationResponseObject, error)
+	// AskWritAgain Ask a further question in a conversation
+	// (POST /v1/tenants/{tenant_id}/ask/{conversation_id}/messages)
+	AskWritAgain(ctx context.Context, request AskWritAgainRequestObject) (AskWritAgainResponseObject, error)
 	// ListAssistants The workspace's AI assistants and their switches
 	// (GET /v1/tenants/{tenant_id}/assistants)
 	ListAssistants(ctx context.Context, request ListAssistantsRequestObject) (ListAssistantsResponseObject, error)
@@ -73296,6 +74124,127 @@ func (sh *strictHandler) RevokeAPIKey(w http.ResponseWriter, r *http.Request, te
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RevokeAPIKeyResponseObject); ok {
 		if err := validResponse.VisitRevokeAPIKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAskConversations operation middleware
+func (sh *strictHandler) ListAskConversations(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ListAskConversationsParams) {
+	var request ListAskConversationsRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAskConversations(ctx, request.(ListAskConversationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAskConversations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAskConversationsResponseObject); ok {
+		if err := validResponse.VisitListAskConversationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AskWrit operation middleware
+func (sh *strictHandler) AskWrit(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request AskWritRequestObject
+
+	request.TenantId = tenantId
+
+	var body AskWritJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AskWrit(ctx, request.(AskWritRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AskWrit")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AskWritResponseObject); ok {
+		if err := validResponse.VisitAskWritResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAskConversation operation middleware
+func (sh *strictHandler) GetAskConversation(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId) {
+	var request GetAskConversationRequestObject
+
+	request.TenantId = tenantId
+	request.ConversationId = conversationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAskConversation(ctx, request.(GetAskConversationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAskConversation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAskConversationResponseObject); ok {
+		if err := validResponse.VisitGetAskConversationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AskWritAgain operation middleware
+func (sh *strictHandler) AskWritAgain(w http.ResponseWriter, r *http.Request, tenantId TenantId, conversationId AskConversationId) {
+	var request AskWritAgainRequestObject
+
+	request.TenantId = tenantId
+	request.ConversationId = conversationId
+
+	var body AskWritAgainJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AskWritAgain(ctx, request.(AskWritAgainRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AskWritAgain")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AskWritAgainResponseObject); ok {
+		if err := validResponse.VisitAskWritAgainResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -458,7 +458,7 @@ func inUserAndTenant(t *testing.T, tenantID, userID uuid.UUID, fn func(tx pgx.Tx
 // allTables is every application table. TestEveryTableEnforcesRLS fails if
 // a table is added without being listed here.
 var allTables = []string{
-	"activities", "agencies", "api_key_uses", "api_keys", "assist_settings", "assist_suggestions", "assist_usage", "audit_log", "automatic_messages", "automatic_sends", "billing_checkouts", "billing_customers",
+	"activities", "agencies", "api_key_uses", "api_keys", "ask_conversations", "ask_messages", "assist_settings", "assist_suggestions", "assist_usage", "audit_log", "automatic_messages", "automatic_sends", "billing_checkouts", "billing_customers",
 	"billing_subscriptions", "breach_events", "breaches", "case_agents", "case_counters", "case_documents", "case_emails", "case_events", "case_mailboxes",
 	"case_notes", "case_topics", "cases", "consent_events", "custom_fields", "district_sets", "electoral_districts", "email_suppressions",
 	"erased_fingerprints", "error_events", "error_groups", "event_rsvps", "events", "exports", "geo_addresses", "geo_data_sets",
@@ -752,7 +752,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 			"billing_customers": 0, "billing_subscriptions": 0, "billing_checkouts": 0,
 			"membership_types": 0, "person_memberships": 0, "membership_terms": 0, "membership_cancellations": 0,
 			"volunteer_skills": 0, "volunteer_profiles": 0, "shifts": 0, "shift_signups": 0, "volunteer_hours": 0,
-			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0, "assist_settings": 0, "assist_suggestions": 0, "assist_usage": 0, "agencies": 0, "case_agents": 0, "events": 0, "event_rsvps": 0,
+			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0, "ask_conversations": 0, "ask_messages": 0, "assist_settings": 0, "assist_suggestions": 0, "assist_usage": 0, "agencies": 0, "case_agents": 0, "events": 0, "event_rsvps": 0,
 			"household_points": 0, "household_districts": 0, "tenant_ridings": 0, "place_scans": 0, "geo_data_sets": 0, "geo_addresses": 0,
 			"geo_postal_areas": 0, "district_sets": 0, "electoral_districts": 0,
 			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0, "platform_audit_log": 0,

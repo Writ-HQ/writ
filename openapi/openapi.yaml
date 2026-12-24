@@ -3090,6 +3090,144 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/ask:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: listAskConversations
+      summary: The caller's conversations with Ask Writ
+      description: >-
+        Newest first, the caller's own only, whatever their role (decision
+        0102). `enabled` says whether Ask Writ is on in the workspace and
+        this server has an AI model. Kept for 30 days. Owners, admins and
+        staff.
+      tags: [assistants]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of conversations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AskConversationPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: askWrit
+      summary: Ask about the workspace's people, cases and tasks
+      description: >-
+        Starts a conversation. The assistant looks things up as the caller,
+        with their role, and only reads: it changes and sends nothing. The
+        answer is written by a job; read the conversation until the
+        message's `status` is no longer `pending`. 409 `assistant_off` when
+        Ask Writ is off, 503 `provider_not_configured` on a server without
+        an AI model, 429 `rate_limited` past 50 questions a person a day.
+        Recorded in the audit log, without the question.
+      tags: [assistants]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AskInput"
+      responses:
+        "202":
+          description: The conversation, with the question being worked on.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AskConversation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/ask/{conversation_id}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/AskConversationId"
+    get:
+      operationId: getAskConversation
+      summary: One of the caller's conversations with Ask Writ
+      description: Someone else's is 404, for owners too.
+      tags: [assistants]
+      responses:
+        "200":
+          description: The conversation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AskConversation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/tenants/{tenant_id}/ask/{conversation_id}/messages:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/AskConversationId"
+    post:
+      operationId: askWritAgain
+      summary: Ask a further question in a conversation
+      description: >-
+        As askWrit, with what was said before. 409 `conflict` while the last
+        question is still being worked on, or once the conversation has 20
+        questions.
+      tags: [assistants]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AskInput"
+      responses:
+        "202":
+          description: The conversation, with the question being worked on.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AskConversation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/suggestions:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -13035,6 +13173,13 @@ components:
         a workspace's API key (`writ_...`) for the operations marked
         `x-writ-api-key: true`.
   parameters:
+    AskConversationId:
+      name: conversation_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     WorkspaceId:
       name: workspace_id
       in: path
@@ -20154,6 +20299,122 @@ components:
             $ref: "#/components/schemas/Task"
         page:
           $ref: "#/components/schemas/PageInfo"
+    AskInput:
+      type: object
+      required: [question]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: In English or French. The answer comes in the same language.
+    AskStatus:
+      type: string
+      description: >-
+        `over_allowance`: the workspace has used its AI allowance for the
+        month. `failed`: no answer it could stand behind; ask again.
+      enum: [pending, answered, over_allowance, failed]
+    AskStep:
+      type: object
+      description: Something the assistant looked at, and how many it found.
+      required: [kind, found]
+      properties:
+        kind:
+          type: string
+          enum: [people, person, cases, case, tasks]
+        found:
+          type: integer
+          format: int64
+          minimum: 0
+    AskRecord:
+      type: object
+      description: A record the answer names, as `[ref]` in its text.
+      required: [ref, kind, id, label]
+      properties:
+        ref:
+          type: string
+          description: Such as `case:12` or `person:3`.
+        kind:
+          type: string
+          enum: [person, case, task]
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          description: A person's name, a case's summary or a task's title, when it was asked.
+    AskMessage:
+      type: object
+      required: [id, question, status, answer, steps, records, created_at, answered_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        question:
+          type: string
+        status:
+          $ref: "#/components/schemas/AskStatus"
+        answer:
+          type: string
+          description: >-
+            Plain text, empty until answered: paragraphs, and lines starting
+            with `- `. A record it names is `[ref]`, one of `records`.
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/AskStep"
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/AskRecord"
+        created_at:
+          type: string
+          format: date-time
+        answered_at:
+          type: [string, "null"]
+          format: date-time
+    AskConversation:
+      type: object
+      required: [id, messages, can_ask, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/AskMessage"
+        can_ask:
+          type: boolean
+          description: False once it has as many questions as a conversation takes.
+        created_at:
+          type: string
+          format: date-time
+    AskConversationSummary:
+      type: object
+      required: [id, question, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        question:
+          type: string
+          description: The first question.
+        created_at:
+          type: string
+          format: date-time
+    AskConversationPage:
+      type: object
+      required: [enabled, data, page]
+      properties:
+        enabled:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AskConversationSummary"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     AssistantKind:
       type: string
       description: >-
@@ -20161,8 +20422,9 @@ components:
         mailings and posts before they go; `intake` turns an incoming
         message into a person, a case and a drafted reply; `briefing`
         writes the weekly summary; `case_agent` proposes a case's next
-        step, one at a time (decision 0098).
-      enum: [compliance_check, intake, briefing, case_agent]
+        step, one at a time (decision 0098); `ask` answers questions about
+        the workspace's people, cases and tasks (decision 0102).
+      enum: [compliance_check, intake, briefing, case_agent, ask]
     Assistant:
       type: object
       required: [assistant, available, enabled, updated_at]

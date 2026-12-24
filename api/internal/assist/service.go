@@ -30,6 +30,7 @@ const (
 	Intake          Kind = "intake"
 	Briefing        Kind = "briefing"
 	CaseAgentKind   Kind = "case_agent"
+	Ask             Kind = "ask"
 )
 
 // Definition is what Writ knows about an assistant: whether it is built,
@@ -52,6 +53,8 @@ var Assistants = []Definition{
 	{Kind: Intake, Built: true, Read: tenants.CaseRead, Act: tenants.CaseWrite},
 	{Kind: Briefing, Built: true, Read: tenants.AssistManage, Act: tenants.AssistManage},
 	{Kind: CaseAgentKind, Built: true, Read: tenants.CaseRead, Act: tenants.CaseWrite},
+	// Ask Writ makes no suggestions: it answers whoever asks (decision 0102).
+	{Kind: Ask, Built: true, Read: tenants.CaseRead, Act: tenants.CaseRead},
 }
 
 // Lookup returns the assistant named kind.
