@@ -879,7 +879,7 @@
       "memberships": "Qui est membre, de quel type d’adhésion, et quelles adhésions prennent fin ou sont échues.",
       "shifts": "Les quarts de bénévolat : qui est inscrit, qui est venu et les heures données.",
       "petitions": "Des pétitions que l’on signe depuis une page publique, avec confirmation par courriel, et la feuille de noms à remettre.",
-      "ask": "Posez vos questions sur vos personnes, vos dossiers et vos tâches, dans vos mots. Writ cherche et renvoie à chaque fiche; il ne change rien."
+      "ask": "Posez vos questions sur vos personnes, vos dossiers et vos tâches, dans vos mots. Writ cherche et renvoie à chaque fiche; il peut aussi préparer des tâches, des notes aux dossiers et des listes; rien n’est enregistré sans votre accord."
     },
     "preview": {
       "posts": {
@@ -5281,7 +5281,7 @@
         },
         "ask": {
           "title": "Demander à Writ",
-          "what": "Répond aux questions sur les personnes, les dossiers et les tâches de l’espace, pour les propriétaires, les administrateurs et le personnel. Il ne fait que lire, et les questions de chacun restent privées."
+          "what": "Répond aux questions sur les personnes, les dossiers et les tâches de l’espace, pour les propriétaires, les administrateurs et le personnel. Il peut aussi préparer des tâches, des notes aux dossiers et des listes, enregistrées seulement lorsque la personne les approuve. Les questions de chacun restent privées."
         }
       },
       "briefingLink": "Le bilan de cette semaine",
@@ -7429,6 +7429,7 @@
       "plan": {
         "title": "Préparé pour vous",
         "nothingYet": "Rien n’est encore enregistré. Décochez ce que vous ne voulez pas, modifiez au besoin, puis approuvez.",
+        "someDone": "Ce qui est marqué comme fait est enregistré. Le reste attend votre accord.",
         "allDone": "Tout est fait.",
         "over": "Ce plan est trop ancien pour être approuvé. Refaites votre demande.",
         "until": "Vous pouvez l’approuver jusqu’au {day}.",

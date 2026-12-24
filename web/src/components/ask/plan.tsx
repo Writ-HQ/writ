@@ -56,7 +56,7 @@ export function Plan({ plan, conversationId, messageId, setup }: { plan: AskPlan
   return (
     <section aria-label={t("title")} className="rounded-2xl p-4 ring-1 ring-line sm:p-5">
       <h3 className="text-[16px] font-medium">{t("title")}</h3>
-      <p className="mt-0.5 text-[14px] text-muted">{waiting.length === 0 ? t("allDone") : plan.expired ? t("over") : t("nothingYet")}</p>
+      <p className="mt-0.5 text-[14px] text-muted">{waiting.length === 0 ? t("allDone") : plan.expired ? t("over") : t(waiting.length < plan.items.length ? "someDone" : "nothingYet")}</p>
       <ul className="mt-3 divide-y divide-line">
         {plan.items.map((it) => (
           <Item

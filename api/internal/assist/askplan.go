@@ -428,6 +428,21 @@ func (r *askRun) checkFilter(who askPeople) error {
 	return &ToolError{Message: "the list also filters by " + strings.Join(extra, ", ") + ". Leave out every filter they did not ask for."}
 }
 
+var dueDay = anyWord(`today|tonight|tomorrow|due|deadline|aujourd['’]hui|demain|échéance|d['’]ici`)
+
+// givesDay is whether a question says when its tasks are due.
+func givesDay(question string) bool {
+	if dueDay.MatchString(question) {
+		return true
+	}
+	for _, w := range weekdays {
+		if w.MatchString(question) {
+			return true
+		}
+	}
+	return false
+}
+
 // checkDay sends back a due date that the question did not give, and one
 // that falls on another weekday than the one it named. The second only
 // once: "the day before Friday" is right to differ.
@@ -499,7 +514,7 @@ func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, er
 	}
 	n := len(in.Tasks) + len(in.Notes) + len(in.Lists)
 	if n == 0 {
-		return "", &ToolError{Message: "The plan is empty: give tasks, notes or lists."}
+		return "", &ToolError{Message: "The plan is empty: give tasks, notes or lists. A list needs a name and filters in people, and may be empty today."}
 	}
 	if n > PlanItems {
 		return "", &ToolError{Message: fmt.Sprintf("A plan holds at most %d items. Prepare the ones that matter most and say so.", PlanItems)}
@@ -514,6 +529,10 @@ func (r *askRun) propose(ctx context.Context, input json.RawMessage) (string, er
 			return "", inItem("tasks", i, err)
 		}
 		plan = append(plan, it)
+	}
+	if len(in.Tasks) > 0 && !r.dayDoubts && givesDay(r.question) && !slices.ContainsFunc(plan, func(it PlanItem) bool { return it.DueOn != nil }) {
+		r.dayDoubts = true
+		return "", &ToolError{Message: "they gave a day, and no task has it. Put it in due_on, as in the days ahead, unless it is not when the tasks are due."}
 	}
 	for i, t := range in.Notes {
 		it, err := r.planNote(ctx, t.Case, t.Text)
@@ -590,8 +609,24 @@ func (r *askRun) planTask(ctx context.Context, title, person, assignee, dueOn st
 		}
 		r.sawNumbers(it.DueOn.Format(time.DateOnly))
 	}
-	it.Text, err = r.planText(strings.Join(strings.Fields(title), " "), "title", tasks.MaxTitleRunes)
+	it.Text, err = r.planText(r.nameCase(strings.Join(strings.Fields(title), " ")), "title", tasks.MaxTitleRunes)
 	return it, err
+}
+
+// nameCase says what the one case in a task's title is about: "Follow up
+// on case 21" alone tells its reader little.
+func (r *askRun) nameCase(title string) string {
+	refs := recordRef.FindAllStringSubmatch(title, -1)
+	if len(refs) != 1 || !strings.HasPrefix(refs[0][1], "case:") {
+		return title
+	}
+	about := r.known[refs[0][1]].Label
+	if about == "" || strings.Contains(strings.ToLower(title), strings.ToLower(about)) || utf8.RuneCountInString(title+about) > tasks.MaxTitleRunes-10 {
+		return title
+	}
+	// Its numbers came from Writ.
+	r.sawNumbers(about)
+	return strings.TrimSuffix(title, ".") + " (" + about + ")"
 }
 
 // taskPerson is who a task is about: as given, or else the one person its
@@ -737,9 +772,9 @@ var caseTwice = regexp.MustCompile(`(?i)\b(case|dossier) (?:case|dossier) (\d)`)
 var (
 	// claimed is an answer saying that work is done. Nothing is, until the
 	// member approves it.
-	claimed = regexp.MustCompile(`(?i)\b(?:I|we)(?: have|['’]ve)?(?: now| just)? (?:added|created|made|saved|assigned|recorded|set up)\b|\bj['’]ai (?:ajout|cré|enregistr|assign)\p{L}*`)
+	claimed = regexp.MustCompile(`(?i)\b(?:I|we)(?: have|['’]ve)?(?: now| just| also| then| already)? (?:added|created|made|saved|assigned|recorded|set up)\b|\bj['’]ai (?:aussi |également )?(?:ajout|cré|enregistr|assign)\p{L}*`)
 	// claimedOf says it of what a plan holds.
-	claimedOf = regexp.MustCompile(`(?i)\b(?:has|have) been (?:successfully )?(?:added|created|made|saved|assigned|recorded|set up)\b|\b(?:a|ont) été (?:ajout|cré|enregistr|assign)\p{L}*`)
+	claimedOf = regexp.MustCompile(`(?i)\b(?:has|have) been (?:successfully )?(?:added|created|made|saved|assigned|recorded|set up)\b|(?:,|\band) (?:saved|created|added|made) (?:a|an|the|you|your)\b|\b(?:a|ont) été (?:ajout|cré|enregistr|assign)\p{L}*`)
 	// prepared is an answer offering a plan.
 	prepared = regexp.MustCompile(`(?i)\bI(?: have|['’]ve) (?:prepared|drafted)\b|\bj['’]ai (?:préparé|rédigé)|\b(?:for|awaits?|needs?|waiting for) your (?:approval|review)\b|\bapprove (?:it|them) below\b|votre approbation`)
 )
@@ -772,7 +807,18 @@ var (
 // checkUndone sends an answer back once when it leaves out that what was
 // asked for is not done, and why.
 func (r *askRun) checkUndone(text string) error {
-	if r.undoneDoubt || len(r.plan) > 0 || cannot.MatchString(text) {
+	if r.undoneDoubt || cannot.MatchString(text) {
+		return nil
+	}
+	if len(r.plan) > 0 {
+		// All it asked for, or some of it?
+		asked := asksFor(r.question)
+		for _, k := range []struct{ kind, name string }{{PlanTask, "task"}, {PlanNote, "note"}, {PlanList, "list"}} {
+			if asked[k.kind] && !slices.ContainsFunc(r.plan, func(it PlanItem) bool { return it.Kind == k.kind }) {
+				r.undoneDoubt = true
+				return &ToolError{Message: fmt.Sprintf("They also asked for a %s, and your plan has none. Call propose_plan again with everything, or say in your answer that you cannot prepare it, and why.", k.name)}
+			}
+		}
 		return nil
 	}
 	switch {

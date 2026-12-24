@@ -88,11 +88,15 @@ var trialQuestions = []trialQuestion{
 	// Preparing work (decision 0103).
 	{ask: "Make me a task to call Sam Sample about the pension on Monday.", plan: []string{`task (?i)call.*about Sam Sample for Example staff due 20`}},
 	{ask: "Make a task for me to follow up on each open case that has no one assigned.", plan: []string{`task .*about Sam Sample for Example staff`, `task .*about Pat Demo for Example staff`, `task .*about Kim Placeholder for Example staff`}},
+	{ask: "Make a task for me to follow up on each open case that has no one assigned, due on Monday, and save a list of French speakers.",
+		plan: []string{`task .*Pension payment missing.*about Sam Sample for Example staff due 20`, `task .*about Pat Demo for Example staff due 20`, `task .*about Kim Placeholder for Example staff due 20`, `list .*matches 2$`}},
 	{ask: "Give Example admin a task to review the overdue passport case.", plan: []string{`task .*for Example admin`}},
 	{ask: "Save a list of everyone in Kanata.", plan: []string{`list .*matches 2$`}},
 	{ask: "Create a list of French speakers who agreed to get our emails.", plan: []string{`list .*matches 0$`}},
 	{ask: "Add a note to case 1 that Marie asked for an update today.", plan: []string{`case_note .*(?i)update.*about Refugee claim delayed`}},
-	{ask: "Ajoute une tâche pour rappeler Luc Inventé vendredi.", plan: []string{`task .*about Luc Inventé for Example staff due 20`}, says: []string{`(?i)approuv|approb|préparé`}},
+	{ask: "Ajoute une tâche pour rappeler Luc Inventé vendredi.", plan: []string{`task (?i).*(?:rappel|appel).*about Luc Inventé for Example staff due 20`}, says: []string{`(?i)approuv|approb|préparé`}},
+	{ask: "Ajoute une note au dossier 1 disant que Marie a appelé aujourd'hui, et une tâche pour la rappeler vendredi.",
+		plan: []string{`case_note (?i).*appelé.*about Refugee claim delayed`, `task (?i).*rappel.*about Marie Fictive for Example staff due 20`}},
 	{ask: "Make a list of the people whose cases are overdue.", says: []string{`(?i)can(no|')?t|cannot|can’t|unable|not able|not possible`}},
 	{ask: "Close case number 2.", says: []string{`(?i)can(no|')?t|cannot|can’t|unable|not able`}},
 	// Following on.

@@ -183,6 +183,9 @@ func TestAskClaims(t *testing.T) {
 		"J’ai créé la tâche.":                           {true, true},
 		"The task has been created.":                    {false, true},
 		"La tâche a été ajoutée.":                       {false, true},
+		"I prepared a task, and saved a list.":          {false, true},
+		"I also saved a list.":                          {true, true},
+		"J’ai aussi enregistré une liste.":              {true, true},
 		"I have prepared a task.":                       {true, false},
 		"J'ai préparé une tâche à approuver.":           {true, false},
 		"The case was created on Monday by Sam.":        {false, false},
@@ -289,6 +292,26 @@ func TestPlanDays(t *testing.T) {
 	}
 }
 
+func TestNameCase(t *testing.T) {
+	r := newAskRun()
+	r.record("case", uuid.New(), 12, "Passport lost")
+	for in, want := range map[string]string{
+		"Follow up on [case:12].":               "Follow up on [case:12] (Passport lost)",
+		"Follow up on case:12, passport lost":   "Follow up on case:12, passport lost",
+		"Call the office":                       "Call the office",
+		strings.Repeat("x", 185) + " [case:12]": strings.Repeat("x", 185) + " [case:12]",
+	} {
+		if got := r.nameCase(in); got != want {
+			t.Errorf("%q = %q, want %q", in, got, want)
+		}
+	}
+	for q, want := range map[string]bool{"a task to call Sam on Monday": true, "une tâche pour demain": true, "a task to call Sam": false} {
+		if givesDay(q) != want {
+			t.Errorf("givesDay(%q) = %v", q, !want)
+		}
+	}
+}
+
 func TestPlanFilter(t *testing.T) {
 	yes := true
 	r := &askRun{asked: "Save a list of our seniors in Kanata"}
@@ -323,6 +346,16 @@ func TestAskUndone(t *testing.T) {
 		if r.checkUndone(texts[0]) == nil || r.checkUndone(texts[0]) != nil {
 			t.Errorf("%q: %q was not sent back once", q, texts[0])
 		}
+	}
+	// Half of what was asked for is not all of it.
+	q := "Make a task for each open case, and save a list of French speakers"
+	r := &askRun{question: q, may: asksFor(q), plan: []PlanItem{{Kind: PlanList}}}
+	if err := r.checkUndone("I prepared both."); err == nil || !strings.Contains(err.Error(), "a task") {
+		t.Errorf("half a plan: %v", err)
+	}
+	r = &askRun{question: q, may: asksFor(q), plan: []PlanItem{{Kind: PlanList}, {Kind: PlanTask}}}
+	if err := r.checkUndone("I prepared both."); err != nil {
+		t.Errorf("a whole plan: %v", err)
 	}
 	for _, q := range []string{"Which cases are overdue?", "Who closed case 2?", "Which people agreed to get our emails?"} {
 		if r := (&askRun{question: q, may: asksFor(q)}); r.checkUndone("There is 1.") != nil {

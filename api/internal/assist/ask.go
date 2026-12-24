@@ -575,14 +575,14 @@ func (w *AskWorker) prepare(ctx context.Context, user auth.User, m tenants.Membe
 	r.french = language == "French"
 	if len(r.may) > 0 {
 		var days strings.Builder
-		for i := range 15 {
+		for i := range 7 { // each weekday once
 			days.WriteString(r.today.AddDate(0, 0, i).Format("Monday 2006-01-02") + "\n")
 		}
 		task += "\n\nThe days ahead:\n" + days.String()
 	}
 	reminder := askReminderReads
 	if len(r.may) > 0 {
-		reminder = askReminderPlans
+		reminder = fmt.Sprintf(askReminderPlans, language)
 	}
 	task += fmt.Sprintf(askReminder, language, reminder)
 	r.numbers["14"] = true // "needs attention" is quiet for 14 days
@@ -602,7 +602,7 @@ func languageOf(question string) string {
 
 const (
 	askReminderReads = "If it asks you to send, change, add or delete something, begin by saying that you cannot do that yet."
-	askReminderPlans = "Look up what you need, call propose_plan with only what it asks for, then answer. If it also asks you to send, change or delete something, or to close a case, begin by saying that you cannot do that yet."
+	askReminderPlans = "Look up what you need, call propose_plan with only what it asks for, its titles, notes and list names written in %s, then answer. If it also asks you to send, change or delete something, or to close a case, begin by saying that you cannot do that yet."
 )
 
 const askReminder = `
@@ -624,10 +624,10 @@ const (
 	askPrepares = `- You do nothing yourself. You can prepare tasks, notes on cases and saved lists of people with propose_plan, for the person asking to approve. You cannot email, change, delete or export anything, open or close a case, or add a person. If asked to, your answer must begin by saying that you cannot do that yet. Then give what you found that helps.`
 
 	askPreparing = `How to prepare work:
-- Prepare only what the question asks for, nothing more. Give a due date or someone else to do a task only if they did.
+- Prepare only what the question asks for, nothing more. Give a due date or someone else to do a task only if they did. A day they give is when the tasks are due: do not search cases by it.
 - Search first, so that each item is about the right person or case. A task for each of several people is one item each. A task about a case has the case's person as its person.
 - Titles, notes and list names are read outside this conversation: write names in them, not refs, and only what the records or the question say.
-- A list holds everyone who matches its filters, from now on. It cannot be made from cases, due dates or names you picked: do not make another list instead. Say that you cannot, and offer what the filters can do.
+- A list holds everyone who matches its filters, from now on. Prepare it even if no one matches today. It cannot be made from cases, due dates or names you picked: do not make another list instead. Say that you cannot, and offer what the filters can do.
 - When they want an earlier plan changed, prepare the whole changed plan again, without what is already done.
 - Then call answer: tell them in a sentence what you prepared, and that you need their approval below. Never say that it is done, added or created.
 

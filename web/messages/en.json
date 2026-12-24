@@ -879,7 +879,7 @@
       "memberships": "Who is a member, of which kind of membership, and whose membership is ending or has lapsed.",
       "shifts": "Volunteer shifts: who is signed up, who came, and the hours they gave.",
       "petitions": "Petitions people sign from a public page, confirming by email, and the sheet of names to hand in.",
-      "ask": "Ask about your people, cases and tasks in your own words. Writ looks it up and links every record; it changes nothing."
+      "ask": "Ask about your people, cases and tasks in your own words. Writ looks it up and links every record. It can prepare tasks, case notes and lists too; nothing is saved until you approve."
     },
     "preview": {
       "posts": {
@@ -5281,7 +5281,7 @@
         },
         "ask": {
           "title": "Ask Writ",
-          "what": "Answers questions about the workspace’s people, cases and tasks, for owners, admins and staff. It only reads, and each person’s questions are private to them."
+          "what": "Answers questions about the workspace’s people, cases and tasks, for owners, admins and staff. It can also prepare tasks, case notes and lists, which are saved only when that person approves them. Each person’s questions are private to them."
         }
       },
       "briefingLink": "This week’s briefing",
@@ -7429,6 +7429,7 @@
       "plan": {
         "title": "Prepared for you",
         "nothingYet": "Nothing is saved yet. Untick what you don’t want, change what you need, then approve.",
+        "someDone": "What is marked done is saved. The rest waits for your approval.",
         "allDone": "Everything here is done.",
         "over": "This plan is too old to approve. Ask again for a new one.",
         "until": "You can approve it until {day}.",
