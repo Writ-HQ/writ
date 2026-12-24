@@ -230,6 +230,20 @@ func (s *Service) Get(ctx context.Context, user auth.User, m tenants.Membership,
 
 // Create adds a task, for the caller unless it names someone else.
 func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membership, in New) (Task, error) {
+	var out Task
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.CreateTx(ctx, tx, user, m, in)
+		return err
+	})
+	if err != nil {
+		return Task{}, wrap("adding a task", err)
+	}
+	return out, nil
+}
+
+// CreateTx is Create inside the caller's tenant transaction.
+func (s *Service) CreateTx(ctx context.Context, tx pgx.Tx, user auth.User, m tenants.Membership, in New) (Task, error) {
 	if err := allowed(m, tenants.PersonWrite); err != nil {
 		return Task{}, err
 	}
@@ -248,28 +262,20 @@ func (s *Service) Create(ctx context.Context, user auth.User, m tenants.Membersh
 	if in.AssigneeID != nil {
 		assignee = *in.AssigneeID
 	}
-	var out Task
-	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		if err := checkPerson(ctx, tx, in.PersonID); err != nil {
-			return err
-		}
-		if err := checkAssignee(ctx, tx, assignee); err != nil {
-			return err
-		}
-		row, err := tasksdb.New(tx).CreateTask(ctx, tasksdb.CreateTaskParams{
-			Title: title, Notes: notes, PersonID: nullID(in.PersonID), AssigneeID: uuid.NullUUID{UUID: assignee, Valid: true},
-			DueOn: in.DueOn, CreatedBy: uuid.NullUUID{UUID: user.ID, Valid: true},
-		})
-		if err != nil {
-			return err
-		}
-		out, err = loadOne(ctx, tx, row, m.Tenant.Today(s.now()))
-		return err
+	if err := checkPerson(ctx, tx, in.PersonID); err != nil {
+		return Task{}, err
+	}
+	if err := checkAssignee(ctx, tx, assignee); err != nil {
+		return Task{}, err
+	}
+	row, err := tasksdb.New(tx).CreateTask(ctx, tasksdb.CreateTaskParams{
+		Title: title, Notes: notes, PersonID: nullID(in.PersonID), AssigneeID: uuid.NullUUID{UUID: assignee, Valid: true},
+		DueOn: in.DueOn, CreatedBy: uuid.NullUUID{UUID: user.ID, Valid: true},
 	})
 	if err != nil {
-		return Task{}, wrap("adding a task", err)
+		return Task{}, err
 	}
-	return out, nil
+	return loadOne(ctx, tx, row, m.Tenant.Today(s.now()))
 }
 
 // Update changes a task, or marks it done or open again.

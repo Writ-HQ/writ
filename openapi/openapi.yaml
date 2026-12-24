@@ -3228,6 +3228,55 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/tenants/{tenant_id}/ask/{conversation_id}/messages/{message_id}/approve:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/AskConversationId"
+      - name: message_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: approveAskPlan
+      summary: Do items of a plan
+      description: >-
+        Does the items sent, as the caller wrote them, in the plan's order,
+        and answers once they are done or refused. Each is done at most
+        once, however often this is called: an item already done stays as
+        it is. One that fails says why and may be sent again. Items not
+        sent wait. 409 `conflict` once the plan is over (7 days).
+      tags: [assistants]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AskPlanApproval"
+      responses:
+        "200":
+          description: The conversation, with what became of each item.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AskConversation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/tenants/{tenant_id}/suggestions:
     parameters:
       - $ref: "#/components/parameters/TenantId"
@@ -20345,7 +20394,7 @@ components:
           description: A person's name, a case's summary or a task's title, when it was asked.
     AskMessage:
       type: object
-      required: [id, question, status, answer, steps, records, created_at, answered_at]
+      required: [id, question, status, answer, steps, records, plan, created_at, answered_at]
       properties:
         id:
           type: string
@@ -20367,12 +20416,114 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AskRecord"
+        plan:
+          anyOf:
+            - $ref: "#/components/schemas/AskPlan"
+            - type: "null"
         created_at:
           type: string
           format: date-time
         answered_at:
           type: [string, "null"]
           format: date-time
+    AskPlan:
+      type: object
+      description: >-
+        Work prepared with an answer (decision 0103). Nothing in it is done
+        until the caller approves it.
+      required: [items, expires_at, expired]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AskPlanItem"
+        expires_at:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+    AskPlanItem:
+      type: object
+      required: [id, kind, status, text, person_id, case_id, case_number, about, assignee_id, due_on, filter, matches, problem, made_id]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          description: "`task`, a note on a case, or a list of people that updates itself."
+          enum: [task, case_note, list]
+        status:
+          type: string
+          enum: [proposed, done, failed]
+        text:
+          type: string
+          description: The task's title, the note, or the list's name.
+        person_id:
+          type: [string, "null"]
+          format: uuid
+          description: Who a task is about.
+        case_id:
+          type: [string, "null"]
+          format: uuid
+        case_number:
+          type: [integer, "null"]
+          format: int64
+        about:
+          type: string
+          description: The person's name or the case's summary, when it was proposed.
+        assignee_id:
+          type: [string, "null"]
+          format: uuid
+          description: Whose task it is.
+        due_on:
+          type: [string, "null"]
+          format: date
+        filter:
+          anyOf:
+            - $ref: "#/components/schemas/ListFilter"
+            - type: "null"
+        matches:
+          type: [integer, "null"]
+          format: int64
+          description: How many people the list had when it was proposed.
+        problem:
+          type: [string, "null"]
+          enum: [gone, assignee, name_taken, bad_text, null]
+          description: >-
+            Why it failed: the person or case is `gone`, the `assignee` may
+            not take tasks, a list has that name, or the text will not do (`bad_text`).
+        made_id:
+          type: [string, "null"]
+          format: uuid
+          description: The task, note or list it made.
+    AskPlanApproval:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 25
+          items:
+            type: object
+            required: [id, text]
+            properties:
+              id:
+                type: string
+                format: uuid
+              text:
+                type: string
+                minLength: 1
+                maxLength: 10000
+              assignee_id:
+                type: [string, "null"]
+                format: uuid
+                description: For a task. The caller without one.
+              due_on:
+                type: [string, "null"]
+                format: date
+                description: For a task. No due date without one.
     AskConversation:
       type: object
       required: [id, messages, can_ask, created_at]

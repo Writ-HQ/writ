@@ -262,7 +262,7 @@ func newAPIFull(t *testing.T, opts auth.Options, tenantOpts tenants.Options, sto
 			Tenants: tenantService, People: contactService, Cases: caseService,
 		}).WithBriefing(true).WithCaseAgent(assist.CaseAgentServices{
 			Tenants: tenantService, People: contactService, Cases: caseService, Mail: mailboxService,
-		})),
+		}).WithPlans(assist.PlanServices{People: contactService, Cases: caseService, Tasks: taskService})),
 		Platform: platform.NewHandler(db.App, fakeConfirmer{}, inserter(t)).WithAccounts(tenantService, api).WithSystem(platform.System{
 			Providers: []platform.ProviderMode{{Name: oapi.AdminProviderNameFiles, Mode: "folder"}},
 			Jobs:      riverClient(t),

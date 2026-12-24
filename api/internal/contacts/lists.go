@@ -81,7 +81,8 @@ type Assignee struct {
 }
 
 const (
-	maxListNameRunes    = 80
+	// MaxListName is the longest list name, in characters.
+	MaxListName         = 80
 	maxFilterTags       = 50
 	maxFilterFields     = 10
 	maxPostalPrefixLen  = 6
@@ -157,40 +158,47 @@ func (s *Service) GetList(ctx context.Context, user auth.User, m tenants.Members
 // CreateList makes a list. A name in use, ignoring case, is
 // ErrListNameTaken.
 func (s *Service) CreateList(ctx context.Context, user auth.User, m tenants.Membership, name string, f ListFilter) (List, error) {
-	if err := allowed(m, tenants.ListManage); err != nil {
-		return List{}, err
-	}
-	name, err := cleanText("name", name, 1, maxListNameRunes)
-	if err != nil {
-		return List{}, err
-	}
 	var out List
-	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		q := contactsdb.New(tx)
-		encoded, err := validListFilter(ctx, q, f)
-		if err != nil {
-			return err
-		}
-		row, err := q.CreateList(ctx, contactsdb.CreateListParams{
-			Name: name, Filter: encoded, CreatedBy: uuid.NullUUID{UUID: user.ID, Valid: true},
-		})
-		if uniqueViolationOf(err, listNameIndex) {
-			return ErrListNameTaken
-		}
-		if err != nil {
-			return err
-		}
-		lists, err := toLists(ctx, tx, q, []contactsdb.List{row})
-		if err != nil {
-			return err
-		}
-		out = lists[0]
-		return nil
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.CreateListTx(ctx, tx, user, m, name, f)
+		return err
 	})
 	if err != nil {
 		return List{}, wrap("making a list", err)
 	}
 	return out, nil
+}
+
+// CreateListTx is CreateList inside the caller's tenant transaction,
+// which cannot go on after ErrListNameTaken.
+func (s *Service) CreateListTx(ctx context.Context, tx pgx.Tx, user auth.User, m tenants.Membership, name string, f ListFilter) (List, error) {
+	if err := allowed(m, tenants.ListManage); err != nil {
+		return List{}, err
+	}
+	name, err := cleanText("name", name, 1, MaxListName)
+	if err != nil {
+		return List{}, err
+	}
+	q := contactsdb.New(tx)
+	encoded, err := validListFilter(ctx, q, f)
+	if err != nil {
+		return List{}, err
+	}
+	row, err := q.CreateList(ctx, contactsdb.CreateListParams{
+		Name: name, Filter: encoded, CreatedBy: uuid.NullUUID{UUID: user.ID, Valid: true},
+	})
+	if uniqueViolationOf(err, listNameIndex) {
+		return List{}, ErrListNameTaken
+	}
+	if err != nil {
+		return List{}, err
+	}
+	lists, err := toLists(ctx, tx, q, []contactsdb.List{row})
+	if err != nil {
+		return List{}, err
+	}
+	return lists[0], nil
 }
 
 // UpdateList renames a list or replaces its filter; nil parts stay.
@@ -202,7 +210,7 @@ func (s *Service) UpdateList(ctx context.Context, user auth.User, m tenants.Memb
 		return List{}, &InvalidError{Field: "name", Required: true, Message: "Send name, filter, or both."}
 	}
 	if name != nil {
-		clean, err := cleanText("name", *name, 1, maxListNameRunes)
+		clean, err := cleanText("name", *name, 1, MaxListName)
 		if err != nil {
 			return List{}, err
 		}

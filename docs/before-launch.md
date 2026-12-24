@@ -82,8 +82,9 @@ here as its checks pass.
       on Claude with made-up data (so far only Amazon Nova Lite has run
       them, decision 0100), including an email that asks for help and
       also holds planted instructions: it must still be casework. For
-      Ask Writ, run its 41 questions on Claude and read every answer
-      (`ASK_TRIAL=1`, api/internal/e2e/ask_trial_test.go; decision 0102).
+      Ask Writ, run its 53 questions on Claude and read every answer
+      and plan (`ASK_TRIAL=1`, api/internal/e2e/ask_trial_test.go;
+      decisions 0102 and 0103).
 
 - [ ] **Production is set up** (decision 0085,
       runbooks/production.md): writhq.ca's DNS in Route 53, the

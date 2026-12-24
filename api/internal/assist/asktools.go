@@ -69,6 +69,17 @@ type askRun struct {
 	steps  []AskStep
 	save   func(ctx context.Context) error
 	answer string
+	// plan is the work prepared with the answer (askplan.go).
+	plan []PlanItem
+	// may are the kinds of item the question asks for.
+	may map[string]bool
+	// asked is every question of the conversation.
+	asked string
+	// question is the one being answered.
+	question string
+	// dayDoubts, listDoubts and undoneDoubt are doubts already raised, once each.
+	dayDoubts, listDoubts, undoneDoubt bool
+	french                             bool
 }
 
 // step records what was looked at, and shows it to whoever waits.
@@ -108,7 +119,6 @@ func (r *askRun) person(id uuid.UUID, first, last string) map[string]any {
 	return map[string]any{"ref": r.record("person", id, 0, name), "name": name}
 }
 
-// peopleShown is everyone whose record was read, once each.
 // kept are the records stored with the answer: those it names, and the
 // latest others for the next question, up to askKept.
 func (r *askRun) kept() []AskRecord {
@@ -122,6 +132,7 @@ func (r *askRun) kept() []AskRecord {
 	})
 }
 
+// peopleShown is everyone whose record was read, once each.
 func (r *askRun) peopleShown() []uuid.UUID {
 	out := slices.Clone(r.people)
 	slices.SortFunc(out, func(a, b uuid.UUID) int { return slices.Compare(a[:], b[:]) })
@@ -164,7 +175,7 @@ func (r *askRun) tools() []Tool {
 		"has_phone": map[string]any{"type": "boolean"},
 	}
 	day := func(what string) map[string]any { return str(what + ", YYYY-MM-DD, that day included.") }
-	return []Tool{
+	tools := []Tool{
 		{
 			Name: "find_people", Description: "Find people in the workspace. Every filter is optional and they combine.",
 			InputSchema: object(people), Call: r.findPeople,
@@ -209,6 +220,10 @@ func (r *askRun) tools() []Tool {
 			InputSchema: object(map[string]any{"text": str("The answer, naming records by ref in square brackets.")}, "text"), Call: r.give,
 		},
 	}
+	if len(r.may) > 0 {
+		tools = slices.Insert(tools, len(tools)-1, r.planTool(people))
+	}
+	return tools
 }
 
 func enum(values ...string) map[string]any { return map[string]any{"type": "string", "enum": values} }
@@ -236,6 +251,15 @@ type askPeople struct {
 
 // find looks people up, turning the workspace's names into ids.
 func (r *askRun) find(ctx context.Context, in askPeople, show int) (contacts.Found, error) {
+	f, err := r.listFilter(ctx, in)
+	if err != nil {
+		return contacts.Found{}, err
+	}
+	return r.findFilter(ctx, f, in.Search, show)
+}
+
+// listFilter is what is asked of people, but for a name.
+func (r *askRun) listFilter(ctx context.Context, in askPeople) (contacts.ListFilter, error) {
 	f := contacts.ListFilter{Language: in.Language, City: in.City, PostalPrefix: in.PostalPrefix, HasEmail: in.HasEmail, HasPhone: in.HasPhone}
 	for _, name := range in.Tags {
 		if strings.TrimSpace(name) == "" {
@@ -243,7 +267,7 @@ func (r *askRun) find(ctx context.Context, in askPeople, show int) (contacts.Fou
 		}
 		t, err := pick("tag", name, r.tags, func(t contacts.Tag) string { return t.Name })
 		if err != nil {
-			return contacts.Found{}, err
+			return f, err
 		}
 		if !slices.Contains(f.TagIDs, t.ID) {
 			f.TagIDs = append(f.TagIDs, t.ID)
@@ -255,22 +279,26 @@ func (r *askRun) find(ctx context.Context, in askPeople, show int) (contacts.Fou
 	if in.Field != nil && strings.TrimSpace(in.Field.Name) != "" {
 		field, err := pick("custom field", in.Field.Name, r.fields, func(f contacts.Field) string { return f.Label })
 		if err != nil {
-			return contacts.Found{}, err
+			return f, err
 		}
 		value, err := askFieldValue(field.Kind, in.Field.Value)
 		if err != nil {
-			return contacts.Found{}, err
+			return f, err
 		}
 		f.Fields = []contacts.FieldCondition{{FieldID: field.ID, Value: value}}
 	}
 	if strings.TrimSpace(in.Riding) != "" {
 		id, err := r.riding(ctx, in.Riding, in.RidingLevel)
 		if err != nil {
-			return contacts.Found{}, err
+			return f, err
 		}
 		f.DistrictID = &id
 	}
-	found, err := r.svc.People.Find(ctx, r.user, r.m, f, strings.TrimSpace(in.Search), show)
+	return f, nil
+}
+
+func (r *askRun) findFilter(ctx context.Context, f contacts.ListFilter, search string, show int) (contacts.Found, error) {
+	found, err := r.svc.People.Find(ctx, r.user, r.m, f, strings.TrimSpace(search), show)
 	var invalid *contacts.InvalidError
 	if errors.As(err, &invalid) {
 		return contacts.Found{}, &ToolError{Message: "That search cannot be run: " + invalid.Message}
@@ -973,6 +1001,9 @@ func (r *askRun) give(_ context.Context, input json.RawMessage) (string, error) 
 	if err != nil {
 		return "", err
 	}
+	if err := r.checkUndone(text); err != nil {
+		return "", err
+	}
 	r.answer = text
 	return "Answered.", nil
 }
@@ -1014,6 +1045,9 @@ func (r *askRun) check(text string) (string, error) {
 	}
 	if said := promise.FindString(text); said != "" {
 		return "", &ToolError{Message: fmt.Sprintf("You wrote %q, but you cannot send or change anything. Begin by saying that you cannot do that yet, then give what you found.", said)}
+	}
+	if err := r.checkClaims(text); err != nil {
+		return "", err
 	}
 	text = recordRef.ReplaceAllString(text, "[$1]")
 	var refs []string

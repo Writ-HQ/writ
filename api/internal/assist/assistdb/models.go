@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AskConversation struct {
@@ -31,6 +32,30 @@ type AskMessage struct {
 	Steps          json.RawMessage
 	Records        json.RawMessage
 	AnsweredAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type AskPlanItem struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	UserID         uuid.UUID
+	ConversationID uuid.UUID
+	MessageID      uuid.UUID
+	Position       int32
+	Kind           string
+	Text           string
+	PersonID       uuid.NullUUID
+	CaseID         uuid.NullUUID
+	CaseNumber     pgtype.Int8
+	About          string
+	AssigneeID     uuid.NullUUID
+	DueOn          *time.Time
+	Filter         []byte
+	Matches        pgtype.Int8
+	Status         string
+	Problem        *string
+	MadeID         uuid.NullUUID
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }

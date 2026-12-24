@@ -11,6 +11,7 @@ export const knownActions = [
   "api_key.created",
   "api_key.revoked",
   "assistant.asked",
+  "assistant.plan_approved",
   "assistant.turned_off",
   "assistant.turned_on",
   "automatic_message.sent",

@@ -336,6 +336,20 @@ func (s *Service) RestoreCase(ctx context.Context, user auth.User, m tenants.Mem
 
 // AddNote adds a note to a case, which counts as activity on it.
 func (s *Service) AddNote(ctx context.Context, user auth.User, m tenants.Membership, caseID uuid.UUID, body string) (Note, error) {
+	var out Note
+	err := database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.AddNoteTx(ctx, tx, user, m, caseID, body)
+		return err
+	})
+	if err != nil {
+		return Note{}, wrap("adding a note", err)
+	}
+	return out, nil
+}
+
+// AddNoteTx is AddNote inside the caller's tenant transaction.
+func (s *Service) AddNoteTx(ctx context.Context, tx pgx.Tx, user auth.User, m tenants.Membership, caseID uuid.UUID, body string) (Note, error) {
 	if err := allowed(m, tenants.CaseWrite); err != nil {
 		return Note{}, err
 	}
@@ -343,36 +357,28 @@ func (s *Service) AddNote(ctx context.Context, user auth.User, m tenants.Members
 	if err != nil {
 		return Note{}, err
 	}
-	var out Note
-	err = database.WithTenant(ctx, s.db, m.Tenant.ID, user.ID, func(tx pgx.Tx) error {
-		q := casesdb.New(tx)
-		if _, err := q.GetCaseForUpdate(ctx, caseID); err != nil {
-			return notFoundIfNoRows(err)
-		}
-		row, err := q.AddCaseNote(ctx, casesdb.AddCaseNoteParams{CaseID: caseID, AuthorID: nullID(user.ID), Body: body})
-		if err != nil {
-			return err
-		}
-		if err := q.TouchCase(ctx, caseID); err != nil {
-			return err
-		}
-		if err := recordEvent(ctx, q, caseID, user.ID, "note_added", map[string]Change{"note_id": {To: row.ID}}); err != nil {
-			return err
-		}
-		if err := s.changed(ctx, tx, m.Tenant.ID, caseID); err != nil {
-			return err
-		}
-		notes, err := toNotes(ctx, tx, []casesdb.CaseNote{row})
-		if err != nil {
-			return err
-		}
-		out = notes[0]
-		return nil
-	})
-	if err != nil {
-		return Note{}, wrap("adding a note", err)
+	q := casesdb.New(tx)
+	if _, err := q.GetCaseForUpdate(ctx, caseID); err != nil {
+		return Note{}, notFoundIfNoRows(err)
 	}
-	return out, nil
+	row, err := q.AddCaseNote(ctx, casesdb.AddCaseNoteParams{CaseID: caseID, AuthorID: nullID(user.ID), Body: body})
+	if err != nil {
+		return Note{}, err
+	}
+	if err := q.TouchCase(ctx, caseID); err != nil {
+		return Note{}, err
+	}
+	if err := recordEvent(ctx, q, caseID, user.ID, "note_added", map[string]Change{"note_id": {To: row.ID}}); err != nil {
+		return Note{}, err
+	}
+	if err := s.changed(ctx, tx, m.Tenant.ID, caseID); err != nil {
+		return Note{}, err
+	}
+	notes, err := toNotes(ctx, tx, []casesdb.CaseNote{row})
+	if err != nil {
+		return Note{}, err
+	}
+	return notes[0], nil
 }
 
 // ListNotes returns one page of a case's notes, oldest first.

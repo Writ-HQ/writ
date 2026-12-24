@@ -6,18 +6,24 @@ import { z } from "zod";
 
 import { AskBox } from "@/components/ask/ask-box";
 import { Exchange } from "@/components/ask/conversation";
+import type { PlanSetup } from "@/components/ask/plan";
 import { RefreshWhile } from "@/components/app/refresh-while";
 import { LoadError, NoAccess } from "@/components/app/states";
 import { Card } from "@/components/dashboard/kit";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { callApi } from "@/lib/api/call";
-import { answering } from "@/lib/ask/ask";
-import { orProblem } from "@/lib/people/server";
+import { getMe } from "@/lib/api/server";
+import { answering, type AskConversation } from "@/lib/ask/ask";
+import { redirectForProblem } from "@/lib/auth/server";
+import { summarizeFilter, type Words } from "@/lib/lists/lists";
+import { loadFields, loadTags, orProblem } from "@/lib/people/server";
+import { loadListRidings, ridingNames } from "@/lib/places/server";
+import { loadTaskTeam } from "@/lib/tasks/server";
 import { can } from "@/lib/workspace/roles";
 import { requireWorkspace } from "@/lib/workspace/server";
 
-import { askQuestion } from "../actions";
+import { approvePlan, askQuestion } from "../actions";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -25,6 +31,24 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.nav");
   // Never the question: titles end up in browser history.
   return { title: `${t("ask")} | Writ` };
+}
+
+/** What showing plans needs, read only when the conversation has one. */
+async function planSetup(ctx: Parameters<typeof loadTaskTeam>[0], c: AskConversation | null): Promise<PlanSetup> {
+  const items = c?.messages.flatMap((m) => m.plan?.items ?? []) ?? [];
+  if (!items.length) return { approve: approvePlan, team: [], me: "", lists: {} };
+  const kept = items.filter((it) => it.kind === "list" && it.filter);
+  const [me, team, tags, fields, ridings] = await Promise.all([
+    getMe(ctx.session),
+    loadTaskTeam(ctx),
+    kept.length ? loadTags(ctx) : [],
+    kept.length ? loadFields(ctx) : [],
+    kept.some((it) => it.filter?.district_id) ? loadListRidings(ctx) : [],
+  ]);
+  if (!me.ok) redirectForProblem(me.problem, ctx.session, ctx.locale);
+  const words = (await getTranslations("App.lists.describe")) as unknown as Words;
+  const names = { tags, fields, districts: ridingNames(ridings, ctx.locale) };
+  return { approve: approvePlan, team, me: me.data.id, lists: Object.fromEntries(kept.map((it) => [it.id, summarizeFilter(it.filter!, names, words, ctx.locale)])) };
 }
 
 // One of the caller's conversations with Writ (decision 0102); anyone
@@ -44,6 +68,7 @@ export default async function AskConversationPage({ params }: Props) {
   );
   if (!got.ok && got.status === 404) notFound();
   const conversation = orProblem(got, { ...ws, locale });
+  const plans = await planSetup({ ...ws, locale }, conversation);
 
   return (
     <div className="max-w-3xl">
@@ -56,7 +81,7 @@ export default async function AskConversationPage({ params }: Props) {
           <RefreshWhile active={answering(conversation)} everyMs={1500} />
           <div className="mt-6 flex flex-col gap-8">
             {conversation.messages.map((m) => (
-              <Exchange key={m.id} message={m} />
+              <Exchange key={m.id} message={m} conversationId={conversation.id} plans={plans} />
             ))}
           </div>
           <Card className="mt-8">

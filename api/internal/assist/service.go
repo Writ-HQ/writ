@@ -139,6 +139,7 @@ type Service struct {
 	now        func() time.Time
 	intake     IntakeServices
 	caseAgent  CaseAgentServices
+	plans      PlanServices
 	mail       bool
 }
 
