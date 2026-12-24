@@ -36,3 +36,26 @@ export async function askQuestion(locale: string, conversationId: string | null,
   if (result.ok && conversationId !== null) refresh();
   return result;
 }
+
+const approval = z
+  .array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(10000), assignee_id: z.uuid().optional(), due_on: z.iso.date().nullable().optional() }))
+  .min(1)
+  .max(25);
+
+/** Does the items of a plan, as the reader left them (decision 0103). What became of each is on the page. */
+export async function approvePlan(locale: string, conversationId: string, messageId: string, items: unknown): Promise<ActionResult> {
+  const sent = approval.safeParse(items);
+  if (!sent.success || !z.uuid().safeParse(conversationId).success || !z.uuid().safeParse(messageId).success) return badInput;
+  const ctx = await actionWorkspace(locale);
+  if (!ctx) return badInput;
+  if (!can(ctx.current.role, "case.read")) return denied;
+  const got = await callApi(() =>
+    ctx.api.POST("/v1/tenants/{tenant_id}/ask/{conversation_id}/messages/{message_id}/approve", {
+      params: { path: { tenant_id: ctx.current.id, conversation_id: conversationId, message_id: messageId } },
+      body: { items: sent.data },
+    }),
+  );
+  const result = settle(got, ctx.session, ctx.locale, () => null);
+  refresh();
+  return result;
+}

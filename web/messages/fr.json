@@ -4907,6 +4907,7 @@
         "api_key__created": "a créé une clé d’API",
         "api_key__revoked": "a révoqué une clé d’API",
         "assistant__asked": "a sollicité un assistant IA",
+        "assistant__plan_approved": "a approuvé du travail préparé par un assistant IA",
         "assistant__turned_off": "a désactivé un assistant IA",
         "assistant__turned_on": "a activé un assistant IA",
         "webhook__created": "a ajouté un point de terminaison de webhook",
@@ -7394,7 +7395,8 @@
         "waiting": "Quels dossiers sont ouverts depuis le plus longtemps?",
         "unassigned": "Quels dossiers ouverts ne sont confiés à personne?",
         "language": "Combien de francophones ont un dossier ouvert?",
-        "tasks": "Qu’est-ce que j’ai à faire cette semaine?"
+        "tasks": "Qu’est-ce que j’ai à faire cette semaine?",
+        "plan": "Prépare-moi une tâche de suivi pour chacun de mes dossiers en retard."
       },
       "earlier": "Vos questions précédentes",
       "kept": "Conservées 30 jours",
@@ -7423,7 +7425,50 @@
       "whoTurnsOn": "Un propriétaire ou un administrateur peut l’activer dans Paramètres, sous Assistants IA.",
       "notConfigured": "Ce serveur n’est pas encore configuré pour les assistants IA.",
       "loadError": "Vos questions n’ont pas pu être chargées",
-      "loadErrorBody": "Réessayez dans un instant."
+      "loadErrorBody": "Réessayez dans un instant.",
+      "plan": {
+        "title": "Préparé pour vous",
+        "nothingYet": "Rien n’est encore enregistré. Décochez ce que vous ne voulez pas, modifiez au besoin, puis approuvez.",
+        "allDone": "Tout est fait.",
+        "over": "Ce plan est trop ancien pour être approuvé. Refaites votre demande.",
+        "until": "Vous pouvez l’approuver jusqu’au {day}.",
+        "approve": "{count, plural, =0 {Approuver} one {Approuver # élément} other {Approuver # éléments}}",
+        "include": "Inclure : {text}",
+        "change": "Modifier",
+        "close": "Fermer",
+        "done": "Fait",
+        "needed": "Écrivez quelque chose ici, ou décochez cet élément.",
+        "kinds": {
+          "task": "Tâche",
+          "case_note": "Note au dossier",
+          "list": "Liste"
+        },
+        "fields": {
+          "task": "À faire",
+          "case_note": "Texte de la note",
+          "list": "Nom de la liste",
+          "assignee": "Pour",
+          "due": "Échéance"
+        },
+        "for": "Pour {name}",
+        "you": "vous",
+        "me": "Moi",
+        "formerMember": "quelqu’un qui n’est plus dans l’équipe",
+        "due": "Échéance : {day}",
+        "case": "Dossier {number} : {summary}",
+        "matches": "({count, plural, =0 {personne pour l’instant} one {# personne pour l’instant} other {# personnes pour l’instant}})",
+        "open": {
+          "task": "Ouvrir les tâches",
+          "case_note": "Ouvrir le dossier",
+          "list": "Ouvrir la liste"
+        },
+        "problems": {
+          "gone": "Non fait : la personne, le dossier, l’étiquette ou le champ visé n’existe plus.",
+          "assignee": "Non fait : cette personne ne peut pas recevoir de tâches ici. Choisissez quelqu’un d’autre.",
+          "name_taken": "Non fait : une liste porte déjà ce nom. Changez-le et approuvez de nouveau.",
+          "bad_text": "Non fait : le texte est trop long ou contient des caractères non permis. Modifiez-le et approuvez de nouveau."
+        }
+      }
     }
   },
   "GlobalError": {

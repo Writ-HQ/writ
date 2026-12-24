@@ -1,11 +1,12 @@
 import { useTranslations } from "next-intl";
 
 import { Spinner } from "@/components/app/button";
+import { Plan, type PlanSetup } from "@/components/ask/plan";
 import { Link } from "@/i18n/navigation";
 import { blocksOf, caseNumber, recordHref, type AskMessage, type AskRecord, type Piece } from "@/lib/ask/ask";
 
 /** One question and its answer, or how far the answer has got. */
-export function Exchange({ message }: { message: AskMessage }) {
+export function Exchange({ message, conversationId, plans }: { message: AskMessage; conversationId: string; plans: PlanSetup }) {
   const t = useTranslations("App.ask");
   const pending = message.status === "pending";
   return (
@@ -34,6 +35,7 @@ export function Exchange({ message }: { message: AskMessage }) {
           </ul>
         )}
         {message.status === "answered" && <Answer message={message} />}
+        {message.plan && <Plan plan={message.plan} conversationId={conversationId} messageId={message.id} setup={plans} />}
         {message.status === "failed" && <p className="text-[15px]">{t("failed")}</p>}
         {message.status === "over_allowance" && <p className="text-[15px]">{t("overAllowance")}</p>}
       </div>

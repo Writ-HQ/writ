@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { answering, blocksOf, caseNumber, recordHref, type AskConversation, type AskRecord } from "./ask";
+import { answering, approvalOf, blocksOf, caseNumber, draftOf, madeHref, recordHref, sourceHref, type AskConversation, type AskPlanItem, type AskRecord } from "./ask";
 
 const alex: AskRecord = { ref: "person:1", kind: "person", id: "p1", label: "Alex Example" };
 const passport: AskRecord = { ref: "case:12", kind: "case", id: "c12", label: "Passport" };
@@ -38,5 +38,41 @@ describe("answering", () => {
     expect(answering(at("answered", "pending"))).toBe(true);
     expect(answering(at("answered"))).toBe(false);
     expect(answering(at())).toBe(false);
+  });
+});
+
+describe("plans", () => {
+  const item: AskPlanItem = {
+    id: "i1",
+    kind: "task",
+    status: "proposed",
+    text: "Call Alex",
+    person_id: "p1",
+    case_id: null,
+    case_number: null,
+    about: "Alex Example",
+    assignee_id: "u2",
+    due_on: "2026-12-28",
+    filter: null,
+    matches: null,
+    problem: null,
+    made_id: null,
+  };
+  const note: AskPlanItem = { ...item, kind: "case_note", person_id: null, case_id: "c12", case_number: 12, assignee_id: null, due_on: null };
+
+  it("sends a task's assignee and day, and only text for the rest", () => {
+    expect(approvalOf(item, draftOf(item, "me"))).toEqual({ id: "i1", text: "Call Alex", assignee_id: "u2", due_on: "2026-12-28" });
+    expect(approvalOf(item, { text: "Call", assignee_id: "me", due_on: "" })).toEqual({ id: "i1", text: "Call", assignee_id: "me", due_on: null });
+    expect(approvalOf(note, draftOf(note, "me"))).toEqual({ id: "i1", text: "Call Alex" });
+  });
+
+  it("opens what an item is about, and what it made once done", () => {
+    expect(sourceHref(item)).toBe("/app/contacts/p1");
+    expect(sourceHref(note)).toBe("/app/casework/c12");
+    expect(sourceHref({ ...item, person_id: null })).toBeNull();
+    expect(madeHref(item)).toBeNull();
+    expect(madeHref({ ...item, made_id: "t1" })).toBe("/app/tasks?view=all");
+    expect(madeHref({ ...note, made_id: "n1" })).toBe("/app/casework/c12");
+    expect(madeHref({ ...item, kind: "list", made_id: "l1" })).toBe("/app/contacts/lists/l1");
   });
 });

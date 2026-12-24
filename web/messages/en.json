@@ -4907,6 +4907,7 @@
         "api_key__created": "made an API key",
         "api_key__revoked": "revoked an API key",
         "assistant__asked": "asked an AI assistant",
+        "assistant__plan_approved": "approved work an AI assistant prepared",
         "assistant__turned_off": "turned off an AI assistant",
         "assistant__turned_on": "turned on an AI assistant",
         "webhook__created": "added a webhook endpoint",
@@ -7394,7 +7395,8 @@
         "waiting": "Which cases have been open the longest?",
         "unassigned": "Which open cases have no one assigned?",
         "language": "How many French-speaking people have an open case?",
-        "tasks": "What do I have to do this week?"
+        "tasks": "What do I have to do this week?",
+        "plan": "Make a task for me to follow up on each of my overdue cases."
       },
       "earlier": "Your earlier questions",
       "kept": "Kept for 30 days",
@@ -7423,7 +7425,50 @@
       "whoTurnsOn": "An owner or admin can turn it on in Settings, under AI assistants.",
       "notConfigured": "This server is not set up for AI assistants yet.",
       "loadError": "Your questions could not be loaded",
-      "loadErrorBody": "Try again in a moment."
+      "loadErrorBody": "Try again in a moment.",
+      "plan": {
+        "title": "Prepared for you",
+        "nothingYet": "Nothing is saved yet. Untick what you don’t want, change what you need, then approve.",
+        "allDone": "Everything here is done.",
+        "over": "This plan is too old to approve. Ask again for a new one.",
+        "until": "You can approve it until {day}.",
+        "approve": "{count, plural, =0 {Approve} one {Approve # item} other {Approve # items}}",
+        "include": "Include: {text}",
+        "change": "Change",
+        "close": "Close",
+        "done": "Done",
+        "needed": "Write something here, or untick this item.",
+        "kinds": {
+          "task": "Task",
+          "case_note": "Case note",
+          "list": "List"
+        },
+        "fields": {
+          "task": "What to do",
+          "case_note": "Note",
+          "list": "List name",
+          "assignee": "For",
+          "due": "Due on"
+        },
+        "for": "For {name}",
+        "you": "you",
+        "me": "Me",
+        "formerMember": "someone no longer on the team",
+        "due": "Due {day}",
+        "case": "Case {number}: {summary}",
+        "matches": "({count, plural, =0 {no one now} one {# person now} other {# people now}})",
+        "open": {
+          "task": "Open tasks",
+          "case_note": "Open the case",
+          "list": "Open the list"
+        },
+        "problems": {
+          "gone": "Not done: the person, case, tag or field it is about is no longer there.",
+          "assignee": "Not done: that person can’t take tasks here. Choose someone else.",
+          "name_taken": "Not done: a list already has this name. Change it and approve again.",
+          "bad_text": "Not done: the text is too long or has characters that can’t be used. Change it and approve again."
+        }
+      }
     }
   },
   "GlobalError": {
