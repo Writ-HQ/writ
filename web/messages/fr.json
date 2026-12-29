@@ -7548,11 +7548,12 @@
       "signIn": "J’ai déjà un compte",
       "ready": "Votre compte est prêt. Il reste à configurer votre espace de travail.",
       "setUp": "Configurer mon espace de travail",
-      "cannotTitle": "Ce compte ne peut pas créer d’espace de travail",
-      "cannotBody": "L’invitation a peut-être été utilisée ou a expiré, ou elle a été envoyée à une autre adresse. Demandez-en une nouvelle.",
-      "cannotBodyWithEmail": "L’invitation a peut-être été utilisée ou a expiré, ou elle a été envoyée à une autre adresse que {email}. Demandez-en une nouvelle.",
+      "cannotTitle": "Déjà configuré?",
+      "cannotBody": "Si vous avez créé votre espace de travail, ouvrez Writ. Sinon, l’invitation a expiré ou a été envoyée à une autre adresse : demandez-en une nouvelle.",
+      "cannotBodyWithEmail": "Si vous avez créé votre espace de travail, ouvrez Writ. Sinon, l’invitation a expiré ou a été envoyée à une autre adresse que {email} : demandez-en une nouvelle.",
       "noTokenTitle": "Ce lien est incomplet",
-      "noTokenBody": "Ouvrez le lien d’invitation tel que vous l’avez reçu, ou demandez-en un nouveau."
+      "noTokenBody": "Ouvrez le lien d’invitation tel que vous l’avez reçu, ou demandez-en un nouveau.",
+      "open": "Ouvrir Writ"
     }
   },
   "GlobalError": {

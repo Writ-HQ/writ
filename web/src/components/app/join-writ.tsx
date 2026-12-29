@@ -35,7 +35,17 @@ export function JoinWrit({
       </div>
     );
   }
-  if (signedIn) return <Note title={t("cannotTitle")} body={signedIn.email ? t("cannotBodyWithEmail", { email: signedIn.email }) : t("cannotBody")} />;
+  if (signedIn) {
+    // Mostly someone opening the email again once their workspace exists.
+    return (
+      <div className="flex flex-col gap-4">
+        <Note title={t("cannotTitle")} body={signedIn.email ? t("cannotBodyWithEmail", { email: signedIn.email }) : t("cannotBody")} />
+        <Link href="/app" className={primaryButton}>
+          {t("open")}
+        </Link>
+      </div>
+    );
+  }
   if (token === null) return <Note title={t("noTokenTitle")} body={t("noTokenBody")} />;
   return (
     <div className="flex flex-col gap-4">

@@ -7548,11 +7548,12 @@
       "signIn": "I already have an account",
       "ready": "Your account is ready. Next, set up your workspace.",
       "setUp": "Set up my workspace",
-      "cannotTitle": "This account can’t create a workspace",
-      "cannotBody": "The invitation may have been used or have expired, or it was sent to a different address. Ask for a new one.",
-      "cannotBodyWithEmail": "The invitation may have been used or have expired, or it was sent to an address other than {email}. Ask for a new one.",
+      "cannotTitle": "Already set up?",
+      "cannotBody": "If you’ve created your workspace, open Writ. Otherwise the invitation has expired, or it was sent to a different address: ask for a new one.",
+      "cannotBodyWithEmail": "If you’ve created your workspace, open Writ. Otherwise the invitation has expired, or it was sent to an address other than {email}: ask for a new one.",
       "noTokenTitle": "This link is incomplete",
-      "noTokenBody": "Open the invitation link exactly as it was sent to you, or ask for a new one."
+      "noTokenBody": "Open the invitation link exactly as it was sent to you, or ask for a new one.",
+      "open": "Open Writ"
     }
   },
   "GlobalError": {
