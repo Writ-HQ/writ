@@ -6650,7 +6650,8 @@
         "accounts": "Accounts",
         "system": "System",
         "jobs": "Background jobs",
-        "errors": "Errors"
+        "errors": "Errors",
+        "invitations": "Invitations"
       },
       "overview": {
         "loadError": "The counts couldn’t be loaded",
@@ -6697,7 +6698,9 @@
           "job__cancelled": "cancelled the background job {job}",
           "error__resolved": "marked the error {error} resolved",
           "error__ignored": "ignored the error {error}",
-          "error__reopened": "reopened the error {error}"
+          "error__reopened": "reopened the error {error}",
+          "invitation__created": "invited someone to Writ",
+          "invitation__revoked": "took back an invitation to Writ"
         }
       },
       "workspaces": {
@@ -7030,7 +7033,8 @@
             "security_events": "Security events",
             "account_sign_ups": "Account sign-ups",
             "error_events": "Error occurrences",
-            "error_groups": "Errors"
+            "error_groups": "Errors",
+            "workspace_invitations": "Ended invitations to Writ"
           }
         }
       },
@@ -7128,6 +7132,37 @@
         "ignored": "Ignored. It stays ignored even if it happens again.",
         "reopened": "Reopened.",
         "gone": "That error no longer exists."
+      },
+      "invitations": {
+        "description": "Invite people to Writ while sign-up is closed. Each one creates their own account, then sets up one workspace, which they own.",
+        "email": "Email address",
+        "emailInvalid": "Enter one email address, like sam@example.com.",
+        "language": "Language of the email",
+        "languages": {
+          "en": "English",
+          "fr": "French"
+        },
+        "invite": "Send invitation",
+        "invited": "Invited {email}. The email goes out in a moment.",
+        "loadError": "The invitations couldn’t be loaded",
+        "loadErrorBody": "Reload the page to try again.",
+        "none": "Nobody invited yet",
+        "noneBody": "People you invite show here, with whether they’ve set up their workspace.",
+        "states": {
+          "sending": "Sending the email",
+          "sent": "Email sent",
+          "rejected": "The address doesn’t accept email",
+          "used": "Workspace created",
+          "revoked": "Taken back",
+          "expired": "Expired"
+        },
+        "until": "works until {date}",
+        "on": "invited {date}",
+        "revoke": "Take back",
+        "revokeTitle": "Take back the invitation to {email}?",
+        "revokeBody": "The link stops working at once. If they already created an account, they keep it but can’t create a workspace.",
+        "revoked": "Invitation taken back.",
+        "gone": "It’s no longer open: it was used, taken back or has expired."
       }
     },
     "riding": {
@@ -7503,6 +7538,22 @@
         },
         "sentNote": "An email that can’t be delivered from your mailbox is shown on the person’s page, with why."
       }
+    },
+    "join": {
+      "title": "Welcome to Writ",
+      "subtitle": "You’re invited to try it with a workspace of your own.",
+      "footer": "The invitation works only for the address it was sent to.",
+      "start": "Create an account with the email address the invitation was sent to. Then set up your workspace, which takes a few minutes.",
+      "signUp": "Create an account",
+      "signIn": "I already have an account",
+      "ready": "Your account is ready. Next, set up your workspace.",
+      "setUp": "Set up my workspace",
+      "cannotTitle": "Already set up?",
+      "cannotBody": "If you’ve created your workspace, open Writ. Otherwise the invitation has expired, or it was sent to a different address: ask for a new one.",
+      "cannotBodyWithEmail": "If you’ve created your workspace, open Writ. Otherwise the invitation has expired, or it was sent to an address other than {email}: ask for a new one.",
+      "noTokenTitle": "This link is incomplete",
+      "noTokenBody": "Open the invitation link exactly as it was sent to you, or ask for a new one.",
+      "open": "Open Writ"
     }
   },
   "GlobalError": {

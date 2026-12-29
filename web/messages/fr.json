@@ -6650,7 +6650,8 @@
         "accounts": "Comptes",
         "system": "Système",
         "jobs": "Tâches en arrière-plan",
-        "errors": "Erreurs"
+        "errors": "Erreurs",
+        "invitations": "Invitations à Writ"
       },
       "overview": {
         "loadError": "Impossible de charger les chiffres",
@@ -6697,7 +6698,9 @@
           "job__cancelled": "a annulé la tâche en arrière-plan {job}",
           "error__resolved": "a marqué l’erreur {error} comme résolue",
           "error__ignored": "a ignoré l’erreur {error}",
-          "error__reopened": "a rouvert l’erreur {error}"
+          "error__reopened": "a rouvert l’erreur {error}",
+          "invitation__created": "a invité une personne à utiliser Writ",
+          "invitation__revoked": "a retiré une invitation à Writ"
         }
       },
       "workspaces": {
@@ -7030,7 +7033,8 @@
             "security_events": "Événements de sécurité",
             "account_sign_ups": "Créations de compte",
             "error_events": "Occurrences d’erreurs",
-            "error_groups": "Erreurs"
+            "error_groups": "Erreurs",
+            "workspace_invitations": "Invitations à Writ terminées"
           }
         }
       },
@@ -7128,6 +7132,37 @@
         "ignored": "Ignorée. Elle le restera même si elle se reproduit.",
         "reopened": "Rouverte.",
         "gone": "Cette erreur n’existe plus."
+      },
+      "invitations": {
+        "description": "Invitez des personnes à utiliser Writ pendant que les inscriptions sont fermées. Chacune crée son compte, puis configure un espace de travail dont elle est propriétaire.",
+        "email": "Adresse courriel",
+        "emailInvalid": "Entrez une seule adresse courriel, comme sam@example.com.",
+        "language": "Langue du courriel",
+        "languages": {
+          "en": "Anglais",
+          "fr": "Français"
+        },
+        "invite": "Envoyer l’invitation",
+        "invited": "Invitation à {email} créée. Le courriel part dans un instant.",
+        "loadError": "Impossible de charger les invitations",
+        "loadErrorBody": "Rechargez la page pour réessayer.",
+        "none": "Aucune invitation pour l’instant",
+        "noneBody": "Les personnes que vous invitez s’affichent ici, avec l’état de leur espace de travail.",
+        "states": {
+          "sending": "Envoi du courriel en cours",
+          "sent": "Courriel envoyé",
+          "rejected": "L’adresse n’accepte pas les courriels",
+          "used": "Espace de travail créé",
+          "revoked": "Retirée",
+          "expired": "Expirée"
+        },
+        "until": "valide jusqu’au {date}",
+        "on": "invitation du {date}",
+        "revoke": "Retirer",
+        "revokeTitle": "Retirer l’invitation à {email}?",
+        "revokeBody": "Le lien cesse aussitôt de fonctionner. Si la personne a déjà créé un compte, elle le garde, mais ne peut pas créer d’espace de travail.",
+        "revoked": "Invitation retirée.",
+        "gone": "Elle n’est plus valide : elle a été utilisée ou retirée, ou a expiré."
       }
     },
     "riding": {
@@ -7503,6 +7538,22 @@
         },
         "sentNote": "Un courriel que votre boîte ne peut pas envoyer est signalé sur la fiche de la personne, avec la raison."
       }
+    },
+    "join": {
+      "title": "Bienvenue dans Writ",
+      "subtitle": "Une invitation à l’essayer avec votre propre espace de travail.",
+      "footer": "L’invitation ne fonctionne que pour l’adresse à laquelle elle a été envoyée.",
+      "start": "Créez un compte avec l’adresse courriel qui a reçu l’invitation. Configurez ensuite votre espace de travail; cela prend quelques minutes.",
+      "signUp": "Créer un compte",
+      "signIn": "J’ai déjà un compte",
+      "ready": "Votre compte est prêt. Il reste à configurer votre espace de travail.",
+      "setUp": "Configurer mon espace de travail",
+      "cannotTitle": "Déjà configuré?",
+      "cannotBody": "Si vous avez créé votre espace de travail, ouvrez Writ. Sinon, l’invitation a expiré ou a été envoyée à une autre adresse : demandez-en une nouvelle.",
+      "cannotBodyWithEmail": "Si vous avez créé votre espace de travail, ouvrez Writ. Sinon, l’invitation a expiré ou a été envoyée à une autre adresse que {email} : demandez-en une nouvelle.",
+      "noTokenTitle": "Ce lien est incomplet",
+      "noTokenBody": "Ouvrez le lien d’invitation tel que vous l’avez reçu, ou demandez-en un nouveau.",
+      "open": "Ouvrir Writ"
     }
   },
   "GlobalError": {

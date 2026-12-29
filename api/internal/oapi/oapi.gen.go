@@ -113,17 +113,20 @@ func (e AdminAccountWorkspaceStatus) Valid() bool {
 
 // Defines values for AdminActivityTargetType.
 const (
-	AdminActivityTargetTypeError   AdminActivityTargetType = "error"
-	AdminActivityTargetTypeJob     AdminActivityTargetType = "job"
-	AdminActivityTargetTypeMailing AdminActivityTargetType = "mailing"
-	AdminActivityTargetTypeTenant  AdminActivityTargetType = "tenant"
-	AdminActivityTargetTypeUser    AdminActivityTargetType = "user"
+	AdminActivityTargetTypeError      AdminActivityTargetType = "error"
+	AdminActivityTargetTypeInvitation AdminActivityTargetType = "invitation"
+	AdminActivityTargetTypeJob        AdminActivityTargetType = "job"
+	AdminActivityTargetTypeMailing    AdminActivityTargetType = "mailing"
+	AdminActivityTargetTypeTenant     AdminActivityTargetType = "tenant"
+	AdminActivityTargetTypeUser       AdminActivityTargetType = "user"
 )
 
 // Valid indicates whether the value is a known member of the AdminActivityTargetType enum.
 func (e AdminActivityTargetType) Valid() bool {
 	switch e {
 	case AdminActivityTargetTypeError:
+		return true
+	case AdminActivityTargetTypeInvitation:
 		return true
 	case AdminActivityTargetTypeJob:
 		return true
@@ -192,6 +195,87 @@ func (e AdminErrorStatus) Valid() bool {
 	case AdminErrorStatusOpen:
 		return true
 	case AdminErrorStatusResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminInvitationEmailStatus.
+const (
+	AdminInvitationEmailStatusRejected AdminInvitationEmailStatus = "rejected"
+	AdminInvitationEmailStatusSending  AdminInvitationEmailStatus = "sending"
+	AdminInvitationEmailStatusSent     AdminInvitationEmailStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the AdminInvitationEmailStatus enum.
+func (e AdminInvitationEmailStatus) Valid() bool {
+	switch e {
+	case AdminInvitationEmailStatusRejected:
+		return true
+	case AdminInvitationEmailStatusSending:
+		return true
+	case AdminInvitationEmailStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminInvitationLanguage.
+const (
+	AdminInvitationLanguageEn AdminInvitationLanguage = "en"
+	AdminInvitationLanguageFr AdminInvitationLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the AdminInvitationLanguage enum.
+func (e AdminInvitationLanguage) Valid() bool {
+	switch e {
+	case AdminInvitationLanguageEn:
+		return true
+	case AdminInvitationLanguageFr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminInvitationStatus.
+const (
+	AdminInvitationStatusExpired AdminInvitationStatus = "expired"
+	AdminInvitationStatusOpen    AdminInvitationStatus = "open"
+	AdminInvitationStatusRevoked AdminInvitationStatus = "revoked"
+	AdminInvitationStatusUsed    AdminInvitationStatus = "used"
+)
+
+// Valid indicates whether the value is a known member of the AdminInvitationStatus enum.
+func (e AdminInvitationStatus) Valid() bool {
+	switch e {
+	case AdminInvitationStatusExpired:
+		return true
+	case AdminInvitationStatusOpen:
+		return true
+	case AdminInvitationStatusRevoked:
+		return true
+	case AdminInvitationStatusUsed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminInvitationCreateLanguage.
+const (
+	AdminInvitationCreateLanguageEn AdminInvitationCreateLanguage = "en"
+	AdminInvitationCreateLanguageFr AdminInvitationCreateLanguage = "fr"
+)
+
+// Valid indicates whether the value is a known member of the AdminInvitationCreateLanguage enum.
+func (e AdminInvitationCreateLanguage) Valid() bool {
+	switch e {
+	case AdminInvitationCreateLanguageEn:
+		return true
+	case AdminInvitationCreateLanguageFr:
 		return true
 	default:
 		return false
@@ -4985,7 +5069,7 @@ type AdminAccountWorkspaceStatus string
 
 // AdminActivity One action a platform administrator took.
 type AdminActivity struct {
-	// Action What happened, as `entity.verb`, such as `account.locked`, `account.unlocked`, `workspace.billing_set`, `mailing.review_approved`, `mailing.review_refused`, `job.retried`, `job.cancelled`, `error.resolved`, `error.ignored` or `error.reopened`. New actions are added over time.
+	// Action What happened, as `entity.verb`, such as `account.locked`, `account.unlocked`, `workspace.billing_set`, `mailing.review_approved`, `mailing.review_refused`, `job.retried`, `job.cancelled`, `error.resolved`, `error.ignored`, `error.reopened`, `invitation.created` or `invitation.revoked`. New actions are added over time.
 	Action string `json:"action"`
 
 	// Actor An account, as platform administrators see it.
@@ -5115,6 +5199,52 @@ type AdminErrorService string
 
 // AdminErrorStatus defines model for AdminErrorStatus.
 type AdminErrorStatus string
+
+// AdminInvitation An invitation to create an account and a workspace.
+type AdminInvitation struct {
+	CreatedAt time.Time `json:"created_at"`
+	Email     string    `json:"email"`
+
+	// EmailStatus `rejected` when the address does not take email.
+	EmailStatus AdminInvitationEmailStatus `json:"email_status"`
+	ExpiresAt   time.Time                  `json:"expires_at"`
+	Id          openapi_types.UUID         `json:"id"`
+	Language    AdminInvitationLanguage    `json:"language"`
+
+	// Status `used` once it has made a workspace.
+	Status AdminInvitationStatus `json:"status"`
+
+	// Workspace The workspace it made, if any.
+	Workspace *AdminWorkspaceName `json:"workspace,omitempty"`
+}
+
+// AdminInvitationEmailStatus `rejected` when the address does not take email.
+type AdminInvitationEmailStatus string
+
+// AdminInvitationLanguage defines model for AdminInvitation.Language.
+type AdminInvitationLanguage string
+
+// AdminInvitationStatus `used` once it has made a workspace.
+type AdminInvitationStatus string
+
+// AdminInvitationCreate defines model for AdminInvitationCreate.
+type AdminInvitationCreate struct {
+	Email string `json:"email"`
+
+	// Language The language of the email.
+	Language AdminInvitationCreateLanguage `json:"language"`
+}
+
+// AdminInvitationCreateLanguage The language of the email.
+type AdminInvitationCreateLanguage string
+
+// AdminInvitationPage defines model for AdminInvitationPage.
+type AdminInvitationPage struct {
+	Data []AdminInvitation `json:"data"`
+
+	// Page Pagination state returned as `page` by every list endpoint.
+	Page PageInfo `json:"page"`
+}
 
 // AdminJob A background job. Never its arguments or errors.
 type AdminJob struct {
@@ -6777,7 +6907,7 @@ type CurrentUser struct {
 	// Avatar The face the user chose (`PUT /v1/me/avatar`), such as `profiles/flower-bob`; `null` for the one the web app picks from their id (decision 0073).
 	Avatar *string `json:"avatar"`
 
-	// CanCreateWorkspace Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service who has a verified email address (`email` is not null) and has created fewer than three in the last 24 hours (decision 0067).
+	// CanCreateWorkspace Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service who has a verified email address (`email` is not null) and has created fewer than three in the last 24 hours (decision 0067), or anyone whose verified address has an open invitation to Writ (decision 0105).
 	CanCreateWorkspace bool `json:"can_create_workspace"`
 
 	// DisplayName May be empty.
@@ -11076,6 +11206,15 @@ type ListAdminErrorsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListAdminInvitationsParams defines parameters for ListAdminInvitations.
+type ListAdminInvitationsParams struct {
+	// Cursor Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of items to return.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListAdminJobsParams defines parameters for ListAdminJobs.
 type ListAdminJobsParams struct {
 	State *AdminJobState `form:"state,omitempty" json:"state,omitempty"`
@@ -11982,6 +12121,9 @@ type LockAdminAccountJSONRequestBody = AdminAccountAction
 // UnlockAdminAccountJSONRequestBody defines body for UnlockAdminAccount for application/json ContentType.
 type UnlockAdminAccountJSONRequestBody = AdminAccountAction
 
+// CreateAdminInvitationJSONRequestBody defines body for CreateAdminInvitation for application/json ContentType.
+type CreateAdminInvitationJSONRequestBody = AdminInvitationCreate
+
 // ApproveMailingReviewJSONRequestBody defines body for ApproveMailingReview for application/json ContentType.
 type ApproveMailingReviewJSONRequestBody = MailingReviewDecision
 
@@ -12467,6 +12609,15 @@ type ServerInterface interface {
 	// ResolveAdminError Mark an error resolved
 	// (POST /v1/admin/errors/{error_id}/resolve)
 	ResolveAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId)
+	// ListAdminInvitations Who was invited to Writ
+	// (GET /v1/admin/invitations)
+	ListAdminInvitations(w http.ResponseWriter, r *http.Request, params ListAdminInvitationsParams)
+	// CreateAdminInvitation Invite someone to Writ
+	// (POST /v1/admin/invitations)
+	CreateAdminInvitation(w http.ResponseWriter, r *http.Request)
+	// RevokeAdminInvitation Take back an invitation to Writ
+	// (POST /v1/admin/invitations/{admin_invitation_id}/revoke)
+	RevokeAdminInvitation(w http.ResponseWriter, r *http.Request, adminInvitationId openapi_types.UUID)
 	// ListAdminJobs Background jobs
 	// (GET /v1/admin/jobs)
 	ListAdminJobs(w http.ResponseWriter, r *http.Request, params ListAdminJobsParams)
@@ -13610,6 +13761,24 @@ func (_ Unimplemented) ReopenAdminError(w http.ResponseWriter, r *http.Request, 
 // ResolveAdminError Mark an error resolved
 // (POST /v1/admin/errors/{error_id}/resolve)
 func (_ Unimplemented) ResolveAdminError(w http.ResponseWriter, r *http.Request, errorId ErrorId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAdminInvitations Who was invited to Writ
+// (GET /v1/admin/invitations)
+func (_ Unimplemented) ListAdminInvitations(w http.ResponseWriter, r *http.Request, params ListAdminInvitationsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateAdminInvitation Invite someone to Writ
+// (POST /v1/admin/invitations)
+func (_ Unimplemented) CreateAdminInvitation(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevokeAdminInvitation Take back an invitation to Writ
+// (POST /v1/admin/invitations/{admin_invitation_id}/revoke)
+func (_ Unimplemented) RevokeAdminInvitation(w http.ResponseWriter, r *http.Request, adminInvitationId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -16196,6 +16365,92 @@ func (siw *ServerInterfaceWrapper) ResolveAdminError(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ResolveAdminError(w, r, errorId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAdminInvitations operation middleware
+func (siw *ServerInterfaceWrapper) ListAdminInvitations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAdminInvitationsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAdminInvitations(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAdminInvitation operation middleware
+func (siw *ServerInterfaceWrapper) CreateAdminInvitation(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAdminInvitation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeAdminInvitation operation middleware
+func (siw *ServerInterfaceWrapper) RevokeAdminInvitation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "admin_invitation_id" -------------
+	var adminInvitationId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "admin_invitation_id", chi.URLParam(r, "admin_invitation_id"), &adminInvitationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "admin_invitation_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeAdminInvitation(w, r, adminInvitationId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30652,6 +30907,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/admin/workspaces/{workspace_id}/unsuspend", wrapper.UnsuspendWorkspace)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/invitations", wrapper.ListAdminInvitations)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/invitations", wrapper.CreateAdminInvitation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/invitations/{admin_invitation_id}/revoke", wrapper.RevokeAdminInvitation)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/admin/accounts", wrapper.ListAdminAccounts)
 	})
 	r.Group(func(r chi.Router) {
@@ -32353,6 +32617,304 @@ func (response ResolveAdminError500JSONResponse) VisitResolveAdminErrorResponse(
 type ResolveAdminError503JSONResponse struct{ ServiceUnavailableJSONResponse }
 
 func (response ResolveAdminError503JSONResponse) VisitResolveAdminErrorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminInvitationsRequestObject struct {
+	Params ListAdminInvitationsParams
+}
+
+type ListAdminInvitationsResponseObject interface {
+	VisitListAdminInvitationsResponse(w http.ResponseWriter) error
+}
+
+type ListAdminInvitations200JSONResponse AdminInvitationPage
+
+func (response ListAdminInvitations200JSONResponse) VisitListAdminInvitationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminInvitations400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListAdminInvitations400JSONResponse) VisitListAdminInvitationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminInvitations401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListAdminInvitations401JSONResponse) VisitListAdminInvitationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminInvitations403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response ListAdminInvitations403JSONResponse) VisitListAdminInvitationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminInvitations500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListAdminInvitations500JSONResponse) VisitListAdminInvitationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAdminInvitations503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response ListAdminInvitations503JSONResponse) VisitListAdminInvitationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminInvitationRequestObject struct {
+	Body *CreateAdminInvitationJSONRequestBody
+}
+
+type CreateAdminInvitationResponseObject interface {
+	VisitCreateAdminInvitationResponse(w http.ResponseWriter) error
+}
+
+type CreateAdminInvitation201JSONResponse AdminInvitation
+
+func (response CreateAdminInvitation201JSONResponse) VisitCreateAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminInvitation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateAdminInvitation400JSONResponse) VisitCreateAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminInvitation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateAdminInvitation401JSONResponse) VisitCreateAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminInvitation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response CreateAdminInvitation403JSONResponse) VisitCreateAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminInvitation422JSONResponse struct{ ValidationFailedJSONResponse }
+
+func (response CreateAdminInvitation422JSONResponse) VisitCreateAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminInvitation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response CreateAdminInvitation500JSONResponse) VisitCreateAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAdminInvitation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response CreateAdminInvitation503JSONResponse) VisitCreateAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeAdminInvitationRequestObject struct {
+	AdminInvitationId openapi_types.UUID `json:"admin_invitation_id"`
+}
+
+type RevokeAdminInvitationResponseObject interface {
+	VisitRevokeAdminInvitationResponse(w http.ResponseWriter) error
+}
+
+type RevokeAdminInvitation204Response struct {
+}
+
+func (response RevokeAdminInvitation204Response) VisitRevokeAdminInvitationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeAdminInvitation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RevokeAdminInvitation400JSONResponse) VisitRevokeAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeAdminInvitation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RevokeAdminInvitation401JSONResponse) VisitRevokeAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeAdminInvitation403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response RevokeAdminInvitation403JSONResponse) VisitRevokeAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeAdminInvitation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RevokeAdminInvitation404JSONResponse) VisitRevokeAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeAdminInvitation500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response RevokeAdminInvitation500JSONResponse) VisitRevokeAdminInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeAdminInvitation503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response RevokeAdminInvitation503JSONResponse) VisitRevokeAdminInvitationResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -70668,6 +71230,15 @@ type StrictServerInterface interface {
 	// ResolveAdminError Mark an error resolved
 	// (POST /v1/admin/errors/{error_id}/resolve)
 	ResolveAdminError(ctx context.Context, request ResolveAdminErrorRequestObject) (ResolveAdminErrorResponseObject, error)
+	// ListAdminInvitations Who was invited to Writ
+	// (GET /v1/admin/invitations)
+	ListAdminInvitations(ctx context.Context, request ListAdminInvitationsRequestObject) (ListAdminInvitationsResponseObject, error)
+	// CreateAdminInvitation Invite someone to Writ
+	// (POST /v1/admin/invitations)
+	CreateAdminInvitation(ctx context.Context, request CreateAdminInvitationRequestObject) (CreateAdminInvitationResponseObject, error)
+	// RevokeAdminInvitation Take back an invitation to Writ
+	// (POST /v1/admin/invitations/{admin_invitation_id}/revoke)
+	RevokeAdminInvitation(ctx context.Context, request RevokeAdminInvitationRequestObject) (RevokeAdminInvitationResponseObject, error)
 	// ListAdminJobs Background jobs
 	// (GET /v1/admin/jobs)
 	ListAdminJobs(ctx context.Context, request ListAdminJobsRequestObject) (ListAdminJobsResponseObject, error)
@@ -72214,6 +72785,89 @@ func (sh *strictHandler) ResolveAdminError(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ResolveAdminErrorResponseObject); ok {
 		if err := validResponse.VisitResolveAdminErrorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAdminInvitations operation middleware
+func (sh *strictHandler) ListAdminInvitations(w http.ResponseWriter, r *http.Request, params ListAdminInvitationsParams) {
+	var request ListAdminInvitationsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAdminInvitations(ctx, request.(ListAdminInvitationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAdminInvitations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAdminInvitationsResponseObject); ok {
+		if err := validResponse.VisitListAdminInvitationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAdminInvitation operation middleware
+func (sh *strictHandler) CreateAdminInvitation(w http.ResponseWriter, r *http.Request) {
+	var request CreateAdminInvitationRequestObject
+
+	var body CreateAdminInvitationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateAdminInvitation(ctx, request.(CreateAdminInvitationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAdminInvitation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAdminInvitationResponseObject); ok {
+		if err := validResponse.VisitCreateAdminInvitationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeAdminInvitation operation middleware
+func (sh *strictHandler) RevokeAdminInvitation(w http.ResponseWriter, r *http.Request, adminInvitationId openapi_types.UUID) {
+	var request RevokeAdminInvitationRequestObject
+
+	request.AdminInvitationId = adminInvitationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeAdminInvitation(ctx, request.(RevokeAdminInvitationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeAdminInvitation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeAdminInvitationResponseObject); ok {
+		if err := validResponse.VisitRevokeAdminInvitationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

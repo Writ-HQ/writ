@@ -78,6 +78,7 @@ func startMailWorker(t *testing.T) *outbox {
 	river.AddWorker(workers, &gatherings.CancelledWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &gatherings.RemindersWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.InvitationWorker{DB: db.App, Mailer: box.mailer()})
+	river.AddWorker(workers, &messaging.WorkspaceInvitationWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.ReviewNoticeWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.WelcomeWorker{DB: db.App, Mailer: box.mailer()})
 	river.AddWorker(workers, &messaging.DomainPrepareWorker{DomainWorkers: domainWorkers()})

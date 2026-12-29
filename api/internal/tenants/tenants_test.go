@@ -181,11 +181,19 @@ func TestCanCreate(t *testing.T) {
 	member, admin := auth.User{ID: uuid.New()}, auth.User{ID: uuid.New(), PlatformAdmin: true}
 
 	restricted := NewService(nil, Options{})
-	if restricted.CanCreate(member) || !restricted.CanCreate(admin) {
+	can := func(s *Service, user auth.User) bool {
+		t.Helper()
+		may, err := s.CanCreate(t.Context(), user)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return may
+	}
+	if can(restricted, member) || !can(restricted, admin) {
 		t.Error("without self-service, only a platform admin may create a tenant")
 	}
 	open := NewService(nil, Options{SelfServe: true})
-	if !open.CanCreate(member) || !open.CanCreate(admin) {
+	if !can(open, member) || !can(open, admin) {
 		t.Error("with self-service, anyone signed in may create a tenant")
 	}
 }

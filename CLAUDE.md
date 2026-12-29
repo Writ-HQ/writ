@@ -940,6 +940,11 @@ the overview counts new and open errors. Every 15 minutes the worker
 since resolved (job errtrack.alert, through take_error_alerts, which
 marks them told; ignored errors never). Browser errors stay
 Sentry-only.
+Invitations to Writ are in (decision 0105; admin panel -> Invitations;
+/v1/admin/invitations; table workspace_invitations): while sign-up is
+closed a platform admin invites an address, the worker emails a link
+(job workspace_invitation.email, page /join#token, 14 days), and that
+address may create an account and one workspace, never a campaign.
 Error reporting is in (package errreport; Sentry's SDKs behind
 errreport.Reporter in Go and /web/src/lib/sentry): panics, the errors
 behind 500s, jobs' final failures and the web app's server and browser

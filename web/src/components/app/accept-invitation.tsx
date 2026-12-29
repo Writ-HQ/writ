@@ -7,35 +7,13 @@ import { primaryButton, secondaryButton } from "@/components/auth/styles";
 import type { InvitationSummary } from "@/app/[locale]/invite/actions";
 import { errorText } from "@/lib/actions/errors";
 import type { ActionResult } from "@/lib/actions/result";
-import { forgetInvitation, keepInvitation, keptInvitation } from "@/lib/workspace/invitation";
-import { tokenFromHash } from "@/lib/workspace/team";
+import { forgetTaken, takeInvitation } from "@/lib/workspace/invitation";
 
 import { Button } from "./button";
 
 type Checked = { token: string; result: ActionResult<InvitationSummary> };
 
 const noSubscription = () => () => {};
-
-/** The token this page load took from a fragment, in case storage is refused. */
-let taken: string | null = null;
-
-/** Reads the token from the link's fragment (then removes it from the address bar) or from this tab's storage. */
-function takeToken(): string | null {
-  const fromHash = tokenFromHash(window.location.hash);
-  if (fromHash) {
-    taken = fromHash;
-    // Where storage is refused, the token still works for this page.
-    keepInvitation(fromHash);
-    history.replaceState(null, "", window.location.pathname + window.location.search);
-    return fromHash;
-  }
-  return taken ?? keptInvitation();
-}
-
-function forgetToken() {
-  taken = null;
-  forgetInvitation();
-}
 
 export function AcceptInvitation({
   signedIn,
@@ -62,7 +40,7 @@ export function AcceptInvitation({
   // The token is read in the browser only: undefined while rendering on
   // the server, then the token or null. Reading it is idempotent (the
   // fragment moves to this tab's storage), so it is safe as a snapshot.
-  const token = useSyncExternalStore(noSubscription, takeToken, () => undefined);
+  const token = useSyncExternalStore(noSubscription, takeInvitation, () => undefined);
   const [checked, setChecked] = useState<Checked | null>(null);
   const [accepting, startAccept] = useTransition();
   const [acceptError, setAcceptError] = useState<string | null>(null);
@@ -122,9 +100,9 @@ export function AcceptInvitation({
         const result = await accept(locale, token);
         // On success the action redirects into the workspace.
         if (!result.ok) setAcceptError(result.error === "not_found" ? t("notFoundBody") : errorText(te, result.error));
-        else forgetToken();
+        else forgetTaken();
       } catch (e) {
-        forgetToken();
+        forgetTaken();
         throw e;
       }
     });

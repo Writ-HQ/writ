@@ -301,6 +301,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	river.AddWorker(workers, &gatherings.RemindersWorker{DB: pool, Mailer: mailer})
 	invitations := &messaging.InvitationWorker{DB: pool, Mailer: mailer}
 	river.AddWorker(workers, invitations)
+	river.AddWorker(workers, &messaging.WorkspaceInvitationWorker{DB: pool, Mailer: mailer})
 	river.AddWorker(workers, &messaging.MailboxNoticeWorker{DB: pool, Mailer: mailer})
 	domains := &messaging.DomainWorkers{DB: pool, Identities: identities}
 	river.AddWorker(workers, &messaging.DomainPrepareWorker{DomainWorkers: domains})

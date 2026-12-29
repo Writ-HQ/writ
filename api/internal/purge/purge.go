@@ -311,6 +311,8 @@ type Purged struct {
 	// AccountSignUps are accounts being created, or that were, whose
 	// emailed code has run out (decision 0069).
 	AccountSignUps int64
+	// WorkspaceInvitations are invitations to Writ itself that ended.
+	WorkspaceInvitations int64
 	// ErrorEvents are occurrences of errors older than errtrack.Kept, and
 	// ErrorGroups the errors left with none (decision 0080).
 	ErrorEvents int64
@@ -377,6 +379,9 @@ func Retention(ctx context.Context, db database.Beginner, store files.Store, now
 			return err
 		}
 		if out.AccountSignUps, err = signin.PurgeSignUps(ctx, tx, now); err != nil {
+			return err
+		}
+		if out.WorkspaceInvitations, err = tenants.PurgeWorkspaceInvitations(ctx, tx, now.Add(-p.Deleted)); err != nil {
 			return err
 		}
 		out.ErrorEvents, out.ErrorGroups, err = errtrack.Purge(ctx, tx, now.Add(-errtrack.Kept))

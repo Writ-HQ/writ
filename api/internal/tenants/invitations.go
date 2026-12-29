@@ -396,7 +396,7 @@ func (s *Service) findInvitation(ctx context.Context, user auth.User, token stri
 }
 
 // Invited reports whether the token is of an invitation to this address
-// that can be accepted, for someone who has no account yet (decision
+// that can be accepted, to a team or to Writ itself (decision 0105), for someone who has no account yet (decision
 // 0069). It does not say why not.
 func (s *Service) Invited(ctx context.Context, token, email string) (bool, error) {
 	hash, ok := hashInvitationToken(token)
@@ -410,7 +410,7 @@ func (s *Service) Invited(ctx context.Context, token, email string) (bool, error
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		return s.invitedToWrit(ctx, hash, email)
 	}
 	if err != nil {
 		return false, fmt.Errorf("tenants: finding an invitation: %w", err)

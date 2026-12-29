@@ -32,3 +32,27 @@ export function forgetInvitation(store: () => Store = () => sessionStorage): voi
     // Nothing kept.
   }
 }
+
+/** The token this page load took from a fragment, in case storage is refused. */
+let taken: string | null = null;
+
+/**
+ * Reads the token from the link's fragment (then removes it from the
+ * address bar) or from this tab's storage. Reading again gives the same.
+ */
+export function takeInvitation(): string | null {
+  const fromHash = tokenFromHash(window.location.hash);
+  if (fromHash) {
+    taken = fromHash;
+    // Where storage is refused, the token still works for this page.
+    keepInvitation(fromHash);
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    return fromHash;
+  }
+  return taken ?? keptInvitation();
+}
+
+export function forgetTaken(): void {
+  taken = null;
+  forgetInvitation();
+}

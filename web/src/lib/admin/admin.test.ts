@@ -197,6 +197,7 @@ describe("system health", () => {
   });
 
   it("finds the system and jobs tabs", () => {
+    expect(activeAdminTab("/app/admin/invitations")).toBe("invitations");
     expect(activeAdminTab("/app/admin/system")).toBe("system");
     expect(activeAdminTab("/app/admin/jobs")).toBe("jobs");
     expect(activeAdminTab("/app/admin/errors/01a26b66-0aa1-77d5-aae4-7186dc030c87")).toBe("errors");

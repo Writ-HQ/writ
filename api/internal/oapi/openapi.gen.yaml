@@ -215,7 +215,8 @@ paths:
       summary: Create a tenant
       description: >-
         Creates a tenant and makes the caller its owner. Unless the
-        deployment allows self-service, only platform administrators may do
+        deployment allows self-service, only platform administrators, and
+        someone invited to Writ, once per invitation (decision 0105), may do
         this; anyone else gets `403`. The slug is generated and always
         unique, so this request never reports a conflict with another
         tenant. The kind is required and can never be changed afterwards.
@@ -12607,6 +12608,106 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/invitations:
+    get:
+      operationId: listAdminInvitations
+      summary: Who was invited to Writ
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0105). Invitations to create an account and a workspace
+        while sign-up is closed, newest first, with what became of each.
+        Not invitations to a workspace's team, which are its own.
+      tags: [platform]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of invitations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminInvitationPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createAdminInvitation
+      summary: Invite someone to Writ
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0105). Emails the address a link, in the language given.
+        Its owner may then create an account, with that address only, and
+        one workspace of any kind but a campaign, which they own. The
+        invitation lasts 14 days and ends once it has made a workspace.
+        Inviting an address again replaces its open invitation, and the
+        old link stops working. `503 provider_not_configured` on a server
+        that sends no email.
+      tags: [platform]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminInvitationCreate"
+      responses:
+        "201":
+          description: Invited; the email goes out in a moment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminInvitation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/admin/invitations/{admin_invitation_id}/revoke:
+    parameters:
+      - name: admin_invitation_id
+        in: path
+        required: true
+        description: The invitation's `id`. `404` unless it is open.
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: revokeAdminInvitation
+      summary: Take back an invitation to Writ
+      description: >-
+        Platform administrators only, whose own account is not locked
+        (decision 0105). The link stops working at once. An account
+        already created with it stays, but may create no workspace.
+      tags: [platform]
+      responses:
+        "204":
+          description: Revoked.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/admin/accounts:
     get:
       operationId: listAdminAccounts
@@ -14083,7 +14184,8 @@ components:
             a platform administrator, or anyone where the deployment allows
             self-service who has a verified email address (`email` is not
             null) and has created fewer than three in the last 24 hours
-            (decision 0067).
+            (decision 0067), or anyone whose verified address has an open
+            invitation to Writ (decision 0105).
         workspace_kinds:
           type: array
           description: >-
@@ -22713,13 +22815,13 @@ components:
             `account.unlocked`, `workspace.billing_set`,
             `mailing.review_approved`, `mailing.review_refused`,
             `job.retried`, `job.cancelled`, `error.resolved`,
-            `error.ignored` or `error.reopened`. New actions are added
-            over time.
+            `error.ignored`, `error.reopened`, `invitation.created` or
+            `invitation.revoked`. New actions are added over time.
         actor:
           $ref: "#/components/schemas/AdminPerson"
         target_type:
           type: string
-          enum: [tenant, user, mailing, job, error]
+          enum: [tenant, user, mailing, job, error, invitation]
         target_id:
           type: [string, "null"]
           format: uuid
@@ -22768,6 +22870,60 @@ components:
           type: string
         kind:
           $ref: "#/components/schemas/TenantKind"
+    AdminInvitationCreate:
+      type: object
+      required: [email, language]
+      properties:
+        email:
+          type: string
+          minLength: 3
+          maxLength: 320
+        language:
+          type: string
+          enum: [en, fr]
+          description: The language of the email.
+    AdminInvitation:
+      type: object
+      description: An invitation to create an account and a workspace.
+      required: [id, email, language, status, email_status, expires_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        language:
+          type: string
+          enum: [en, fr]
+        status:
+          type: string
+          enum: [open, used, revoked, expired]
+          description: "`used` once it has made a workspace."
+        email_status:
+          type: string
+          enum: [sending, sent, rejected]
+          description: "`rejected` when the address does not take email."
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        workspace:
+          description: The workspace it made, if any.
+          oneOf:
+            - $ref: "#/components/schemas/AdminWorkspaceName"
+            - type: "null"
+    AdminInvitationPage:
+      type: object
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminInvitation"
+        page:
+          $ref: "#/components/schemas/PageInfo"
     AdminActivityPage:
       type: object
       required: [data, page]

@@ -72,7 +72,11 @@ func (h *Handler) CreateTenant(ctx context.Context, req oapi.CreateTenantRequest
 	}
 	// Permission before validation: someone who may not create tenants
 	// learns nothing about what a valid request looks like.
-	if !h.service.CanCreate(user) {
+	may, err := h.service.CanCreate(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+	if !may {
 		return oapi.CreateTenant403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(forbidden(ctx))}, nil
 	}
 	if req.Body == nil {
