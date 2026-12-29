@@ -470,7 +470,7 @@ var allTables = []string{
 	"sign_ups", "signup_forms", "signup_submissions", "social_accounts", "social_auto_replies", "social_comments", "social_media",
 	"social_messages", "social_posts", "social_threads", "tags", "tasks", "tenant_ridings", "tenants", "terms_acceptances", "users",
 	"volunteer_hours", "volunteer_profiles", "volunteer_skills", "webhook_deliveries", "webhook_endpoints", "worker_modes",
-	"workspace_creations",
+	"workspace_creations", "workspace_invitations",
 }
 
 // visibleRows counts the rows each table shows to q.
@@ -755,7 +755,7 @@ func TestNoContextReturnsNothing(t *testing.T) {
 			"petitions": 0, "petition_signatures": 0, "breaches": 0, "breach_events": 0, "ask_conversations": 0, "ask_messages": 0, "ask_plan_items": 0, "assist_settings": 0, "assist_suggestions": 0, "assist_usage": 0, "agencies": 0, "case_agents": 0, "events": 0, "event_rsvps": 0,
 			"household_points": 0, "household_districts": 0, "tenant_ridings": 0, "place_scans": 0, "geo_data_sets": 0, "geo_addresses": 0,
 			"geo_postal_areas": 0, "district_sets": 0, "electoral_districts": 0,
-			"workspace_creations": 0, "sign_ups": 0, "terms_acceptances": 0, "platform_audit_log": 0,
+			"workspace_creations": 0, "workspace_invitations": 0, "sign_ups": 0, "terms_acceptances": 0, "platform_audit_log": 0,
 			"purge_runs": 0, "worker_modes": 0, "error_groups": 0, "error_events": 0}
 		err = database.WithTenant(ctx, conn, f.a.tenant.ID, f.a.user.ID, func(tx pgx.Tx) error {
 			for table, n := range visibleRows(t, tx) {
@@ -1525,6 +1525,9 @@ func TestProvisionUser(t *testing.T) {
 		// find_petition_signature (TestPetitionLookupsAreLockedDown);
 		// events' find_event, find_event_rsvp and events_starting_between
 		// (TestEventLookupsAreLockedDown);
+		// has_workspace_invitation, use_workspace_invitation and
+		// workspace_invitation_is_to
+		// (TestWorkspaceInvitationsAreForPlatformAdministrators);
 		// find_invitation (TestInvitationLookupIsLockedDown); and the trial's
 		// set_tenant_billing and tenants_on_trial
 		// (TestTenantBillingIsLockedDown); and billing's
@@ -1546,7 +1549,7 @@ func TestProvisionUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"assistants_on", "automatic_messages_on", "close_account", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "is_platform_admin", "live_tenants", "mailings_in_review", "platform_account", "platform_account_counts", "platform_account_creations", "platform_account_events", "platform_account_terms", "platform_account_workspaces", "platform_accounts", "platform_admin_ids", "platform_email_health", "platform_job", "platform_job_counts", "platform_jobs", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_worker_running", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "record_error", "record_worker_modes", "review_mailing", "sending_domains_due", "set_account_disabled", "set_account_locked", "set_tenant_billing", "set_tenant_subscription", "set_tenant_suspended", "social_account_held_elsewhere", "social_page_in_use", "take_error_alerts", "tenants_on_trial"}
+		want := []string{"assistants_on", "automatic_messages_on", "close_account", "events_starting_between", "find_api_key", "find_automatic_unsubscribe", "find_billing_customer", "find_case_mailbox", "find_event", "find_event_rsvp", "find_invitation", "find_petition", "find_petition_signature", "find_shift_signup", "find_signup", "find_signup_form", "find_social_account", "find_unsubscribe", "find_volunteer_shift", "has_workspace_invitation", "is_platform_admin", "live_tenants", "mailings_in_review", "platform_account", "platform_account_counts", "platform_account_creations", "platform_account_events", "platform_account_terms", "platform_account_workspaces", "platform_accounts", "platform_admin_ids", "platform_email_health", "platform_job", "platform_job_counts", "platform_jobs", "platform_mailings_sent", "platform_people_count", "platform_tenant_names", "platform_user_names", "platform_worker_running", "platform_workspace", "platform_workspace_counts", "platform_workspaces", "provision_user", "record_error", "record_worker_modes", "review_mailing", "sending_domains_due", "set_account_disabled", "set_account_locked", "set_tenant_billing", "set_tenant_subscription", "set_tenant_suspended", "social_account_held_elsewhere", "social_page_in_use", "take_error_alerts", "tenants_on_trial", "use_workspace_invitation", "workspace_invitation_is_to"}
 		if !slices.Equal(names, want) {
 			t.Errorf("SECURITY DEFINER functions in public = %v, want %v", names, want)
 		}

@@ -59,3 +59,21 @@ type Tenant struct {
 	GovernmentLevel   *string
 	SuspendedAt       *time.Time
 }
+
+type WorkspaceInvitation struct {
+	ID              uuid.UUID
+	Email           string
+	Language        string
+	TokenHash       []byte
+	InvitedBy       uuid.UUID
+	ExpiresAt       time.Time
+	EmailTriedAt    *time.Time
+	EmailedAt       *time.Time
+	EmailRejectedAt *time.Time
+	RevokedAt       *time.Time
+	UsedAt          *time.Time
+	UsedBy          uuid.NullUUID
+	TenantID        uuid.NullUUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}

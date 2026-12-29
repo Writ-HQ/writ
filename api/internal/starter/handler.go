@@ -15,11 +15,11 @@ import (
 type Handler struct {
 	// mayCreate is tenants.Service.MayCreateKind: only someone who may
 	// create a workspace of the kind previews one.
-	mayCreate func(auth.User, tenants.Kind) bool
+	mayCreate func(context.Context, auth.User, tenants.Kind) (bool, error)
 }
 
 // NewHandler returns a Handler.
-func NewHandler(mayCreate func(auth.User, tenants.Kind) bool) *Handler {
+func NewHandler(mayCreate func(context.Context, auth.User, tenants.Kind) (bool, error)) *Handler {
 	return &Handler{mayCreate: mayCreate}
 }
 
@@ -36,7 +36,15 @@ func (h *Handler) PreviewWorkspaceSetup(ctx context.Context, req oapi.PreviewWor
 	// An unknown kind is the validation's to report; a known one the
 	// caller may not create is refused.
 	kind := tenants.Kind(req.Body.Kind)
-	if !h.mayCreate(user, kind) && (slices.Contains(tenants.Kinds, kind) || !h.mayCreate(user, tenants.KindOffice)) {
+	asked := kind
+	if !slices.Contains(tenants.Kinds, kind) {
+		asked = tenants.KindOffice
+	}
+	may, err := h.mayCreate(ctx, user, asked)
+	if err != nil {
+		return nil, err
+	}
+	if !may {
 		return oapi.PreviewWorkspaceSetup403JSONResponse{ForbiddenJSONResponse: oapi.ForbiddenJSONResponse(
 			apierror.New(ctx, apierror.PermissionDenied, "The caller is not allowed to perform this action."))}, nil
 	}

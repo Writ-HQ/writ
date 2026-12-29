@@ -19,7 +19,7 @@ export interface paths {
         put?: never;
         /**
          * Create a tenant
-         * @description Creates a tenant and makes the caller its owner. Unless the deployment allows self-service, only platform administrators may do this; anyone else gets `403`. The slug is generated and always unique, so this request never reports a conflict with another tenant. The kind is required and can never be changed afterwards. The time zone is optional (the province's without one, else `America/Toronto`) and an owner or admin can change it later. With `setup` (decision 0066), the starter items it names are made in the same transaction, the sections follow from its goals, and the default language from its languages when there is one; a setup that names an item the preview would not offer is `422`. Through self-service (decision 0067), a campaign is `403`, a person may create three workspaces in any 24 hours (`429` with code `workspace_limit` after that), only their first starts on a trial, and a caller without an email address the identity provider has verified is `403` with code `email_not_verified`; platform administrators have none of these limits.
+         * @description Creates a tenant and makes the caller its owner. Unless the deployment allows self-service, only platform administrators, and someone invited to Writ, once per invitation (decision 0105), may do this; anyone else gets `403`. The slug is generated and always unique, so this request never reports a conflict with another tenant. The kind is required and can never be changed afterwards. The time zone is optional (the province's without one, else `America/Toronto`) and an owner or admin can change it later. With `setup` (decision 0066), the starter items it names are made in the same transaction, the sections follow from its goals, and the default language from its languages when there is one; a setup that names an item the preview would not offer is `422`. Through self-service (decision 0067), a campaign is `403`, a person may create three workspaces in any 24 hours (`429` with code `workspace_limit` after that), only their first starts on a trial, and a caller without an email address the identity provider has verified is `403` with code `email_not_verified`; platform administrators have none of these limits.
          */
         post: operations["createTenant"];
         delete?: never;
@@ -6025,6 +6025,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who was invited to Writ
+         * @description Platform administrators only, whose own account is not locked (decision 0105). Invitations to create an account and a workspace while sign-up is closed, newest first, with what became of each. Not invitations to a workspace's team, which are its own.
+         */
+        get: operations["listAdminInvitations"];
+        put?: never;
+        /**
+         * Invite someone to Writ
+         * @description Platform administrators only, whose own account is not locked (decision 0105). Emails the address a link, in the language given. Its owner may then create an account, with that address only, and one workspace of any kind but a campaign, which they own. The invitation lasts 14 days and ends once it has made a workspace. Inviting an address again replaces its open invitation, and the old link stops working. `503 provider_not_configured` on a server that sends no email.
+         */
+        post: operations["createAdminInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/invitations/{admin_invitation_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The invitation's `id`. `404` unless it is open. */
+                admin_invitation_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take back an invitation to Writ
+         * @description Platform administrators only, whose own account is not locked (decision 0105). The link stops working at once. An account already created with it stays, but may create no workspace.
+         */
+        post: operations["revokeAdminInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/accounts": {
         parameters: {
             query?: never;
@@ -6574,7 +6621,7 @@ export interface components {
              * @description When the user finished or skipped the welcome tour (`POST /v1/me/tour`); `null` if they have not, and the web app shows it.
              */
             tour_seen_at: string | null;
-            /** @description Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service who has a verified email address (`email` is not null) and has created fewer than three in the last 24 hours (decision 0067). */
+            /** @description Whether the user may create a workspace now (`POST /v1/tenants`): a platform administrator, or anyone where the deployment allows self-service who has a verified email address (`email` is not null) and has created fewer than three in the last 24 hours (decision 0067), or anyone whose verified address has an open invitation to Writ (decision 0105). */
             can_create_workspace: boolean;
             /** @description The kinds the user may choose when creating a workspace; empty for someone who may not create one. A campaign only for a platform administrator (decision 0067). */
             workspace_kinds: components["schemas"]["TenantKind"][];
@@ -11407,11 +11454,11 @@ export interface components {
         AdminActivity: {
             /** Format: uuid */
             id: string;
-            /** @description What happened, as `entity.verb`, such as `account.locked`, `account.unlocked`, `workspace.billing_set`, `mailing.review_approved`, `mailing.review_refused`, `job.retried`, `job.cancelled`, `error.resolved`, `error.ignored` or `error.reopened`. New actions are added over time. */
+            /** @description What happened, as `entity.verb`, such as `account.locked`, `account.unlocked`, `workspace.billing_set`, `mailing.review_approved`, `mailing.review_refused`, `job.retried`, `job.cancelled`, `error.resolved`, `error.ignored`, `error.reopened`, `invitation.created` or `invitation.revoked`. New actions are added over time. */
             action: string;
             actor: components["schemas"]["AdminPerson"];
             /** @enum {string} */
-            target_type: "tenant" | "user" | "mailing" | "job" | "error";
+            target_type: "tenant" | "user" | "mailing" | "job" | "error" | "invitation";
             /**
              * Format: uuid
              * @description Null for a job, whose id is `metadata.job_id`.
@@ -11443,6 +11490,42 @@ export interface components {
             id: string;
             name: string;
             kind: components["schemas"]["TenantKind"];
+        };
+        AdminInvitationCreate: {
+            email: string;
+            /**
+             * @description The language of the email.
+             * @enum {string}
+             */
+            language: "en" | "fr";
+        };
+        /** @description An invitation to create an account and a workspace. */
+        AdminInvitation: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            /** @enum {string} */
+            language: "en" | "fr";
+            /**
+             * @description `used` once it has made a workspace.
+             * @enum {string}
+             */
+            status: "open" | "used" | "revoked" | "expired";
+            /**
+             * @description `rejected` when the address does not take email.
+             * @enum {string}
+             */
+            email_status: "sending" | "sent" | "rejected";
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The workspace it made, if any. */
+            workspace?: components["schemas"]["AdminWorkspaceName"] | null;
+        };
+        AdminInvitationPage: {
+            data: components["schemas"]["AdminInvitation"][];
+            page: components["schemas"]["PageInfo"];
         };
         AdminActivityPage: {
             data: components["schemas"]["AdminActivity"][];
@@ -23716,6 +23799,93 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAdminInvitations: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `page.next_cursor` of the previous page. Omit it to get the first page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of invitations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInvitationPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createAdminInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminInvitationCreate"];
+            };
+        };
+        responses: {
+            /** @description Invited; the email goes out in a moment. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInvitation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    revokeAdminInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The invitation's `id`. `404` unless it is open. */
+                admin_invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

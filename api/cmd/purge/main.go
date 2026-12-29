@@ -129,7 +129,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d documents, %d emails, %d import files, %d unconfirmed signups, %d conversations, %d posts, %d pictures, %d organisations, %d activities, %d tasks, %d memberships, %d shifts, places and hours, %d petitions and signatures, %d events and answers, %d AI suggestions, %d audit events, %d security events, %d webhook deliveries, %d API key usage counts, %d account sign-ups\n",
-		purged.Tenants, purged.People, purged.Cases, purged.Documents, purged.Emails, purged.ImportFiles, purged.Signups, purged.Conversations, purged.Posts, purged.Pictures, purged.Organisations, purged.Activities, purged.Tasks, purged.Memberships, purged.Volunteering, purged.Petitions, purged.Events, purged.Suggestions, purged.AuditEvents, purged.SecurityEvents, purged.WebhookDeliveries, purged.APIKeyUses, purged.AccountSignUps)
+	_, _ = fmt.Fprintf(out, "retention: %d tenants; removed %d people, %d cases, %d documents, %d emails, %d import files, %d unconfirmed signups, %d conversations, %d posts, %d pictures, %d organisations, %d activities, %d tasks, %d memberships, %d shifts, places and hours, %d petitions and signatures, %d events and answers, %d AI suggestions, %d audit events, %d security events, %d webhook deliveries, %d API key usage counts, %d account sign-ups, %d invitations to Writ\n",
+		purged.Tenants, purged.People, purged.Cases, purged.Documents, purged.Emails, purged.ImportFiles, purged.Signups, purged.Conversations, purged.Posts, purged.Pictures, purged.Organisations, purged.Activities, purged.Tasks, purged.Memberships, purged.Volunteering, purged.Petitions, purged.Events, purged.Suggestions, purged.AuditEvents, purged.SecurityEvents, purged.WebhookDeliveries, purged.APIKeyUses, purged.AccountSignUps, purged.WorkspaceInvitations)
 	return nil
 }

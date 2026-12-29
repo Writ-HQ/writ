@@ -33,6 +33,8 @@ const (
 	TargetJob Target = "job"
 	// TargetError is a group of errors in error tracking (decision 0080).
 	TargetError Target = "error"
+	// TargetInvitation is an invitation to Writ itself (decision 0105).
+	TargetInvitation Target = "invitation"
 )
 
 // Action is what an administrator did, as "entity.verb". The web app
@@ -55,6 +57,8 @@ const (
 	ErrorResolved         Action = "error.resolved"
 	ErrorIgnored          Action = "error.ignored"
 	ErrorReopened         Action = "error.reopened"
+	InvitationCreated     Action = "invitation.created"
+	InvitationRevoked     Action = "invitation.revoked"
 )
 
 var actionPattern = regexp.MustCompile(`^[a-z_]+\.[a-z_]+$`)
@@ -87,7 +91,7 @@ func Record(ctx context.Context, tx pgx.Tx, e Event) error {
 		return errors.New("adminlog: an event needs an action")
 	}
 	switch e.Target {
-	case TargetTenant, TargetUser, TargetMailing, TargetError:
+	case TargetTenant, TargetUser, TargetMailing, TargetError, TargetInvitation:
 		if e.TargetID == uuid.Nil {
 			return errors.New("adminlog: an event needs a target")
 		}

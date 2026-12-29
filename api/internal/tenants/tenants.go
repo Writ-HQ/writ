@@ -258,17 +258,24 @@ const (
 
 // CanCreate reports whether the user may create a tenant at all, before
 // the day's limit (MayCreateNow) and the kinds they may choose.
-func (s *Service) CanCreate(user auth.User) bool {
-	return s.opts.SelfServe || user.PlatformAdmin
+//
+// Someone who may only because they were invited to Writ (decision 0105)
+// may until that invitation has made a workspace.
+func (s *Service) CanCreate(ctx context.Context, user auth.User) (bool, error) {
+	if s.opts.SelfServe || user.PlatformAdmin {
+		return true, nil
+	}
+	return s.hasInvitationToWrit(ctx, user)
 }
 
 // CreatableKinds are the kinds the user may create, in Kinds' order; none
 // if they may create no tenant. A campaign only by a platform
 // administrator: self-service offers none until the election lawyer agrees
 // (decisions 0047 and 0067).
-func (s *Service) CreatableKinds(user auth.User) []Kind {
-	if !s.CanCreate(user) {
-		return nil
+func (s *Service) CreatableKinds(ctx context.Context, user auth.User) ([]Kind, error) {
+	may, err := s.CanCreate(ctx, user)
+	if err != nil || !may {
+		return nil, err
 	}
 	out := make([]Kind, 0, len(Kinds))
 	for _, k := range Kinds {
@@ -276,19 +283,23 @@ func (s *Service) CreatableKinds(user auth.User) []Kind {
 			out = append(out, k)
 		}
 	}
-	return out
+	return out, nil
 }
 
 // MayCreateKind reports whether the user may create a tenant of kind.
-func (s *Service) MayCreateKind(user auth.User, kind Kind) bool {
-	return slices.Contains(s.CreatableKinds(user), kind)
+func (s *Service) MayCreateKind(ctx context.Context, user auth.User, kind Kind) (bool, error) {
+	kinds, err := s.CreatableKinds(ctx, user)
+	return slices.Contains(kinds, kind), err
 }
 
 // Creation is what GET /v1/me says about creating workspaces: whether
 // the user may create one now, within the day's limit, and of which
 // kinds.
 func (s *Service) Creation(ctx context.Context, user auth.User) (auth.WorkspaceCreation, error) {
-	kinds := s.CreatableKinds(user)
+	kinds, err := s.CreatableKinds(ctx, user)
+	if err != nil {
+		return auth.WorkspaceCreation{}, err
+	}
 	out := auth.WorkspaceCreation{Kinds: make([]string, len(kinds))}
 	for i, k := range kinds {
 		out.Kinds[i] = string(k)
@@ -304,7 +315,7 @@ func (s *Service) Creation(ctx context.Context, user auth.User) (auth.WorkspaceC
 		return out, nil
 	}
 	var made int32
-	err := database.WithUser(ctx, s.db, user.ID, func(tx pgx.Tx) error {
+	err = database.WithUser(ctx, s.db, user.ID, func(tx pgx.Tx) error {
 		var err error
 		made, err = tenantsdb.New(tx).CountWorkspaceCreationsSince(ctx, time.Now().Add(-CreationWindow))
 		return err
@@ -335,7 +346,11 @@ type NewTenant struct {
 // owner's membership, the starter set and the audit events are written in
 // one transaction.
 func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Membership, error) {
-	if !s.CanCreate(user) {
+	kinds, err := s.CreatableKinds(ctx, user)
+	if err != nil {
+		return Membership{}, err
+	}
+	if len(kinds) == 0 {
 		return Membership{}, ErrForbidden
 	}
 	if !user.PlatformAdmin && user.Email == nil {
@@ -349,7 +364,7 @@ func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Memb
 	if err := validKind(kind); err != nil {
 		return Membership{}, err
 	}
-	if !s.MayCreateKind(user, kind) {
+	if !slices.Contains(kinds, kind) {
 		return Membership{}, ErrForbidden
 	}
 	var sections []Section
@@ -438,6 +453,16 @@ func (s *Service) Create(ctx context.Context, user auth.User, n NewTenant) (Memb
 				TenantID: id, Trial: billing.Status == BillingTrial && !spent,
 			}); err != nil {
 				return err
+			}
+			if !s.opts.SelfServe && !user.PlatformAdmin {
+				// Their invitation to Writ makes one workspace.
+				used, err := q.UseWorkspaceInvitation(ctx)
+				if err != nil {
+					return err
+				}
+				if !used {
+					return ErrForbidden
+				}
 			}
 			owner, err = q.CreateMembership(ctx, tenantsdb.CreateMembershipParams{
 				TenantID: id, UserID: user.ID, Role: string(RoleOwner), Status: "active",

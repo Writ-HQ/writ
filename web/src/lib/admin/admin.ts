@@ -19,6 +19,8 @@ export const ADMIN_ACTIONS = [
   "error.resolved",
   "error.ignored",
   "error.reopened",
+  "invitation.created",
+  "invitation.revoked",
 ] as const;
 
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
@@ -33,6 +35,7 @@ export const ADMIN_TABS = [
   { key: "overview", href: "/app/admin", d: "M2 13.5h12M4 11V8M8 11V3.5M12 11V6" },
   { key: "workspaces", href: "/app/admin/workspaces", d: "M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z" },
   { key: "accounts", href: "/app/admin/accounts", d: "M8 2.5a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 0 1 0-5.5zM2.75 13.5c.6-2.6 2.75-4 5.25-4s4.65 1.4 5.25 4" },
+  { key: "invitations", href: "/app/admin/invitations", d: "M8 3v10M3 8h10" },
   { key: "reviews", href: "/app/admin/reviews", d: "M2 4h12v8.5H2zM2 4l6 4.5L14 4" },
   { key: "system", href: "/app/admin/system", d: "M2 8h2.5l1.75-4 3.5 8 1.75-4H14" },
   { key: "jobs", href: "/app/admin/jobs", d: "M2.5 3.5h11M2.5 8h11M2.5 12.5h7" },
@@ -215,6 +218,7 @@ export const PURGE_COUNTS = [
   "audit_events",
   "security_events",
   "account_sign_ups",
+  "workspace_invitations",
   "error_events",
   "error_groups",
 ] as const;
