@@ -2713,7 +2713,7 @@
       "startAgain": "Start a new import",
       "addressBoth": "Match a whole address or its parts, not both.",
       "newTags": "{count, plural, one {This tag will be made: {tags}.} other {These tags will be made: {tags}.}}",
-      "addressesUnread": "{count, plural, one {# address couldn’t be read and is left out. The person still comes in.} other {# addresses couldn’t be read and are left out. The people still come in.}}",
+      "addressesUnread": "{count, plural, one {# address is left out, because it has no street, city or province or couldn’t be read. The person still comes in.} other {# addresses are left out, because they have no street, city or province or couldn’t be read. The people still come in.}}",
       "mailchimp": {
         "title": "From Mailchimp",
         "hint": "Step 1 of 4: choose Mailchimp’s export.",

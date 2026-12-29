@@ -7413,7 +7413,7 @@ type Import struct {
 
 // ImportCheckResult defines model for ImportCheckResult.
 type ImportCheckResult struct {
-	// AddressesUnread Rows among `ok` whose `address` cell could not be split into its parts; they come in without an address.
+	// AddressesUnread Rows among `ok` whose address lacks its street, city or (in Canada) province, or whose `address` cell could not be split into its parts; they come in without an address.
 	AddressesUnread int32 `json:"addresses_unread"`
 
 	// Duplicates Rows among `ok` that match someone already known or an earlier row.

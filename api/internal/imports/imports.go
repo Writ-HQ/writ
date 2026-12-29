@@ -167,8 +167,9 @@ type CheckResult struct {
 	Problems   []Problem    `json:"problems"`
 	Preview    []PreviewRow `json:"preview"`
 	// NewTags are the tags a tags column names that do not exist yet, in
-	// lower case; AddressesUnread the rows among OK whose combined
-	// address could not be split, which come in without one.
+	// lower case; AddressesUnread the rows among OK whose
+	// address could not be split or lacks its street, city or province,
+	// which come in without one.
 	NewTags         []string `json:"new_tags,omitempty"`
 	AddressesUnread int      `json:"addresses_unread,omitempty"`
 	// Mailchimp is what a Mailchimp import will record, nil for others.
