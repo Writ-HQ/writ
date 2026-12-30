@@ -164,7 +164,7 @@ decision 0075 describes.
 
 The map page's streets and place names come from one PMTiles file:
 Protomaps' basemap (OpenStreetMap data, ODbL), cut to Canada, about
-10 GB. The API reads it in ranges and serves the tiles itself
+21 GB (build of 2026-12-29). The API reads it in ranges and serves the tiles itself
 (decision 0075); the bucket stays private.
 
 1. Make the file on a machine with room for it, with the `pmtiles`
@@ -179,6 +179,10 @@ Protomaps' basemap (OpenStreetMap data, ODbL), cut to Canada, about
 2. In Terraform, set `map_tiles_enabled = true` for the environment and
    let a person apply it. The bucket's name is the output
    `map_tiles_bucket`.
+   The apply registers an API task definition with Terraform's own
+   placeholder image, so the settings reach the API with the next
+   deploy (it puts the current image on the latest revision). Upload the
+   file first, then run the deploy workflow.
 3. Upload it under the key the API reads:
 
    ```sh
@@ -188,6 +192,19 @@ Protomaps' basemap (OpenStreetMap data, ODbL), cut to Canada, about
 4. The API opens the file on the first tile asked for. To check, open
    Map in the web app: streets show behind the counts. Without the file
    the map shows counts on grey and says the background is not set up.
+
+Staging has a smaller file (about 1.3 GB), quick to make on a home
+connection: all of Canada to zoom 10, and streets (zooms 11 to 15) only
+around the 33 cities in `basemap-cities.geojson`. Elsewhere the map is
+grey past zoom 10. Production should have the full file.
+
+```sh
+B=https://build.protomaps.com/<build>.pmtiles
+pmtiles extract $B canada.pmtiles --bbox=-141.1,41.6,-52.5,83.2 --maxzoom=10
+pmtiles extract $B cities.pmtiles --region=docs/runbooks/basemap-cities.geojson \
+  --minzoom=11 --maxzoom=15
+pmtiles merge canada.pmtiles cities.pmtiles basemap.pmtiles
+```
 
 To update it, upload a new file over the old one, then restart the
 API's tasks at once (force a new deployment of the ECS service): each

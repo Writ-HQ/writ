@@ -64,3 +64,7 @@ oidc_audience = "123456789012345678"
 # Invitations from team members' own mailboxes (decision 0086), once
 # MAILBOX_SECRET_KEY is set.
 # own_mailboxes_enabled = true
+
+# The map page's streets and place names (decision 0075), then upload the
+# file (runbooks/geodata.md, "The basemap").
+# map_tiles_enabled = true
