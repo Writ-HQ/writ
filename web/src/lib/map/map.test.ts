@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { basemapLayers, boundsOfShape, boxOf, FONT, mapStyle, pointsOf, queryOf, shapeZoomFor, tileUrl, totals, workerUrl, zoomOf, type MapCells } from "./map";
+import { basemapLayers, boundsOfCells, boundsOfShape, boxOf, cellBox, FONT, mapStyle, pointsOf, queryOf, shapeZoomFor, tileUrl, totals, workerUrl, zoomOf, type MapCells } from "./map";
 
 const API = "https://api.example.test";
 const WEB = "https://app.example.test";
@@ -117,5 +117,25 @@ describe("drawing the answer", () => {
       ]),
     ).toEqual({ west: -76, south: 45, east: -75, north: 46 });
     expect(boundsOfShape([])).toBeNull();
+  });
+
+  it("finds the whole square a count is for, from its centre or from its people's average", () => {
+    const ottawa = { lon: -75.7, lat: 45.42 };
+    for (const at of [{ lon: -73.125, lat: 50.625 }, ottawa]) {
+      const box = cellBox(at, 11.25);
+      expect(box).toEqual({ west: -78.75, south: 45, east: -67.5, north: 56.25 });
+      expect(ottawa.lon > box.west && ottawa.lon < box.east && ottawa.lat > box.south && ottawa.lat < box.north).toBe(true);
+    }
+  });
+
+  it("finds the box around everyone, unless it was not told of everyone", () => {
+    const box = boundsOfCells(cells);
+    expect(box?.west).toBeCloseTo(-75.7);
+    expect(box?.south).toBeCloseTo(45.4);
+    expect(box?.east).toBeCloseTo(-75.2);
+    expect(box?.north).toBeCloseTo(45.9);
+    expect(boundsOfCells(close)).toEqual({ west: -75.7, south: 45.42, east: -75.7, north: 45.42 });
+    expect(boundsOfCells({ ...cells, truncated: true })).toBeNull();
+    expect(boundsOfCells({ ...cells, cells: [] })).toBeNull();
   });
 });

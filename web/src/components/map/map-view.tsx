@@ -9,10 +9,13 @@ import { useEffect, useRef, useState } from "react";
 import { findDistrictAt, loadDistrictShape, loadMapCells } from "@/app/[locale]/app/map/actions";
 import { Select } from "@/components/app/field";
 import {
+  boundsOfCells,
   boundsOfShape,
   CANADA,
+  cellBox,
   FONT,
   MAX_ZOOM,
+  OPENING_ZOOM,
   mapStyle,
   pointsOf,
   queryOf,
@@ -77,6 +80,12 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
     let timer: ReturnType<typeof setTimeout> | undefined;
     let shapeZoom = -1;
     const households = new Map<string, MapHousehold>();
+    // The size of the squares drawn now.
+    let grid = 0;
+    // Without a riding the map opens on the people: closer with each
+    // answer, whose squares are finer, until it stops getting closer or
+    // the reader moves the map.
+    let opening = !riding;
 
     void import("maplibre-gl").then(({ Map: MapLibre, NavigationControl, Popup, setWorkerUrl, getVersion }) => {
       if (cancelled || !container.current) return;
@@ -131,6 +140,13 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
         households.clear();
         for (const h of got.data.households) households.set(h.id, h);
         (map.getSource("points") as GeoJSONSource | undefined)?.setData(pointsOf(got.data));
+        grid = got.data.grid;
+        if (opening) {
+          const around = boundsOfCells(got.data);
+          const camera = around ? map.cameraForBounds([around.west, around.south, around.east, around.north], { padding: 40, maxZoom: OPENING_ZOOM }) : undefined;
+          if (camera?.zoom !== undefined && camera.zoom > zoom + 0.5) map.jumpTo(camera);
+          else opening = false;
+        }
         setSummary({ ...totals(got.data), truncated: got.data.truncated, close: got.data.households.length > 0 || got.data.grid === 0 });
       };
       refresh.current = () => {
@@ -184,8 +200,11 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
           const id = f.properties?.household as string | undefined;
           const h = id ? households.get(id) : undefined;
           if (!h) {
-            // A cell: go closer.
-            map.easeTo({ center: at, zoom: Math.min(MAX_ZOOM, map.getZoom() + 2) });
+            // A square: go closer, keeping all of it in view, because its
+            // people may be anywhere in it.
+            if (grid === 0) return;
+            const box = cellBox({ lon: at[0], lat: at[1] }, grid);
+            map.fitBounds([box.west, box.south, box.east, box.north], { padding: 20 });
             return;
           }
           new Popup({ closeButton: true, maxWidth: "280px" }).setLngLat(at).setDOMContent(householdCard(h, t, locale)).addTo(map);
@@ -197,6 +216,9 @@ export function MapView({ apiBase, riding, lookupSet, lists, tags, topics, cases
           if (!cancelled && got.ok) setHere(got.data);
         });
         map.on("moveend", () => refresh.current());
+        map.on("movestart", (e) => {
+          if (e.originalEvent) opening = false;
+        });
 
         const outline = await loadShape(6);
         const bounds = outline ? boundsOfShape(outline) : null;
