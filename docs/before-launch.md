@@ -105,11 +105,11 @@ here as its checks pass.
       the Open Database of Addresses for the pilot office's province,
       then check that its people are placed mostly by address. Until
       then every household says "not placed".
-- [ ] **Upload the basemap in staging** (decision 0075,
-      runbooks/geodata.md "The basemap"): turn on
-      `map_tiles_enabled`, upload a Canada extract as basemap.pmtiles
-      and check the map page shows streets. Until then the map shows
-      counts on grey.
+- [ ] **Give production the full basemap** (decision 0075,
+      runbooks/geodata.md "The basemap"): staging has, since
+      2026-12-30, a smaller one: all of Canada to zoom 10, and streets
+      only around 33 cities. Production needs the full file (about
+      21 GB), made on a machine with a fast connection.
 - [ ] **Check the licences of map data** (decision 0075): record the
       Open Database of Addresses' licence from its download page, check
       each provincial boundary file's licence before loading it, and
