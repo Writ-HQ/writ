@@ -275,6 +275,38 @@ func TestImportPeople(t *testing.T) {
 	})
 }
 
+// Many files hold only a city: the person comes in, without an address,
+// and the check counts it.
+func TestImportLeavesOutIncompleteAddresses(t *testing.T) {
+	api := newAPI(t, auth.Options{})
+	startWorker(t)
+	tm := newTeam(t, api)
+	admin, tenant := tm.people["admin"], tm.tenant.Id
+	rec := uploadCSV(t, api, admin, tenant, "first,street,city,province,postal\n"+
+		"Alex,,Ottawa,,\n"+ // no street
+		"Blake,1 Example St,,ON,\n"+ // no city
+		"Casey,1 Example St,Ottawa,,\n"+ // no province
+		"Devon,1 Example St,Ottawa,ON,\n"+
+		"Emery,1 Example St,Ottawa,ON,not-a-code\n")
+	requireStatus(t, rec, http.StatusCreated)
+	id := decode[oapi.Import](t, rec).Id
+	var mapping []map[string]any
+	for i, target := range []string{"first_name", "line1", "city", "region", "postal_code"} {
+		mapping = append(mapping, map[string]any{"column": i, "target": target})
+	}
+	rec = call(t, api, admin, http.MethodPost, importPath(tenant, id)+"/check", map[string]any{"mapping": mapping})
+	requireStatus(t, rec, http.StatusOK)
+	c := decode[oapi.Import](t, rec).Check
+	// An address that is complete but wrong is still a problem to fix.
+	if c == nil || c.Ok != 4 || c.AddressesUnread != 3 || c.Errors != 1 || len(c.Problems) != 1 || c.Problems[0].Row != 5 || c.Problems[0].Target != "postal_code" {
+		t.Fatalf("check = %+v", c)
+	}
+	requireStatus(t, call(t, api, admin, http.MethodPost, importPath(tenant, id)+"/commit", nil), http.StatusAccepted)
+	if imp := waitForImport(t, api, admin, tenant, id); imp.Status != oapi.ImportStatusCommitted {
+		t.Errorf("import = %+v", imp)
+	}
+}
+
 func TestImportValidation(t *testing.T) {
 	api := newAPI(t, auth.Options{})
 	tm := newTeam(t, api)

@@ -9741,7 +9741,7 @@ export interface components {
             new_tags: string[];
             /**
              * Format: int32
-             * @description Rows among `ok` whose `address` cell could not be split into its parts; they come in without an address.
+             * @description Rows among `ok` whose address lacks its street, city or (in Canada) province, or whose `address` cell could not be split into its parts; they come in without an address.
              */
             addresses_unread: number;
             /** @description What a Mailchimp import will record, or `null` for any other. */

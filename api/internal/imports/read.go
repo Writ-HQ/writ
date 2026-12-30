@@ -29,7 +29,7 @@ type readPerson struct {
 	erased bool
 	// tags are the names in a tags column, checked.
 	tags []string
-	// addressUnread: a combined address that could not be split.
+	// addressUnread: an address that could not be split, or is incomplete.
 	addressUnread bool
 	// mc is the consent a Mailchimp import reads for the row.
 	mc mailchimpConsent
@@ -151,9 +151,10 @@ func read(ctx context.Context, tx pgx.Tx, key contacts.ErasureKey, row importsdb
 		unread := combined && in.Address == nil && combinedCell(r, mapping) != ""
 		checked, err := contacts.CheckPerson(in)
 		var addrErr *contacts.InvalidError
-		if err != nil && combined && in.Address != nil && errors.As(err, &addrErr) && strings.HasPrefix(addrErr.Field, "address") {
-			// A combined address that does not pass is left out, not
-			// the person.
+		if err != nil && in.Address != nil && errors.As(err, &addrErr) && strings.HasPrefix(addrErr.Field, "address") && (combined || addrErr.Required) {
+			// A combined address that does not pass, or one that lacks its
+			// street, city or province (many files hold only a city), is left out,
+			// not the person.
 			in.Address, unread = nil, true
 			checked, err = contacts.CheckPerson(in)
 		}

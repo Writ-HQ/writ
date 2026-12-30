@@ -2713,7 +2713,7 @@
       "startAgain": "Commencer une nouvelle importation",
       "addressBoth": "Associez une adresse complète ou ses parties, pas les deux.",
       "newTags": "{count, plural, one {Cette étiquette sera créée : {tags}.} other {Ces étiquettes seront créées : {tags}.}}",
-      "addressesUnread": "{count, plural, one {# adresse n’a pas pu être lue et est laissée de côté. La personne est quand même importée.} other {# adresses n’ont pas pu être lues et sont laissées de côté. Les personnes sont quand même importées.}}",
+      "addressesUnread": "{count, plural, one {# adresse est laissée de côté, car il y manque la rue, la ville ou la province, ou elle n’a pas pu être lue. La personne est quand même importée.} other {# adresses sont laissées de côté, car il y manque la rue, la ville ou la province, ou elles n’ont pas pu être lues. Les personnes sont quand même importées.}}",
       "mailchimp": {
         "title": "Depuis Mailchimp",
         "hint": "Étape 1 sur 4 : choisissez l’exportation de Mailchimp.",
