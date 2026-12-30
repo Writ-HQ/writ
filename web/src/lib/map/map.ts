@@ -27,6 +27,8 @@ export const MAX_TILE_ZOOM = 15;
 export const MAX_ZOOM = 19;
 /** The one font the labels use: the web app has its glyphs (public/map/fonts). */
 export const FONT = "Noto Sans Regular";
+/** How close the map opens on the people: a town, never one home. */
+export const OPENING_ZOOM = 11;
 /** The basemap's source in the style. */
 export const BASEMAP = "basemap";
 
@@ -114,6 +116,28 @@ export function boundsOfShape(coordinates: number[][][][]): Box | null {
         north = Math.max(north, lat);
       }
   return west === Infinity ? null : { west, south, east, north };
+}
+
+/** The square of a grid that a count's point is in. The point may be the square's centre, so only the whole square is sure to hold its people. */
+export function cellBox(at: { lon: number; lat: number }, grid: number): Box {
+  const west = Math.floor(at.lon / grid) * grid;
+  const south = Math.floor(at.lat / grid) * grid;
+  return boxOf({ west, south, east: west + grid, north: south + grid });
+}
+
+/** The box around everyone the answer holds, or null when it holds no one or not all of them. */
+export function boundsOfCells(m: MapCells): Box | null {
+  if (m.truncated) return null;
+  const boxes = m.households.length
+    ? m.households.map((h) => ({ west: h.lon, south: h.lat, east: h.lon, north: h.lat }))
+    : m.cells.map((c) => cellBox(c, m.grid));
+  if (!boxes.length) return null;
+  return boxes.reduce((a, b) => ({
+    west: Math.min(a.west, b.west),
+    south: Math.min(a.south, b.south),
+    east: Math.max(a.east, b.east),
+    north: Math.max(a.north, b.north),
+  }));
 }
 
 /** How many households and people the answer counts. */
