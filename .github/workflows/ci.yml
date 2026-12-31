@@ -22,7 +22,7 @@ jobs:
         with:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           # Keep in step with GOLANGCI_LINT_VERSION in api/Makefile.
           version: v2.15.0
