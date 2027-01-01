@@ -84,3 +84,8 @@ The choices taken:
   action of its own: suspending a workspace. Phase 1's only actions are
   the mailing reviews that already existed.
 - Phases 2–5.
+
+**Added 2027-01-02:** one middleware (`httpserver.RequirePlatformAdmin`) refuses
+everything under `/v1/admin/` to anyone who is not a platform administrator,
+before the request is read. The handlers and database functions still check.
+A test reads the operations from the spec and tries each as an ordinary user.
