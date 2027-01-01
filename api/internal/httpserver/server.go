@@ -211,6 +211,7 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	}
 	r.Use(Authenticate(logger, authenticator, opts.APIKeys, reporter, alsoPublic...))
 	r.Use(RateLimitByUser(logger, opts.Limiter))
+	r.Use(RequirePlatformAdmin)
 	r.Use(CaptureWebhookBody)
 
 	r.NotFound(notFound)
