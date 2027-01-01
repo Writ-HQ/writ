@@ -255,6 +255,12 @@ func NewRouter(logger *slog.Logger, authenticator Authenticator, resolver Tenant
 	return r
 }
 
+// idleTimeout is how long an idle connection stays open. It must be longer
+// than the load balancer's 60 seconds: otherwise the server can close a
+// connection just as the load balancer sends a request on it, and the
+// person gets a 502. The web app's is KEEP_ALIVE_TIMEOUT in web/Dockerfile.
+const idleTimeout = 75 * time.Second
+
 // New returns an http.Server with conservative timeouts.
 func New(addr string, handler http.Handler, logger *slog.Logger) *http.Server {
 	return &http.Server{
@@ -263,7 +269,7 @@ func New(addr string, handler http.Handler, logger *slog.Logger) *http.Server {
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       60 * time.Second,
+		IdleTimeout:       idleTimeout,
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
 	}
 }

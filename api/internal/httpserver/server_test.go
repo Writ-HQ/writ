@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -339,5 +340,41 @@ func TestResponseErrorHidesTheCause(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), "connection refused") {
 		t.Errorf("cause was not logged: %s", logs.String())
+	}
+}
+
+func TestResponseErrorIgnoresAClientThatLeft(t *testing.T) {
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+	cancelled := fmt.Errorf("reading a tile: %w", context.Canceled)
+	for name, tc := range map[string]struct {
+		ctx    context.Context
+		err    error
+		status int
+	}{
+		"client left":                         {gone, cancelled, statusClientClosedRequest},
+		"client left, but another failure":    {gone, errors.New("disk full"), http.StatusInternalServerError},
+		"cancelled while the client waits on": {t.Context(), cancelled, http.StatusInternalServerError},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var logs bytes.Buffer
+			req := httptest.NewRequestWithContext(tc.ctx, http.MethodGet, "/v1/things", nil)
+			rec := httptest.NewRecorder()
+			responseError(slog.New(slog.NewJSONHandler(&logs, nil)), errreport.Nop{})(rec, req, tc.err)
+			if rec.Code != tc.status {
+				t.Errorf("status = %d, want %d", rec.Code, tc.status)
+			}
+			if logged := logs.Len() > 0; logged != (tc.status == http.StatusInternalServerError) {
+				t.Errorf("logged = %v: %s", logged, logs.String())
+			}
+		})
+	}
+}
+
+// The load balancer keeps idle connections for 60 seconds (its default,
+// which infra/modules/environment/alb.tf leaves alone).
+func TestIdleConnectionsOutliveTheLoadBalancers(t *testing.T) {
+	if got := New(":0", http.NotFoundHandler(), slog.New(slog.DiscardHandler)).IdleTimeout; got <= 60*time.Second {
+		t.Errorf("IdleTimeout = %s, want more than 60s", got)
 	}
 }

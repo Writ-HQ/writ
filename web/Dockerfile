@@ -43,10 +43,14 @@ RUN --mount=type=cache,target=/root/.npm \
 # Node on Alpine, run as the unprivileged node user.
 FROM node:24-alpine
 WORKDIR /app
+# KEEP_ALIVE_TIMEOUT (ms) must be longer than the load balancer's idle
+# timeout of 60 seconds. Node's own 5 seconds can close a connection just
+# as the load balancer uses it, which the visitor sees as a 502.
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
-    HOSTNAME=0.0.0.0
+    HOSTNAME=0.0.0.0 \
+    KEEP_ALIVE_TIMEOUT=75000
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public

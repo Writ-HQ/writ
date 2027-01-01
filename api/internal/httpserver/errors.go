@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -62,10 +63,20 @@ func requestError(w http.ResponseWriter, r *http.Request, err error) {
 	WriteError(w, r, http.StatusBadRequest, apierror.BadRequest, "The request is malformed.", details...)
 }
 
+// statusClientClosedRequest is nginx's status for a request whose client
+// left before the answer. Nobody receives it; it is for the access log.
+const statusClientClosedRequest = 499
+
 // responseError handles errors returned by handlers. Handlers return typed
-// responses for expected failures, so an error here is unexpected.
+// responses for expected failures, so an error here is unexpected, except
+// when the client left and that stopped the work (a map moved while its
+// tiles load), which is nobody's mistake and is not reported.
 func responseError(logger *slog.Logger, reporter errreport.Reporter) func(http.ResponseWriter, *http.Request, error) {
 	return func(w http.ResponseWriter, r *http.Request, err error) {
+		if errors.Is(r.Context().Err(), context.Canceled) && errors.Is(err, context.Canceled) {
+			w.WriteHeader(statusClientClosedRequest)
+			return
+		}
 		logger.ErrorContext(r.Context(), "handler failed",
 			slog.String("request_id", RequestIDFromContext(r.Context())),
 			slog.Any("error", err),
