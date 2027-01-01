@@ -3,6 +3,7 @@ package httpserver
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/Writ-HQ/writ/api/internal/health"
@@ -95,5 +96,36 @@ func TestCORSAllowsTheMapTiles(t *testing.T) {
 	}
 	if rec := corsRequest(t, h, http.MethodGet, "/v1/map-tiles/3/2/2", "https://elsewhere.example.test", false); rec.Header().Get("Access-Control-Allow-Origin") != "" {
 		t.Errorf("a tile, from another site: Allow-Origin %q", rec.Header().Get("Access-Control-Allow-Origin"))
+	}
+}
+
+// Without its CORS headers a public page works in every test that is not a
+// browser on another address, and fails for every visitor. So each public
+// operation (publicOperations matches the spec) says who calls it.
+func TestEveryPublicOperationSaysWhetherBrowsersCallIt(t *testing.T) {
+	servers := map[string]bool{
+		"/healthz":                true,
+		"/readyz":                 true,
+		"/v1/openapi.json":        true,
+		"/v1/signup-form/picture": true, // an <img>, which needs no CORS
+		"/v1/webhooks/meta":       true,
+		"/v1/webhooks/billing":    true,
+		"/v1/error-reports":       true, // the web app's server
+	}
+	public := map[string]bool{}
+	for _, op := range publicOperations {
+		_, path, _ := strings.Cut(op, " ")
+		public[path] = true
+		if strings.HasPrefix(path, mapTilesPrefix) || strings.HasPrefix(path, "/v1/sign-in/") {
+			continue
+		}
+		if browserPaths[path] == servers[path] {
+			t.Errorf("%s: add it to browserPaths if a page calls it from the browser, or to this test's servers if not", path)
+		}
+	}
+	for path := range browserPaths {
+		if !public[path] {
+			t.Errorf("%s is in browserPaths but is not a public operation", path)
+		}
 	}
 }

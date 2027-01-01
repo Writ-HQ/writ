@@ -6,16 +6,30 @@ import (
 )
 
 // browserPaths are the public operations that the web app's own pages
-// call from the visitor's browser: a signup form, its confirmation link,
-// and an unsubscribe link; and the basemap's tiles, under mapTilesPrefix,
-// which the map page's browser loads (decision 0075). They are on the API's address, not the web
-// app's, so the browser asks first (CORS). Everything else is called
-// with a token, by the web app's server, and gets no CORS headers.
+// call from the visitor's browser: signup forms, petitions, events,
+// volunteer shifts, payment links, their confirmation links, and the
+// unsubscribe link; and the basemap's tiles, under mapTilesPrefix, which
+// the map page's browser loads (decision 0075). They are on the API's
+// address, not the web app's, so the browser asks first (CORS).
+// Everything else is called by a server and gets no CORS headers. A test
+// makes every new public operation choose one or the other.
 var browserPaths = map[string]bool{
-	"/v1/signup-form":    true,
-	"/v1/signup":         true,
-	"/v1/signup/confirm": true,
-	"/v1/unsubscribe":    true,
+	"/v1/signup-form":             true,
+	"/v1/signup":                  true,
+	"/v1/signup/confirm":          true,
+	"/v1/unsubscribe":             true,
+	"/v1/petition":                true,
+	"/v1/petition/sign":           true,
+	"/v1/petition/confirm":        true,
+	"/v1/event":                   true,
+	"/v1/event/rsvp":              true,
+	"/v1/event/confirm":           true,
+	"/v1/volunteer-shift":         true,
+	"/v1/volunteer-shift/signup":  true,
+	"/v1/volunteer-shift/confirm": true,
+	"/v1/payment/preview":         true,
+	"/v1/payment/checkout":        true,
+	"/v1/payment/finish":          true,
 }
 
 // CORS lets pages from origin, and no other, call the browserPaths. It
