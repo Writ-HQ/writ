@@ -62,6 +62,14 @@ func TestDuplicatesAndMerging(t *testing.T) {
 		}
 	})
 
+	// Sam has no address and the others share one.
+	t.Run("suggestions for someone with no household", func(t *testing.T) {
+		got := duplicatesOf(t, api, staff, tenant, samePhone.Id)
+		if r := got[keep.Id]; len(got) != 1 || !slices.Equal(r, []oapi.DuplicateReason{oapi.DuplicateReasonPhone}) {
+			t.Errorf("suggestions = %v, want Alex by phone only", got)
+		}
+	})
+
 	t.Run("merging", func(t *testing.T) {
 		rec := call(t, api, staff, http.MethodPost, personPath(tenant, keep.Id)+"/merge", map[string]any{"duplicate_id": dup.Id})
 		requireStatus(t, rec, http.StatusOK)

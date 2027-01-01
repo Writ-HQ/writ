@@ -40,7 +40,8 @@ SELECT
 	) AS same_phone,
 	(me.first_name <> '' AND me.last_name <> ''
 		AND lower(p.first_name) = lower(me.first_name) AND lower(p.last_name) = lower(me.last_name))::boolean AS same_name,
-	(p.household_id IS NOT NULL AND p.household_id = me.household_id)::boolean AS same_household
+	-- Never null, though either person may have no household.
+	COALESCE(p.household_id = me.household_id, false)::boolean AS same_household
 FROM candidates c
 JOIN people p ON p.id = c.id AND p.deleted_at IS NULL
 CROSS JOIN me
